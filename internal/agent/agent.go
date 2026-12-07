@@ -11,7 +11,6 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-// Event is one progress report an adapter emits while a task runs.
 type Event struct {
 	Kind          string
 	Text          string
@@ -64,13 +63,11 @@ type SourceBlock struct {
 	Text      string
 }
 
-// Note is one linked note included as context.
 type Note struct {
 	Title    string
 	Markdown string
 }
 
-// Turn is one prior visible Chat turn included as context.
 type Turn struct {
 	Role string
 	Text string
@@ -169,7 +166,6 @@ type RawResult struct {
 	Duration      time.Duration
 }
 
-// Runner executes one attempt. It is implemented by each adapter.
 type Runner interface {
 	Run(ctx context.Context, spec RunSpec, sink Sink) (RawResult, error)
 }
@@ -232,7 +228,6 @@ func TaskCode(err error) (Code, bool) {
 	return "", false
 }
 
-// CodeOf maps any runner error to a stable task code.
 func CodeOf(err error) Code {
 	if err == nil {
 		return ""

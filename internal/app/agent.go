@@ -17,18 +17,16 @@ import (
 )
 
 const (
-	// DefaultAgentModel is the live acceptance target for Pi and later fx.
-	DefaultAgentModel  = "magpie/dgx-spark/Inkling-2-Mini"
-	EnvAgentModel      = "MAX_READER_AGENT_MODEL"
-	EnvAgentBinary     = "MAX_READER_AGENT_BIN"
-	SettingDisclosure  = "agent.provider.disclosure"
-	settingDefaultPre  = "agent.default."
-	AgentTaskListLimit = 20
-	AgentChatPageSize  = 50
+	AcceptanceAgentModel = "magpie/dgx-spark/Inkling-2-Mini"
+	EnvAgentModel        = "MAX_READER_AGENT_MODEL"
+	EnvAgentBinary       = "MAX_READER_AGENT_BIN"
+	SettingDisclosure    = "agent.provider.disclosure"
+	settingDefaultPre    = "agent.default."
+	AgentTaskListLimit   = 20
+	AgentChatPageSize    = 50
 )
 
-// AgentConfig pins one build to one Agent, provider, and model. There is no
-// fallback model and no default-model mode.
+// AgentConfig pins one build to one Agent, provider, and model.
 type AgentConfig struct {
 	Agent         domain.AgentID
 	Target        agent.Target
@@ -39,10 +37,10 @@ type AgentConfig struct {
 	ContextRunes  int
 }
 
-func LoadAgentConfig(workRoot string) (AgentConfig, error) {
+func LoadAgentConfig() (AgentConfig, error) {
 	spec := os.Getenv(EnvAgentModel)
 	if strings.TrimSpace(spec) == "" {
-		spec = DefaultAgentModel
+		spec = AcceptanceAgentModel
 	}
 	parsed, err := domain.ParseTargetModel(spec)
 	if err != nil {
@@ -52,7 +50,6 @@ func LoadAgentConfig(workRoot string) (AgentConfig, error) {
 	if strings.TrimSpace(binary) == "" {
 		binary = "pi"
 	}
-	_ = workRoot
 	return AgentConfig{
 		Agent:         domain.AgentPi,
 		Target:        agent.Target{Provider: parsed.Provider, Model: parsed.Model},
@@ -83,7 +80,6 @@ func (c AgentConfig) Runner(workRoot string) (agent.Runner, error) {
 	}
 }
 
-// AgentSettings is the visible Agent configuration for one reader.
 type AgentSettings struct {
 	Acknowledged bool
 	Provider     string
@@ -186,7 +182,6 @@ func idempotencyKey(payload any) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// TaskView is one attempt as the page renders it.
 type TaskView struct {
 	ID             domain.TaskID
 	Kind           domain.TaskKind
@@ -225,7 +220,6 @@ func TaskFrom(task domain.AgentTask) TaskView {
 	}
 }
 
-// SummaryView is one versioned Summary with its citations.
 type SummaryView struct {
 	Resource      domain.ResourceID
 	ContentID     domain.ContentID
@@ -379,7 +373,6 @@ func (r *Reader) SubmitSummary(ctx context.Context, contentID domain.ContentID, 
 	return TaskFrom(submission.Task), nil
 }
 
-// ChatInput is one visible question with optional selected text.
 type ChatInput struct {
 	Question string
 	BlockID  domain.BlockID

@@ -14,9 +14,7 @@ import (
 	"github.com/Wade11s/Max/internal/agent"
 )
 
-// Isolation flags proven by the Pi RPC spike. No tools, no extensions, no
-// session, no skills, no context files, and no approval prompts.
-var isolationFlags = []string{
+var isolationArgs = []string{
 	"--mode", "rpc",
 	"--no-session",
 	"--no-tools",
@@ -27,6 +25,11 @@ var isolationFlags = []string{
 	"--no-context-files",
 	"--no-approve",
 	"--thinking", "off",
+}
+
+func spawnArgs(target agent.Target) []string {
+	args := append([]string{}, isolationArgs...)
+	return append(args, "--model", target.Name())
 }
 
 type frame struct {
@@ -151,7 +154,6 @@ func (s *session) send(command map[string]any) error {
 	return nil
 }
 
-// run drives the protocol until settlement, cancellation, or failure.
 func (s *session) run(ctx context.Context) (agent.RawResult, error) {
 	frames := make(chan frameRead, 64)
 	go func() {

@@ -41,8 +41,6 @@ func (r *Reader) blockText(ctx context.Context, version domain.ContentVersion, b
 	return string(runes[block.StartChar:block.EndChar]), nil
 }
 
-// packAgentContext bounds what one task sends to the provider. Only the current
-// readable version, the selection, linked notes, and recent Chat turns enter it.
 func (r *Reader) packAgentContext(ctx context.Context, view ItemView, task domain.AgentTask, input domain.TaskInput) (agent.ContextPack, error) {
 	if view.Readable == nil {
 		return agent.ContextPack{}, fmt.Errorf("%w: the item has no readable text yet", domain.ErrInvalid)

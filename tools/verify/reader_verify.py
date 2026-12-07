@@ -666,8 +666,6 @@ def read_facts(data_dir: Path) -> dict:
             )
         ]
         def optional(query: str, names: tuple) -> list[dict]:
-            # Agent facts are supplementary. A foreign or stale database still
-            # answers the freshness and reading-state checks without them.
             try:
                 return [dict(zip(names, row)) for row in connection.execute(query)]
             except sqlite3.Error:

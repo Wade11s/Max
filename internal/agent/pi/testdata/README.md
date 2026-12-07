@@ -1,8 +1,7 @@
 # Pi RPC replay fixtures
 
-These fixtures replay frames captured from the verified Pi RPC spikes under
-`/Users/hwj/Desktop/SI/Max/.scratch/stack-spikes/pi-rpc/`. They are sanitized
-and reduced, not synthesized protocol:
+These fixtures replay frames captured from the verified Pi RPC spikes. They
+are sanitized and reduced, not synthesized protocol:
 
 - `summary.jsonl` comes from `model-check/evidence/run-2.jsonl`, the target
   model `magpie/dgx-spark/Inkling-2-Mini`. System-message sections, usage,

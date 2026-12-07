@@ -74,7 +74,7 @@ func Open(ctx context.Context, dir string) (*Reader, error) {
 		opened.Close()
 		return nil, fmt.Errorf("reader: open blobs: %w", err)
 	}
-	agentCfg, err := LoadAgentConfig(filepath.Join(dir, AgentWorkDirName))
+	agentCfg, err := LoadAgentConfig()
 	if err != nil {
 		opened.Close()
 		return nil, fmt.Errorf("reader: agent config: %w", err)

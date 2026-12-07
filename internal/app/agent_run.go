@@ -59,7 +59,6 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		return
 	}
 	if _, err := r.store.StartTask(parent, task.ID, r.now()); err != nil {
-		// Another worker or a cancellation already moved this task.
 		return
 	}
 
@@ -104,24 +103,15 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 	})
 	raw, runErr := r.agentRunner.Run(runCtx, spec, sink)
 
-	if runErr != nil {
-		if parent.Err() != nil {
-			// The app is closing. Leave the row running so startup marks it
-			// interrupted instead of pretending the user cancelled it.
-			return
-		}
-		if taskCtx.Err() != nil {
-			_, _ = r.store.CancelTask(context.Background(), task.ID, r.now())
-			return
-		}
-		r.failAgentTask(task.ID, agent.CodeOf(runErr), agent.UserMessage(runErr))
+	switch attemptOutcomeOf(parent, taskCtx) {
+	case attemptShutdown:
 		return
-	}
-	if parent.Err() != nil {
-		return
-	}
-	if taskCtx.Err() != nil {
+	case attemptCancelled:
 		_, _ = r.store.CancelTask(context.Background(), task.ID, r.now())
+		return
+	}
+	if runErr != nil {
+		r.failAgentTask(task.ID, agent.CodeOf(runErr), agent.UserMessage(runErr))
 		return
 	}
 	identity := domain.RuntimeIdentity{Provider: raw.Provider, Model: raw.Model}
@@ -174,6 +164,24 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		return
 	}
 	r.failAgentTask(task.ID, "commit_failed", "the result could not be stored")
+}
+
+type attemptOutcome int
+
+const (
+	attemptCompleted attemptOutcome = iota
+	attemptShutdown
+	attemptCancelled
+)
+
+func attemptOutcomeOf(parent, task context.Context) attemptOutcome {
+	if parent.Err() != nil {
+		return attemptShutdown
+	}
+	if task.Err() != nil {
+		return attemptCancelled
+	}
+	return attemptCompleted
 }
 
 func (r *Reader) failAgentTask(id domain.TaskID, code agent.Code, message string) {

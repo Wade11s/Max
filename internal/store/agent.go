@@ -9,8 +9,6 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-// SetTaskRuntime records the model identity the adapter observed before the
-// prompt. It is written while the task is running so a crash keeps the proof.
 func (s *Store) SetTaskRuntime(ctx context.Context, id domain.TaskID, identity domain.RuntimeIdentity, now time.Time) (domain.AgentTask, error) {
 	if err := identity.Validate(); err != nil {
 		return domain.AgentTask{}, err

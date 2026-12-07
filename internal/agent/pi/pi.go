@@ -97,7 +97,7 @@ func (t *Transport) Run(ctx context.Context, spec agent.RunSpec, sink agent.Sink
 	}
 	defer os.RemoveAll(workDir)
 
-	args := append(append([]string{}, isolationFlags...), "--model", t.cfg.Target.Name())
+	args := spawnArgs(t.cfg.Target)
 	cmd := exec.Command(binary, args...)
 	cmd.Dir = workDir
 	cmd.Env = os.Environ()

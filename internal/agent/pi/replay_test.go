@@ -320,7 +320,6 @@ func TestTotalDeadlineFailsTheTaskAsTimeout(t *testing.T) {
 
 func TestSessionReadsOnlyLFRecords(t *testing.T) {
 	frames := readFrames(t, "summary.jsonl")
-	// A U+2028 inside a JSON string must not split the record.
 	frames = mutate(t, frames, func(record map[string]any) {
 		if record["type"] == "message_end" {
 			message := record["message"].(map[string]any)

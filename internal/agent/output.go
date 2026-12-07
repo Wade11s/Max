@@ -33,7 +33,6 @@ type Result struct {
 	Diagnostics int
 }
 
-// Envelope is the only accepted answer shape.
 type Envelope struct {
 	Claims  []EnvelopeClaim `json:"claims"`
 	Message string          `json:"message"`
@@ -81,7 +80,6 @@ func ParseEnvelope(body string) (Envelope, error) {
 	return envelope, nil
 }
 
-// ParseResult turns raw model text into a validated result for one task kind.
 func ParseResult(kind domain.TaskKind, language domain.Language, text string, blocks []SourceBlock) (Result, error) {
 	body, diagnostics, err := ExtractEnvelope(text)
 	if err != nil {
@@ -141,7 +139,6 @@ func ParseResult(kind domain.TaskKind, language domain.Language, text string, bl
 	}
 }
 
-// ReplyCitations returns the citations that belong to a chat reply.
 func (r Result) ReplyCitations() []domain.Citation {
 	if len(r.Claims) == 0 {
 		return nil

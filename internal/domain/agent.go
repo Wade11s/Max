@@ -16,7 +16,6 @@ const (
 
 func (a AgentID) Valid() bool { return a == AgentPi || a == AgentFx }
 
-// Language is the answer language of one task.
 type Language string
 
 const (
@@ -36,8 +35,7 @@ func (l Language) Label() string {
 	return string(l)
 }
 
-// AgentDefaults is the configured default agent per task kind. Pi is the
-// initial agent for every kind.
+// AgentDefaults is the configured default agent per task kind.
 type AgentDefaults struct {
 	Summarize         AgentID
 	Chat              AgentID
@@ -115,7 +113,6 @@ func (i TaskInput) Validate() error {
 
 func (i TaskInput) HasSelection() bool { return i.SelectionBlockID != "" }
 
-// ChatRole separates the visible user turn from the Agent reply.
 type ChatRole string
 
 const (
@@ -191,7 +188,6 @@ func (r RuntimeIdentity) Matches(provider, model string) bool {
 	return r.Provider == provider && r.Model == model
 }
 
-// FirstResult reports the time from task start to the first streamed text.
 func MarkFirstResult(task *AgentTask, elapsed time.Duration) error {
 	if task == nil {
 		return invalidf("task is nil")

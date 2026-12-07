@@ -173,94 +173,106 @@ func summaryEnvelope(quote string) string {
 
 func TestAgentSummaryCommitsCitationsAndReuses(t *testing.T) {
 	dir := t.TempDir()
-	view := ItemView{}
 	runner := okAgent(summaryEnvelope("The ferry left at six."))
 	r := agentReader(t, dir, runner)
-	view = seedReadable(t, r, "Harbor", "The harbor opened at dawn.", "The ferry left at six.")
+	view := seedReadable(t, r, "Harbor", "The harbor opened at dawn.", "The ferry left at six.")
 	startReader(t, r)
 	ctx := context.Background()
+	var task TaskView
+	var firstResource domain.ResourceID
+	var latest domain.Summary
 
-	if _, err := r.SubmitSummary(ctx, view.Item.ID, false, ""); agent.CodeOf(err) != agent.CodeProviderDisclosureNeeded {
-		t.Fatalf("run before disclosure err = %v", err)
-	}
-	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
-		t.Fatal(err)
-	}
-	task, err := r.SubmitSummary(ctx, view.Item.ID, false, "")
-	if err != nil {
-		t.Fatalf("SubmitSummary: %v", err)
-	}
-	done := waitTask(t, r, task.ID, domain.TaskSucceeded)
-	if done.ResultResource == "" || done.Runtime.Provider != "magpie" || done.Runtime.Model != "dgx-spark/Inkling-2-Mini" {
-		t.Fatalf("task = %+v", done)
-	}
-	if done.FirstResultMS <= 0 {
-		t.Fatalf("first result was not recorded: %+v", done)
-	}
-	summary, found, err := r.store.LatestSummary(ctx, view.Item.ID)
-	if err != nil || !found {
-		t.Fatalf("LatestSummary found=%v err=%v", found, err)
-	}
-	claims, err := r.store.ListSummaryClaims(ctx, summary.Resource, store.Page{Size: 10})
-	if err != nil || len(claims.Claims) != 1 {
-		t.Fatalf("claims = %+v err=%v", claims.Claims, err)
-	}
-	citations, err := r.store.ListSummaryCitations(ctx, summary.Resource, 0, store.Page{Size: 10})
-	if err != nil || len(citations.Citations) != 1 {
-		t.Fatalf("citations = %+v err=%v", citations.Citations, err)
-	}
-	if citations.Citations[0].Quote != "The ferry left at six." || citations.Citations[0].VersionID != view.Readable.ID {
-		t.Fatalf("citation = %+v", citations.Citations[0])
-	}
-	if summary.AgentID != "pi" || summary.ModelID != "dgx-spark/Inkling-2-Mini" {
-		t.Fatalf("summary identity = %+v", summary)
-	}
+	t.Run("requires provider disclosure", func(t *testing.T) {
+		if _, err := r.SubmitSummary(ctx, view.Item.ID, false, ""); agent.CodeOf(err) != agent.CodeProviderDisclosureNeeded {
+			t.Fatalf("run before disclosure err = %v", err)
+		}
+		if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+			t.Fatal(err)
+		}
+	})
 
-	// An equivalent submission reuses the successful task and writes nothing.
-	again, err := r.SubmitSummary(ctx, view.Item.ID, false, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again.ID != task.ID {
-		t.Fatalf("equivalent submission = %s, want %s", again.ID, task.ID)
-	}
-	before := runner.count()
-	if before != 1 {
-		t.Fatalf("runner calls = %d", before)
-	}
+	t.Run("commits the summary with citations", func(t *testing.T) {
+		var err error
+		task, err = r.SubmitSummary(ctx, view.Item.ID, false, "")
+		if err != nil {
+			t.Fatalf("SubmitSummary: %v", err)
+		}
+		done := waitTask(t, r, task.ID, domain.TaskSucceeded)
+		if done.ResultResource == "" || done.Runtime.Provider != "magpie" || done.Runtime.Model != "dgx-spark/Inkling-2-Mini" {
+			t.Fatalf("task = %+v", done)
+		}
+		if done.FirstResultMS <= 0 {
+			t.Fatalf("first result was not recorded: %+v", done)
+		}
+		summary, found, err := r.store.LatestSummary(ctx, view.Item.ID)
+		if err != nil || !found {
+			t.Fatalf("LatestSummary found=%v err=%v", found, err)
+		}
+		firstResource = summary.Resource
+		claims, err := r.store.ListSummaryClaims(ctx, summary.Resource, store.Page{Size: 10})
+		if err != nil || len(claims.Claims) != 1 {
+			t.Fatalf("claims = %+v err=%v", claims.Claims, err)
+		}
+		citations, err := r.store.ListSummaryCitations(ctx, summary.Resource, 0, store.Page{Size: 10})
+		if err != nil || len(citations.Citations) != 1 {
+			t.Fatalf("citations = %+v err=%v", citations.Citations, err)
+		}
+		if citations.Citations[0].Quote != "The ferry left at six." || citations.Citations[0].VersionID != view.Readable.ID {
+			t.Fatalf("citation = %+v", citations.Citations[0])
+		}
+		if summary.AgentID != "pi" || summary.ModelID != "dgx-spark/Inkling-2-Mini" {
+			t.Fatalf("summary identity = %+v", summary)
+		}
+	})
 
-	// Regenerate creates a new version and a new task.
-	second, err := r.SubmitSummary(ctx, view.Item.ID, true, "")
-	if err != nil {
-		t.Fatalf("regenerate: %v", err)
-	}
-	if second.ID == task.ID {
-		t.Fatal("regenerate reused the previous task")
-	}
-	waitTask(t, r, second.ID, domain.TaskSucceeded)
-	latest, _, err := r.store.LatestSummary(ctx, view.Item.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if latest.Version != 2 || latest.Resource == summary.Resource {
-		t.Fatalf("regenerated summary = %+v", latest)
-	}
-	if runner.count() != 2 {
-		t.Fatalf("runner calls after regenerate = %d", runner.count())
-	}
+	t.Run("equivalent submission reuses the task", func(t *testing.T) {
+		again, err := r.SubmitSummary(ctx, view.Item.ID, false, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if again.ID != task.ID {
+			t.Fatalf("equivalent submission = %s, want %s", again.ID, task.ID)
+		}
+		if before := runner.count(); before != 1 {
+			t.Fatalf("runner calls = %d", before)
+		}
+	})
 
-	// Saving to a Note needs explicit confirmation.
-	if _, err := r.SaveSummaryToNote(ctx, latest.Resource, false); !errors.Is(err, domain.ErrConfirmationRequired) {
-		t.Fatalf("unconfirmed save err = %v", err)
-	}
-	note, err := r.SaveSummaryToNote(ctx, latest.Resource, true)
-	if err != nil {
-		t.Fatalf("confirmed save: %v", err)
-	}
-	if !strings.Contains(note.Note.Markdown, "港口在黎明开放。") ||
-		!strings.Contains(note.Note.Markdown, "dgx-spark/Inkling-2-Mini") {
-		t.Fatalf("note markdown = %q", note.Note.Markdown)
-	}
+	t.Run("regenerate creates a new version", func(t *testing.T) {
+		second, err := r.SubmitSummary(ctx, view.Item.ID, true, "")
+		if err != nil {
+			t.Fatalf("regenerate: %v", err)
+		}
+		if second.ID == task.ID {
+			t.Fatal("regenerate reused the previous task")
+		}
+		waitTask(t, r, second.ID, domain.TaskSucceeded)
+		regenerated, _, err := r.store.LatestSummary(ctx, view.Item.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		latest = regenerated
+		if latest.Version != 2 || latest.Resource == firstResource {
+			t.Fatalf("regenerated summary = %+v", latest)
+		}
+		if runner.count() != 2 {
+			t.Fatalf("runner calls after regenerate = %d", runner.count())
+		}
+	})
+
+	t.Run("saving to a note needs confirmation", func(t *testing.T) {
+		if _, err := r.SaveSummaryToNote(ctx, latest.Resource, false); !errors.Is(err, domain.ErrConfirmationRequired) {
+			t.Fatalf("unconfirmed save err = %v", err)
+		}
+		note, err := r.SaveSummaryToNote(ctx, latest.Resource, true)
+		if err != nil {
+			t.Fatalf("confirmed save: %v", err)
+		}
+		if !strings.Contains(note.Note.Markdown, "港口在黎明开放。") ||
+			!strings.Contains(note.Note.Markdown, "dgx-spark/Inkling-2-Mini") {
+			t.Fatalf("note markdown = %q", note.Note.Markdown)
+		}
+	})
 }
 
 func TestAgentChatKeepsVisibleHistoryAndSelection(t *testing.T) {
@@ -273,68 +285,75 @@ func TestAgentChatKeepsVisibleHistoryAndSelection(t *testing.T) {
 	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
 		t.Fatal(err)
 	}
-	fields, err := r.ReadItem(ctx, view.Item.ID, "")
-	if err != nil || len(fields.Blocks) < 2 {
-		t.Fatalf("ReadItem err=%v blocks=%d", err, len(fields.Blocks))
-	}
-	block := fields.Blocks[1]
+	block := domain.TextBlock{}
 	quote := "The ferry left at six."
-	task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{
-		Question: "When did the ferry leave?",
-		BlockID:  block.ID,
-		Quote:    quote,
-		Start:    block.StartChar,
-		End:      block.StartChar + len([]rune(quote)),
-	}, "")
-	if err != nil {
-		t.Fatalf("SubmitChat: %v", err)
-	}
-	waitTask(t, r, task.ID, domain.TaskSucceeded)
-	state, err := r.AgentState(ctx, view.Item.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(state.Chat) != 2 {
-		t.Fatalf("chat = %+v", state.Chat)
-	}
-	if state.Chat[0].Role != domain.ChatUser || state.Chat[0].Text != "When did the ferry leave?" {
-		t.Fatalf("user turn = %+v", state.Chat[0])
-	}
-	if state.Chat[1].Role != domain.ChatAssistant || state.Chat[1].AgentID != "pi" ||
-		state.Chat[1].ModelID != "dgx-spark/Inkling-2-Mini" || len(state.Chat[1].Citations) != 1 {
-		t.Fatalf("assistant turn = %+v", state.Chat[1])
-	}
-	spec := runner.lastSpec()
-	if spec.Context.Selection == nil || spec.Context.Selection.Quote != quote {
-		t.Fatalf("selection was not packed: %+v", spec.Context.Selection)
-	}
+	var state AgentState
 
-	// The second question sees the first turn but not its own question.
-	task2, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: "And the harbor?"}, "")
-	if err != nil {
-		t.Fatalf("second chat: %v", err)
-	}
-	waitTask(t, r, task2.ID, domain.TaskSucceeded)
-	spec = runner.lastSpec()
-	if len(spec.Context.History) != 2 {
-		t.Fatalf("history = %+v", spec.Context.History)
-	}
-	for _, turn := range spec.Context.History {
-		if strings.Contains(turn.Text, "And the harbor?") {
-			t.Fatalf("the current question leaked into history: %+v", spec.Context.History)
+	t.Run("records the visible turns with the selection", func(t *testing.T) {
+		fields, err := r.ReadItem(ctx, view.Item.ID, "")
+		if err != nil || len(fields.Blocks) < 2 {
+			t.Fatalf("ReadItem err=%v blocks=%d", err, len(fields.Blocks))
 		}
-	}
+		block = fields.Blocks[1]
+		task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{
+			Question: "When did the ferry leave?",
+			BlockID:  block.ID,
+			Quote:    quote,
+			Start:    block.StartChar,
+			End:      block.StartChar + len([]rune(quote)),
+		}, "")
+		if err != nil {
+			t.Fatalf("SubmitChat: %v", err)
+		}
+		waitTask(t, r, task.ID, domain.TaskSucceeded)
+		state, err = r.AgentState(ctx, view.Item.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(state.Chat) != 2 {
+			t.Fatalf("chat = %+v", state.Chat)
+		}
+		if state.Chat[0].Role != domain.ChatUser || state.Chat[0].Text != "When did the ferry leave?" {
+			t.Fatalf("user turn = %+v", state.Chat[0])
+		}
+		if state.Chat[1].Role != domain.ChatAssistant || state.Chat[1].AgentID != "pi" ||
+			state.Chat[1].ModelID != "dgx-spark/Inkling-2-Mini" || len(state.Chat[1].Citations) != 1 {
+			t.Fatalf("assistant turn = %+v", state.Chat[1])
+		}
+		if spec := runner.lastSpec(); spec.Context.Selection == nil || spec.Context.Selection.Quote != quote {
+			t.Fatalf("selection was not packed: %+v", spec.Context.Selection)
+		}
+	})
 
-	if _, err := r.SaveChatToNote(ctx, state.Chat[0].ID, true); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("saving a user turn err = %v", err)
-	}
-	note, err := r.SaveChatToNote(ctx, state.Chat[1].ID, true)
-	if err != nil {
-		t.Fatalf("save chat: %v", err)
-	}
-	if !strings.Contains(note.Note.Markdown, "渡轮六点离港。") {
-		t.Fatalf("chat note = %q", note.Note.Markdown)
-	}
+	t.Run("second question sees history without itself", func(t *testing.T) {
+		task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: "And the harbor?"}, "")
+		if err != nil {
+			t.Fatalf("second chat: %v", err)
+		}
+		waitTask(t, r, task.ID, domain.TaskSucceeded)
+		spec := runner.lastSpec()
+		if len(spec.Context.History) != 2 {
+			t.Fatalf("history = %+v", spec.Context.History)
+		}
+		for _, turn := range spec.Context.History {
+			if strings.Contains(turn.Text, "And the harbor?") {
+				t.Fatalf("the current question leaked into history: %+v", spec.Context.History)
+			}
+		}
+	})
+
+	t.Run("saves only the reply to a note", func(t *testing.T) {
+		if _, err := r.SaveChatToNote(ctx, state.Chat[0].ID, true); !errors.Is(err, domain.ErrInvalid) {
+			t.Fatalf("saving a user turn err = %v", err)
+		}
+		note, err := r.SaveChatToNote(ctx, state.Chat[1].ID, true)
+		if err != nil {
+			t.Fatalf("save chat: %v", err)
+		}
+		if !strings.Contains(note.Note.Markdown, "渡轮六点离港。") {
+			t.Fatalf("chat note = %q", note.Note.Markdown)
+		}
+	})
 }
 
 func TestAgentCancellationWritesNoArtifact(t *testing.T) {
@@ -383,10 +402,9 @@ func TestAgentCancellationWritesNoArtifact(t *testing.T) {
 
 func TestAgentRestartInterruptsRunningAndResumesQueued(t *testing.T) {
 	dir := t.TempDir()
-	view := ItemView{}
 	runner := okAgent(summaryEnvelope("The ferry left at six."))
 	r := agentReader(t, dir, runner)
-	view = seedReadable(t, r, "Restart", "The ferry left at six.")
+	view := seedReadable(t, r, "Restart", "The ferry left at six.")
 	ctx := context.Background()
 	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
 		t.Fatal(err)
@@ -409,27 +427,31 @@ func TestAgentRestartInterruptsRunningAndResumesQueued(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// No worker ran either task: this is the state a crash leaves behind.
 	if err := r.Close(); err != nil {
 		t.Fatal(err)
 	}
-
 	reopened := agentReader(t, dir, runner)
 	startReader(t, reopened)
-	interrupted := waitTask(t, reopened, running.Task.ID, domain.TaskFailed)
-	if interrupted.ErrorCode != "interrupted" {
-		t.Fatalf("interrupted task = %+v", interrupted)
-	}
-	if interrupted.ResultResource != "" {
-		t.Fatalf("interrupted task has a result: %+v", interrupted)
-	}
-	done := waitTask(t, reopened, queued.Task.ID, domain.TaskSucceeded)
-	if done.ResultResource == "" {
-		t.Fatalf("resumed task = %+v", done)
-	}
-	if runner.count() != 1 {
-		t.Fatalf("runner calls = %d, the interrupted task must not rerun", runner.count())
-	}
+
+	t.Run("interrupts the running task", func(t *testing.T) {
+		interrupted := waitTask(t, reopened, running.Task.ID, domain.TaskFailed)
+		if interrupted.ErrorCode != "interrupted" {
+			t.Fatalf("interrupted task = %+v", interrupted)
+		}
+		if interrupted.ResultResource != "" {
+			t.Fatalf("interrupted task has a result: %+v", interrupted)
+		}
+	})
+
+	t.Run("resumes the queued task without rerunning the interrupted one", func(t *testing.T) {
+		done := waitTask(t, reopened, queued.Task.ID, domain.TaskSucceeded)
+		if done.ResultResource == "" {
+			t.Fatalf("resumed task = %+v", done)
+		}
+		if runner.count() != 1 {
+			t.Fatalf("runner calls = %d, the interrupted task must not rerun", runner.count())
+		}
+	})
 }
 
 func TestAgentDefaultAgentFailsClosed(t *testing.T) {
@@ -535,25 +557,25 @@ func TestAgentModelSelectionDefaultsToTheTarget(t *testing.T) {
 	if err := os.Unsetenv(EnvAgentModel); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := LoadAgentConfig(t.TempDir())
+	cfg, err := LoadAgentConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Target.Name() != DefaultAgentModel {
+	if cfg.Target.Name() != AcceptanceAgentModel {
 		t.Fatalf("target = %q", cfg.Target.Name())
 	}
 	if err := os.Setenv(EnvAgentModel, "magpie/dgx-spark/Inkling-2-Mini"); err != nil {
 		t.Fatal(err)
 	}
 	defer os.Unsetenv(EnvAgentModel)
-	cfg, err = LoadAgentConfig(t.TempDir())
+	cfg, err = LoadAgentConfig()
 	if err != nil || cfg.Target.Model != "dgx-spark/Inkling-2-Mini" {
 		t.Fatalf("cfg = %+v err=%v", cfg, err)
 	}
 	if err := os.Setenv(EnvAgentModel, "model-without-provider"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := LoadAgentConfig(t.TempDir()); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := LoadAgentConfig(); !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("bad model err = %v", err)
 	}
 }

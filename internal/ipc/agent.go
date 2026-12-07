@@ -10,7 +10,6 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-// AgentBackend is the Agent surface the page renders.
 type AgentBackend interface {
 	AgentState(context.Context, domain.ContentID) (app.AgentState, error)
 	SubmitSummary(context.Context, domain.ContentID, bool, string) (app.TaskView, error)

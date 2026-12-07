@@ -228,7 +228,6 @@ func (s *Store) ListChatMessages(ctx context.Context, contentID domain.ContentID
 	return result, err
 }
 
-// GetChatMessage reads one visible turn with its citations.
 func (s *Store) GetChatMessage(ctx context.Context, id string) (domain.ChatMessage, error) {
 	var message domain.ChatMessage
 	err := s.read(ctx, func(ctx context.Context, r Reader) error {
