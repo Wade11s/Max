@@ -30,6 +30,9 @@ func TestCanonicalizeArxivAliases(t *testing.T) {
 	if got.URL != "https://arxiv.org/abs/1806.10254" {
 		t.Fatalf("URL = %q", got.URL)
 	}
+	if got.FetchURL != "https://arxiv.org/pdf/1806.10254v2.pdf" {
+		t.Fatalf("FetchURL = %q", got.FetchURL)
+	}
 	if got.Type != domain.ContentPaper {
 		t.Fatalf("type = %q", got.Type)
 	}

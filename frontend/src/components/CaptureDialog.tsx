@@ -11,6 +11,7 @@ type Props = {
 
 export function CaptureDialog({ onClose, onCaptured }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const urlInput = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [contentType, setContentType] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,6 +21,7 @@ export function CaptureDialog({ onClose, onCaptured }: Props) {
     const node = dialog.current;
     if (node && !node.open) {
       node.showModal();
+      urlInput.current?.focus();
     }
   }, []);
 
@@ -99,7 +101,7 @@ export function CaptureDialog({ onClose, onCaptured }: Props) {
         <label className="field">
           <span>URL</span>
           <input
-            autoFocus
+            ref={urlInput}
             type="text"
             inputMode="url"
             placeholder="https://example.com/article"

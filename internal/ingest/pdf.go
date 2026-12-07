@@ -13,6 +13,7 @@ import (
 
 	"github.com/Wade11s/Max/internal/domain"
 	"github.com/klippa-app/go-pdfium"
+	"github.com/klippa-app/go-pdfium/references"
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/klippa-app/go-pdfium/webassembly"
 )
@@ -104,6 +105,8 @@ func ExtractPDF(ctx context.Context, body []byte, contentType domain.ContentType
 	if finalURL != "" {
 		capture = "url"
 	}
+	title := pdfMeta(instance, doc.Document, "Title")
+	author := pdfMeta(instance, doc.Document, "Author")
 	meta, _ := json.Marshal(retrieval{
 		Capture:   capture,
 		FinalURL:  finalURL,
@@ -113,11 +116,21 @@ func ExtractPDF(ctx context.Context, body []byte, contentType domain.ContentType
 	})
 	return Document{
 		Type:      contentType,
+		Title:     title,
+		Author:    author,
 		Parser:    PDFParserID,
 		Retrieval: string(meta),
 		Text:      normalized,
 		Blocks:    blocks,
 	}, nil
+}
+
+func pdfMeta(instance pdfium.Pdfium, doc references.FPDF_DOCUMENT, tag string) string {
+	meta, err := instance.FPDF_GetMetaText(&requests.FPDF_GetMetaText{Document: doc, Tag: tag})
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(meta.Value)
 }
 
 func pdfFailure(err error) *Failure {

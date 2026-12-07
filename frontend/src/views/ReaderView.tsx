@@ -86,7 +86,7 @@ export function ReaderView({ reader, loading, onBack, onRetry, onLoadMore, retry
         <div className="reading-column">
           {reader.blocks.map((block, index) => {
             const previous = reader.blocks[index - 1];
-            const showPage = block.page && block.page !== previous?.page;
+            const showPage = Boolean(block.page && block.page !== previous?.page);
             return (
               <div key={block.id}>
                 {showPage && (

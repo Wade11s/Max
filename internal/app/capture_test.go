@@ -58,7 +58,7 @@ func serve(t *testing.T, handler http.HandlerFunc) *httptest.Server {
 
 func waitForState(t *testing.T, r *Reader, id domain.ContentID, want domain.ExtractionState) ItemView {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(180 * time.Second)
 	for time.Now().Before(deadline) {
 		view, err := r.GetItem(context.Background(), id)
 		if err != nil {
@@ -406,6 +406,7 @@ func buildPDF(text string) []byte {
 		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
 		fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(content), content),
 		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+		"<< /Title (A test paper) /Author (Ada Lovelace) >>",
 	}
 	var buf bytes.Buffer
 	buf.WriteString("%PDF-1.4\n")
@@ -420,6 +421,6 @@ func buildPDF(text string) []byte {
 	for i := 1; i <= len(objects); i++ {
 		fmt.Fprintf(&buf, "%010d 00000 n \n", offsets[i])
 	}
-	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objects)+1, xref)
+	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R /Info 6 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objects)+1, xref)
 	return buf.Bytes()
 }

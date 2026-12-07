@@ -33,6 +33,12 @@ PDF_PHRASES = [
     "OpenAI",
 ]
 BLOG_PHRASE = "Capture should be boring"
+LIVE_URLS = [
+    ("Blog", "https://www.inkandswitch.com/essay/local-first/", "blog", "Local-first software"),
+    ("X Post", "https://x.com/martinkl/status/1587518056615608326", "x_post", ""),
+    ("Tech Report", "https://www.w3.org/TR/annotation-model/", "tech_report", "Web Annotation"),
+    ("Paper", "https://arxiv.org/pdf/1806.10254", "paper", ""),
+]
 EXPECTED_TYPES = [
     ("blog.html", "", "blog"),
     ("xpost.html", "x_post", "x_post"),
@@ -571,6 +577,63 @@ def extract_pdf(app: Path, out_dir: Path, pdf: Path, count: int) -> dict:
     }
 
 
+def live_capture(app: Path, out_dir: Path) -> dict:
+    result: dict = {"items": [], "checks": [], "errors": []}
+    data_dir = out_dir / "data-live"
+    try:
+        with AppRun(app, data_dir, out_dir, "live") as run:
+            for label, url, expected_type, phrase in LIVE_URLS:
+                started = time.perf_counter()
+                try:
+                    captured = run.go("ReaderService.CaptureURL", url, "", timeout=90)
+                    item_id = captured["item"]["id"]
+                    item, _ = wait_extraction(run, item_id, 180)
+                    text = ""
+                    if item["extractionState"] == "succeeded":
+                        page = run.go("ReaderService.ReadItem", item_id, "")
+                        text = "\n".join(block["text"] for block in page["blocks"])
+                    result["items"].append(
+                        {
+                            "label": label,
+                            "url": url,
+                            "type": item["type"],
+                            "state": item["extractionState"],
+                            "failureCode": item.get("failureCode"),
+                            "title": item["title"],
+                            "canonicalUrl": item["canonicalUrl"],
+                            "seconds": round(time.perf_counter() - started, 3),
+                            "textSample": text[:200],
+                        }
+                    )
+                    check(result, item["type"] == expected_type, f"live {label} type")
+                    check(result, item["extractionState"] == "succeeded", f"live {label} extracted")
+                    if phrase:
+                        check(result, phrase in text, f"live {label} phrase")
+                    if label == "Paper":
+                        check(result, len(text) > 5000, "live Paper has full paper text")
+                except Exception as err:
+                    result["errors"].append(f"{label}: {err}")
+                    check(result, False, f"live {label} captured")
+            duplicate = run.go(
+                "ReaderService.CaptureURL",
+                "https://inkandswitch.com/essay/local-first/",
+                "",
+                timeout=30,
+            )
+            check(result, duplicate["duplicate"] is True, "live duplicate by canonical URL")
+            run.goto("#/library")
+            run.wait(
+                "document.querySelectorAll('.item-card').length",
+                lambda v: v == len(LIVE_URLS),
+                15,
+                "live library",
+            )
+            result["screenshot"] = run.shot(out_dir / "10-live-library.png")
+    except Exception as err:
+        result["errors"].append(str(err))
+    return result
+
+
 def isolated_data(app: Path, out_dir: Path) -> dict:
     data_dir = out_dir / "data-isolated"
     with AppRun(app, data_dir, out_dir, "isolated") as run:
@@ -592,6 +655,7 @@ def main() -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--pdf", default="")
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--live", action="store_true", help="also capture real public sources")
     args = parser.parse_args()
 
     app = Path(args.app).resolve()
@@ -644,6 +708,13 @@ def main() -> int:
         )
         summary["isolation"] = isolated_data(app, out_dir)
         check(summary["scenario"], summary["isolation"]["items"] == 0, "new data directory is empty")
+        if args.live:
+            summary["live"] = live_capture(app, out_dir)
+            check(
+                summary["scenario"],
+                all(entry["ok"] for entry in summary["live"]["checks"]),
+                "live captures",
+            )
         summary["coldLaunch"] = cold_launch(app, out_dir, args.runs)
         if pdf and pdf.exists():
             summary["pdfExtraction"] = extract_pdf(app, out_dir, pdf, args.runs)
@@ -665,7 +736,14 @@ def main() -> int:
     isolation_ok = summary.get("isolation", {}).get("items") == 0
     cold_ok = summary.get("coldLaunch", {}).get("pass", False)
     pdf_ok = summary.get("pdfExtraction", {}).get("pass", False)
-    summary["pass"] = bool(scenario_ok and startup_ok and isolation_ok and cold_ok and pdf_ok)
+    live_ok = True
+    if "live" in summary:
+        live_ok = bool(summary["live"]["checks"]) and all(
+            entry["ok"] for entry in summary["live"]["checks"]
+        )
+    summary["pass"] = bool(
+        scenario_ok and startup_ok and isolation_ok and cold_ok and pdf_ok and live_ok
+    )
 
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     write_markdown(out_dir / "SUMMARY.md", summary)
@@ -722,6 +800,21 @@ def write_markdown(path: Path, summary: dict) -> None:
     lines.append(f"- Unreferenced blob removed: {startup.get('orphanRemoved')}")
     lines.append(f"- Items after restart: {startup.get('items')}")
     lines.append("")
+    if "live" in summary:
+        lines.append("## Live public captures")
+        lines.append("")
+        lines.append("| Source | Type | State | Canonical URL | Seconds | Title |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for item in summary["live"]["items"]:
+            lines.append(
+                f"| {item['label']} | {item['type']} | {item['state']} | {item['canonicalUrl']} | "
+                f"{item['seconds']} | {item['title']} |"
+            )
+        lines.append("")
+        lines.append("Live checks:")
+        for entry in summary["live"]["checks"]:
+            lines.append(f"- {'PASS' if entry['ok'] else 'FAIL'} {entry['label']}")
+        lines.append("")
     lines.append("## Screenshots")
     lines.append("")
     for shot in summary.get("scenario", {}).get("screenshots", []):

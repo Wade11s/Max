@@ -23,6 +23,7 @@ func buildPDF(text string) []byte {
 		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
 		fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(content), content),
 		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+		"<< /Title (A test paper) /Author (Ada Lovelace) >>",
 	}
 	var buf bytes.Buffer
 	buf.WriteString("%PDF-1.4\n")
@@ -37,7 +38,7 @@ func buildPDF(text string) []byte {
 	for i := 1; i <= len(objects); i++ {
 		fmt.Fprintf(&buf, "%010d 00000 n \n", offsets[i])
 	}
-	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objects)+1, xref)
+	fmt.Fprintf(&buf, "trailer\n<< /Size %d /Root 1 0 R /Info 6 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(objects)+1, xref)
 	return buf.Bytes()
 }
 
@@ -56,6 +57,9 @@ func TestExtractPDFReadsTextAndPages(t *testing.T) {
 	}
 	if doc.Parser != PDFParserID {
 		t.Fatalf("parser = %q", doc.Parser)
+	}
+	if doc.Title != "A test paper" || doc.Author != "Ada Lovelace" {
+		t.Fatalf("metadata = %q %q", doc.Title, doc.Author)
 	}
 	if !strings.Contains(doc.Retrieval, `"capture":"file"`) {
 		t.Fatalf("retrieval = %s", doc.Retrieval)

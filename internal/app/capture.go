@@ -366,7 +366,7 @@ func (r *Reader) CaptureURL(ctx context.Context, rawURL string, contentType doma
 		return r.duplicate(ctx, id)
 	}
 
-	fetched, fetchErr := r.fetcher.Fetch(ctx, canonical.URL)
+	fetched, fetchErr := r.fetcher.Fetch(ctx, canonical.FetchURL)
 	if fetchErr != nil {
 		item, err := r.failedURLItem(ctx, canonical, contentType, fetchErr)
 		if err != nil {

@@ -13,10 +13,11 @@ import (
 // resolve to it. Type is inferred from the host and path; callers may override
 // it with a type the user chose.
 type Canonical struct {
-	URL     string
-	Aliases []string
-	Type    domain.ContentType
-	Source  string
+	URL      string
+	FetchURL string
+	Aliases  []string
+	Type     domain.ContentType
+	Source   string
 }
 
 var trackingParams = map[string]bool{
@@ -85,7 +86,7 @@ func Canonicalize(raw string) (Canonical, error) {
 	u.RawQuery = cleanQuery(query)
 	base := u.String()
 
-	canonical := Canonical{URL: base, Type: inferType(u.Host, u.Path), Source: displayHost(u.Host)}
+	canonical := Canonical{URL: base, FetchURL: base, Type: inferType(u.Host, u.Path), Source: displayHost(u.Host)}
 	canonical.Aliases = append(canonical.Aliases, base)
 	if variant := alternateSlash(base); variant != "" {
 		canonical.Aliases = append(canonical.Aliases, variant)

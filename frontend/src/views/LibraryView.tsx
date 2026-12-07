@@ -38,6 +38,7 @@ export function LibraryView({
   selectedId,
   onCapture,
 }: Props) {
+  const filtered = Boolean(contentType || readingState);
   return (
     <div className="library-wrap">
       <div className="filter-bar" role="toolbar" aria-label="Library filters">
@@ -69,10 +70,14 @@ export function LibraryView({
       {!loading && items.length === 0 ? (
         <div className="empty-state">
           <p className="eyebrow">Library</p>
-          <h2>No items match these filters</h2>
-          <p>Clear a filter or capture something new. Every item has one canonical record.</p>
+          <h2>{filtered ? "No items match these filters" : "Nothing in the Library yet"}</h2>
+          <p>
+            {filtered
+              ? "Clear a filter or capture something new. Every item has one canonical record."
+              : "Capture a URL or a local PDF. Every item keeps one canonical record across Inbox, Library, and Reader."}
+          </p>
           <button type="button" className="primary" onClick={onCapture}>
-            Capture an item
+            {filtered ? "Capture an item" : "Capture your first item"}
           </button>
         </div>
       ) : (
