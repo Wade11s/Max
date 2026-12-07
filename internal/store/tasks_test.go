@@ -67,16 +67,14 @@ func TestTaskDedupAndTransitions(t *testing.T) {
 	if !repeat.Reused || repeat.Task.ID != first.Task.ID {
 		t.Fatalf("successful task was not reused: %+v", repeat)
 	}
-	regenerate := req
-	regenerate.Regenerate = true
-	next, err := s.SubmitTask(ctx, regenerate, fixed(8))
+	next, err := s.RegenerateTask(ctx, req, fixed(8))
 	if err != nil {
 		t.Fatalf("regenerate after success: %v", err)
 	}
 	if next.Reused || next.Task.ParentTaskID != first.Task.ID {
 		t.Fatalf("regenerated task = %+v", next.Task)
 	}
-	if _, err := s.SubmitTask(ctx, regenerate, fixed(9)); !errors.Is(err, domain.ErrState) {
+	if _, err := s.RegenerateTask(ctx, req, fixed(9)); !errors.Is(err, domain.ErrState) {
 		t.Fatalf("regenerate active err = %v", err)
 	}
 	if _, err := s.CompleteTask(ctx, next.Task.ID, "", fixed(10)); !errors.Is(err, domain.ErrState) {

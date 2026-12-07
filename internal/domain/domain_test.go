@@ -308,14 +308,19 @@ func TestTaskDedupAndStateMachine(t *testing.T) {
 		ContentID:      "ci_one",
 	}
 	active := &domain.AgentTask{ID: "tk_1", State: domain.TaskQueued, IdempotencyKey: req.IdempotencyKey}
-	sub, err := domain.PlanTaskSubmission(active, active, req, "tk_2", t0)
+	sub, err := domain.SubmitTask(active, active, req, "tk_2", t0)
 	if err != nil {
 		t.Fatalf("reuse: %v", err)
 	}
 	if !sub.Reused || sub.Task.ID != "tk_1" {
 		t.Fatalf("reuse = %+v", sub)
 	}
-	if _, err := domain.PlanTaskSubmission(active, active, withRegenerate(req), "tk_2", t0); !errors.Is(err, domain.ErrState) {
+	other := req
+	other.IdempotencyKey = "other"
+	if _, err := domain.SubmitTask(active, active, other, "tk_2", t0); !errors.Is(err, domain.ErrState) {
+		t.Fatalf("key mismatch err = %v", err)
+	}
+	if _, err := domain.RegenerateTask(active, active, req, "tk_2", t0); !errors.Is(err, domain.ErrState) {
 		t.Fatalf("regenerate active err = %v", err)
 	}
 
@@ -332,25 +337,20 @@ func TestTaskDedupAndStateMachine(t *testing.T) {
 	if err := domain.TransitionTask(&done, domain.TaskRunning, "", "", "", t0); !errors.Is(err, domain.ErrState) {
 		t.Fatalf("terminal -> running err = %v", err)
 	}
-	sub, err = domain.PlanTaskSubmission(nil, &done, req, "tk_3", at(1))
+	sub, err = domain.SubmitTask(nil, &done, req, "tk_3", at(1))
 	if err != nil {
 		t.Fatalf("repeat after success: %v", err)
 	}
 	if !sub.Reused || sub.Task.ID != "tk_1" {
 		t.Fatalf("repeat after success = %+v", sub)
 	}
-	sub, err = domain.PlanTaskSubmission(nil, &done, withRegenerate(req), "tk_3", at(1))
+	sub, err = domain.RegenerateTask(nil, &done, req, "tk_3", at(1))
 	if err != nil {
 		t.Fatalf("regenerate: %v", err)
 	}
 	if sub.Reused || sub.Task.ParentTaskID != "tk_1" {
 		t.Fatalf("regenerated task = %+v", sub.Task)
 	}
-}
-
-func withRegenerate(req domain.TaskRequest) domain.TaskRequest {
-	req.Regenerate = true
-	return req
 }
 
 func TestReconcileTask(t *testing.T) {

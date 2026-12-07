@@ -14,9 +14,19 @@ const taskColumns = `task_id, kind, state, agent_id, provider, model, language,
 	idempotency_key, content_id, parent_task_id, result_resource_id, attempts,
 	error_code, error_message, created_at_ms, updated_at_ms`
 
+type taskPlanner func(active, latest *domain.AgentTask, req domain.TaskRequest, id domain.TaskID, now time.Time) (domain.TaskSubmission, error)
+
 func (s *Store) SubmitTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
+	return s.planTask(ctx, "task.submit", req, now, domain.SubmitTask)
+}
+
+func (s *Store) RegenerateTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
+	return s.planTask(ctx, "task.regenerate", req, now, domain.RegenerateTask)
+}
+
+func (s *Store) planTask(ctx context.Context, name string, req domain.TaskRequest, now time.Time, plan taskPlanner) (domain.TaskSubmission, error) {
 	var submission domain.TaskSubmission
-	_, err := s.Write(ctx, "task.submit", func(ctx context.Context, r Reader) ([]Stmt, error) {
+	_, err := s.Write(ctx, name, func(ctx context.Context, r Reader) ([]Stmt, error) {
 		active, err := r.One(ctx, `SELECT `+taskColumns+` FROM agent_tasks
 			WHERE idempotency_key = ? AND state IN ('queued','running')`, req.IdempotencyKey)
 		var activeTask *domain.AgentTask
@@ -41,7 +51,7 @@ func (s *Store) SubmitTask(ctx context.Context, req domain.TaskRequest, now time
 		} else if !errors.Is(err, ErrNotFound) {
 			return nil, err
 		}
-		submission, err = domain.PlanTaskSubmission(activeTask, latest, req, domain.NewTaskID(), now)
+		submission, err = plan(activeTask, latest, req, domain.NewTaskID(), now)
 		if err != nil {
 			return nil, err
 		}
@@ -198,8 +208,6 @@ type ReconcileReport struct {
 	Interrupted int64
 }
 
-// Reconcile fails tasks left running by a previous process. Queued tasks stay
-// queued for the supervisor; a second pass changes nothing.
 func (s *Store) Reconcile(ctx context.Context, now time.Time) (ReconcileReport, error) {
 	if now.IsZero() {
 		return ReconcileReport{}, fmt.Errorf("%w: reconcile time is zero", domain.ErrInvalid)

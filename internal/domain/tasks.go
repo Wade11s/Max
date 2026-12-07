@@ -61,7 +61,6 @@ type TaskRequest struct {
 	Language       string
 	IdempotencyKey string
 	ContentID      ContentID
-	Regenerate     bool
 }
 
 type TaskSubmission struct {
@@ -69,25 +68,11 @@ type TaskSubmission struct {
 	Reused bool
 }
 
-// PlanTaskSubmission reuses an active task for an equivalent request. An
-// explicit regeneration links a new task and is refused while one is active.
-func PlanTaskSubmission(active, latest *AgentTask, req TaskRequest, id TaskID, now time.Time) (TaskSubmission, error) {
-	if !req.Kind.Valid() {
-		return TaskSubmission{}, invalidf("task kind %q", req.Kind)
+func SubmitTask(active, latest *AgentTask, req TaskRequest, id TaskID, now time.Time) (TaskSubmission, error) {
+	if err := req.validate(now); err != nil {
+		return TaskSubmission{}, err
 	}
-	if req.IdempotencyKey == "" {
-		return TaskSubmission{}, invalidf("idempotency key is empty")
-	}
-	if req.AgentID == "" || req.Provider == "" || req.Model == "" || req.Language == "" {
-		return TaskSubmission{}, invalidf("task must record agent, provider, model, and language")
-	}
-	if now.IsZero() {
-		return TaskSubmission{}, invalidf("task time is zero")
-	}
-	if active != nil && req.Regenerate {
-		return TaskSubmission{}, statef("task %s is still %s", active.ID, active.State)
-	}
-	if !req.Regenerate && active != nil {
+	if active != nil {
 		if !active.State.Active() {
 			return TaskSubmission{}, statef("reusable task %s is %s", active.ID, active.State)
 		}
@@ -96,19 +81,49 @@ func PlanTaskSubmission(active, latest *AgentTask, req TaskRequest, id TaskID, n
 		}
 		return TaskSubmission{Task: *active, Reused: true}, nil
 	}
-	if !req.Regenerate && latest != nil && latest.State == TaskSucceeded {
+	if latest != nil && latest.State == TaskSucceeded {
 		return TaskSubmission{Task: *latest, Reused: true}, nil
 	}
+	return TaskSubmission{Task: req.newTask(id, latest, now)}, nil
+}
+
+func RegenerateTask(active, latest *AgentTask, req TaskRequest, id TaskID, now time.Time) (TaskSubmission, error) {
+	if err := req.validate(now); err != nil {
+		return TaskSubmission{}, err
+	}
+	if active != nil {
+		return TaskSubmission{}, statef("task %s is still %s", active.ID, active.State)
+	}
+	return TaskSubmission{Task: req.newTask(id, latest, now)}, nil
+}
+
+func (r TaskRequest) validate(now time.Time) error {
+	if !r.Kind.Valid() {
+		return invalidf("task kind %q", r.Kind)
+	}
+	if r.IdempotencyKey == "" {
+		return invalidf("idempotency key is empty")
+	}
+	if r.AgentID == "" || r.Provider == "" || r.Model == "" || r.Language == "" {
+		return invalidf("task must record agent, provider, model, and language")
+	}
+	if now.IsZero() {
+		return invalidf("task time is zero")
+	}
+	return nil
+}
+
+func (r TaskRequest) newTask(id TaskID, latest *AgentTask, now time.Time) AgentTask {
 	task := AgentTask{
 		ID:             id,
-		Kind:           req.Kind,
+		Kind:           r.Kind,
 		State:          TaskQueued,
-		AgentID:        req.AgentID,
-		Provider:       req.Provider,
-		Model:          req.Model,
-		Language:       req.Language,
-		IdempotencyKey: req.IdempotencyKey,
-		ContentID:      req.ContentID,
+		AgentID:        r.AgentID,
+		Provider:       r.Provider,
+		Model:          r.Model,
+		Language:       r.Language,
+		IdempotencyKey: r.IdempotencyKey,
+		ContentID:      r.ContentID,
 		Attempts:       1,
 		CreatedAt:      now,
 		UpdatedAt:      now,
@@ -116,10 +131,9 @@ func PlanTaskSubmission(active, latest *AgentTask, req TaskRequest, id TaskID, n
 	if latest != nil {
 		task.ParentTaskID = latest.ID
 	}
-	return TaskSubmission{Task: task}, nil
+	return task
 }
 
-// TransitionTask is the only task state machine. Terminal states never move.
 func TransitionTask(task *AgentTask, next TaskState, result ResourceID, code, message string, now time.Time) error {
 	if task == nil {
 		return invalidf("task is nil")
@@ -157,8 +171,6 @@ func TransitionTask(task *AgentTask, next TaskState, result ResourceID, code, me
 	return nil
 }
 
-// ReconcileTask fails an interrupted running task and leaves queued work
-// queued. Repeating it converges.
 func ReconcileTask(task *AgentTask, now time.Time) (changed bool, err error) {
 	if task == nil {
 		return false, invalidf("task is nil")
