@@ -74,6 +74,7 @@ function render(reader: ReaderPage) {
           revision: 1,
           createdAt: "2026-02-03T04:05:06Z",
           updatedAt: "2026-02-03T04:05:06Z",
+          sources: [],
         },
         selection: {
           resource: "rs_1",
@@ -99,6 +100,9 @@ function render(reader: ReaderPage) {
         fromId: "ci_1",
         toId: "ci_2",
       })}
+      onOpenItem={() => {}}
+      onOpenSource={() => {}}
+      focusBlock={null}
     />,
   );
 }

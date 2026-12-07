@@ -116,6 +116,7 @@ export function App() {
   const [error, setError] = useState("");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
+  const [focusBlock, setFocusBlock] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [retrying, setRetrying] = useState(false);
@@ -237,6 +238,7 @@ export function App() {
   useEffect(() => {
     if (route.view !== "reader") {
       openedRef.current = null;
+      setFocusBlock(null);
     }
   }, [route.view]);
 
@@ -295,7 +297,20 @@ export function App() {
         setLastList(route.view);
       }
       setSelectedId(id);
+      setFocusBlock(null);
       navigate({ view: "reader", itemId: id });
+    },
+    [navigate, route.view],
+  );
+
+  const openSource = useCallback(
+    (contentID: string, blockID?: string) => {
+      if (route.view !== "reader") {
+        setLastList(route.view);
+      }
+      setSelectedId(contentID);
+      setFocusBlock(blockID ?? null);
+      navigate({ view: "reader", itemId: contentID });
     },
     [navigate, route.view],
   );
@@ -429,17 +444,13 @@ export function App() {
       return;
     }
     if (route.view === "timeline") {
-      if (!timeline?.hasMore || !timeline.nextCursor) {
+      if (timelineMode !== "completion" || !timeline?.hasMore || !timeline.nextCursor) {
         return;
       }
       setLoading(true);
       try {
         const next = await api.timeline(timelineMode, timelineWeeks, timeline.nextCursor);
-        if (timelineMode === "completion") {
-          setTimeline({ ...next, completion: [...timeline.completion, ...next.completion] });
-        } else {
-          setTimeline(next);
-        }
+        setTimeline({ ...next, completion: [...(timeline?.completion ?? []), ...next.completion] });
       } catch (err) {
         setError(errorMessage(err));
       } finally {
@@ -922,7 +933,7 @@ export function App() {
             onCreate={createNote}
             onUpdate={updateNote}
             onRevisions={noteRevisions}
-            onOpenSource={openItem}
+            onOpenSource={openSource}
           />
         )}
 
@@ -956,6 +967,9 @@ export function App() {
             relations={relations}
             relationTargets={relationTargets.map((item) => ({ id: item.id, title: item.title }))}
             onCreateRelation={createRelationForReader}
+            onOpenItem={openItem}
+            onOpenSource={openSource}
+            focusBlock={focusBlock}
           />
         )}
       </main>

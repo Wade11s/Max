@@ -193,7 +193,7 @@ export function TimelineView({
         </div>
       )}
 
-      {timeline?.hasMore && (
+      {mode === "completion" && timeline?.hasMore && (
         <button type="button" className="secondary more-button" onClick={onLoadMore} disabled={loading}>
           {loading ? "Loading…" : "Load more"}
         </button>

@@ -1,0 +1,326 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Item, Note, Relation, TimelineView as TimelineData, TodayView as TodayData } from "../mygo";
+import { NotesPanel } from "../components/NotesPanel";
+import { TagManager } from "../components/TagManager";
+import { ReaderView } from "./ReaderView";
+import { TimelineView } from "./TimelineView";
+import { TodayView } from "./TodayView";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const item: Item = {
+  id: "ci_1",
+  type: "paper",
+  title: "Local-first software",
+  author: "Martin Kleppmann",
+  source: "arXiv",
+  canonicalUrl: "https://arxiv.org/abs/1806.10254",
+  readingState: "reading",
+  completion: "",
+  progressBps: 0,
+  archived: false,
+  shortlisted: true,
+  extractionState: "succeeded",
+  readable: true,
+  canRetry: false,
+  readingMinutes: 42,
+  acquiredAt: "2026-02-09T09:00:00Z",
+  versionId: "cv_1",
+  versionOrdinal: 1,
+};
+
+const second: Item = { ...item, id: "ci_2", title: "Shortlisted paper" };
+
+const today: TodayData = {
+  entries: [
+    { item, source: "continue" },
+    { item: second, source: "shortlist" },
+  ],
+  hidden: [],
+  totalMinutes: 84,
+  staleDays: 30,
+};
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function render(node: React.ReactNode) {
+  act(() => root.render(node));
+  return container;
+}
+
+function pressEnter(node: Element) {
+  act(() => {
+    node.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+}
+
+describe("real DOM regressions", () => {
+  it("opens Today only when Enter lands on the row itself", () => {
+    const onOpen = vi.fn();
+    const view = render(
+      <TodayView
+        today={today}
+        review={null}
+        loading={false}
+        busy={false}
+        onOpen={onOpen}
+        onSelect={() => {}}
+        selectedId={null}
+        onMove={() => {}}
+        onHide={() => {}}
+        onUnhide={() => {}}
+        onShortlist={() => {}}
+        onStaleDays={() => {}}
+        onCapture={() => {}}
+      />,
+    );
+    const row = view.querySelector(".today-row[data-item-id='ci_1']");
+    if (!row) throw new Error("row missing");
+    for (const action of ["today-shortlist", "hide-today", "today-open"]) {
+      const nested = row.querySelector(`[data-action='${action}']`);
+      if (!nested) throw new Error(`nested ${action} missing`);
+      pressEnter(nested);
+    }
+    expect(onOpen).not.toHaveBeenCalled();
+    pressEnter(row);
+    expect(onOpen).toHaveBeenCalledWith("ci_1");
+  });
+
+  it("focuses the first tag field and closes the tag manager on Escape", () => {
+    const onClose = vi.fn();
+    render(
+      <TagManager
+        tags={[]}
+        merges={[]}
+        busy={false}
+        onClose={onClose}
+        onCreate={() => {}}
+        onRename={() => {}}
+        onPin={() => {}}
+        onMerge={() => {}}
+        onUndo={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    const input = container.querySelector("[aria-label='New tag name']");
+    if (!input) throw new Error("tag input missing");
+    expect(document.activeElement).toBe(input);
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("keeps a global Notes empty state and opens a note passage source", () => {
+    const onOpenSource = vi.fn();
+    render(
+      <NotesPanel
+        notes={[]}
+        busy={false}
+        onCreate={async () => {}}
+        onUpdate={async () => ({})}
+        onRevisions={async () => []}
+        onOpenSource={onOpenSource}
+        emptyMessage="No notes yet. Write the first one below."
+      />,
+    );
+    expect(container.textContent).toContain("No notes yet. Write the first one below.");
+    expect(container.textContent).not.toContain("No notes on this item yet");
+
+    const note: Note = {
+      id: "nt_1",
+      resource: "rs_note",
+      contentId: "ci_1",
+      title: "Retry note",
+      markdown: "> quote",
+      revision: 1,
+      createdAt: "2026-02-10T10:00:00Z",
+      updatedAt: "2026-02-10T10:00:00Z",
+      sources: [
+        {
+          kind: "passage",
+          resource: "rs_passage",
+          contentId: "ci_1",
+          versionId: "cv_1",
+          blockId: "tb_9",
+          quote: "Retry creates a new immutable attempt",
+          startChar: 4,
+          endChar: 9,
+          createdAt: "2026-02-10T10:00:00Z",
+        },
+        { kind: "content", resource: "ci_1", contentId: "ci_1", createdAt: "2026-02-10T10:00:00Z" },
+      ],
+    };
+    render(
+      <NotesPanel
+        notes={[note]}
+        busy={false}
+        onCreate={async () => {}}
+        onUpdate={async () => ({})}
+        onRevisions={async () => []}
+        onOpenSource={onOpenSource}
+      />,
+    );
+    const noteButton = container.querySelector(".note-item[data-note-id='nt_1']");
+    if (!noteButton) throw new Error("note button missing");
+    act(() => noteButton.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    const passageAction = container.querySelector("[data-action='open-source-passage']");
+    if (!passageAction) throw new Error("passage action missing");
+    expect(passageAction.textContent).toContain("Open passage");
+    act(() => passageAction.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(onOpenSource).toHaveBeenCalledWith("ci_1", "tb_9");
+  });
+
+  it("opens a relation target from the reader with a real button", () => {
+    const onOpenItem = vi.fn();
+    const relation: Relation = {
+      id: "rl_1",
+      type: "extends",
+      rationale: "One builds on the other.",
+      evidence: "quote",
+      origin: "human",
+      status: "suggested",
+      fromId: "ci_1",
+      toId: "ci_2",
+      fromTitle: "Local-first software",
+      toTitle: "Shortlisted paper",
+    };
+    render(
+      <ReaderView
+        reader={{ item, blocks: [], hasMore: false }}
+        loading={false}
+        busy={false}
+        onBack={() => {}}
+        onRetry={() => {}}
+        onLoadMore={() => {}}
+        retrying={false}
+        onShortlist={() => {}}
+        onArchive={() => {}}
+        onProgress={() => {}}
+        onFinish={() => {}}
+        onReopen={() => {}}
+        tags={[]}
+        assignments={[]}
+        onAssignTag={() => {}}
+        onRemoveTag={() => {}}
+        onManageTags={() => {}}
+        notes={[]}
+        onCreateNote={async () => {}}
+        onUpdateNote={async () => ({})}
+        onNoteRevisions={async () => []}
+        selections={[]}
+        onSaveSelection={async () => ({
+          resource: "rs_1",
+          kind: "passage",
+          contentId: "ci_1",
+          versionId: "cv_1",
+          blockId: "tb_1",
+          quote: "text",
+          startChar: 0,
+          endChar: 4,
+          createdAt: "2026-02-03T04:05:06Z",
+        })}
+        onAssignSelectionTag={async () => {}}
+        onNoteFromSelection={async () => ({
+          note: {
+            id: "nt_1",
+            resource: "rs_1",
+            title: "Note",
+            markdown: "Note",
+            revision: 1,
+            createdAt: "2026-02-03T04:05:06Z",
+            updatedAt: "2026-02-03T04:05:06Z",
+            sources: [],
+          },
+          selection: {
+            resource: "rs_1",
+            kind: "passage",
+            contentId: "ci_1",
+            versionId: "cv_1",
+            blockId: "tb_1",
+            quote: "text",
+            startChar: 0,
+            endChar: 4,
+            createdAt: "2026-02-03T04:05:06Z",
+          },
+        })}
+        relations={[relation]}
+        relationTargets={[]}
+        onCreateRelation={async () => relation}
+        onOpenItem={onOpenItem}
+        onOpenSource={() => {}}
+        focusBlock={null}
+      />,
+    );
+    const target = container.querySelector("[data-action='open-relation-target']");
+    if (!target) throw new Error("relation target missing");
+    expect(target.tagName).toBe("BUTTON");
+    expect(target.textContent).toContain("Shortlisted paper");
+    // A native button activates on Enter and Space; the browser owns that
+    // behavior, so this asserts the semantic element and the click path.
+    act(() => (target as HTMLButtonElement).click());
+    expect(onOpenItem).toHaveBeenCalledWith("ci_2");
+  });
+
+  it("renders every acquisition entry and no acquisition Load more", () => {
+    const entries = Array.from({ length: 130 }, (_, index) => ({
+      item: { ...item, id: `ci_${index}`, title: `Item ${index}` },
+      day: "2026-02-09T00:00:00Z",
+    }));
+    const timeline: TimelineData = {
+      mode: "acquisition",
+      from: "2026-02-09T00:00:00Z",
+      to: "2026-02-16T00:00:00Z",
+      weeks: [
+        {
+          start: "2026-02-09T00:00:00Z",
+          saved: 130,
+          remaining: 130,
+          days: [
+            {
+              day: "2026-02-09T00:00:00Z",
+              saved: 130,
+              remaining: 130,
+              entries,
+            },
+          ],
+        },
+      ],
+      completion: [],
+      hasMore: true,
+    };
+    render(
+      <TimelineView
+        timeline={timeline}
+        mode="acquisition"
+        weeks={4}
+        loading={false}
+        onMode={() => {}}
+        onWeeks={() => {}}
+        onLoadMore={() => {}}
+        onOpen={() => {}}
+        onSelect={() => {}}
+        selectedId={null}
+        onCapture={() => {}}
+      />,
+    );
+    expect(container.querySelectorAll(".timeline-day .timeline-item")).toHaveLength(130);
+    expect(container.textContent).toContain("130 saved · 130 remaining");
+    expect(container.textContent).not.toContain("Load more");
+  });
+});

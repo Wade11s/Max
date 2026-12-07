@@ -8,14 +8,23 @@ type Props = {
   onCreate: (title: string, markdown: string) => Promise<void>;
   onUpdate: (note: Note, title: string, markdown: string) => Promise<NoteEditResult>;
   onRevisions: (noteID: string) => Promise<NoteRevision[]>;
-  onOpenSource: (contentID: string) => void;
+  onOpenSource: (contentID: string, blockID?: string) => void;
+  emptyMessage?: string;
 };
 
 function initialMarkdown(note: Note | null): string {
   return note?.markdown ?? "";
 }
 
-export function NotesPanel({ notes, busy, onCreate, onUpdate, onRevisions, onOpenSource }: Props) {
+export function NotesPanel({
+  notes,
+  busy,
+  onCreate,
+  onUpdate,
+  onRevisions,
+  onOpenSource,
+  emptyMessage = "No notes on this item yet. Select text or write one below.",
+}: Props) {
   const [selectedID, setSelectedID] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftMarkdown, setDraftMarkdown] = useState("");
@@ -102,12 +111,15 @@ export function NotesPanel({ notes, busy, onCreate, onUpdate, onRevisions, onOpe
                 rev {note.revision} · {relativeTime(note.updatedAt)}
               </span>
               <span className="note-excerpt">{noteExcerpt(note.markdown)}</span>
+              {note.sources.length > 0 && (
+                <span className="note-source-count">
+                  {note.sources.length} {note.sources.length === 1 ? "source" : "sources"}
+                </span>
+              )}
             </button>
           </li>
         ))}
-        {notes.length === 0 && (
-          <li className="muted-copy">No notes on this item yet. Select text or write one below.</li>
-        )}
+        {notes.length === 0 && <li className="muted-copy">{emptyMessage}</li>}
       </ul>
 
       {selected ? (
@@ -142,14 +154,37 @@ export function NotesPanel({ notes, busy, onCreate, onUpdate, onRevisions, onOpe
             >
               Revisions
             </button>
-            {selected.contentId && (
-              <button
-                type="button"
-                className="ghost small"
-                onClick={() => onOpenSource(selected.contentId ?? "")}
-              >
-                Open source
-              </button>
+          </div>
+          <div className="note-sources" aria-label="Note sources">
+            {selected.sources.length > 0 ? (
+              <ul>
+                {selected.sources.map((source) => (
+                  <li key={source.resource} data-source-kind={source.kind}>
+                    <button
+                      type="button"
+                      className="ghost small"
+                      data-action={source.kind === "content" ? "open-source-item" : "open-source-passage"}
+                      onClick={() =>
+                        onOpenSource(source.contentId ?? "", source.kind === "content" ? undefined : source.blockId)
+                      }
+                    >
+                      {source.kind === "content" ? "Open item" : `Open ${source.kind}`}
+                    </button>
+                    {source.quote && <blockquote>{source.quote}</blockquote>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              selected.contentId && (
+                <button
+                  type="button"
+                  className="ghost small"
+                  data-action="open-source-item"
+                  onClick={() => onOpenSource(selected.contentId ?? "")}
+                >
+                  Open item
+                </button>
+              )
             )}
           </div>
           {conflict && (

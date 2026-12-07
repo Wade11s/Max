@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Tag, TagMerge } from "../mygo";
 
 type Props = {
@@ -31,8 +31,26 @@ export function TagManager({
   const [mergeSource, setMergeSource] = useState("");
   const [mergeTarget, setMergeTarget] = useState("");
   const [confirmDelete, setConfirmDelete] = useState("");
+  const firstInput = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    firstInput.current?.focus();
+  }, []);
   return (
-    <dialog className="tag-manager" open aria-label="Manage tags" data-testid="tag-manager">
+    <dialog
+      className="tag-manager"
+      open
+      aria-label="Manage tags"
+      data-testid="tag-manager"
+      onKeyDown={(event) => {
+        // The dialog renders with `open` rather than showModal, so it handles
+        // Escape itself instead of relying on the native cancel event.
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
       <header className="dialog-head">
         <div>
           <p className="eyebrow">Organize</p>
@@ -54,6 +72,7 @@ export function TagManager({
         }}
       >
         <input
+          ref={firstInput}
           aria-label="New tag name"
           placeholder="New tag"
           value={newName}

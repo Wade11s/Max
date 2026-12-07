@@ -795,6 +795,13 @@ kbd {
   overflow-wrap: break-word;
 }
 
+.reading-column p[data-cited="true"] {
+  border-left: 3px solid var(--primary);
+  background: var(--surface-2);
+  padding: 6px 10px;
+  margin-left: -13px;
+}
+
 .page-marker {
   margin: 28px 0 12px;
   padding-top: 8px;
@@ -1606,8 +1613,20 @@ kbd {
 .relation-target {
   display: inline;
   margin-left: 6px;
+  font: inherit;
   font-weight: 500;
+  color: var(--primary);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
   overflow-wrap: anywhere;
+}
+
+.relation-target:hover,
+.relation-target:focus-visible {
+  text-decoration: underline;
 }
 
 .relation-list p {

@@ -8,7 +8,7 @@ type Props = {
   onCreate: (title: string, markdown: string) => Promise<void>;
   onUpdate: (note: Note, title: string, markdown: string) => Promise<NoteEditResult>;
   onRevisions: (noteID: string) => Promise<NoteRevision[]>;
-  onOpenSource: (contentID: string) => void;
+  onOpenSource: (contentID: string, blockID?: string) => void;
 };
 
 export function NotesView({
@@ -42,6 +42,7 @@ export function NotesView({
           onUpdate={onUpdate}
           onRevisions={onRevisions}
           onOpenSource={onOpenSource}
+          emptyMessage="No notes yet. Write the first one below."
         />
       )}
     </div>

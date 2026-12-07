@@ -125,7 +125,11 @@ export function TodayView({
                 onClick={() => onSelect(entry.item.id)}
                 onDoubleClick={() => onOpen(entry.item.id)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") {
+                  if (event.target !== event.currentTarget) {
+                    return;
+                  }
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
                     onOpen(entry.item.id);
                   }
                 }}

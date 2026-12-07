@@ -79,6 +79,9 @@ type Props = {
     rationale: string,
     evidence: string,
   ) => Promise<Relation>;
+  onOpenItem: (id: string) => void;
+  onOpenSource: (contentID: string, blockID?: string) => void;
+  focusBlock: string | null;
 };
 
 export function ReaderView({
@@ -110,8 +113,12 @@ export function ReaderView({
   relations,
   relationTargets,
   onCreateRelation,
+  onOpenItem,
+  onOpenSource,
+  focusBlock,
 }: Props) {
   const columnRef = useRef<HTMLDivElement | null>(null);
+  const [citedBlock, setCitedBlock] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingSelection | null>(null);
   const [working, setWorking] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
@@ -139,6 +146,25 @@ export function ReaderView({
     const timer = window.setTimeout(() => setFlash(""), 2500);
     return () => window.clearTimeout(timer);
   }, [flash]);
+
+  useEffect(() => {
+    if (!focusBlock || !reader?.item.readable) {
+      setCitedBlock(null);
+      return;
+    }
+    const column = columnRef.current;
+    if (!column) {
+      return;
+    }
+    const target = [...column.querySelectorAll<HTMLElement>("[data-block-id]")].find(
+      (node) => node.dataset.blockId === focusBlock,
+    );
+    if (!target) {
+      return;
+    }
+    setCitedBlock(focusBlock);
+    target.scrollIntoView({ block: "center" });
+  }, [focusBlock, reader?.item.readable, reader?.blocks]);
 
   if (!reader) {
     return (
@@ -324,6 +350,7 @@ export function ReaderView({
                   data-block-id={block.id}
                   data-block-start={block.startChar}
                   data-block-end={block.endChar}
+                  data-cited={citedBlock === block.id ? "true" : undefined}
                 >
                   {block.text}
                 </p>
@@ -378,19 +405,30 @@ export function ReaderView({
             </p>
           ) : (
             <ul className="relation-list">
-              {relations.map((relation) => (
+              {relations.map((relation) => {
+                const targetID = relation.fromId === item.id ? relation.toId : relation.fromId;
+                const targetTitle =
+                  relation.fromId === item.id ? relation.toTitle : relation.fromTitle;
+                return (
                 <li key={relation.id} data-relation-id={relation.id}>
                   <span className="relation-type">{relation.type}</span>
-                  <span className="relation-target">
-                    {relation.fromId === item.id ? relation.toTitle : relation.fromTitle}
-                  </span>
+                  <button
+                    type="button"
+                    className="relation-target"
+                    data-action="open-relation-target"
+                    data-target-id={targetID}
+                    onClick={() => onOpenItem(targetID)}
+                  >
+                    {targetTitle}
+                  </button>
                   <p>{relation.rationale}</p>
                   <blockquote>{relation.evidence}</blockquote>
                   <span className="origin-label">
                     {relation.origin} · {relation.status}
                   </span>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </div>
@@ -402,7 +440,7 @@ export function ReaderView({
         onCreate={onCreateNote}
         onUpdate={onUpdateNote}
         onRevisions={onNoteRevisions}
-        onOpenSource={() => onBack()}
+        onOpenSource={onOpenSource}
       />
 
       {pending && (
