@@ -1,0 +1,30 @@
+{"command":"get_state","data":{"autoCompactionEnabled":true,"followUpMode":"one-at-a-time","isCompacting":false,"isStreaming":false,"messageCount":0,"model":{"id":"dgx-spark/Inkling-2-Mini","provider":"magpie"},"pendingMessageCount":0,"sessionId":"01a25179-0cb4-73d6-bbe7-b66d3bbd8a7f","steeringMode":"one-at-a-time","thinkingLevel":"off"},"id":"s1","success":true,"type":"response"}
+{"command":"get_commands","data":{"commands":[]},"id":"c1","success":true,"type":"response"}
+{"command":"prompt","data":{"disposition":"started"},"id":"p1","success":true,"type":"response"}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"system","content":""}}
+{"type":"message_end","message":{"role":"system","content":""}}
+{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"You are summarizing an English passage for a reading app.\n\nPassage:\nThe lantern burned low on the kitchen table while the rain kept its steady rhythm against the window. Mara read the same paragraph three times before she understood what it asked of her. She closed the book, and the room seemed to wait for a decision.\n\nReply with only this envelope, with no preamble, no code fence, and no extra lines:\n<final_json>{\"summary_zh\":\"<one concise sentence in Simplified Chinese, at most 40 characters>\",\"quote\":\"<the first sentence of the passage, copied exactly in English, character for character>\"}</final_json>"}]}}
+{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"You are summarizing an English passage for a reading app.\n\nPassage:\nThe lantern burned low on the kitchen table while the rain kept its steady rhythm against the window. Mara read the same paragraph three times before she understood what it asked of her. She closed the book, and the room seemed to wait for a decision.\n\nReply with only this envelope, with no preamble, no code fence, and no extra lines:\n<final_json>{\"summary_zh\":\"<one concise sentence in Simplified Chinese, at most 40 characters>\",\"quote\":\"<the first sentence of the passage, copied exactly in English, character for character>\"}</final_json>"}]}}
+{"type":"message_start","message":{"role":"assistant","content":[]}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"<"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"final"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"_"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"json>{"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"\"summary"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"_"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"zh\":\"\u96e8\u58f0\u4e0e\u4f4e"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"\u706f\u4e0b\uff0c\u9a6c\u62c9\u53cd\u590d\u54c1"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"\u8bfb\uff0c\u623f\u95f4\u4f3c\u4e4e\u90fd\u5728"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"\u7b49\u5979\u505a\u51fa\u51b3\u5b9a\u3002\","}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"\"quote"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"\":\"The lantern burn"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"ed low on the kitchen table while the"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":" rain kept its steady rhythm against the"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":" window.\"}</final"}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"_json>"}}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"<final_json>{\"summary_zh\":\"\u96e8\u58f0\u4e0e\u4f4e\u706f\u4e0b\uff0c\u9a6c\u62c9\u53cd\u590d\u54c1\u8bfb\uff0c\u623f\u95f4\u4f3c\u4e4e\u90fd\u5728\u7b49\u5979\u505a\u51fa\u51b3\u5b9a\u3002\",\"quote\":\"The lantern burned low on the kitchen table while the rain kept its steady rhythm against the window.\"}</final_json>"}],"provider":"magpie","model":"dgx-spark/Inkling-2-Mini","responseModel":"","stopReason":"stop"}}
+{"type":"turn_end"}
+{"type":"agent_end","willRetry":false}
+{"aborted":false,"type":"agent_settled"}
