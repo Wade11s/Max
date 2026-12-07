@@ -1,0 +1,32 @@
+name: Corpus
+
+on:
+  push:
+    paths:
+      - "corpus/**"
+      - "tools/corpus/**"
+      - ".github/workflows/corpus.yml"
+  pull_request:
+    paths:
+      - "corpus/**"
+      - "tools/corpus/**"
+      - ".github/workflows/corpus.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile collector
+        run: python3 -m py_compile tools/corpus/collect.py
+      - name: Validate manifest
+        run: python3 tools/corpus/collect.py --check-only
+      - name: Verify recorded replay offline
+        run: python3 tools/corpus/collect.py --offline
