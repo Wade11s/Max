@@ -31,7 +31,7 @@ func TestSummaryArtifactsAreVersionedAndTaggable(t *testing.T) {
 	item := createContent(t, s, "Summary")
 	text := "SQLite is an embedded database with FTS5."
 	_, block, _ := createVersion(t, s, item.ID, text)
-	task := submitTask(t, s, item.ID, "summary-task-1")
+	task := submitTaskKind(t, s, domain.TaskSummarize, item.ID, "summary-task-1")
 
 	claim := domain.Claim{
 		Text: "SQLite provides embedded search.",
@@ -81,7 +81,7 @@ func TestSummaryArtifactsAreVersionedAndTaggable(t *testing.T) {
 		t.Fatalf("tag summary resource: %v", err)
 	}
 
-	task2 := submitTask(t, s, item.ID, "summary-task-2")
+	task2 := submitTaskKind(t, s, domain.TaskSummarize, item.ID, "summary-task-2")
 	second, err := s.SaveSummary(ctx, store.SaveSummaryInput{
 		ContentID: item.ID,
 		TaskID:    task2.ID,

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/Wade11s/Max/internal/domain"
 	"github.com/Wade11s/Max/internal/store"
@@ -93,6 +94,102 @@ func TestTaskDedupAndTransitions(t *testing.T) {
 	}
 	if retry.Reused || retry.Task.ParentTaskID != next.Task.ID {
 		t.Fatalf("retry = %+v", retry.Task)
+	}
+}
+
+func TestTaskRuntimeAndFirstResultAreStored(t *testing.T) {
+	ctx := context.Background()
+	s := openStore(t)
+	item := createContent(t, s, "Runtime")
+	sub, err := s.SubmitTask(ctx, taskRequest(item.ID, "runtime:"+string(item.ID)), fixed(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SetTaskRuntime(ctx, sub.Task.ID, domain.RuntimeIdentity{
+		Provider: "magpie", Model: "dgx-spark/Inkling-2-Mini", ResponseModel: "",
+	}, fixed(2)); !errors.Is(err, domain.ErrState) {
+		t.Fatalf("runtime before start err = %v", err)
+	}
+	if _, err := s.StartTask(ctx, sub.Task.ID, fixed(3)); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := s.SetTaskRuntime(ctx, sub.Task.ID, domain.RuntimeIdentity{
+		Provider: "magpie", Model: "dgx-spark/Inkling-2-Mini", ResponseModel: "served-alias",
+	}, fixed(4))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.Runtime.Provider != "magpie" || stored.Runtime.ResponseModel != "served-alias" {
+		t.Fatalf("runtime = %+v", stored.Runtime)
+	}
+	first, err := s.SetFirstResult(ctx, sub.Task.ID, 1500*time.Millisecond, fixed(5))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.FirstResultMS != 1500 {
+		t.Fatalf("first result = %d", first.FirstResultMS)
+	}
+	again, err := s.SetFirstResult(ctx, sub.Task.ID, 9000*time.Millisecond, fixed(6))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.FirstResultMS != 1500 {
+		t.Fatalf("first result was overwritten: %d", again.FirstResultMS)
+	}
+	if again.StartedAt == nil || !again.StartedAt.Equal(fixed(3)) {
+		t.Fatalf("started at = %v", again.StartedAt)
+	}
+	reloaded, err := s.GetTask(ctx, sub.Task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.Runtime.Model != "dgx-spark/Inkling-2-Mini" || reloaded.FirstResultMS != 1500 {
+		t.Fatalf("reloaded = %+v", reloaded)
+	}
+}
+
+func TestQueuedTasksResumeAndRunningTasksInterrupt(t *testing.T) {
+	ctx := context.Background()
+	s := openStore(t)
+	item := createContent(t, s, "Restart")
+	queued, err := s.SubmitTask(ctx, taskRequest(item.ID, "queued:"+string(item.ID)), fixed(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	running, err := s.SubmitTask(ctx, taskRequest(item.ID, "running:"+string(item.ID)), fixed(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.StartTask(ctx, running.Task.ID, fixed(2)); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := s.QueuedTasks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pending) != 1 || pending[0].ID != queued.Task.ID {
+		t.Fatalf("queued = %+v", pending)
+	}
+	report, err := s.Reconcile(ctx, fixed(9))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Interrupted != 1 {
+		t.Fatalf("interrupted = %d", report.Interrupted)
+	}
+	reloaded, err := s.GetTask(ctx, running.Task.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.State != domain.TaskFailed || reloaded.ErrorCode != "interrupted" {
+		t.Fatalf("interrupted task = %+v", reloaded)
+	}
+	pending, err = s.QueuedTasks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pending) != 1 || pending[0].ID != queued.Task.ID {
+		t.Fatalf("queued after reconcile = %+v", pending)
 	}
 }
 

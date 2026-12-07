@@ -12,19 +12,92 @@ import (
 
 const taskColumns = `task_id, kind, state, agent_id, provider, model, language,
 	idempotency_key, content_id, parent_task_id, result_resource_id, attempts,
-	error_code, error_message, created_at_ms, updated_at_ms`
+	runtime_provider, runtime_model, runtime_response_model, first_result_ms,
+	error_code, error_message, started_at_ms, created_at_ms, updated_at_ms`
 
 type taskPlanner func(active, latest *domain.AgentTask, req domain.TaskRequest, id domain.TaskID, now time.Time) (domain.TaskSubmission, error)
 
+type taskExtra func(domain.AgentTask) ([]Stmt, error)
+
 func (s *Store) SubmitTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
-	return s.planTask(ctx, "task.submit", req, now, domain.SubmitTask)
+	return s.planTask(ctx, "task.submit", req, now, domain.SubmitTask, nil)
 }
 
 func (s *Store) RegenerateTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
-	return s.planTask(ctx, "task.regenerate", req, now, domain.RegenerateTask)
+	return s.planTask(ctx, "task.regenerate", req, now, domain.RegenerateTask, nil)
 }
 
-func (s *Store) planTask(ctx context.Context, name string, req domain.TaskRequest, now time.Time, plan taskPlanner) (domain.TaskSubmission, error) {
+// SubmitChatTask creates or reuses a Chat task and stores its question, its
+// selection, and the visible user turn in the same commit.
+func (s *Store) SubmitChatTask(ctx context.Context, req domain.TaskRequest, input domain.TaskInput, messageID string, now time.Time) (domain.TaskSubmission, error) {
+	return s.planTask(ctx, "task.submit_chat", req, now, domain.SubmitTask, func(task domain.AgentTask) ([]Stmt, error) {
+		input.TaskID = task.ID
+		if err := input.Validate(); err != nil {
+			return nil, err
+		}
+		message := domain.ChatMessage{
+			ID:        messageID,
+			ContentID: task.ContentID,
+			TaskID:    task.ID,
+			Role:      domain.ChatUser,
+			Text:      input.Question,
+			CreatedAt: now,
+		}
+		if err := message.Validate(); err != nil {
+			return nil, err
+		}
+		return []Stmt{
+			{
+				SQL: `INSERT INTO agent_task_inputs(task_id, question, selection_block_id,
+					selection_quote, selection_start, selection_end) VALUES (?,?,?,?,?,?)`,
+				Args: []any{string(task.ID), input.Question, string(input.SelectionBlockID),
+					input.SelectionQuote, int64(input.SelectionStart), int64(input.SelectionEnd)},
+			},
+			{
+				SQL: `INSERT INTO chat_messages(message_id, content_id, task_id, role, text,
+					agent_id, model_id, language, created_at_ms) VALUES (?,?,?,'user',?,'','','',?)`,
+				Args: []any{message.ID, string(message.ContentID), string(message.TaskID),
+					message.Text, toMS(message.CreatedAt)},
+			},
+		}, nil
+	})
+}
+
+func (s *Store) RegenerateChatTask(ctx context.Context, req domain.TaskRequest, input domain.TaskInput, messageID string, now time.Time) (domain.TaskSubmission, error) {
+	return s.planTask(ctx, "task.regenerate_chat", req, now, domain.RegenerateTask, func(task domain.AgentTask) ([]Stmt, error) {
+		input.TaskID = task.ID
+		if err := input.Validate(); err != nil {
+			return nil, err
+		}
+		message := domain.ChatMessage{
+			ID:        messageID,
+			ContentID: task.ContentID,
+			TaskID:    task.ID,
+			Role:      domain.ChatUser,
+			Text:      input.Question,
+			CreatedAt: now,
+		}
+		if err := message.Validate(); err != nil {
+			return nil, err
+		}
+		return []Stmt{
+			{
+				SQL: `INSERT INTO agent_task_inputs(task_id, question, selection_block_id,
+					selection_quote, selection_start, selection_end) VALUES (?,?,?,?,?,?)`,
+				Args: []any{string(task.ID), input.Question, string(input.SelectionBlockID),
+					input.SelectionQuote, int64(input.SelectionStart), int64(input.SelectionEnd)},
+			},
+			{
+				SQL: `INSERT INTO chat_messages(message_id, content_id, task_id, role, text,
+					agent_id, model_id, language, created_at_ms) VALUES (?,?,?,'user',?,'','','',?)`,
+				Args: []any{message.ID, string(message.ContentID), string(message.TaskID),
+					message.Text, toMS(message.CreatedAt)},
+			},
+		}, nil
+	})
+}
+
+func (s *Store) planTask(ctx context.Context, name string, req domain.TaskRequest, now time.Time, plan taskPlanner, extra taskExtra) (domain.TaskSubmission, error) {
 	var submission domain.TaskSubmission
 	_, err := s.Write(ctx, name, func(ctx context.Context, r Reader) ([]Stmt, error) {
 		active, err := r.One(ctx, `SELECT `+taskColumns+` FROM agent_tasks
@@ -59,15 +132,25 @@ func (s *Store) planTask(ctx context.Context, name string, req domain.TaskReques
 			return nil, nil
 		}
 		task := submission.Task
-		return []Stmt{{
-			SQL: `INSERT INTO agent_tasks(` + taskColumns + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		stmts := []Stmt{{
+			SQL: `INSERT INTO agent_tasks(` + taskColumns + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			Args: []any{
 				string(task.ID), string(task.Kind), string(task.State), task.AgentID, task.Provider,
 				task.Model, task.Language, task.IdempotencyKey, string(task.ContentID),
 				string(task.ParentTaskID), string(task.ResultResource), int64(task.Attempts),
-				task.ErrorCode, task.ErrorMessage, toMS(task.CreatedAt), toMS(task.UpdatedAt),
+				task.Runtime.Provider, task.Runtime.Model, task.Runtime.ResponseModel,
+				int64(task.FirstResultMS), task.ErrorCode, task.ErrorMessage,
+				nullMS(task.StartedAt), toMS(task.CreatedAt), toMS(task.UpdatedAt),
 			},
-		}}, nil
+		}}
+		if extra != nil {
+			more, err := extra(task)
+			if err != nil {
+				return nil, err
+			}
+			stmts = append(stmts, more...)
+		}
+		return stmts, nil
 	})
 	if err != nil {
 		return domain.TaskSubmission{}, err
@@ -191,10 +274,13 @@ func (s *Store) transitionTask(ctx context.Context, name string, id domain.TaskI
 		}
 		result = task
 		return []Stmt{{
-			SQL: `UPDATE agent_tasks SET state = ?, result_resource_id = ?, error_code = ?, error_message = ?, updated_at_ms = ?
+			SQL: `UPDATE agent_tasks SET state = ?, result_resource_id = ?, error_code = ?, error_message = ?,
+				runtime_provider = ?, runtime_model = ?, runtime_response_model = ?, first_result_ms = ?,
+				started_at_ms = ?, updated_at_ms = ?
 				WHERE task_id = ? AND state = ?`,
 			Args: []any{string(task.State), string(task.ResultResource), task.ErrorCode, task.ErrorMessage,
-				toMS(task.UpdatedAt), string(task.ID), string(before)},
+				task.Runtime.Provider, task.Runtime.Model, task.Runtime.ResponseModel, task.FirstResultMS,
+				nullMS(task.StartedAt), toMS(task.UpdatedAt), string(task.ID), string(before)},
 			Guard: true,
 		}}, nil
 	})
@@ -285,19 +371,39 @@ func scanTask(row Row) (domain.AgentTask, error) {
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	code, err := row.String(12)
+	runtimeProvider, err := row.String(12)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	message, err := row.String(13)
+	runtimeModel, err := row.String(13)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	created, err := row.Int(14)
+	runtimeResponse, err := row.String(14)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	updated, err := row.Int(15)
+	firstResult, err := row.Int(15)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	code, err := row.String(16)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	message, err := row.String(17)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	started, err := row.TimePtr(18)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	created, err := row.Int(19)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	updated, err := row.Int(20)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
@@ -314,9 +420,16 @@ func scanTask(row Row) (domain.AgentTask, error) {
 		ParentTaskID:   domain.TaskID(parent),
 		ResultResource: domain.ResourceID(result),
 		Attempts:       int(attempts),
-		ErrorCode:      code,
-		ErrorMessage:   message,
-		CreatedAt:      fromMS(created),
-		UpdatedAt:      fromMS(updated),
+		Runtime: domain.RuntimeIdentity{
+			Provider:      runtimeProvider,
+			Model:         runtimeModel,
+			ResponseModel: runtimeResponse,
+		},
+		FirstResultMS: firstResult,
+		ErrorCode:     code,
+		ErrorMessage:  message,
+		StartedAt:     started,
+		CreatedAt:     fromMS(created),
+		UpdatedAt:     fromMS(updated),
 	}, nil
 }

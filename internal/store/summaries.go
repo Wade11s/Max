@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -25,13 +26,47 @@ type SaveSummaryInput struct {
 }
 
 func (s *Store) SaveSummary(ctx context.Context, input SaveSummaryInput) (domain.Summary, error) {
+	return s.writeSummary(ctx, "summary.save", input, false)
+}
+
+// CompleteSummary stores a new Summary version and the terminal task state in
+// one commit. A task that is no longer running wins, and no artifact is written.
+func (s *Store) CompleteSummary(ctx context.Context, input SaveSummaryInput) (domain.Summary, error) {
+	return s.writeSummary(ctx, "summary.complete", input, true)
+}
+
+func (s *Store) writeSummary(ctx context.Context, name string, input SaveSummaryInput, completeTask bool) (domain.Summary, error) {
 	var summary domain.Summary
-	_, err := s.Write(ctx, "summary.save", func(ctx context.Context, r Reader) ([]Stmt, error) {
+	_, err := s.Write(ctx, name, func(ctx context.Context, r Reader) ([]Stmt, error) {
 		if _, err := loadContent(ctx, r, input.ContentID); err != nil {
 			return nil, err
 		}
-		if _, err := r.One(ctx, `SELECT task_id FROM agent_tasks WHERE task_id = ?`, string(input.TaskID)); err != nil {
+		taskRow, err := r.One(ctx, `SELECT content_id, kind FROM agent_tasks WHERE task_id = ?`, string(input.TaskID))
+		if err != nil {
 			return nil, err
+		}
+		taskContent, err := taskRow.String(0)
+		if err != nil {
+			return nil, err
+		}
+		taskKind, err := taskRow.String(1)
+		if err != nil {
+			return nil, err
+		}
+		if taskContent != string(input.ContentID) {
+			return nil, fmt.Errorf("%w: task %s belongs to another item", domain.ErrInvalid, input.TaskID)
+		}
+		if domain.TaskKind(taskKind) != domain.TaskSummarize {
+			return nil, fmt.Errorf("%w: task %s is %s", domain.ErrInvalid, input.TaskID, taskKind)
+		}
+		if completeTask {
+			state, err := taskState(ctx, r, input.TaskID)
+			if err != nil {
+				return nil, err
+			}
+			if state != domain.TaskRunning {
+				return nil, fmt.Errorf("%w: task %s is %s", ErrConflict, input.TaskID, state)
+			}
 		}
 		row, err := r.One(ctx, `SELECT COALESCE(MAX(version), 0) FROM summaries WHERE content_id = ?`, string(input.ContentID))
 		if err != nil {
@@ -59,20 +94,8 @@ func (s *Store) SaveSummary(ctx context.Context, input SaveSummaryInput) (domain
 		}
 		for _, claim := range summary.Claims {
 			for _, citation := range claim.Citations {
-				block, err := loadBlock(ctx, r, citation.BlockID)
-				if err != nil {
+				if err := validateCitation(ctx, r, summary.ContentID, citation); err != nil {
 					return nil, err
-				}
-				if block.VersionID != citation.VersionID || block.ContentID != summary.ContentID {
-					return nil, fmt.Errorf("%w: citation block %s is from another version", domain.ErrInvalid, citation.BlockID)
-				}
-				if citation.StartChar < block.StartChar || citation.EndChar > block.EndChar {
-					return nil, fmt.Errorf("%w: citation %d..%d outside block %d..%d", domain.ErrInvalid,
-						citation.StartChar, citation.EndChar, block.StartChar, block.EndChar)
-				}
-				if citation.Page != block.Page {
-					return nil, fmt.Errorf("%w: citation page %d does not match block page %d", domain.ErrInvalid,
-						citation.Page, block.Page)
 				}
 			}
 		}
@@ -103,6 +126,15 @@ func (s *Store) SaveSummary(ctx context.Context, input SaveSummaryInput) (domain
 				})
 			}
 		}
+		if completeTask {
+			stmts = append(stmts, Stmt{
+				SQL: `UPDATE agent_tasks SET state = 'succeeded', result_resource_id = ?,
+					error_code = '', error_message = '', updated_at_ms = ?
+					WHERE task_id = ? AND state = 'running'`,
+				Args:  []any{string(summary.Resource), toMS(input.Now), string(input.TaskID)},
+				Guard: true,
+			})
+		}
 		return stmts, nil
 	})
 	if err != nil {
@@ -122,6 +154,26 @@ func (s *Store) GetSummary(ctx context.Context, resource domain.ResourceID) (dom
 		return err
 	})
 	return summary, err
+}
+
+// LatestSummary returns the newest Summary for an item.
+func (s *Store) LatestSummary(ctx context.Context, contentID domain.ContentID) (domain.Summary, bool, error) {
+	var summary domain.Summary
+	found := false
+	err := s.read(ctx, func(ctx context.Context, r Reader) error {
+		row, err := r.One(ctx, `SELECT `+summaryColumns+` FROM summaries WHERE content_id = ?
+			ORDER BY version DESC`, string(contentID))
+		if err != nil {
+			if errors.Is(err, ErrNotFound) {
+				return nil
+			}
+			return err
+		}
+		found = true
+		summary, err = scanSummary(row)
+		return err
+	})
+	return summary, found, err
 }
 
 type SummaryPage struct {

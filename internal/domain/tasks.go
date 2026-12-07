@@ -47,8 +47,11 @@ type AgentTask struct {
 	ParentTaskID   TaskID
 	ResultResource ResourceID
 	Attempts       int
+	Runtime        RuntimeIdentity
+	FirstResultMS  int64
 	ErrorCode      string
 	ErrorMessage   string
+	StartedAt      *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -157,6 +160,11 @@ func TransitionTask(task *AgentTask, next TaskState, result ResourceID, code, me
 	task.State = next
 	task.UpdatedAt = now
 	switch next {
+	case TaskRunning:
+		if task.StartedAt == nil {
+			started := now
+			task.StartedAt = &started
+		}
 	case TaskSucceeded:
 		task.ResultResource = result
 		task.ErrorCode = ""
