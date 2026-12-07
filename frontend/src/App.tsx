@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+  AgentCitation,
+  AgentState,
   Assignment,
   CaptureResult,
   Item,
@@ -17,8 +19,9 @@ import type {
   TodayItem,
   TodayView as TodayData,
 } from "./mygo";
-import { api } from "./api";
+import { api, type ChatSelection } from "./api";
 import { errorMessage } from "./format";
+import { AgentPanel } from "./components/AgentPanel";
 import { CaptureDialog } from "./components/CaptureDialog";
 import { DetailPanel } from "./components/DetailPanel";
 import { TagManager } from "./components/TagManager";
@@ -116,7 +119,10 @@ export function App() {
   const [error, setError] = useState("");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
-  const [focusBlock, setFocusBlock] = useState<string | null>(null);
+  const [focusRange, setFocusRange] = useState<{ blockId: string; start: number; end: number } | null>(null);
+  const [agentState, setAgentState] = useState<AgentState | null>(null);
+  const [agentSelection, setAgentSelection] = useState<ChatSelection | null>(null);
+  const [agentLanguage, setAgentLanguage] = useState("zh-Hans");
   const [toast, setToast] = useState<Toast | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [retrying, setRetrying] = useState(false);
@@ -238,7 +244,7 @@ export function App() {
   useEffect(() => {
     if (route.view !== "reader") {
       openedRef.current = null;
-      setFocusBlock(null);
+      setFocusRange(null);
     }
   }, [route.view]);
 
@@ -297,7 +303,7 @@ export function App() {
         setLastList(route.view);
       }
       setSelectedId(id);
-      setFocusBlock(null);
+      setFocusRange(null);
       navigate({ view: "reader", itemId: id });
     },
     [navigate, route.view],
@@ -309,10 +315,191 @@ export function App() {
         setLastList(route.view);
       }
       setSelectedId(contentID);
-      setFocusBlock(blockID ?? null);
+      setFocusRange(blockID ? { blockId: blockID, start: 0, end: 0 } : null);
       navigate({ view: "reader", itemId: contentID });
     },
     [navigate, route.view],
+  );
+
+  const refreshAgent = useCallback(async (id: string) => {
+    try {
+      setAgentState(await api.agentState(id));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    setAgentSelection(null);
+    if (!selectedId) {
+      setAgentState(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .agentState(selectedId)
+      .then((next) => {
+        if (!cancelled) {
+          setAgentState(next);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(errorMessage(err));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!selectedId || !agentState?.active) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      void refreshAgent(selectedId);
+    }, 1200);
+    return () => window.clearInterval(timer);
+  }, [selectedId, agentState?.active?.id, refreshAgent]);
+
+  const agentAction = useCallback(async (work: () => Promise<void>, message?: string) => {
+    setError("");
+    try {
+      await work();
+      if (message) {
+        setToast({ message });
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, []);
+
+  const enableAgent = useCallback(async () => {
+    const id = selectedId;
+    if (!id) {
+      return;
+    }
+    await agentAction(async () => {
+      await api.acknowledgeAgent(true);
+      await refreshAgent(id);
+    }, "Pi enabled");
+  }, [agentAction, refreshAgent, selectedId]);
+
+  const generateSummary = useCallback(
+    async (regenerate: boolean) => {
+      const id = selectedId;
+      if (!id) {
+        return;
+      }
+      await agentAction(async () => {
+        await api.submitSummary(id, regenerate, agentLanguage);
+        await refreshAgent(id);
+      });
+    },
+    [agentAction, agentLanguage, refreshAgent, selectedId],
+  );
+
+  const askAgentQuestion = useCallback(
+    async (question: string) => {
+      const id = selectedId;
+      if (!id) {
+        return;
+      }
+      await agentAction(async () => {
+        await api.submitChat(id, question, agentSelection, agentLanguage);
+        setAgentSelection(null);
+        await refreshAgent(id);
+      });
+    },
+    [agentAction, agentLanguage, agentSelection, refreshAgent, selectedId],
+  );
+
+  const cancelAgentTask = useCallback(
+    async (taskID: string) => {
+      const id = selectedId;
+      if (!id) {
+        return;
+      }
+      await agentAction(async () => {
+        await api.cancelAgentTask(taskID);
+        await refreshAgent(id);
+      });
+    },
+    [agentAction, refreshAgent, selectedId],
+  );
+
+  const saveSummaryNote = useCallback(async () => {
+    const id = selectedId;
+    const summary = agentState?.summary;
+    if (!id || !summary) {
+      return;
+    }
+    await agentAction(async () => {
+      await api.saveSummaryNote(summary.resource, true);
+      setRefresh((value) => value + 1);
+    }, "Summary saved to Notes");
+  }, [agentAction, agentState?.summary, selectedId]);
+
+  const saveChatNote = useCallback(
+    async (messageID: string) => {
+      await agentAction(async () => {
+        await api.saveChatNote(messageID, true);
+        setRefresh((value) => value + 1);
+      }, "Answer saved to Notes");
+    },
+    [agentAction],
+  );
+
+  const setAgentDefault = useCallback(
+    async (kind: string, agentID: string) => {
+      const id = selectedId;
+      await agentAction(async () => {
+        await api.setAgentDefault(kind, agentID);
+        if (id) {
+          await refreshAgent(id);
+        }
+      });
+    },
+    [agentAction, refreshAgent, selectedId],
+  );
+
+  const askAgentFromSelection = useCallback((selection: ChatSelection) => {
+    setAgentSelection(selection);
+    setToast({ message: "Selection ready for Agent Chat" });
+  }, []);
+
+  const openCitation = useCallback(
+    async (citation: AgentCitation) => {
+      const contentID = selectedId;
+      if (!contentID) {
+        return;
+      }
+      try {
+        let page = reader && reader.item.id === contentID ? reader : await api.read(contentID);
+        let cursor = page.nextCursor;
+        let guard = 0;
+        while (!page.blocks.some((block) => block.id === citation.blockId) && page.hasMore && cursor && guard < 40) {
+          const next = await api.read(contentID, cursor);
+          page = { ...next, blocks: [...page.blocks, ...next.blocks] };
+          cursor = next.nextCursor;
+          guard += 1;
+        }
+        if (route.view !== "reader") {
+          setLastList(route.view);
+        }
+        setReader(page);
+        setFocusRange({
+          blockId: citation.blockId,
+          start: citation.startChar,
+          end: citation.endChar,
+        });
+        navigate({ view: "reader", itemId: contentID });
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    },
+    [navigate, reader, route.view, selectedId],
   );
 
   const back = useCallback(() => {
@@ -969,7 +1156,8 @@ export function App() {
             onCreateRelation={createRelationForReader}
             onOpenItem={openItem}
             onOpenSource={openSource}
-            focusBlock={focusBlock}
+            focusRange={focusRange}
+            onAskAgent={askAgentFromSelection}
           />
         )}
       </main>
@@ -990,6 +1178,28 @@ export function App() {
         onAssignTag={assignTag}
         onRemoveTag={removeTag}
         onManageTags={() => setTagManagerOpen(true)}
+        agentPanel={
+          selected ? (
+            <AgentPanel
+              itemID={selected.id}
+              readable={selected.readable}
+              state={agentState}
+              selection={agentSelection}
+              language={agentLanguage}
+              onLanguage={setAgentLanguage}
+              onEnable={enableAgent}
+              onSummary={generateSummary}
+              onChat={askAgentQuestion}
+              onCancel={cancelAgentTask}
+              onSaveSummary={saveSummaryNote}
+              onSaveChat={saveChatNote}
+              onClearSelection={() => setAgentSelection(null)}
+              onCitation={(citation) => void openCitation(citation)}
+              onDefaultAgent={setAgentDefault}
+              busy={busy}
+            />
+          ) : undefined
+        }
       />
 
       {tagManagerOpen && (

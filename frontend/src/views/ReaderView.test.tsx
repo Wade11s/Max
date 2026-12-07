@@ -102,7 +102,8 @@ function render(reader: ReaderPage) {
       })}
       onOpenItem={() => {}}
       onOpenSource={() => {}}
-      focusBlock={null}
+      onAskAgent={() => {}}
+      focusRange={null}
     />,
   );
 }
@@ -142,3 +143,4 @@ describe("ReaderView", () => {
     expect(html).toContain("Retry extraction");
   });
 });
+

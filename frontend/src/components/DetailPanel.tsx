@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Assignment, Item, Tag } from "../mygo";
 import { hostLabel, readingTime, relativeTime, typeLabel } from "../format";
 import { ExtractionBadge } from "./ExtractionBadge";
@@ -20,6 +21,7 @@ type Props = {
   onAssignTag: (tagID: string) => void;
   onRemoveTag: (assignmentID: string) => void;
   onManageTags: () => void;
+  agentPanel?: ReactNode;
 };
 
 export function DetailPanel({
@@ -38,6 +40,7 @@ export function DetailPanel({
   onAssignTag,
   onRemoveTag,
   onManageTags,
+  agentPanel,
 }: Props) {
   if (!item) {
     return (
@@ -153,6 +156,8 @@ export function DetailPanel({
           onRemove={onRemoveTag}
         />
       </section>
+
+      {agentPanel}
 
       <button
         type="button"
