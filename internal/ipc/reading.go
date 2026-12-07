@@ -27,12 +27,12 @@ type ReadingBackend interface {
 	ArchiveItem(context.Context, domain.ContentID, bool) (app.ItemView, error)
 	ShortlistItem(context.Context, domain.ContentID, bool) (app.ItemView, error)
 	CreateNote(context.Context, domain.ContentID, string, string) (domain.Note, error)
-	ListNotes(context.Context, domain.ContentID, string) (store.NotePage, error)
+	ListNotes(context.Context, domain.ContentID, string) (app.NoteListPage, error)
 	ListNoteRevisions(context.Context, domain.NoteID, string) (store.NoteRevisionPage, error)
 	EditNote(context.Context, domain.NoteID, int, string, string) (app.NoteEditResult, error)
 	SaveSelection(context.Context, string, app.SelectionInput) (app.SelectionResult, error)
-	CreateNoteFromSelection(context.Context, app.SelectionInput, string, string) (domain.Note, app.SelectionResult, error)
-	ListSelections(context.Context, domain.ContentID, string) (store.SelectionPage, error)
+	CreateNoteFromSelection(context.Context, app.SelectionInput, string, string) (app.NoteView, app.SelectionResult, error)
+	ListSelections(context.Context, domain.ContentID) (store.SelectionPage, error)
 	ListRelations(context.Context, domain.ContentID) ([]app.RelationView, error)
 	CreateRelation(context.Context, domain.ContentID, domain.ContentID, string, string, string) (domain.Relation, error)
 	ListTags(context.Context) ([]app.TagView, error)
@@ -138,15 +138,30 @@ type TimelineView struct {
 	HasMore    bool              `json:"hasMore"`
 }
 
-type Note struct {
-	ID        string `json:"id"`
+// NoteSource is one typed citation a note keeps.
+type NoteSource struct {
+	Kind      string `json:"kind"`
 	Resource  string `json:"resource"`
 	ContentID string `json:"contentId,omitempty"`
-	Title     string `json:"title"`
-	Markdown  string `json:"markdown"`
-	Revision  int    `json:"revision"`
+	VersionID string `json:"versionId,omitempty"`
+	BlockID   string `json:"blockId,omitempty"`
+	Quote     string `json:"quote,omitempty"`
+	Start     int    `json:"startChar,omitempty"`
+	End       int    `json:"endChar,omitempty"`
+	Page      int    `json:"page,omitempty"`
 	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+}
+
+type Note struct {
+	ID        string       `json:"id"`
+	Resource  string       `json:"resource"`
+	ContentID string       `json:"contentId,omitempty"`
+	Title     string       `json:"title"`
+	Markdown  string       `json:"markdown"`
+	Revision  int          `json:"revision"`
+	CreatedAt string       `json:"createdAt"`
+	UpdatedAt string       `json:"updatedAt"`
+	Sources   []NoteSource `json:"sources"`
 }
 
 type NoteRevision struct {
@@ -480,7 +495,7 @@ func (s *ReadingService) ListNotes(ctx context.Context, contentID, cursor string
 	}
 	out := NotePage{Notes: make([]Note, len(page.Notes)), NextCursor: page.Page.NextCursor, HasMore: page.Page.HasMore}
 	for i, note := range page.Notes {
-		out.Notes[i] = noteDTO(note)
+		out.Notes[i] = noteDTOWithLinks(note.Note, note.Links)
 	}
 	return out, nil
 }
@@ -578,7 +593,7 @@ func (s *ReadingService) CreateNoteFromSelection(ctx context.Context, contentID,
 		return NoteFromSelection{}, mapError(err)
 	}
 	return NoteFromSelection{
-		Note: noteDTO(note),
+		Note: noteDTOWithLinks(note.Note, note.Links),
 		Selection: Selection{
 			Resource: string(selection.Resource), Kind: selection.Kind, Content: contentID,
 			Version: versionID, Block: blockID, Quote: selection.Quote, Start: start, End: end, Page: selection.Page,
@@ -595,7 +610,7 @@ func (s *ReadingService) ListSelections(ctx context.Context, contentID string) (
 	if err != nil {
 		return SelectionList{}, err
 	}
-	page, err := backend.ListSelections(ctx, domain.ContentID(id), "")
+	page, err := backend.ListSelections(ctx, domain.ContentID(id))
 	if err != nil {
 		return SelectionList{}, mapError(err)
 	}
@@ -956,11 +971,24 @@ func timelineView(view app.TimelineView) TimelineView {
 }
 
 func noteDTO(note domain.Note) Note {
-	return Note{
+	return noteDTOWithLinks(note, nil)
+}
+
+func noteDTOWithLinks(note domain.Note, links []domain.NoteLink) Note {
+	out := Note{
 		ID: string(note.ID), Resource: string(note.Resource), ContentID: string(note.ContentID),
 		Title: note.Title, Markdown: note.Markdown, Revision: note.Revision,
 		CreatedAt: formatTime(note.CreatedAt), UpdatedAt: formatTime(note.UpdatedAt),
+		Sources: make([]NoteSource, len(links)),
 	}
+	for i, link := range links {
+		out.Sources[i] = NoteSource{
+			Kind: string(link.Kind), Resource: string(link.ResourceID), ContentID: string(link.ContentID),
+			VersionID: string(link.VersionID), BlockID: string(link.BlockID), Quote: link.Quote,
+			Start: link.StartChar, End: link.EndChar, Page: link.Page, CreatedAt: formatTime(link.CreatedAt),
+		}
+	}
+	return out
 }
 
 func selectionInput(contentID, versionID, blockID, quote string, start, end int) (app.SelectionInput, error) {

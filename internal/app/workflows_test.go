@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -221,17 +222,17 @@ func TestReadingHistoryNotesSelectionsAndRelations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if note.Revision != 1 || note.ContentID != first.Item.ID {
+	if note.Note.Revision != 1 || note.Note.ContentID != first.Item.ID {
 		t.Fatalf("note = %+v", note)
 	}
-	links, err := r.store.ListNoteLinks(ctx, note.ID, store.Page{Size: 10})
+	links, err := r.store.ListNoteLinks(ctx, note.Note.ID, store.Page{Size: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(links.Links) != 2 {
 		t.Fatalf("note links = %+v", links.Links)
 	}
-	conflict, err := r.EditNote(ctx, note.ID, 0, "Fox note", "stale edit")
+	conflict, err := r.EditNote(ctx, note.Note.ID, 0, "Fox note", "stale edit")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,10 +242,10 @@ func TestReadingHistoryNotesSelectionsAndRelations(t *testing.T) {
 	if conflict.Conflict.CurrentMarkdown == "stale edit" {
 		t.Fatal("conflict echoed the draft instead of the stored text")
 	}
-	if _, err := r.EditNote(ctx, note.ID, 1, "Fox note", "A second revision."); err != nil {
+	if _, err := r.EditNote(ctx, note.Note.ID, 1, "Fox note", "A second revision."); err != nil {
 		t.Fatal(err)
 	}
-	revisions, err := r.ListNoteRevisions(ctx, note.ID, "")
+	revisions, err := r.ListNoteRevisions(ctx, note.Note.ID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -457,5 +458,354 @@ func TestTimelineGroupsAcquisitionAndCompletion(t *testing.T) {
 	}
 	if _, err := r.Timeline(ctx, "weekly", 4, ""); !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("bad mode err = %v", err)
+	}
+}
+
+// clockReader gives a test control over the Reader clock so ordering and
+// window tests move time the way a real reader day does.
+func clockReader(t *testing.T) (*Reader, *time.Time) {
+	t.Helper()
+	r := testReader(t)
+	now := workflowNow
+	r.now = func() time.Time { return now }
+	return r, &now
+}
+
+func seedBareContent(t *testing.T, r *Reader, title string, acquired time.Time) domain.ContentItem {
+	t.Helper()
+	item, err := r.store.CreateContent(context.Background(), store.CreateContentInput{
+		Type:       domain.ContentBlog,
+		Title:      title,
+		Author:     "Ada Reader",
+		Source:     "example.com",
+		AcquiredAt: acquired,
+		Now:        acquired,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return item
+}
+
+func todayIDs(view TodayView) []domain.ContentID {
+	ids := make([]domain.ContentID, len(view.Entries))
+	for i, entry := range view.Entries {
+		ids[i] = entry.Item.Item.ID
+	}
+	return ids
+}
+
+func TestTodayManualOrderSurvivesNewArrivalAndUnhide(t *testing.T) {
+	ctx := context.Background()
+	r, clock := clockReader(t)
+	a := seedBareContent(t, r, "A", workflowNow.AddDate(0, 0, -3))
+	b := seedBareContent(t, r, "B", workflowNow.AddDate(0, 0, -2))
+	c := seedBareContent(t, r, "C", workflowNow.AddDate(0, 0, -1))
+	open := func(id domain.ContentID) {
+		t.Helper()
+		*clock = clock.Add(time.Minute)
+		if _, err := r.OpenItem(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	open(a.ID)
+	open(b.ID)
+	open(c.ID)
+
+	today, err := r.Today(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := todayIDs(today); len(got) != 3 || got[0] != c.ID || got[1] != b.ID || got[2] != a.ID {
+		t.Fatalf("initial continue order = %v", got)
+	}
+	// Materialize C B A as the manual sequence with two moves.
+	if _, err := r.MoveTodayItem(ctx, b.ID, -1); err != nil {
+		t.Fatal(err)
+	}
+	today, err = r.MoveTodayItem(ctx, b.ID, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := todayIDs(today); got[0] != c.ID || got[1] != b.ID || got[2] != a.ID {
+		t.Fatalf("manual order = %v", got)
+	}
+
+	// A new Continue Reading item must not split the manual order.
+	d := seedBareContent(t, r, "D", workflowNow)
+	open(d.ID)
+	today, err = r.Today(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := todayIDs(today)
+	want := []domain.ContentID{c.ID, b.ID, a.ID, d.ID}
+	if len(got) != len(want) {
+		t.Fatalf("order after new arrival = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("order after new arrival = %v, want %v", got, want)
+		}
+	}
+
+	// Hiding keeps B's slot; Unhide must return it to the same place.
+	hidden, err := r.HideTodayItem(ctx, b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := todayIDs(hidden); len(got) != 3 || got[0] != c.ID || got[1] != a.ID || got[2] != d.ID {
+		t.Fatalf("order while hidden = %v", got)
+	}
+	restored, err := r.UnhideTodayItem(ctx, b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = todayIDs(restored)
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("order after unhide = %v, want %v", got, want)
+		}
+	}
+	if len(restored.Hidden) != 0 {
+		t.Fatalf("hidden after unhide = %d", len(restored.Hidden))
+	}
+}
+
+func TestTodayShowsEveryQueueEntryBeyondOneHundred(t *testing.T) {
+	ctx := context.Background()
+	r, clock := clockReader(t)
+	first := seedBareContent(t, r, "Oldest", workflowNow.AddDate(0, 0, -40))
+	items := make([]domain.ContentItem, 0, 125)
+	for i := 0; i < 120; i++ {
+		item := seedBareContent(t, r, fmt.Sprintf("Continue %03d", i), workflowNow.AddDate(0, 0, -2))
+		*clock = clock.Add(time.Minute)
+		if _, err := r.OpenItem(ctx, item.ID); err != nil {
+			t.Fatal(err)
+		}
+		items = append(items, item)
+	}
+	shortlisted := make([]domain.ContentItem, 0, 5)
+	for i := 0; i < 5; i++ {
+		item := seedBareContent(t, r, fmt.Sprintf("Shortlist %03d", i), workflowNow.AddDate(0, 0, -1))
+		if _, err := r.ShortlistItem(ctx, item.ID, true); err != nil {
+			t.Fatal(err)
+		}
+		shortlisted = append(shortlisted, item)
+	}
+	_ = first
+	today, err := r.Today(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(today.Entries) != 125 {
+		t.Fatalf("Today returned %d entries, want 125", len(today.Entries))
+	}
+	if today.Entries[0].Item.Item.ID != items[119].ID {
+		t.Fatalf("newest continue item is not first: %v", today.Entries[0].Item.Item.ID)
+	}
+	shortlistedIDs := map[domain.ContentID]bool{}
+	for _, item := range shortlisted {
+		shortlistedIDs[item.ID] = true
+	}
+	for _, entry := range today.Entries[120:] {
+		if entry.Source != "shortlist" || !shortlistedIDs[entry.Item.Item.ID] {
+			t.Fatalf("shortlist did not follow continue: %+v", entry)
+		}
+	}
+	// Arrange beyond the old 100-item page and keep the slot across Unhide.
+	target := today.Entries[110].Item.Item
+	if _, err := r.MoveTodayItem(ctx, target.ID, -1); err != nil {
+		t.Fatal(err)
+	}
+	hidden, err := r.HideTodayItem(ctx, target.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hidden.Entries) != 124 || len(hidden.Hidden) != 1 {
+		t.Fatalf("hidden counts = %d entries, %d hidden", len(hidden.Entries), len(hidden.Hidden))
+	}
+	restored, err := r.UnhideTodayItem(ctx, target.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(restored.Entries) != 125 {
+		t.Fatalf("restored entries = %d", len(restored.Entries))
+	}
+	position := -1
+	for i, entry := range restored.Entries {
+		if entry.Item.Item.ID == target.ID {
+			position = i
+		}
+	}
+	if position != 109 {
+		t.Fatalf("restored at %d, want 109", position)
+	}
+}
+
+func TestTimelineCountsMatchAttachedEntries(t *testing.T) {
+	ctx := context.Background()
+	r, clock := clockReader(t)
+	monday := domain.WeekStart(workflowNow)
+	days := []struct {
+		at    time.Time
+		count int
+	}{
+		{monday.Add(9 * time.Hour), 50},
+		{monday.AddDate(0, 0, 1).Add(10 * time.Hour), 40},
+		{monday.AddDate(0, 0, 2).Add(8 * time.Hour), 40},
+	}
+	seeded := 0
+	for _, day := range days {
+		for i := 0; i < day.count; i++ {
+			seedBareContent(t, r, fmt.Sprintf("Timeline %03d", seeded), day.at.Add(time.Duration(i)*time.Second))
+			seeded++
+		}
+	}
+	if seeded != 130 {
+		t.Fatalf("seeded %d", seeded)
+	}
+	timeline, err := r.Timeline(ctx, "acquisition", 1, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if timeline.Page.HasMore {
+		t.Fatalf("acquisition timeline still paginates: %+v", timeline.Page)
+	}
+	if len(timeline.Weeks) != 1 {
+		t.Fatalf("weeks = %d", len(timeline.Weeks))
+	}
+	week := timeline.Weeks[0]
+	if week.Saved != 130 {
+		t.Fatalf("week saved = %d, want 130", week.Saved)
+	}
+	entries := 0
+	for _, day := range week.Days {
+		if len(day.Entries) != day.Saved {
+			t.Fatalf("day %s says %d saved but attaches %d entries", day.Day, day.Saved, len(day.Entries))
+		}
+		entries += len(day.Entries)
+	}
+	if entries != week.Saved {
+		t.Fatalf("attached %d entries for %d saved", entries, week.Saved)
+	}
+	if len(week.Days) != len(days) {
+		t.Fatalf("days = %d, want %d", len(week.Days), len(days))
+	}
+	for i, day := range week.Days {
+		if day.Saved != days[i].count {
+			t.Fatalf("day %d saved = %d, want %d", i, day.Saved, days[i].count)
+		}
+	}
+	// A week later the same acquisitions fall outside a one-week window.
+	*clock = clock.AddDate(0, 0, 7)
+	moved, err := r.Timeline(ctx, "acquisition", 1, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if moved.Weeks[0].Saved != 0 || len(moved.Weeks[0].Days) != 0 {
+		t.Fatalf("window did not move: %+v", moved.Weeks[0])
+	}
+}
+
+func TestSelectionsReturnEveryPassageAndHighlight(t *testing.T) {
+	ctx := context.Background()
+	r, _ := clockReader(t)
+	var body strings.Builder
+	for i := 0; i < 40; i++ {
+		fmt.Fprintf(&body, "Marker %02d stays the same. ", i)
+	}
+	text := body.String()
+	item := seedContent(t, r, "Selections", text, workflowNow.AddDate(0, 0, -1))
+	segments := strings.SplitAfter(text, ". ")
+	if len(segments) < 32 {
+		t.Fatalf("segments = %d", len(segments))
+	}
+	offset := 0
+	for i := 0; i < 31; i++ {
+		segment := segments[i]
+		quote := strings.TrimSuffix(segment, ". ")
+		start := offset
+		end := offset + len([]rune(quote))
+		if _, err := r.SaveSelection(ctx, "passage", SelectionInput{
+			ContentID: item.Item.ID, VersionID: item.Version.ID, BlockID: item.Block.ID,
+			Quote: quote, Start: start, End: end,
+		}); err != nil {
+			t.Fatalf("passage %d: %v", i, err)
+		}
+		if _, err := r.SaveSelection(ctx, "highlight", SelectionInput{
+			ContentID: item.Item.ID, VersionID: item.Version.ID, BlockID: item.Block.ID,
+			Quote: quote, Start: start, End: end,
+		}); err != nil {
+			t.Fatalf("highlight %d: %v", i, err)
+		}
+		offset += len([]rune(segment))
+	}
+	page, err := r.ListSelections(ctx, item.Item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Highlights) != 31 {
+		t.Fatalf("highlights = %d, want 31", len(page.Highlights))
+	}
+	if len(page.Passages) != 31 {
+		t.Fatalf("passages = %d, want 31", len(page.Passages))
+	}
+	if page.Page.HasMore || page.Page.NextCursor != "" {
+		t.Fatalf("selection page still paginates: %+v", page.Page)
+	}
+}
+
+func TestNotesListReturnsTypedPassageSources(t *testing.T) {
+	ctx := context.Background()
+	r := workflowReader(t)
+	text := "The quick brown fox jumps over the lazy dog."
+	first := seedContent(t, r, "First", text, workflowNow.AddDate(0, 0, -1))
+	note, selection, err := r.CreateNoteFromSelection(ctx, SelectionInput{
+		ContentID: first.Item.ID, VersionID: first.Version.ID, BlockID: first.Block.ID,
+		Quote: "quick brown", Start: 4, End: 15,
+	}, "Fox note", "A note about the quick brown fox.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(note.Links) != 2 {
+		t.Fatalf("created note links = %+v", note.Links)
+	}
+	page, err := r.ListNotes(ctx, first.Item.ID, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Notes) != 1 {
+		t.Fatalf("notes = %d", len(page.Notes))
+	}
+	kinds := map[domain.LinkKind]domain.NoteLink{}
+	for _, link := range page.Notes[0].Links {
+		kinds[link.Kind] = link
+	}
+	content, ok := kinds[domain.LinkContent]
+	if !ok || content.ContentID != first.Item.ID {
+		t.Fatalf("content source = %+v", kinds)
+	}
+	passage, ok := kinds[domain.LinkPassage]
+	if !ok {
+		t.Fatalf("passage source missing: %+v", kinds)
+	}
+	if passage.ResourceID != selection.Resource || passage.ContentID != first.Item.ID ||
+		passage.VersionID != first.Version.ID || passage.BlockID != first.Block.ID ||
+		passage.Quote != "quick brown" || passage.StartChar != 4 || passage.EndChar != 15 {
+		t.Fatalf("passage source = %+v", passage)
+	}
+	plain, err := r.CreateNote(ctx, first.Item.ID, "Plain", "No selection behind this one.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err = r.ListNotes(ctx, first.Item.ID, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, view := range page.Notes {
+		if view.Note.ID == plain.ID && len(view.Links) != 0 {
+			t.Fatalf("plain note links = %+v", view.Links)
+		}
 	}
 }

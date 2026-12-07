@@ -10,51 +10,91 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-type TodayOverrideInput struct {
-	ItemID   domain.ContentID
-	Position int
-	Hidden   bool
-	Now      time.Time
+// MaxTodayOrder bounds one manual Today sequence write.
+const MaxTodayOrder = 5000
+
+// TodayOrderItem is one slot in the manual Today sequence. Slice order is the
+// order the reader sees. Hidden slots keep their place without rendering.
+type TodayOrderItem struct {
+	ItemID domain.ContentID
+	Hidden bool
 }
 
-func (s *Store) SetTodayOverride(ctx context.Context, input TodayOverrideInput) (domain.TodayOverride, error) {
-	if input.Position < 0 {
-		return domain.TodayOverride{}, fmt.Errorf("%w: today position %d", domain.ErrInvalid, input.Position)
+// SaveTodayOrder replaces the manual Today sequence in one batch. Positions
+// become dense, hidden timestamps survive a reorder, and overrides for items
+// that left Today are dropped.
+func (s *Store) SaveTodayOrder(ctx context.Context, items []TodayOrderItem, now time.Time) error {
+	if len(items) == 0 || len(items) > MaxTodayOrder {
+		return fmt.Errorf("%w: today order has %d items", domain.ErrInvalid, len(items))
 	}
-	if input.Now.IsZero() {
-		return domain.TodayOverride{}, fmt.Errorf("%w: today update time is zero", domain.ErrInvalid)
+	if now.IsZero() {
+		return fmt.Errorf("%w: today order time is zero", domain.ErrInvalid)
 	}
-	override := domain.TodayOverride{
-		ItemID:    input.ItemID,
-		Position:  input.Position,
-		UpdatedAt: input.Now,
-	}
-	if input.Hidden {
-		hidden := input.Now
-		override.HiddenAt = &hidden
-	}
-	_, err := s.Write(ctx, "today.override", func(ctx context.Context, r Reader) ([]Stmt, error) {
-		if _, err := loadContent(ctx, r, input.ItemID); err != nil {
+	_, err := s.Write(ctx, "today.order", func(ctx context.Context, r Reader) ([]Stmt, error) {
+		placeholders := make([]string, len(items))
+		args := make([]any, len(items))
+		seen := map[domain.ContentID]bool{}
+		for i, item := range items {
+			if item.ItemID == "" || seen[item.ItemID] {
+				return nil, fmt.Errorf("%w: today order repeats %q", domain.ErrInvalid, item.ItemID)
+			}
+			seen[item.ItemID] = true
+			placeholders[i] = "?"
+			args[i] = string(item.ItemID)
+		}
+		in := `(` + strings.Join(placeholders, ",") + `)`
+		row, err := r.One(ctx, `SELECT COUNT(*) FROM content_items WHERE content_id IN `+in, args...)
+		if err != nil {
 			return nil, err
 		}
-		return []Stmt{{
-			SQL: `INSERT INTO today_overrides(content_id, position, hidden_at_ms, updated_at_ms) VALUES (?,?,?,?)
-				ON CONFLICT(content_id) DO UPDATE SET position = excluded.position,
-				hidden_at_ms = excluded.hidden_at_ms, updated_at_ms = excluded.updated_at_ms`,
-			Args: []any{string(override.ItemID), int64(override.Position), nullMS(override.HiddenAt), toMS(override.UpdatedAt)},
-		}}, nil
+		n, err := row.Int(0)
+		if err != nil {
+			return nil, err
+		}
+		if int(n) != len(items) {
+			return nil, fmt.Errorf("%w: today order names %d items but %d exist", ErrNotFound, len(items), n)
+		}
+		stmts := make([]Stmt, 0, len(items)+1)
+		for i, item := range items {
+			var hidden any
+			if item.Hidden {
+				hidden = toMS(now)
+			}
+			stmts = append(stmts, Stmt{
+				SQL: `INSERT INTO today_overrides(content_id, position, hidden_at_ms, updated_at_ms)
+					VALUES (?,?,?,?)
+					ON CONFLICT(content_id) DO UPDATE SET position = excluded.position,
+					hidden_at_ms = CASE WHEN excluded.hidden_at_ms IS NULL THEN NULL
+						ELSE COALESCE(today_overrides.hidden_at_ms, excluded.hidden_at_ms) END,
+					updated_at_ms = excluded.updated_at_ms`,
+				Args: []any{string(item.ItemID), int64(i), hidden, toMS(now)},
+			})
+		}
+		stmts = append(stmts, Stmt{
+			SQL:  `DELETE FROM today_overrides WHERE content_id NOT IN ` + in,
+			Args: args,
+		})
+		return stmts, nil
 	})
-	if err != nil {
-		return domain.TodayOverride{}, err
-	}
-	return override, nil
+	return err
 }
 
-func (s *Store) ClearTodayOverride(ctx context.Context, id domain.ContentID) error {
-	_, err := s.Write(ctx, "today.clear", func(_ context.Context, _ Reader) ([]Stmt, error) {
+// SetTodayHidden hides or restores one item without touching its position, so
+// Unhide returns the item to the slot it left.
+func (s *Store) SetTodayHidden(ctx context.Context, id domain.ContentID, hidden bool, now time.Time) error {
+	if id == "" {
+		return fmt.Errorf("%w: today item id is empty", domain.ErrInvalid)
+	}
+	if now.IsZero() {
+		return fmt.Errorf("%w: today update time is zero", domain.ErrInvalid)
+	}
+	_, err := s.Write(ctx, "today.hidden", func(_ context.Context, _ Reader) ([]Stmt, error) {
 		return []Stmt{{
-			SQL:  `DELETE FROM today_overrides WHERE content_id = ?`,
-			Args: []any{string(id)},
+			SQL: `UPDATE today_overrides SET
+				hidden_at_ms = CASE WHEN ? THEN COALESCE(hidden_at_ms, ?) ELSE NULL END,
+				updated_at_ms = ? WHERE content_id = ?`,
+			Args:  []any{boolInt(hidden), toMS(now), toMS(now), string(id)},
+			Guard: true,
 		}}, nil
 	})
 	return err

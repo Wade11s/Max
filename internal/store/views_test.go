@@ -160,13 +160,6 @@ func TestReviewCountsAndAcquisitionDays(t *testing.T) {
 	if len(history.Events) != 2 {
 		t.Fatalf("history lost a completion after Reopen: %+v", history.Events)
 	}
-	days, err := s.AcquisitionDays(ctx, from, to)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(days) != 1 || days[0].Saved != 1 || days[0].Remaining != 0 {
-		t.Fatalf("days = %+v", days)
-	}
 }
 
 func TestTodayOrderKeepsHiddenAndSettings(t *testing.T) {
@@ -174,12 +167,16 @@ func TestTodayOrderKeepsHiddenAndSettings(t *testing.T) {
 	s := openStore(t)
 	first := createContent(t, s, "First")
 	second := createContent(t, s, "Second")
-	if _, err := s.SetTodayOverride(ctx, store.TodayOverrideInput{
-		ItemID: first.ID, Position: 0, Hidden: true, Now: fixed(1),
-	}); err != nil {
+	if err := s.SaveTodayOrder(ctx, []store.TodayOrderItem{
+		{ItemID: first.ID, Hidden: true},
+		{ItemID: second.ID},
+	}, fixed(1)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetTodayOrder(ctx, []domain.ContentID{second.ID, first.ID}, fixed(2)); err != nil {
+	if err := s.SaveTodayOrder(ctx, []store.TodayOrderItem{
+		{ItemID: second.ID},
+		{ItemID: first.ID, Hidden: true},
+	}, fixed(2)); err != nil {
 		t.Fatal(err)
 	}
 	page, err := s.ListTodayOverrides(ctx, store.Page{Size: 10})

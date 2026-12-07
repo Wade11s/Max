@@ -66,12 +66,39 @@ func (r *Reader) CreateNote(ctx context.Context, contentID domain.ContentID, tit
 	})
 }
 
-func (r *Reader) ListNotes(ctx context.Context, contentID domain.ContentID, cursor string) (store.NotePage, error) {
+// NoteView pairs a note with the typed resources it cites.
+type NoteView struct {
+	Note  domain.Note
+	Links []domain.NoteLink
+}
+
+type NoteListPage struct {
+	Notes []NoteView
+	Page  store.PageInfo
+}
+
+func (r *Reader) ListNotes(ctx context.Context, contentID domain.ContentID, cursor string) (NoteListPage, error) {
 	var filter *domain.ContentID
 	if contentID != "" {
 		filter = &contentID
 	}
-	return r.store.ListNotes(ctx, filter, store.Page{Size: ReaderPage, Cursor: cursor})
+	page, err := r.store.ListNotes(ctx, filter, store.Page{Size: ReaderPage, Cursor: cursor})
+	if err != nil {
+		return NoteListPage{}, err
+	}
+	ids := make([]domain.NoteID, len(page.Notes))
+	for i, note := range page.Notes {
+		ids[i] = note.ID
+	}
+	links, err := r.store.NoteLinksForNotes(ctx, ids)
+	if err != nil {
+		return NoteListPage{}, err
+	}
+	out := NoteListPage{Notes: make([]NoteView, len(page.Notes)), Page: page.Page}
+	for i, note := range page.Notes {
+		out.Notes[i] = NoteView{Note: note, Links: links[note.ID]}
+	}
+	return out, nil
 }
 
 func (r *Reader) ListNoteRevisions(ctx context.Context, id domain.NoteID, cursor string) (store.NoteRevisionPage, error) {
@@ -170,35 +197,66 @@ func (r *Reader) SaveSelection(ctx context.Context, kind string, in SelectionInp
 	}
 }
 
-func (r *Reader) CreateNoteFromSelection(ctx context.Context, in SelectionInput, title, markdown string) (domain.Note, SelectionResult, error) {
+func (r *Reader) CreateNoteFromSelection(ctx context.Context, in SelectionInput, title, markdown string) (NoteView, SelectionResult, error) {
 	selection, err := r.SaveSelection(ctx, "passage", in)
 	if err != nil {
-		return domain.Note{}, SelectionResult{}, err
+		return NoteView{}, SelectionResult{}, err
 	}
 	note, err := r.CreateNote(ctx, in.ContentID, title, markdown)
 	if err != nil {
-		return domain.Note{}, SelectionResult{}, err
+		return NoteView{}, SelectionResult{}, err
 	}
 	if err := r.store.LinkNote(ctx, note.ID, selection.Resource, r.now()); err != nil {
-		return domain.Note{}, SelectionResult{}, err
+		return NoteView{}, SelectionResult{}, err
 	}
 	if err := r.store.LinkNote(ctx, note.ID, domain.ResourceID(in.ContentID), r.now()); err != nil {
-		return domain.Note{}, SelectionResult{}, err
+		return NoteView{}, SelectionResult{}, err
 	}
-	return note, selection, nil
+	links, err := r.store.NoteLinksForNotes(ctx, []domain.NoteID{note.ID})
+	if err != nil {
+		return NoteView{}, SelectionResult{}, err
+	}
+	return NoteView{Note: note, Links: links[note.ID]}, selection, nil
 }
 
-func (r *Reader) ListSelections(ctx context.Context, id domain.ContentID, cursor string) (store.SelectionPage, error) {
-	passages, err := r.store.ListPassages(ctx, id, store.Page{Size: ReaderPage, Cursor: cursor})
+func (r *Reader) ListSelections(ctx context.Context, id domain.ContentID) (store.SelectionPage, error) {
+	passages, err := r.allSelections(ctx, id, false)
 	if err != nil {
 		return store.SelectionPage{}, err
 	}
-	highlights, err := r.store.ListHighlights(ctx, id, store.Page{Size: ReaderPage})
+	highlights, err := r.allSelections(ctx, id, true)
 	if err != nil {
 		return store.SelectionPage{}, err
 	}
 	passages.Highlights = highlights.Highlights
 	return passages, nil
+}
+
+// allSelections reads every passage or highlight of one item through the store
+// cursor, so Saved from this item shows the whole list instead of the first
+// page.
+func (r *Reader) allSelections(ctx context.Context, id domain.ContentID, highlights bool) (store.SelectionPage, error) {
+	out := store.SelectionPage{}
+	cursor := ""
+	for {
+		page := store.Page{Size: store.MaxPageSize, Cursor: cursor}
+		var next store.SelectionPage
+		var err error
+		if highlights {
+			next, err = r.store.ListHighlights(ctx, id, page)
+		} else {
+			next, err = r.store.ListPassages(ctx, id, page)
+		}
+		if err != nil {
+			return store.SelectionPage{}, err
+		}
+		out.Passages = append(out.Passages, next.Passages...)
+		out.Highlights = append(out.Highlights, next.Highlights...)
+		if !next.Page.HasMore {
+			return out, nil
+		}
+		cursor = next.Page.NextCursor
+	}
 }
 
 type TagView struct {

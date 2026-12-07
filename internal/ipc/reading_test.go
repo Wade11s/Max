@@ -2,6 +2,7 @@ package ipc
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +24,16 @@ type fakeReading struct {
 	deleteTagID domain.TagID
 	confirmed   bool
 	deleteErr   error
+	selections  store.SelectionPage
+	notes       app.NoteListPage
+}
+
+func (f *fakeReading) ListSelections(context.Context, domain.ContentID) (store.SelectionPage, error) {
+	return f.selections, nil
+}
+
+func (f *fakeReading) ListNotes(context.Context, domain.ContentID, string) (app.NoteListPage, error) {
+	return f.notes, nil
 }
 
 func (f *fakeReading) ListLibraryFiltered(_ context.Context, _ string, _, _, tag, sort string) (app.ItemPage, error) {
@@ -153,5 +164,59 @@ func TestReadingServiceDeleteNeedsConfirmation(t *testing.T) {
 	backend.deleteErr = nil
 	if ok, err := service.DeleteTag(context.Background(), "tg_1", true); err != nil || !ok {
 		t.Fatalf("confirmed delete ok=%v err=%v", ok, err)
+	}
+}
+
+func TestReadingServiceReturnsEveryHighlightAndTypedNoteSources(t *testing.T) {
+	selections := store.SelectionPage{Highlights: make([]domain.Highlight, 31)}
+	for i := range selections.Highlights {
+		selections.Highlights[i] = domain.Highlight{
+			Resource:  domain.ResourceID("rs_" + strconv.Itoa(i)),
+			ContentID: "ci_1",
+			VersionID: "cv_1",
+			BlockID:   "tb_1",
+			Quote:     "quote",
+			StartChar: 0,
+			EndChar:   5,
+		}
+	}
+	backend := &fakeReading{
+		selections: selections,
+		notes: app.NoteListPage{Notes: []app.NoteView{{
+			Note: domain.Note{ID: "nt_1", Resource: "rs_note", ContentID: "ci_1", Title: "Note", Revision: 1},
+			Links: []domain.NoteLink{
+				{NoteID: "nt_1", ResourceID: "rs_passage", Kind: domain.LinkPassage,
+					ContentID: "ci_1", VersionID: "cv_1", BlockID: "tb_1", Quote: "quote", StartChar: 4, EndChar: 9},
+				{NoteID: "nt_1", ResourceID: "ci_1", Kind: domain.LinkContent, ContentID: "ci_1"},
+			},
+		}}},
+	}
+	service := NewReadingService()
+	ConfigureReading(service, backend, nil)
+	list, err := service.ListSelections(context.Background(), "ci_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Highlights) != 31 || list.HasMore {
+		t.Fatalf("highlights = %d hasMore=%v", len(list.Highlights), list.HasMore)
+	}
+	if list.Highlights[30].Resource != "rs_30" || list.Highlights[30].Kind != "highlight" {
+		t.Fatalf("last highlight = %+v", list.Highlights[30])
+	}
+	notes, err := service.ListNotes(context.Background(), "ci_1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(notes.Notes) != 1 || len(notes.Notes[0].Sources) != 2 {
+		t.Fatalf("note sources = %+v", notes.Notes)
+	}
+	passage := notes.Notes[0].Sources[0]
+	if passage.Kind != "passage" || passage.Resource != "rs_passage" || passage.ContentID != "ci_1" ||
+		passage.BlockID != "tb_1" || passage.Quote != "quote" || passage.Start != 4 || passage.End != 9 {
+		t.Fatalf("passage source = %+v", passage)
+	}
+	content := notes.Notes[0].Sources[1]
+	if content.Kind != "content" || content.ContentID != "ci_1" || content.Resource != "ci_1" {
+		t.Fatalf("content source = %+v", content)
 	}
 }

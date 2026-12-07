@@ -78,6 +78,7 @@ export interface Note {
   revision: number;
   createdAt: string;
   updatedAt: string;
+  sources: NoteSource[];
 }
 
 export interface NoteConflict {
@@ -117,6 +118,20 @@ export interface NoteRevisionPage {
   revisions: NoteRevision[];
   nextCursor?: string;
   hasMore: boolean;
+}
+
+/** NoteSource is one typed citation a note keeps. */
+export interface NoteSource {
+  kind: string;
+  resource: string;
+  contentId?: string;
+  versionId?: string;
+  blockId?: string;
+  quote?: string;
+  startChar?: number;
+  endChar?: number;
+  page?: number;
+  createdAt: string;
 }
 
 export interface ReaderPage {

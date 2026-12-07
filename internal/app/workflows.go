@@ -12,7 +12,8 @@ import (
 )
 
 const (
-	TodayPageSize    = 100
+	// TimelinePageSize is the public page size of completion history. The
+	// acquisition view returns its whole window in one response.
 	TimelinePageSize = 100
 	DefaultWeeks     = 8
 	MaxWeeks         = 26
@@ -149,21 +150,74 @@ func (r *Reader) Review(ctx context.Context) (ReviewView, error) {
 	}, nil
 }
 
-type override struct {
-	position int
-	hidden   bool
+type todayCandidate struct {
+	content domain.ContentItem
+	source  string
 }
 
-func (r *Reader) loadOverrides(ctx context.Context) (map[domain.ContentID]override, error) {
-	out := map[domain.ContentID]override{}
+type todaySlot struct {
+	candidate todayCandidate
+	hidden    bool
+}
+
+// loadOverrides reads every Today override through the store cursor.
+func (r *Reader) loadOverrides(ctx context.Context) ([]domain.TodayOverride, error) {
+	var out []domain.TodayOverride
 	cursor := ""
 	for {
 		page, err := r.store.ListTodayOverrides(ctx, store.Page{Size: store.MaxPageSize, Cursor: cursor})
 		if err != nil {
 			return nil, err
 		}
-		for _, item := range page.Overrides {
-			out[item.ItemID] = override{position: item.Position, hidden: item.Hidden()}
+		out = append(out, page.Overrides...)
+		if !page.Page.HasMore {
+			return out, nil
+		}
+		cursor = page.Page.NextCursor
+	}
+}
+
+// todayCandidates reads every Continue Reading and Shortlist item through the
+// store cursor, so Today never truncates a queue at a fixed page size.
+func (r *Reader) todayCandidates(ctx context.Context) ([]todayCandidate, error) {
+	out := make([]todayCandidate, 0, store.MaxPageSize)
+	seen := map[domain.ContentID]bool{}
+	cursor := ""
+	for {
+		page, err := r.store.ListContinueReading(ctx, store.Page{Size: store.MaxPageSize, Cursor: cursor})
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range page.Items {
+			if seen[item.ID] {
+				continue
+			}
+			seen[item.ID] = true
+			out = append(out, todayCandidate{content: item, source: "continue"})
+		}
+		if !page.Page.HasMore {
+			break
+		}
+		cursor = page.Page.NextCursor
+	}
+	shortlisted := true
+	notArchived := false
+	cursor = ""
+	for {
+		page, err := r.store.ListContent(ctx, store.ContentQuery{
+			Page:        store.Page{Size: store.MaxPageSize, Cursor: cursor},
+			Shortlisted: &shortlisted,
+			Archived:    &notArchived,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range page.Items {
+			if seen[item.ID] {
+				continue
+			}
+			seen[item.ID] = true
+			out = append(out, todayCandidate{content: item, source: "shortlist"})
 		}
 		if !page.Page.HasMore {
 			return out, nil
@@ -172,82 +226,66 @@ func (r *Reader) loadOverrides(ctx context.Context) (map[domain.ContentID]overri
 	}
 }
 
-func (r *Reader) Today(ctx context.Context) (TodayView, error) {
+// todaySequence places manually ordered items first, in their stored order,
+// then every automatic candidate in source order. A new automatic item lands
+// after the manual sequence, so it never reorders what the reader arranged.
+func (r *Reader) todaySequence(ctx context.Context) ([]todaySlot, error) {
+	candidates, err := r.todayCandidates(ctx)
+	if err != nil {
+		return nil, err
+	}
 	overrides, err := r.loadOverrides(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[domain.ContentID]todayCandidate, len(candidates))
+	for _, candidate := range candidates {
+		byID[candidate.content.ID] = candidate
+	}
+	slots := make([]todaySlot, 0, len(candidates))
+	placed := make(map[domain.ContentID]bool, len(overrides))
+	for _, item := range overrides {
+		candidate, ok := byID[item.ItemID]
+		if !ok {
+			continue
+		}
+		placed[item.ItemID] = true
+		slots = append(slots, todaySlot{candidate: candidate, hidden: item.Hidden()})
+	}
+	for _, candidate := range candidates {
+		if placed[candidate.content.ID] {
+			continue
+		}
+		slots = append(slots, todaySlot{candidate: candidate})
+	}
+	return slots, nil
+}
+
+func (r *Reader) saveTodayOrder(ctx context.Context, slots []todaySlot) error {
+	items := make([]store.TodayOrderItem, len(slots))
+	for i, slot := range slots {
+		items[i] = store.TodayOrderItem{ItemID: slot.candidate.content.ID, Hidden: slot.hidden}
+	}
+	return r.store.SaveTodayOrder(ctx, items, r.now())
+}
+
+func (r *Reader) Today(ctx context.Context) (TodayView, error) {
+	slots, err := r.todaySequence(ctx)
 	if err != nil {
 		return TodayView{}, err
 	}
 	view := TodayView{StaleDays: r.StaleDays(ctx)}
-	type candidate struct {
-		content domain.ContentItem
-		source  string
-		rank    int
-	}
-	var candidates []candidate
-	seen := map[domain.ContentID]bool{}
-	reading, err := r.store.ListContinueReading(ctx, store.Page{Size: TodayPageSize})
-	if err != nil {
-		return TodayView{}, err
-	}
-	for _, item := range reading.Items {
-		if seen[item.ID] {
-			continue
-		}
-		seen[item.ID] = true
-		candidates = append(candidates, candidate{content: item, source: "continue", rank: len(candidates)})
-	}
-	notArchived := false
-	shortlisted := true
-	short, err := r.store.ListContent(ctx, store.ContentQuery{
-		Page:        store.Page{Size: TodayPageSize},
-		Shortlisted: &shortlisted,
-		Archived:    &notArchived,
-	})
-	if err != nil {
-		return TodayView{}, err
-	}
-	for _, item := range short.Items {
-		if seen[item.ID] {
-			continue
-		}
-		seen[item.ID] = true
-		candidates = append(candidates, candidate{content: item, source: "shortlist", rank: len(candidates)})
-	}
-	type keyed struct {
-		candidate
-		explicit bool
-		key      int
-	}
-	keys := make([]keyed, 0, len(candidates))
-	for _, c := range candidates {
-		k := keyed{candidate: c}
-		if o, found := overrides[c.content.ID]; found && !o.hidden {
-			k.explicit = true
-			k.key = o.position
-		} else {
-			k.key = c.rank
-		}
-		keys = append(keys, k)
-	}
-	sort.SliceStable(keys, func(i, j int) bool {
-		if keys[i].key != keys[j].key {
-			return keys[i].key < keys[j].key
-		}
-		if keys[i].explicit != keys[j].explicit {
-			return keys[i].explicit
-		}
-		return keys[i].rank < keys[j].rank
-	})
-	for _, k := range keys {
-		item, err := r.view(ctx, k.content.ID)
+	for _, slot := range slots {
+		item, err := r.view(ctx, slot.candidate.content.ID)
 		if err != nil {
 			return TodayView{}, err
 		}
-		if o, found := overrides[k.content.ID]; found && o.hidden {
-			view.Hidden = append(view.Hidden, TodayEntry{Item: item, Source: k.source})
+		entry := TodayEntry{Item: item, Source: slot.candidate.source}
+		if slot.hidden {
+			view.Hidden = append(view.Hidden, entry)
 			continue
 		}
-		view.Entries = append(view.Entries, TodayEntry{Item: item, Source: k.source})
+		view.Entries = append(view.Entries, entry)
 		view.TotalMinutes += item.ReadingMinutes()
 	}
 	return view, nil
@@ -257,13 +295,13 @@ func (r *Reader) MoveTodayItem(ctx context.Context, id domain.ContentID, delta i
 	if delta != -1 && delta != 1 {
 		return TodayView{}, fmt.Errorf("%w: today move delta %d", domain.ErrInvalid, delta)
 	}
-	current, err := r.Today(ctx)
+	slots, err := r.todaySequence(ctx)
 	if err != nil {
 		return TodayView{}, err
 	}
 	index := -1
-	for i, entry := range current.Entries {
-		if entry.Item.Item.ID == id {
+	for i, slot := range slots {
+		if slot.candidate.content.ID == id && !slot.hidden {
 			index = i
 			break
 		}
@@ -271,43 +309,51 @@ func (r *Reader) MoveTodayItem(ctx context.Context, id domain.ContentID, delta i
 	if index < 0 {
 		return TodayView{}, fmt.Errorf("%w: item %s is not in Today", store.ErrNotFound, id)
 	}
-	target := index + delta
-	if target < 0 || target >= len(current.Entries) {
-		return current, nil
+	target := -1
+	for i := index + delta; i >= 0 && i < len(slots); i += delta {
+		if !slots[i].hidden {
+			target = i
+			break
+		}
 	}
-	ids := make([]domain.ContentID, len(current.Entries))
-	for i, entry := range current.Entries {
-		ids[i] = entry.Item.Item.ID
+	if target < 0 {
+		return r.Today(ctx)
 	}
-	ids[index], ids[target] = ids[target], ids[index]
-	if err := r.store.SetTodayOrder(ctx, ids, r.now()); err != nil {
+	slots[index], slots[target] = slots[target], slots[index]
+	if err := r.saveTodayOrder(ctx, slots); err != nil {
 		return TodayView{}, err
 	}
 	return r.Today(ctx)
 }
 
 func (r *Reader) HideTodayItem(ctx context.Context, id domain.ContentID) (TodayView, error) {
-	current, err := r.Today(ctx)
+	slots, err := r.todaySequence(ctx)
 	if err != nil {
 		return TodayView{}, err
 	}
-	position := 0
-	for i, entry := range current.Entries {
-		if entry.Item.Item.ID == id {
-			position = i
-			break
+	found := false
+	for i := range slots {
+		if slots[i].candidate.content.ID != id {
+			continue
 		}
+		found = true
+		if slots[i].hidden {
+			return r.Today(ctx)
+		}
+		slots[i].hidden = true
+		break
 	}
-	if _, err := r.store.SetTodayOverride(ctx, store.TodayOverrideInput{
-		ItemID: id, Position: position, Hidden: true, Now: r.now(),
-	}); err != nil {
+	if !found {
+		return TodayView{}, fmt.Errorf("%w: item %s is not in Today", store.ErrNotFound, id)
+	}
+	if err := r.saveTodayOrder(ctx, slots); err != nil {
 		return TodayView{}, err
 	}
 	return r.Today(ctx)
 }
 
 func (r *Reader) UnhideTodayItem(ctx context.Context, id domain.ContentID) (TodayView, error) {
-	if err := r.store.ClearTodayOverride(ctx, id); err != nil {
+	if err := r.store.SetTodayHidden(ctx, id, false, r.now()); err != nil {
 		return TodayView{}, err
 	}
 	return r.Today(ctx)
@@ -383,56 +429,69 @@ func (r *Reader) Timeline(ctx context.Context, mode string, weeks int, cursor st
 		}
 		return view, nil
 	}
-	counts, err := r.store.AcquisitionDays(ctx, from, to)
+	items, err := r.contentWindow(ctx, from, to)
 	if err != nil {
 		return TimelineView{}, err
 	}
-	dayIndex := map[time.Time][2]int{}
-	for _, count := range counts {
-		wi, found := weekIndex[domain.WeekStart(count.Day)]
-		if !found {
+	weekDay := make([]map[time.Time]*TimelineDay, len(view.Weeks))
+	for i := range weekDay {
+		weekDay[i] = map[time.Time]*TimelineDay{}
+	}
+	for _, content := range items {
+		day := domain.DayStart(content.AcquiredAt)
+		wi, ok := weekIndex[domain.WeekStart(day)]
+		if !ok {
 			continue
 		}
-		view.Weeks[wi].Saved += count.Saved
-		view.Weeks[wi].Remaining += count.Remaining
-		view.Weeks[wi].Days = append(view.Weeks[wi].Days, TimelineDay{
-			Day: count.Day, Saved: count.Saved, Remaining: count.Remaining,
-		})
-		dayIndex[count.Day] = [2]int{wi, len(view.Weeks[wi].Days) - 1}
-	}
-	page, err := r.store.ListContent(ctx, store.ContentQuery{
-		Page:         store.Page{Size: TimelinePageSize, Cursor: cursor},
-		AcquiredFrom: &from,
-		AcquiredTo:   &to,
-	})
-	if err != nil {
-		return TimelineView{}, err
-	}
-	view.Page = page.Page
-	for _, content := range page.Items {
+		entry, ok := weekDay[wi][day]
+		if !ok {
+			entry = &TimelineDay{Day: day}
+			weekDay[wi][day] = entry
+		}
 		item, err := r.view(ctx, content.ID)
 		if err != nil {
 			return TimelineView{}, err
 		}
-		day := domain.DayStart(content.AcquiredAt)
-		index, found := dayIndex[day]
-		if !found {
-			wi, ok := weekIndex[domain.WeekStart(day)]
-			if !ok {
-				continue
-			}
-			view.Weeks[wi].Days = append(view.Weeks[wi].Days, TimelineDay{Day: day})
-			index = [2]int{wi, len(view.Weeks[wi].Days) - 1}
-			dayIndex[day] = index
+		entry.Saved++
+		if content.ReadingState != domain.ReadingFinished && content.ArchivedAt == nil {
+			entry.Remaining++
 		}
-		view.Weeks[index[0]].Days[index[1]].Entries = append(view.Weeks[index[0]].Days[index[1]].Entries, item)
+		entry.Entries = append(entry.Entries, item)
 	}
-	for i := range view.Weeks {
-		sort.SliceStable(view.Weeks[i].Days, func(a, b int) bool {
-			return view.Weeks[i].Days[a].Day.Before(view.Weeks[i].Days[b].Day)
-		})
+	for wi := range view.Weeks {
+		days := make([]TimelineDay, 0, len(weekDay[wi]))
+		for _, entry := range weekDay[wi] {
+			days = append(days, *entry)
+		}
+		sort.SliceStable(days, func(a, b int) bool { return days[a].Day.Before(days[b].Day) })
+		for _, entry := range days {
+			view.Weeks[wi].Saved += entry.Saved
+			view.Weeks[wi].Remaining += entry.Remaining
+		}
+		view.Weeks[wi].Days = days
 	}
 	return view, nil
+}
+
+// contentWindow reads every acquisition in the window through the store
+// cursor, so week and day totals describe exactly the entries attached below
+// them.
+func (r *Reader) contentWindow(ctx context.Context, from, to time.Time) ([]domain.ContentItem, error) {
+	items := make([]domain.ContentItem, 0, store.MaxPageSize)
+	query := store.ContentQuery{AcquiredFrom: &from, AcquiredTo: &to}
+	cursor := ""
+	for {
+		query.Page = store.Page{Size: store.MaxPageSize, Cursor: cursor}
+		page, err := r.store.ListContent(ctx, query)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, page.Items...)
+		if !page.Page.HasMore {
+			return items, nil
+		}
+		cursor = page.Page.NextCursor
+	}
 }
 
 func (r *Reader) ListSavedViews(ctx context.Context) ([]domain.SavedView, error) {

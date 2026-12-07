@@ -285,13 +285,13 @@ func TestTodayOverridesAndRecommendations(t *testing.T) {
 	}
 	first, _ := s.CreateContent(ctx, store.CreateContentInput{Type: domain.ContentBlog, Title: "A", AcquiredAt: fixed(0), Now: fixed(0)})
 	second, _ := s.CreateContent(ctx, store.CreateContentInput{Type: domain.ContentBlog, Title: "B", AcquiredAt: fixed(0), Now: fixed(0)})
-	if _, err := s.SetTodayOverride(ctx, store.TodayOverrideInput{ItemID: second.ID, Position: 0, Now: fixed(1)}); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := s.ShortlistContent(ctx, first.ID, true, fixed(2)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.SetTodayOverride(ctx, store.TodayOverrideInput{ItemID: first.ID, Position: 1, Hidden: true, Now: fixed(3)}); err != nil {
+	if err := s.SaveTodayOrder(ctx, []store.TodayOrderItem{
+		{ItemID: second.ID},
+		{ItemID: first.ID, Hidden: true},
+	}, fixed(3)); err != nil {
 		t.Fatal(err)
 	}
 	hiddenItem, err := s.GetContent(ctx, first.ID)
@@ -358,12 +358,15 @@ func TestTodayOverridesAndRecommendations(t *testing.T) {
 	if len(overrides.Overrides) != 2 || !overrides.Overrides[1].Hidden() {
 		t.Fatalf("overrides after restart = %+v", overrides.Overrides)
 	}
-	if err := reopened.ClearTodayOverride(ctx, first.ID); err != nil {
+	if err := reopened.SetTodayHidden(ctx, first.ID, false, fixed(7)); err != nil {
 		t.Fatal(err)
 	}
 	overrides, _ = reopened.ListTodayOverrides(ctx, store.Page{Size: 10})
-	if len(overrides.Overrides) != 1 {
-		t.Fatalf("clear override = %+v", overrides.Overrides)
+	if len(overrides.Overrides) != 2 {
+		t.Fatalf("restore override = %+v", overrides.Overrides)
+	}
+	if restored := overrides.Overrides[1]; restored.Hidden() || restored.Position != 1 {
+		t.Fatalf("restore lost the slot: %+v", restored)
 	}
 }
 
