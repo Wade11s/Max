@@ -1,0 +1,13 @@
+.cache/
+.scratch/
+.worktrees/
+.pi/
+.pstack/
+node_modules/
+dist/
+bin/
+*.sock
+__pycache__/
+*.pyc
+.DS_Store
+.agents/skills/pstack-*
