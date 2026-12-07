@@ -631,6 +631,57 @@ class RedactionTests(unittest.TestCase):
         self.assertEqual(payload["redaction"]["removedChars"], len(source) - 4 * len("captcha"))
         self.assertEqual(payload["redaction"]["retainedChars"], len(payload["recorded"]["text"]))
         self.assertEqual(collect.replay_payload_errors(payload, case, case["id"]), [])
+    def test_record_replay_refuses_an_empty_error_response(self):
+        root = Path(tempfile.mkdtemp())
+        case = {
+            "id": "case-restricted-empty",
+            "type": "restricted-extraction",
+            "url": "https://example.com/",
+            "expect": {"status": "restricted"},
+            "replay": "corpus/replays/case-restricted-empty.json",
+        }
+        replay = root / case["replay"]
+        replay.parent.mkdir(parents=True)
+        replay.write_text("keep existing evidence", encoding="utf-8")
+        fake = FakeCLI((json.dumps({"results": [], "errors": [{"error": "bot_blocked"}]}), "", 0), None)
+
+        with mock.patch.object(collect, "ROOT", root), mock.patch.object(collect.subprocess, "run", fake):
+            code = collect.record_replay({"devCases": [case]}, root, collect.parse_args([]), case["id"])
+
+        self.assertEqual(code, 2)
+        self.assertEqual(replay.read_text(encoding="utf-8"), "keep existing evidence")
+
+    def test_failure_reuse_compares_fallback_metadata(self):
+        item = {"id": "blog-example", "kind": "Blog", "topicCluster": "reading-knowledge", "url": "https://example.com/"}
+        existing = {
+            "status": "failed",
+            "finalUrl": "https://example.com/",
+            "error": "timeout",
+            "contentChars": 0,
+            "fixture": None,
+            "fetchProvider": "tinyfish",
+        }
+        result = {
+            "provider": "firecrawl-local",
+            "fallback": {"from": "tinyfish", "reason": "quota exhausted"},
+            "error": "timeout",
+        }
+
+        record, outcome = collect.failed_item_record(
+            item,
+            Path(tempfile.mkdtemp()),
+            existing,
+            result,
+            "failed",
+            "timeout",
+            "https://example.com/",
+            0,
+            "2026-01-01T00:00:00Z",
+        )
+
+        self.assertEqual(outcome, "failed")
+        self.assertEqual(record["fetchFallback"]["reason"], "quota exhausted")
+        self.assertEqual(record["fetchProvider"], "firecrawl-local")
 
 
 class ErrorClassificationTests(unittest.TestCase):

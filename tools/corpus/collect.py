@@ -770,6 +770,9 @@ def same_failure(existing: dict, candidate: dict) -> bool:
         and existing.get("finalUrl") == candidate.get("finalUrl")
         and existing.get("error") == candidate.get("error")
         and existing.get("contentChars") == candidate.get("contentChars")
+        and existing.get("fetchProvider") == candidate.get("fetchProvider")
+        and existing.get("lastAttemptProvider") == candidate.get("lastAttemptProvider")
+        and existing.get("fetchFallback") == candidate.get("fetchFallback")
     )
 
 
@@ -1100,8 +1103,14 @@ def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id
     replay_rel = case.get("replay") or f"corpus/replays/{case_id}.json"
     result = fetch_with_retries(case["url"], args.timeout, 0, args.firecrawl_public_only)
     raw_text = result.get("text") or ""
+    if not raw_text.strip():
+        print(
+            f"Refusing to record {case_id}: the response has no textual restriction evidence",
+            file=sys.stderr,
+        )
+        return 2
     text, redaction = redact_restricted_text(raw_text)
-    if raw_text.strip() and not text:
+    if not text:
         print(
             f"Refusing to record {case_id}: the response has no paywall or restriction marker, "
             "so there is no redaction-safe evidence to store",
