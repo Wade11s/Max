@@ -417,6 +417,31 @@ class ItemFixtureRetentionTests(unittest.TestCase):
         self.assertEqual(short_body["contentSha256"], collect.sha256_file(fixture))
         self.assertTrue(fixture.is_file())
 
+    def test_stale_record_keeps_the_quota_fallback_when_the_fallback_fails(self):
+        fetched, _ = self.run_item(None)
+        self.assertEqual(fetched["status"], "fetched")
+        self.assertNotIn("fetchFallback", fetched)
+
+        self.fake.tinyfish = ("", TINYFISH_QUOTA_STDERR, 1)
+        self.fake.firecrawl = (json.dumps(FIRECRAWL_FETCH_FAILED_PAYLOAD), "", 1)
+
+        stale, outcome = self.run_item(fetched)
+
+        self.assertEqual(outcome, "stale")
+        self.assertEqual(stale["status"], "stale")
+        self.assertEqual(stale["fetchProvider"], "tinyfish")
+        self.assertEqual(stale["lastAttemptProvider"], "firecrawl-local")
+        self.assertEqual(stale["fetchFallback"]["from"], "tinyfish")
+        self.assertIn("daily free Fetch limit", stale["fetchFallback"]["reason"])
+        self.assertTrue(stale["error"].startswith("FETCH_FAILED: "))
+        self.assertEqual(stale["fixture"], fetched["fixture"])
+        self.assertEqual(stale["contentSha256"], fetched["contentSha256"])
+
+        repeated, outcome = self.run_item(stale)
+
+        self.assertEqual(outcome, "unchanged")
+        self.assertEqual(repeated, stale)
+
     def test_repeated_identical_failure_rewrites_nothing(self):
         fetched, _ = self.run_item(None)
         self.fake.tinyfish = (json.dumps({"results": [], "errors": [{"error": "target_unreachable"}]}), "", 0)
@@ -464,35 +489,48 @@ class ItemFixtureRetentionTests(unittest.TestCase):
 
 
 class RedactionTests(unittest.TestCase):
-    def test_mixed_paragraph_keeps_only_the_marker_sentence(self):
+    def test_mixed_paragraph_keeps_only_the_marker_substring(self):
         abstract = "We present a new system for local-first software that stores data on the client."
-        text = f"Several features on this page require Premium Access. {abstract}\n\n{abstract}"
+        text = (
+            "Several features on this page require Premium Access. "
+            f"{abstract}\n\n{abstract}"
+        )
 
         stored, metadata = collect.redact_restricted_text(text)
 
-        self.assertEqual(stored, "Several features on this page require Premium Access.\n")
+        self.assertEqual(stored, "require Premium Access\n")
         self.assertNotIn("local-first", stored)
-        self.assertEqual(metadata["keptSentences"], 1)
+        self.assertEqual(metadata["markers"], ["require Premium Access"])
         self.assertEqual(metadata["retainedChars"], len(stored))
+        self.assertEqual(metadata["removedChars"], len(text) - len("require Premium Access"))
+
+    def test_marker_line_without_punctuation_drops_the_following_prose(self):
+        prose = "We present a local-first system that stores data on the client and syncs it."
+        text = f"Several features on this page require Premium Access\n{prose}"
+
+        stored, metadata = collect.redact_restricted_text(text)
+
+        self.assertEqual(stored, "require Premium Access\n")
+        self.assertNotIn("local-first", stored)
+        self.assertEqual(collect.non_marker_words(stored), "")
+        self.assertEqual(metadata["removedChars"], len(text) - len("require Premium Access"))
+
+    def test_multiple_markers_keep_a_non_negative_removed_count(self):
+        text = "captcha. captcha. captcha. captcha. captcha."
+
+        stored, metadata = collect.redact_restricted_text(text)
+
+        self.assertEqual(stored, "captcha\ncaptcha\ncaptcha\ncaptcha\ncaptcha\n")
+        self.assertEqual(metadata["removedChars"], len(text) - 5 * len("captcha"))
+        self.assertGreaterEqual(metadata["removedChars"], 0)
+        self.assertEqual(collect.non_marker_words(stored), "")
 
     def test_replay_with_article_text_is_rejected_by_validation(self):
         manifest = json.loads((collect.ROOT / "corpus" / "manifest.json").read_text(encoding="utf-8"))
         root = Path(tempfile.mkdtemp())
         case = next(case for case in manifest["devCases"] if case["id"] == "case-restricted-acm")
         body = "Several features on this page require Premium Access. We present a local-first system stored on the client."
-        payload = {
-            "schema": collect.REPLAY_SCHEMA,
-            "caseId": case["id"],
-            "url": case["url"],
-            "recordedAt": "2026-01-01T00:00:00Z",
-            "expectedStatus": case["expect"]["status"],
-            "redaction": {
-                "policy": "restricted-markers-only",
-                "retainedChars": len(body) + 1,
-                "removedChars": 0,
-            },
-            "recorded": {"ok": True, "finalUrl": case["url"], "text": body + "\n"},
-        }
+        payload = self.replay_payload(case, body + "\n")
         replay = root / case["replay"]
         replay.parent.mkdir(parents=True)
         replay.write_text(json.dumps(payload), encoding="utf-8")
@@ -500,8 +538,39 @@ class RedactionTests(unittest.TestCase):
         with self.assertRaises(collect.ValidationError) as caught:
             collect.validate_manifest(manifest, root)
 
-        self.assertIn("without a restriction marker", str(caught.exception))
+        self.assertIn("not a restriction marker", str(caught.exception))
         self.assertIn("local-first system", str(caught.exception))
+
+    def test_replay_with_newline_separated_prose_is_rejected_by_validation(self):
+        manifest = json.loads((collect.ROOT / "corpus" / "manifest.json").read_text(encoding="utf-8"))
+        root = Path(tempfile.mkdtemp())
+        case = next(case for case in manifest["devCases"] if case["id"] == "case-restricted-acm")
+        body = "Several features on this page require Premium Access\nWe present a local-first system stored on the client."
+        payload = self.replay_payload(case, body + "\n")
+        replay = root / case["replay"]
+        replay.parent.mkdir(parents=True)
+        replay.write_text(json.dumps(payload), encoding="utf-8")
+
+        with self.assertRaises(collect.ValidationError) as caught:
+            collect.validate_manifest(manifest, root)
+
+        self.assertIn("not a restriction marker", str(caught.exception))
+        self.assertIn("local-first system", str(caught.exception))
+
+    def replay_payload(self, case: dict, text: str) -> dict:
+        return {
+            "schema": collect.REPLAY_SCHEMA,
+            "caseId": case["id"],
+            "url": case["url"],
+            "recordedAt": "2026-01-01T00:00:00Z",
+            "expectedStatus": case["expect"]["status"],
+            "redaction": {
+                "policy": "restricted-markers-only",
+                "retainedChars": len(text),
+                "removedChars": 0,
+            },
+            "recorded": {"ok": True, "finalUrl": case["url"], "text": text},
+        }
 
     def test_record_replay_refuses_a_case_without_a_url(self):
         manifest = json.loads((collect.ROOT / "corpus" / "manifest.json").read_text(encoding="utf-8"))
@@ -512,8 +581,68 @@ class RedactionTests(unittest.TestCase):
 
         self.assertEqual(code, 2)
 
+    def test_record_replay_refuses_a_record_that_validation_rejects(self):
+        root = Path(tempfile.mkdtemp())
+        case = {
+            "id": "case-restricted-example",
+            "type": "restricted-extraction",
+            "url": "https://example.com/",
+            "expect": {"status": "restricted"},
+            "replay": "corpus/replays/case-restricted-example.json",
+        }
+        leaked = "require Premium Access but the abstract body follows here.\n"
+        fake = FakeCLI(tinyfish_ok("Several features on this page require Premium Access."), None)
+
+        def leaky_redaction(_text):
+            return leaked, {
+                "policy": "restricted-markers-only",
+                "markers": ["require Premium Access"],
+                "retainedChars": len(leaked),
+                "removedChars": 0,
+            }
+
+        with mock.patch.object(collect, "ROOT", root), mock.patch.object(collect.subprocess, "run", fake), mock.patch.object(
+            collect, "redact_restricted_text", leaky_redaction
+        ), mock.patch("sys.stderr") as stderr:
+            code = collect.record_replay({"devCases": [case]}, root, collect.parse_args([]), case["id"])
+
+        self.assertEqual(code, 2)
+        self.assertFalse((root / case["replay"]).exists())
+        self.assertIn("not a restriction marker", "".join(str(call) for call in stderr.write.call_args_list))
+
+    def test_record_replay_accepts_a_multi_marker_response(self):
+        root = Path(tempfile.mkdtemp())
+        case = {
+            "id": "case-restricted-banner",
+            "type": "restricted-extraction",
+            "url": "https://example.com/",
+            "expect": {"status": "restricted"},
+            "replay": "corpus/replays/case-restricted-banner.json",
+        }
+        source = "captcha. captcha. captcha. captcha."
+        fake = FakeCLI(tinyfish_ok(source), None)
+
+        with mock.patch.object(collect, "ROOT", root), mock.patch.object(collect.subprocess, "run", fake):
+            code = collect.record_replay({"devCases": [case]}, root, collect.parse_args([]), case["id"])
+
+        payload = json.loads((root / case["replay"]).read_text(encoding="utf-8"))
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["recorded"]["text"], "captcha\ncaptcha\ncaptcha\ncaptcha\n")
+        self.assertEqual(payload["redaction"]["removedChars"], len(source) - 4 * len("captcha"))
+        self.assertEqual(payload["redaction"]["retainedChars"], len(payload["recorded"]["text"]))
+        self.assertEqual(collect.replay_payload_errors(payload, case, case["id"]), [])
+
 
 class ErrorClassificationTests(unittest.TestCase):
+    def test_blocked_target_is_a_failure_not_a_restriction(self):
+        self.assertEqual(collect.classify_error("BLOCKED_TARGET"), "failed")
+        self.assertEqual(collect.classify_error("firecrawl-local: BLOCKED_TARGET: resolver refused"), "failed")
+
+    def test_bot_blocked_and_explicit_access_denied_stay_restricted(self):
+        self.assertEqual(collect.classify_error("bot_blocked"), "restricted")
+        self.assertEqual(collect.classify_error("access_denied"), "restricted")
+        self.assertEqual(collect.classify_error("403 Forbidden"), "restricted")
+
     def test_auth_login_hint_is_a_failure_not_a_restriction(self):
         self.assertEqual(collect.classify_error("login_required"), "failed")
         self.assertEqual(collect.classify_error("You must login to continue"), "failed")

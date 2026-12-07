@@ -95,7 +95,6 @@ RESTRICTED_ERROR_MARKERS = (
     "captcha",
     "access_denied",
     "access denied",
-    "blocked",
 )
 DEAD_ERROR_MARKERS = ("page_not_found", "not_found", "404", "gone")
 PAYWALL_TEXT_MARKERS = (
@@ -116,6 +115,13 @@ RESTRICTED_TEXT_MARKERS = (
     "captcha",
     "verify you are human",
     "bot protection",
+)
+RESTRICTION_MARKER_RE = re.compile(
+    "|".join(
+        re.escape(marker)
+        for marker in sorted(PAYWALL_TEXT_MARKERS + RESTRICTED_TEXT_MARKERS, key=len, reverse=True)
+    ),
+    re.I,
 )
 DEAD_TEXT_MARKERS = (
     "page not found",
@@ -162,22 +168,68 @@ def require(condition: object, message: str, errors: list[str]) -> None:
         errors.append(message)
 
 
-SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+def restriction_markers(text: str) -> list[str]:
+    normalized = text.replace("\u2019", "'")
+    return [text[match.start() : match.end()] for match in RESTRICTION_MARKER_RE.finditer(normalized)]
 
 
-def split_restriction_sentences(text: str) -> tuple[list[str], list[str]]:
-    markers = PAYWALL_TEXT_MARKERS + RESTRICTED_TEXT_MARKERS
-    kept: list[str] = []
-    stray: list[str] = []
-    for block in text.split("\n\n"):
-        for sentence in SENTENCE_RE.split(block.strip()):
-            sentence = sentence.strip()
-            if not sentence:
-                continue
-            lowered = sentence.lower().replace("\u2019", "'")
-            target = kept if any(marker in lowered for marker in markers) else stray
-            target.append(sentence)
-    return kept, stray
+def non_marker_words(text: str) -> str:
+    normalized = text.replace("\u2019", "'")
+    return " ".join(RESTRICTION_MARKER_RE.sub(" ", normalized).split())[:120]
+
+
+def replay_payload_errors(payload: object, case: dict, label: str) -> list[str]:
+    errors: list[str] = []
+    require(isinstance(payload, dict), f"{label}.replay must be an object", errors)
+    if not isinstance(payload, dict):
+        return errors
+
+    require(payload.get("schema") == REPLAY_SCHEMA, f"{label}.replay schema must be {REPLAY_SCHEMA}", errors)
+    require(payload.get("caseId") == case.get("id"), f"{label}.replay caseId must match the case", errors)
+    require(payload.get("url") == case.get("url"), f"{label}.replay url must match the case url", errors)
+    require(
+        payload.get("expectedStatus") == (case.get("expect") or {}).get("status"),
+        f"{label}.replay expectedStatus must match expect.status",
+        errors,
+    )
+    require(isinstance(payload.get("recordedAt"), str) and bool(payload["recordedAt"]), f"{label}.replay needs recordedAt", errors)
+
+    recorded = payload.get("recorded")
+    require(isinstance(recorded, dict), f"{label}.replay needs a recorded object", errors)
+    if not isinstance(recorded, dict):
+        return errors
+
+    require(isinstance(recorded.get("ok"), bool), f"{label}.replay recorded.ok must be a boolean", errors)
+    require(is_https(recorded.get("finalUrl")), f"{label}.replay recorded.finalUrl must be https", errors)
+    require(
+        recorded.get("ok") is not True or isinstance(recorded.get("text"), str),
+        f"{label}.replay needs recorded.text",
+        errors,
+    )
+    recorded_text = recorded.get("text") or ""
+
+    redaction = payload.get("redaction")
+    require(isinstance(redaction, dict), f"{label}.replay needs redaction metadata", errors)
+    if isinstance(redaction, dict):
+        require(bool(redaction.get("policy")), f"{label}.replay redaction.policy is required", errors)
+        require(
+            redaction.get("retainedChars") == len(recorded_text),
+            f"{label}.replay redaction.retainedChars must equal the recorded text length",
+            errors,
+        )
+        require(
+            isinstance(redaction.get("removedChars"), int) and redaction["removedChars"] >= 0,
+            f"{label}.replay redaction.removedChars must be a non-negative integer",
+            errors,
+        )
+
+    prose = non_marker_words(recorded_text)
+    require(
+        not prose,
+        f"{label}.replay keeps text that is not a restriction marker: {prose}",
+        errors,
+    )
+    return errors
 
 
 def validate_manifest(manifest: dict, replay_root: Path | None = None) -> dict:
@@ -393,48 +445,7 @@ def validate_manifest(manifest: dict, replay_root: Path | None = None) -> dict:
                     except json.JSONDecodeError:
                         errors.append(f"{label}.replay is not valid JSON: {replay_path}")
                     else:
-                        require(isinstance(payload, dict), f"{label}.replay must be an object", errors)
-                        if isinstance(payload, dict):
-                            require(payload.get("schema") == REPLAY_SCHEMA, f"{label}.replay schema must be {REPLAY_SCHEMA}", errors)
-                            require(payload.get("caseId") == case_id, f"{label}.replay caseId must match the case", errors)
-                            require(payload.get("url") == case.get("url"), f"{label}.replay url must match the case url", errors)
-                            require(
-                                payload.get("expectedStatus") == expect.get("status"),
-                                f"{label}.replay expectedStatus must match expect.status",
-                                errors,
-                            )
-                            require(isinstance(payload.get("recordedAt"), str) and bool(payload["recordedAt"]), f"{label}.replay needs recordedAt", errors)
-                        recorded = payload.get("recorded") if isinstance(payload, dict) else None
-                        require(isinstance(recorded, dict), f"{label}.replay needs a recorded object", errors)
-                        if isinstance(recorded, dict):
-                            require(isinstance(recorded.get("ok"), bool), f"{label}.replay recorded.ok must be a boolean", errors)
-                            require(is_https(recorded.get("finalUrl")), f"{label}.replay recorded.finalUrl must be https", errors)
-                            require(
-                                recorded.get("ok") is not True or isinstance(recorded.get("text"), str),
-                                f"{label}.replay needs recorded.text",
-                                errors,
-                            )
-                        recorded_text = (recorded.get("text") or "") if isinstance(recorded, dict) else ""
-                        redaction = payload.get("redaction") if isinstance(payload, dict) else None
-                        require(isinstance(redaction, dict), f"{label}.replay needs redaction metadata", errors)
-                        if isinstance(redaction, dict):
-                            require(bool(redaction.get("policy")), f"{label}.replay redaction.policy is required", errors)
-                            require(
-                                redaction.get("retainedChars") == len(recorded_text),
-                                f"{label}.replay redaction.retainedChars must equal the recorded text length",
-                                errors,
-                            )
-                            require(
-                                isinstance(redaction.get("removedChars"), int) and redaction["removedChars"] >= 0,
-                                f"{label}.replay redaction.removedChars must be a non-negative integer",
-                                errors,
-                            )
-                        stray = split_restriction_sentences(recorded_text)[1]
-                        require(
-                            not stray,
-                            f"{label}.replay keeps sentences without a restriction marker: {stray[:3]}",
-                            errors,
-                        )
+                        errors.extend(replay_payload_errors(payload, case, label))
 
     if isinstance(requirements, dict) and isinstance(requirements.get("requiredDevCaseTypes"), list):
         missing = set(requirements["requiredDevCaseTypes"]) - case_types
@@ -783,14 +794,19 @@ def failed_item_record(
     now: str,
 ) -> tuple[dict, str]:
     provider = result.get("provider") or TINYFISH_PROVIDER
+    fallback = provider_fields(result).get("fetchFallback")
     if retained_fixture(cache, existing):
         if (
             existing.get("status") == "stale"
             and existing.get("error") == error
             and existing.get("lastAttemptProvider") == provider
+            and existing.get("fetchFallback") == fallback
         ):
             return existing, "unchanged"
         record = dict(existing)
+        record.pop("fetchFallback", None)
+        if fallback is not None:
+            record["fetchFallback"] = fallback
         record.update(
             {
                 "status": "stale",
@@ -1058,18 +1074,14 @@ def collect_case(
 
 
 def redact_restricted_text(text: str) -> tuple[str, dict]:
-    kept, _ = split_restriction_sentences(text)
-    retained = "\n\n".join(kept)
+    markers = restriction_markers(text)
+    retained = "\n".join(markers)
     stored = retained + "\n" if retained else ""
-    blocks = [block for block in text.split("\n\n") if block.strip()]
-    with_marker = [block for block in blocks if split_restriction_sentences(block)[0]]
     return stored, {
         "policy": "restricted-markers-only",
-        "keptSentences": len(kept),
-        "keptParagraphs": len(with_marker),
-        "droppedParagraphs": len(blocks) - len(with_marker),
+        "markers": markers,
         "retainedChars": len(stored),
-        "removedChars": len(text) - len(retained),
+        "removedChars": len(text) - sum(len(marker) for marker in markers),
     }
 
 
@@ -1114,6 +1126,11 @@ def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id
             "text": text,
         },
     }
+
+    problems = replay_payload_errors(payload, case, case_id)
+    if problems:
+        print(f"Refusing to record {case_id}: {'; '.join(problems)}", file=sys.stderr)
+        return 2
 
     observed = observe_case_result(
         case,

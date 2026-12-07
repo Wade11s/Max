@@ -6,18 +6,19 @@
     "errors": [],
     "finalUrl": "https://dl.acm.org/doi/10.1145/3359591.3359737",
     "ok": true,
-    "text": "Several features on this page require Premium Access.\n",
+    "text": "require Premium Access\n",
     "title": "Local-first software: you own your data, in spite of the cloud | Proceedings of the 2019 ACM SIGPLAN International Symposium on New Ideas, New Paradigms, and Reflections on Programming and Software"
   },
   "recordedAt": "2026-12-07T17:10:56Z",
   "recordedWith": "tinyfish fetch content get --format markdown",
   "redaction": {
-    "droppedParagraphs": 286,
-    "keptParagraphs": 1,
+    "markers": [
+      "require Premium Access"
+    ],
     "policy": "restricted-markers-only",
-    "redactedAt": "2026-12-07T18:04:35Z",
-    "removedChars": 19325,
-    "retainedChars": 54
+    "redactedAt": "2026-12-07T18:38:45Z",
+    "removedChars": 19356,
+    "retainedChars": 23
   },
   "schema": "pi-reading-corpus/replay@1",
   "url": "https://dl.acm.org/doi/10.1145/3359591.3359737"
