@@ -151,9 +151,9 @@ func TestRestartReconcilesTasksAndBlobs(t *testing.T) {
 	if pending, err := reopened.GetVersion(ctx, version.ID); err != nil || pending.State != domain.ExtractionPending {
 		t.Fatalf("pending version after restart = %+v err=%v", pending, err)
 	}
-	removed, err := env.Blobs.CleanupTemps(-1)
+	removed, err := env.Blobs.CleanupAllTemps()
 	if err != nil || removed != 1 {
-		t.Fatalf("CleanupTemps = %d err=%v", removed, err)
+		t.Fatalf("CleanupAllTemps = %d err=%v", removed, err)
 	}
 	if _, err := os.Stat(stale); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("stale partial remains: %v", err)

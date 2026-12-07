@@ -122,6 +122,45 @@ func TestCleanupTempsUsesAge(t *testing.T) {
 	}
 }
 
+func TestCleanupTempsRejectsNegativeAge(t *testing.T) {
+	store := newStore(t)
+	partial := filepath.Join(store.Root(), "tmp", "partial")
+	if err := os.WriteFile(partial, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.CleanupTemps(-time.Second); err == nil {
+		t.Fatalf("negative age was accepted")
+	}
+	if _, err := os.Stat(partial); err != nil {
+		t.Fatalf("negative age removed a partial: %v", err)
+	}
+}
+
+func TestCleanupAllTempsRemovesEveryPartial(t *testing.T) {
+	store := newStore(t)
+	paths := []string{
+		filepath.Join(store.Root(), "tmp", "old.partial"),
+		filepath.Join(store.Root(), "tmp", "fresh.partial"),
+	}
+	for _, path := range paths {
+		if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	removed, err := store.CleanupAllTemps()
+	if err != nil {
+		t.Fatalf("CleanupAllTemps: %v", err)
+	}
+	if removed != len(paths) {
+		t.Fatalf("removed = %d, want %d", removed, len(paths))
+	}
+	for _, path := range paths {
+		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("partial remains: %s", path)
+		}
+	}
+}
+
 func TestReconcileKeepsReferencedBlobs(t *testing.T) {
 	store := newStore(t)
 	kept, err := store.PutBytes(context.Background(), []byte("kept"))

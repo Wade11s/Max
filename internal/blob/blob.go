@@ -53,8 +53,7 @@ func (s *Store) Path(hash string) string {
 	return filepath.Join(s.objRoot, hash[:2], hash[2:])
 }
 
-// Put streams r into a temporary file and renames it into place only after the
-// complete hash and size are known. A reader error leaves no visible blob.
+// Put stores r atomically. A reader error leaves no visible blob.
 func (s *Store) Put(ctx context.Context, r io.Reader) (Ref, error) {
 	if err := ctx.Err(); err != nil {
 		return Ref{}, err
@@ -146,9 +145,19 @@ func (s *Store) Delete(hash string) error {
 	return nil
 }
 
-// CleanupTemps removes partial files older than olderThan. A negative age
-// removes every partial file.
-func (s *Store) CleanupTemps(olderThan time.Duration) (int, error) {
+func (s *Store) CleanupTemps(age time.Duration) (int, error) {
+	if age < 0 {
+		return 0, fmt.Errorf("blob: cleanup age %s is negative", age)
+	}
+	cutoff := time.Now().Add(-age)
+	return s.cleanupTemps(func(info os.FileInfo) bool { return info.ModTime().Before(cutoff) })
+}
+
+func (s *Store) CleanupAllTemps() (int, error) {
+	return s.cleanupTemps(func(os.FileInfo) bool { return true })
+}
+
+func (s *Store) cleanupTemps(stale func(os.FileInfo) bool) (int, error) {
 	entries, err := os.ReadDir(s.tmpDir)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -156,14 +165,13 @@ func (s *Store) CleanupTemps(olderThan time.Duration) (int, error) {
 		}
 		return 0, err
 	}
-	cutoff := time.Now().Add(-olderThan)
 	removed := 0
 	for _, entry := range entries {
 		info, err := entry.Info()
 		if err != nil {
 			return removed, err
 		}
-		if olderThan >= 0 && !info.ModTime().Before(cutoff) {
+		if !stale(info) {
 			continue
 		}
 		if err := os.Remove(filepath.Join(s.tmpDir, entry.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -174,8 +182,7 @@ func (s *Store) CleanupTemps(olderThan time.Duration) (int, error) {
 	return removed, nil
 }
 
-// Reconcile removes stored blobs that keep rejects. It is used at startup to
-// drop files from a batch that never committed.
+// Reconcile removes blobs rejected by keep.
 func (s *Store) Reconcile(ctx context.Context, keep func(hash string) bool) (int, error) {
 	shards, err := os.ReadDir(s.objRoot)
 	if err != nil {
