@@ -3,7 +3,9 @@ package app
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -47,6 +49,126 @@ func articleHTML(title, phrase string) string {
 	}
 	body.WriteString("</article></body></html>")
 	return body.String()
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
+func stubResponse(req *http.Request, status int, contentType string, body []byte) *http.Response {
+	return &http.Response{
+		Status:        fmt.Sprintf("%d %s", status, http.StatusText(status)),
+		StatusCode:    status,
+		Header:        http.Header{"Content-Type": []string{contentType}},
+		Body:          io.NopCloser(bytes.NewReader(body)),
+		ContentLength: int64(len(body)),
+		Request:       req,
+	}
+}
+
+func retrievalField(t *testing.T, raw, key string) string {
+	t.Helper()
+	var fields map[string]string
+	if err := json.Unmarshal([]byte(raw), &fields); err != nil {
+		t.Fatalf("retrieval %q is not JSON: %v", raw, err)
+	}
+	return fields[key]
+}
+
+const (
+	arxivPDFURL      = "https://arxiv.org/pdf/1806.10254v2.pdf"
+	arxivAbstractURL = "https://arxiv.org/abs/1806.10254"
+)
+
+// arxivStub answers arxiv.org through a fake transport. pdf serves the PDF
+// address with a one-based attempt number; the abstract page is always
+// available so a wrong source shows up as a fetched abstract.
+func arxivStub(t *testing.T, pdf func(req *http.Request, attempt int) *http.Response) (*http.Client, func() []string) {
+	t.Helper()
+	var mu sync.Mutex
+	var requested []string
+	attempt := 0
+	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		mu.Lock()
+		requested = append(requested, req.URL.String())
+		mu.Unlock()
+		switch req.URL.String() {
+		case arxivPDFURL:
+			mu.Lock()
+			attempt++
+			n := attempt
+			mu.Unlock()
+			return pdf(req, n), nil
+		case arxivAbstractURL:
+			body := articleHTML("Abstract landing page", "The abstract page must never become the paper the user captured.")
+			return stubResponse(req, http.StatusOK, "text/html", []byte(body)), nil
+		}
+		return nil, fmt.Errorf("unexpected fetch %s", req.URL)
+	})}
+	return client, func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), requested...)
+	}
+}
+
+func assertArxivRetryRead(t *testing.T, r *Reader, view ItemView, requests []string) {
+	t.Helper()
+	if view.Item.CanonicalURL != arxivAbstractURL {
+		t.Fatalf("retry changed canonical identity to %q", view.Item.CanonicalURL)
+	}
+	trace := strings.Join(requests, " ")
+	for _, url := range requests {
+		if url == arxivAbstractURL {
+			t.Fatalf("retry fetched the abstract page instead of the PDF: %s", trace)
+		}
+	}
+	if view.Version.Parser != ingest.PDFParserID {
+		t.Fatalf("retry parser = %q, want %q (fetches: %s)", view.Version.Parser, ingest.PDFParserID, trace)
+	}
+	if source := retrievalField(t, view.Version.Retrieval, "fetch_url"); source != arxivPDFURL {
+		t.Fatalf("retry source = %q, want %q", source, arxivPDFURL)
+	}
+	if view.Item.Title != "A test paper" {
+		t.Fatalf("retry promoted title %q, want the PDF metadata", view.Item.Title)
+	}
+	read, err := r.ReadItem(context.Background(), view.Item.ID, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(read.Blocks) == 0 || read.Blocks[0].Page != 1 {
+		t.Fatalf("retry blocks = %+v", read.Blocks)
+	}
+	text := strings.Join(read.BlockText, "\n")
+	if !strings.Contains(text, "must fetch the PDF bytes") {
+		t.Fatalf("retry text = %q", text)
+	}
+	if strings.Contains(text, "must never become the paper") {
+		t.Fatalf("retry promoted the abstract body: %q", text)
+	}
+}
+
+func goodArxivPDF() []byte {
+	return buildPDF(strings.Repeat("A retried paper capture must fetch the PDF bytes and keep the PDF parser. ", 12))
+}
+
+func waitForVersion(t *testing.T, r *Reader, id domain.ContentID, ordinal int, want domain.ExtractionState) domain.ContentVersion {
+	t.Helper()
+	deadline := time.Now().Add(180 * time.Second)
+	for time.Now().Before(deadline) {
+		page, err := r.store.ListVersions(context.Background(), id, store.Page{Size: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, version := range page.Versions {
+			if version.Ordinal == ordinal && version.State == want {
+				return version
+			}
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("version %d of %s never reached %s", ordinal, id, want)
+	return domain.ContentVersion{}
 }
 
 func serve(t *testing.T, handler http.HandlerFunc) *httptest.Server {
@@ -200,12 +322,113 @@ func TestFailedExtractionStaysManageableAndRetries(t *testing.T) {
 	if view.Version.Ordinal != 2 {
 		t.Fatalf("retry ordinal = %d", view.Version.Ordinal)
 	}
+	if view.Version.Parser != ingest.HTMLParserID {
+		t.Fatalf("retry parser = %q, want %q", view.Version.Parser, ingest.HTMLParserID)
+	}
+	if source := retrievalField(t, view.Version.Retrieval, "fetch_url"); source != server.URL+"/restricted" {
+		t.Fatalf("retry source = %q, want the failed address", source)
+	}
 	read, err = r.ReadItem(context.Background(), failed.Item.Item.ID, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(read.Blocks) == 0 {
 		t.Fatal("retry exposed no blocks")
+	}
+}
+
+func TestFailedArxivPDFRetryFetchesPDFSource(t *testing.T) {
+	r := testReader(t)
+	client, requests := arxivStub(t, func(req *http.Request, attempt int) *http.Response {
+		if attempt == 1 {
+			return stubResponse(req, http.StatusForbidden, "text/plain", []byte("blocked"))
+		}
+		return stubResponse(req, http.StatusOK, "application/pdf", goodArxivPDF())
+	})
+	r.fetcher.Client = client
+
+	failed, err := r.CaptureURL(context.Background(), arxivPDFURL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if failed.Item.Item.CanonicalURL != arxivAbstractURL {
+		t.Fatalf("canonical identity = %q", failed.Item.Item.CanonicalURL)
+	}
+	view := waitForState(t, r, failed.Item.Item.ID, domain.ExtractionFailed)
+	if view.Version.FailureCode != "restricted" {
+		t.Fatalf("capture failure = %+v", view.Version)
+	}
+
+	if _, err := r.RetryExtraction(context.Background(), failed.Item.Item.ID); err != nil {
+		t.Fatal(err)
+	}
+	view = waitForState(t, r, failed.Item.Item.ID, domain.ExtractionSucceeded)
+	assertArxivRetryRead(t, r, view, requests())
+}
+
+func TestFailedArxivPDFExtractionRetryFetchesPDFSource(t *testing.T) {
+	r := testReader(t)
+	client, requests := arxivStub(t, func(req *http.Request, attempt int) *http.Response {
+		if attempt == 1 {
+			return stubResponse(req, http.StatusOK, "application/pdf", buildPDF("Too short"))
+		}
+		return stubResponse(req, http.StatusOK, "application/pdf", goodArxivPDF())
+	})
+	r.fetcher.Client = client
+
+	captured, err := r.CaptureURL(context.Background(), arxivPDFURL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := waitForState(t, r, captured.Item.Item.ID, domain.ExtractionFailed)
+	if view.Version.FailureCode != "pdf_no_text" {
+		t.Fatalf("capture failure = %+v", view.Version)
+	}
+	if view.Version.Parser != ingest.PDFParserID {
+		t.Fatalf("capture parser = %q", view.Version.Parser)
+	}
+
+	if _, err := r.RetryExtraction(context.Background(), captured.Item.Item.ID); err != nil {
+		t.Fatal(err)
+	}
+	view = waitForState(t, r, captured.Item.Item.ID, domain.ExtractionSucceeded)
+	assertArxivRetryRead(t, r, view, requests())
+}
+
+func TestFileImportRetryReusesOriginal(t *testing.T) {
+	r := testReader(t)
+	r.fetcher.Client = &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return nil, fmt.Errorf("file retry fetched %s", req.URL)
+	})}
+	path := filepath.Join(t.TempDir(), "scanned.pdf")
+	if err := os.WriteFile(path, buildPDF("Too short"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	imported, err := r.ImportPDF(context.Background(), path, domain.ContentPaper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := waitForState(t, r, imported.Item.Item.ID, domain.ExtractionFailed)
+	if view.Version.FailureCode != "pdf_no_text" {
+		t.Fatalf("import failure = %+v", view.Version)
+	}
+	if view.Version.Parser != ingest.PDFParserID {
+		t.Fatalf("import parser = %q", view.Version.Parser)
+	}
+	original := view.Version.Original
+
+	if _, err := r.RetryExtraction(context.Background(), imported.Item.Item.ID); err != nil {
+		t.Fatal(err)
+	}
+	retried := waitForVersion(t, r, imported.Item.Item.ID, 2, domain.ExtractionFailed)
+	if retried.Original != original {
+		t.Fatalf("retry original = %+v, want %+v", retried.Original, original)
+	}
+	if retried.Parser != ingest.PDFParserID {
+		t.Fatalf("retry parser = %q", retried.Parser)
+	}
+	if capture := retrievalField(t, retried.Retrieval, "capture"); capture != "file" {
+		t.Fatalf("retry capture = %q", capture)
 	}
 }
 
@@ -331,7 +554,7 @@ func TestStartupRequeuesPendingAndCleansBlobs(t *testing.T) {
 		Original:  domain.BlobRef{Hash: original.Hash, Size: original.Size, MediaType: "text/html"},
 		Parser:    ingest.HTMLParserID,
 		Sanitizer: ingest.SanitizerID,
-		Retrieval: retrievalJSON("url", "https://example.com/startup", "text/html"),
+		Retrieval: `{"capture":"url","final_url":"https://example.com/startup","content_type":"text/html"}`,
 		Now:       time.Now().UTC(),
 	})
 	if err != nil {
