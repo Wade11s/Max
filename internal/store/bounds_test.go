@@ -25,7 +25,7 @@ func TestReaderRejectsUnboundedQueries(t *testing.T) {
 	if _, err := r.Many(ctx, MaxPageSize+2, `SELECT 1`); !errors.Is(err, ErrUnbounded) {
 		t.Fatalf("oversized limit err = %v", err)
 	}
-	if _, err := r.manyOffset(ctx, 0, 0, `SELECT 1`); !errors.Is(err, ErrUnbounded) {
+	if _, err := r.manyOffsetSearch(ctx, 0, 0, `SELECT 1`); !errors.Is(err, ErrUnbounded) {
 		t.Fatalf("zero search limit err = %v", err)
 	}
 }

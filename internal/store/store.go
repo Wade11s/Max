@@ -159,9 +159,7 @@ func (r Reader) query(ctx context.Context, sql string, limit int, args []any) ([
 	return out, nil
 }
 
-// manyOffset is the only paged read with an offset. Search uses it because
-// FTS rank has no stable numeric cursor.
-func (r Reader) manyOffset(ctx context.Context, limit, offset int, sql string, args ...any) ([]Row, error) {
+func (r Reader) manyOffsetSearch(ctx context.Context, limit, offset int, sql string, args ...any) ([]Row, error) {
 	if limit < 1 || limit > MaxPageSize+1 || offset < 0 {
 		return nil, fmt.Errorf("%w: search limit %d offset %d", ErrUnbounded, limit, offset)
 	}

@@ -56,7 +56,7 @@ func (s *Store) Search(ctx context.Context, query SearchQuery) (SearchPage, erro
 			snippet(search_chunks, 0, '[', ']', '...', 12), bm25(search_chunks)
 			FROM search_chunks WHERE ` + strings.Join(where, " AND ") +
 			` ORDER BY bm25(search_chunks), block_id, ordinal`
-		rows, err := r.manyOffset(ctx, size+1, int(offset), sql, args...)
+		rows, err := r.manyOffsetSearch(ctx, size+1, int(offset), sql, args...)
 		if err != nil {
 			return err
 		}
