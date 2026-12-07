@@ -255,7 +255,7 @@ func (r *Reader) listItems(ctx context.Context, query store.ContentQuery) (ItemP
 	}
 	out := ItemPage{Items: make([]ItemView, 0, len(page.Items)), Page: page.Page}
 	for _, item := range page.Items {
-		view, err := r.view(ctx, item)
+		view, err := r.view(ctx, item.ID)
 		if err != nil {
 			return ItemPage{}, err
 		}
@@ -265,15 +265,17 @@ func (r *Reader) listItems(ctx context.Context, query store.ContentQuery) (ItemP
 }
 
 func (r *Reader) GetItem(ctx context.Context, id domain.ContentID) (ItemView, error) {
-	item, err := r.store.GetContent(ctx, id)
+	return r.view(ctx, id)
+}
+
+// view reads the version before the item so a succeeded version never pairs
+// with metadata its extraction has not promoted yet.
+func (r *Reader) view(ctx context.Context, id domain.ContentID) (ItemView, error) {
+	latest, err := r.latestVersion(ctx, id)
 	if err != nil {
 		return ItemView{}, err
 	}
-	return r.view(ctx, item)
-}
-
-func (r *Reader) view(ctx context.Context, item domain.ContentItem) (ItemView, error) {
-	latest, err := r.latestVersion(ctx, item.ID)
+	item, err := r.store.GetContent(ctx, id)
 	if err != nil {
 		return ItemView{}, err
 	}
@@ -716,28 +718,28 @@ func (r *Reader) processVersion(ctx context.Context, id domain.VersionID) {
 			return
 		}
 		blocks, chunks := domainBlocks(version, doc)
+		title, author, source := item.Title, item.Author, item.Source
+		if doc.Title != "" {
+			title = doc.Title
+		}
+		if doc.Author != "" {
+			author = doc.Author
+		}
+		if doc.Source != "" {
+			source = doc.Source
+		}
 		if err := r.store.FinalizeVersion(ctx, store.FinalizeVersionInput{
 			VersionID:  version.ID,
 			Normalized: domain.BlobRef{Hash: normalized.Hash, Size: normalized.Size, MediaType: "text/plain"},
 			Blocks:     blocks,
 			Chunks:     chunks,
+			Title:      title,
+			Author:     author,
+			Source:     source,
 			Now:        now,
 		}); err != nil {
 			r.failVersion(ctx, id, "finalize_failed", err.Error())
 			return
-		}
-		if doc.Title != "" || doc.Author != "" || doc.Source != "" {
-			title, author, source := item.Title, item.Author, item.Source
-			if doc.Title != "" {
-				title = doc.Title
-			}
-			if doc.Author != "" {
-				author = doc.Author
-			}
-			if doc.Source != "" {
-				source = doc.Source
-			}
-			_ = r.store.UpdateContentMetadata(ctx, item.ID, title, author, source, r.now())
 		}
 	}()
 }

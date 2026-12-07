@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
@@ -169,21 +168,6 @@ func (s *Store) FindContentByOriginalHash(ctx context.Context, hash string) (dom
 		return nil
 	})
 	return id, found, err
-}
-
-// UpdateContentMetadata fills title, author, and source after extraction.
-func (s *Store) UpdateContentMetadata(ctx context.Context, id domain.ContentID, title, author, source string, now time.Time) error {
-	if id == "" {
-		return fmt.Errorf("%w: content id is empty", domain.ErrInvalid)
-	}
-	_, err := s.Write(ctx, "content.metadata", func(_ context.Context, _ Reader) ([]Stmt, error) {
-		return []Stmt{{
-			SQL:   `UPDATE content_items SET title = ?, author = ?, source = ?, updated_at_ms = ? WHERE content_id = ?`,
-			Args:  []any{title, author, source, toMS(now), string(id)},
-			Guard: true,
-		}}, nil
-	})
-	return err
 }
 
 type BlobHashPage struct {

@@ -239,6 +239,47 @@ func TestMissingBodyAndUnsupportedMedia(t *testing.T) {
 	}
 }
 
+func TestSucceededItemExposesPromotedMetadata(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(articleHTML("Local-first software", "Local-first software keeps ownership with the user.")))
+	})
+	r := testReader(t)
+	check := func(where string, view ItemView) {
+		t.Helper()
+		if view.Version.State != domain.ExtractionSucceeded {
+			return
+		}
+		if view.Item.Title != "Local-first software" || view.Item.Author != "Ada Lovelace" {
+			t.Fatalf("%s carried stale metadata with a succeeded version: title=%q author=%q", where, view.Item.Title, view.Item.Author)
+		}
+	}
+	for i := 0; i < 5; i++ {
+		outcome, err := r.CaptureURL(context.Background(), fmt.Sprintf("%s/essay-%d", server.URL, i), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		deadline := time.Now().Add(60 * time.Second)
+		for time.Now().Before(deadline) {
+			view, err := r.GetItem(context.Background(), outcome.Item.Item.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check("GetItem", view)
+			inbox, err := r.ListInbox(context.Background(), "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, listed := range inbox.Items {
+				check("ListInbox", listed)
+			}
+			if view.Version.State == domain.ExtractionSucceeded {
+				break
+			}
+		}
+	}
+}
+
 func TestImportPDFReadsLocalBytes(t *testing.T) {
 	r := testReader(t)
 	path := filepath.Join(t.TempDir(), "paper.pdf")

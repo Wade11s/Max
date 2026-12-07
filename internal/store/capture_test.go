@@ -72,7 +72,10 @@ func TestCaptureLookupsAndFailedVersion(t *testing.T) {
 		t.Fatalf("pending = %+v", versions.Versions)
 	}
 
-	if err := s.UpdateContentMetadata(ctx, item.ID, "Local-first software", "Martin Kleppmann", "arXiv", fixed(3)); err != nil {
+	if err := s.FinalizeVersion(ctx, store.FinalizeVersionInput{
+		VersionID: version.ID, Normalized: ref([]byte("normalized"), "text/plain"),
+		Title: "Local-first software", Author: "Martin Kleppmann", Source: "arXiv", Now: fixed(3),
+	}); err != nil {
 		t.Fatal(err)
 	}
 	updated, err := s.GetContent(ctx, item.ID)
@@ -81,6 +84,9 @@ func TestCaptureLookupsAndFailedVersion(t *testing.T) {
 	}
 	if updated.Title != "Local-first software" || updated.Author != "Martin Kleppmann" || updated.Source != "arXiv" {
 		t.Fatalf("updated = %+v", updated)
+	}
+	if updated.CurrentVersion != version.ID {
+		t.Fatalf("current version = %q, want %q", updated.CurrentVersion, version.ID)
 	}
 }
 
