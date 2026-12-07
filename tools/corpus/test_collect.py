@@ -1,5 +1,3 @@
-"""Payload fixtures are verbatim captures from tinyfish 0.1.x and firecrawl-local 0.1.0."""
-
 import json
 import subprocess
 import tempfile
@@ -39,7 +37,7 @@ FIRECRAWL_EXAMPLE_PAYLOAD = {
     },
 }
 
-FIRECRAWL_ARTICLE_PAYLOAD = {
+FIRECRAWL_CONSTRUCTED_ARTICLE_PAYLOAD = {
     "success": True,
     "data": {
         "markdown": "# Web Annotation Data Model\n\n" + "A normative section of the model. " * 20,
@@ -214,7 +212,7 @@ class FirecrawlParserTests(unittest.TestCase):
         self.assertIsNone(result["published"])
 
     def test_fragment_in_the_resolved_url_is_dropped(self):
-        result = collect.parse_firecrawl_payload(FIRECRAWL_ARTICLE_PAYLOAD, "https://www.w3.org/TR/annotation-model/")
+        result = collect.parse_firecrawl_payload(FIRECRAWL_CONSTRUCTED_ARTICLE_PAYLOAD, "https://www.w3.org/TR/annotation-model/")
 
         self.assertEqual(result["finalUrl"], "https://www.w3.org/TR/annotation-model/")
         self.assertEqual(result["title"], "Web Annotation Data Model")

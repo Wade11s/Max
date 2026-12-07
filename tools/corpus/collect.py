@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Collect the reading corpus with TinyFish and write a deterministic lock file."""
 
 from __future__ import annotations
 
