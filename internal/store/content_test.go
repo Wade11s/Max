@@ -303,3 +303,38 @@ func TestContentFilters(t *testing.T) {
 		t.Fatalf("invalid filter err = %v", err)
 	}
 }
+
+func TestContentPaginationHandlesEqualAcquisitionTimes(t *testing.T) {
+	ctx := context.Background()
+	s := openStore(t)
+	for i := 0; i < 5; i++ {
+		if _, err := s.CreateContent(ctx, store.CreateContentInput{
+			Type: domain.ContentBlog, Title: "Tie", AcquiredAt: fixed(0), Now: fixed(0),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := map[domain.ContentID]bool{}
+	cursor := ""
+	for {
+		page, err := s.ListContent(ctx, store.ContentQuery{
+			Page: store.Page{Size: 2, Cursor: cursor},
+		})
+		if err != nil {
+			t.Fatalf("page: %v", err)
+		}
+		for _, item := range page.Items {
+			if seen[item.ID] {
+				t.Fatalf("duplicate item %s", item.ID)
+			}
+			seen[item.ID] = true
+		}
+		if !page.Page.HasMore {
+			break
+		}
+		cursor = page.Page.NextCursor
+	}
+	if len(seen) != 5 {
+		t.Fatalf("saw %d items, want 5", len(seen))
+	}
+}
