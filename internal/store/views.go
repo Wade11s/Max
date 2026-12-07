@@ -448,8 +448,7 @@ func (s *Store) AcquisitionDays(ctx context.Context, from, to time.Time) ([]DayC
 	return days, err
 }
 
-// SetTodayOrder writes the visible Today positions in one batch. A hidden
-// override keeps its hidden time, so reorder never restores a hidden item.
+// SetTodayOrder writes the visible Today positions in one batch.
 func (s *Store) SetTodayOrder(ctx context.Context, ids []domain.ContentID, now time.Time) error {
 	if len(ids) == 0 {
 		return nil

@@ -10,8 +10,6 @@ import (
 
 type SeedReport = app.SeedReport
 
-// SeedWorkflowData is present only in e2e builds. The verification driver
-// calls it to create a deterministic 1,000-item database.
 func (s *ReadingService) SeedWorkflowData(ctx context.Context, count int) (SeedReport, error) {
 	backend, err := s.use()
 	if err != nil {

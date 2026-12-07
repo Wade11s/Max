@@ -7,8 +7,7 @@ import (
 
 const MaxSavedViewNameRunes = 60
 
-// ViewSort is the library order a saved view keeps. Both orders paginate on
-// the acquisition key, so a cursor stays valid.
+// ViewSort is the library order a saved view keeps.
 type ViewSort string
 
 const (

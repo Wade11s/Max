@@ -265,7 +265,6 @@ export const ReaderService = {
   retryExtraction: bind<[string], Item>("ReaderService.RetryExtraction", (id: string) => [id]),
 } as const;
 
-/** ReadingService is bound to the page as ReadingService. */
 export const ReadingService = {
   archiveItem: bind<[string, boolean], Item>("ReadingService.ArchiveItem", (id: string, archived: boolean) => [id, archived]),
   assignTag: bind<[string, string], Assignment>("ReadingService.AssignTag", (tagID: string, resourceID: string) => [tagID, resourceID]),

@@ -30,7 +30,6 @@ type TodayView struct {
 	StaleDays    int
 }
 
-// ReadingMinutes is the displayed estimate for one succeeded version.
 func ReadingMinutes(version domain.ContentVersion) int {
 	if version.Normalized.Size <= 0 {
 		return 1

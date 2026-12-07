@@ -29,8 +29,6 @@ type SeedReport struct {
 	Tags                  int
 }
 
-// SeedWorkflowData fills an isolated e2e data directory with deterministic
-// items for the PR-04 refresh measurements.
 func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, error) {
 	if count < 1 || count > 5000 {
 		return SeedReport{}, fmt.Errorf("%w: seed count %d", domain.ErrInvalid, count)

@@ -11,8 +11,6 @@ import (
 	"github.com/Wade11s/Max/internal/store"
 )
 
-// ReadingBackend is the PR-04 use case surface. It stays separate from the
-// capture service so each bound service has one stable contract.
 type ReadingBackend interface {
 	ListLibraryFiltered(context.Context, string, string, string, string, string) (app.ItemPage, error)
 	Today(context.Context) (app.TodayView, error)
@@ -54,7 +52,6 @@ type ReadingBackend interface {
 	DeleteSavedView(context.Context, domain.SavedViewID) error
 }
 
-// ReadingService is bound to the page as ReadingService.
 type ReadingService struct {
 	mu      sync.RWMutex
 	backend ReadingBackend
