@@ -14,4 +14,9 @@
 
 ## Active delegates
 
-No Rex delegates are active. The parent is integrating the finalized plan.
+- `af26ae`, PR-01 corpus owner, busy in `.worktrees/pr-01-corpus`. Probe after 20 minutes without a pushed commit or new artifact.
+- `abc211`, PR-02 domain/store owner, busy in `.worktrees/pr-02-store`. Probe after 20 minutes without a pushed commit or new artifact.
+- [x] 12 Throughput checkpoint: blocking gates are BOOT-000, accepted architecture and corpus, pinned MyGo, and verified Agent transport spikes (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
+- [x] 13 Throughput checkpoint: independent workstreams are PR-01 corpus and PR-02 domain/store in separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
+- [x] 14 Throughput checkpoint: shared mutable state is limited to parent-owned pstack logs and one store writer; source writes use separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
+- [x] 15 Throughput checkpoint: smallest decomposition uses two owners now and sequential dependent PR owners after PR-03 (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
