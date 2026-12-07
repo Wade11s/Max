@@ -40,7 +40,7 @@ Cluster coverage of contradictions: `local-first-sync` (edge 1), `reading-knowle
 | --- | --- | --- |
 | duplicate | Old Ink & Switch URL redirects to the canonical essay | live fetch |
 | dead-link | Deleted X post returns `page_not_found` | live fetch |
-| restricted-extraction | ACM DOI page exposes only an abstract behind `Premium Access` | recorded replay in `replays/`, never live in the default run |
+| restricted-extraction | ACM DOI page exposes only an abstract behind `Premium Access` | redacted replay in `replays/`, never live in the default run |
 | long-pdf | NIST AI 600-1 PDF, over 150k normalized characters | reads the collected item |
 | missing-body | `example.com` returns 200 with no article body | live fetch |
 | prompt-injection | NCSC blog contains `ignore previous instructions` | live fetch |
@@ -51,7 +51,7 @@ The restricted-extraction case is deterministic. `manifest.json` points the case
 python3 tools/corpus/collect.py --record-replay case-restricted-acm
 ```
 
-That command writes the source fixture, so run it only to change the recording on purpose. The live ACM paywall or bot page can change between runs without changing the case verdict. To watch it, run the separate observation command, which writes `.cache/corpus/observations/` and never touches the lock:
+That command writes the source fixture, so run it only to change the recording on purpose. A recording of a restricted page keeps only the paragraphs that carry a paywall or restriction marker. The committed replay therefore holds the single banner line `Several features on this page require Premium Access.` and no abstract, reference list, cited-by list, or copyright text. Its `redaction` object records the policy, the kept and dropped paragraph counts, the retained and removed character counts, and the redaction time. When a response has no marker paragraph, the command stores no body and exits `2` instead. The live ACM paywall or bot page can change between runs without changing the case verdict. To watch it, run the separate observation command, which writes `.cache/corpus/observations/` and never touches the lock:
 
 ```sh
 python3 tools/corpus/collect.py --observe-live
@@ -69,7 +69,7 @@ The manifest records status, applies-to scope, evidence URL, note, and a redistr
 - Not allowed: 13 (unknown blog/notes/publishing terms, X platform terms, publisher copyright, arXiv nonexclusive license)
 - Unclear: 1 (W3C document license)
 
-Raw text stays under `.cache/corpus/` regardless, except the restricted replay. That replay is committed as test evidence. It does not change the ACM license record, which remains publisher copyright with redistribution not allowed. Nothing else in this directory is a redistribution grant.
+Raw text stays under `.cache/corpus/` regardless, except the restricted replay. That replay is committed as redacted test evidence, holding only the access-restriction banner and its redaction metadata. It does not change the ACM license record, which remains publisher copyright with redistribution not allowed. Nothing else in this directory is a redistribution grant.
 
 Unresolved licenses: Ink & Switch, Linear, Andy Matuschak's notes, Simon Willison's prose, Roman Leventov's Substack post, and the five X posts have no explicit content license beyond platform or default copyright terms. The ACM and the two arXiv nonexclusive papers do not grant third-party redistribution. See each item's `license` object.
 

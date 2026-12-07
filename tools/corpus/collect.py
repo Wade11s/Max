@@ -1,21 +1,5 @@
 #!/usr/bin/env python3
-"""Collect the reading corpus with TinyFish and write a deterministic lock file.
-
-The manifest is the source of truth. This script validates it before any network
-call, fetches each source, stores normalized raw text under the cache directory,
-and records status, hashes, fixture paths, and errors in .cache/corpus/corpus.lock.json.
-
-A dev case may declare a recorded response replay. The default run then reads
-that recording instead of the network, so the verdict does not depend on a live
-paywall or bot page. Live observation stays a separate command.
-
-Usage:
-    python3 tools/corpus/collect.py
-    python3 tools/corpus/collect.py --check-only
-    python3 tools/corpus/collect.py --force
-    python3 tools/corpus/collect.py --record-replay case-restricted-acm
-    python3 tools/corpus/collect.py --observe-live
-"""
+"""Collect the reading corpus with TinyFish and write a deterministic lock file."""
 
 from __future__ import annotations
 
@@ -114,8 +98,7 @@ PAYWALL_TEXT_MARKERS = (
     "premium access is required",
     "subscribe to continue reading",
 )
-# A paywall banner belongs at the top of the page; a mid-article mention does not gate the text.
-PAYWALL_SCAN_CHARS = 600
+PAYWALL_BANNER_HEADER_CHARS = 600
 RESTRICTED_TEXT_MARKERS = (
     "making sure you're not a bot",
     "making sure you are not a bot",
@@ -406,6 +389,35 @@ def validate_manifest(manifest: dict, replay_root: Path | None = None) -> dict:
                                 f"{label}.replay needs recorded.text",
                                 errors,
                             )
+                        recorded_text = (recorded.get("text") or "") if isinstance(recorded, dict) else ""
+                        redaction = payload.get("redaction") if isinstance(payload, dict) else None
+                        require(isinstance(redaction, dict), f"{label}.replay needs redaction metadata", errors)
+                        if isinstance(redaction, dict):
+                            require(bool(redaction.get("policy")), f"{label}.replay redaction.policy is required", errors)
+                            require(
+                                redaction.get("retainedChars") == len(recorded_text),
+                                f"{label}.replay redaction.retainedChars must equal the recorded text length",
+                                errors,
+                            )
+                            require(
+                                isinstance(redaction.get("removedChars"), int) and redaction["removedChars"] >= 0,
+                                f"{label}.replay redaction.removedChars must be a non-negative integer",
+                                errors,
+                            )
+                        stray = [
+                            paragraph
+                            for paragraph in recorded_text.split("\n\n")
+                            if paragraph.strip()
+                            and not any(
+                                marker in paragraph.lower()
+                                for marker in PAYWALL_TEXT_MARKERS + RESTRICTED_TEXT_MARKERS
+                            )
+                        ]
+                        require(
+                            not stray,
+                            f"{label}.replay keeps paragraphs without a restriction marker; re-record with --record-replay",
+                            errors,
+                        )
 
     if isinstance(requirements, dict) and isinstance(requirements.get("requiredDevCaseTypes"), list):
         missing = set(requirements["requiredDevCaseTypes"]) - case_types
@@ -474,11 +486,6 @@ def fetch_once(url: str, timeout: int) -> dict:
 
 
 def fetch_with_retries(url: str, timeout: int, min_text_chars: int = 0) -> dict:
-    """Fetch once, then retry one transient failure or an implausibly short body.
-
-    X serves a near-empty shell now and then. An item body below its kind floor is
-    retried once, then kept as a real missing-body result so a lasting failure stays visible.
-    """
     last: dict | None = None
     for attempt in range(2):
         last = fetch_once(url, timeout)
@@ -530,7 +537,7 @@ def classify_error(error: str) -> str:
 
 def classify_text(text: str, threshold: int) -> str:
     lowered = text.lower()
-    if any(marker in lowered[:PAYWALL_SCAN_CHARS] for marker in PAYWALL_TEXT_MARKERS):
+    if any(marker in lowered[:PAYWALL_BANNER_HEADER_CHARS] for marker in PAYWALL_TEXT_MARKERS):
         return "restricted"
     if len(text) < 3000:
         if any(marker in lowered for marker in RESTRICTED_TEXT_MARKERS):
@@ -728,11 +735,6 @@ def observe_case_result(
     existing: dict | None,
     write_fixtures: bool = True,
 ) -> dict:
-    """Turn one fetch result into the observation a case is judged on.
-
-    Live fetches and recorded replays share this path on purpose: a replay proves
-    the same extraction and status logic the live run uses.
-    """
     case_type = case["type"]
 
     if not result["ok"]:
@@ -849,6 +851,21 @@ def collect_case(
     return record, "unchanged" if existing == record else "updated"
 
 
+def redact_restricted_text(text: str) -> tuple[str, dict]:
+    markers = PAYWALL_TEXT_MARKERS + RESTRICTED_TEXT_MARKERS
+    paragraphs = [paragraph.strip() for paragraph in text.split("\n\n") if paragraph.strip()]
+    kept = [paragraph for paragraph in paragraphs if any(marker in paragraph.lower() for marker in markers)]
+    retained = "\n\n".join(kept)
+    stored = retained + "\n" if retained else ""
+    return stored, {
+        "policy": "restricted-markers-only",
+        "keptParagraphs": len(kept),
+        "droppedParagraphs": len(paragraphs) - len(kept),
+        "retainedChars": len(stored),
+        "removedChars": len(text) - len(retained),
+    }
+
+
 def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id: str) -> int:
     case = next((item for item in manifest["devCases"] if item.get("id") == case_id), None)
     if case is None:
@@ -857,6 +874,16 @@ def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id
 
     replay_rel = case.get("replay") or f"corpus/replays/{case_id}.json"
     result = fetch_with_retries(case["url"], args.timeout)
+    raw_text = result.get("text") or ""
+    text, redaction = redact_restricted_text(raw_text)
+    if raw_text.strip() and not text:
+        print(
+            f"Refusing to record {case_id}: the response has no paywall or restriction marker, "
+            "so there is no redaction-safe evidence to store",
+            file=sys.stderr,
+        )
+        return 2
+
     payload = {
         "schema": REPLAY_SCHEMA,
         "caseId": case_id,
@@ -864,20 +891,16 @@ def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id
         "recordedAt": utcnow(),
         "recordedWith": "tinyfish fetch content get --format markdown",
         "expectedStatus": case["expect"]["status"],
+        "redaction": {**redaction, "redactedAt": utcnow()},
         "recorded": {
             "ok": bool(result.get("ok")),
             "finalUrl": result.get("finalUrl") or case["url"],
             "title": result.get("title"),
             "error": result.get("error"),
             "errors": result.get("errors") or [],
-            "text": result.get("text") or "",
+            "text": text,
         },
     }
-    path = ROOT / replay_rel
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(temporary, path)
 
     observed = observe_case_result(
         case,
@@ -892,10 +915,26 @@ def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id
         None,
         write_fixtures=False,
     )
+    expected = case["expect"]["status"]
+    if observed.get("status") != expected:
+        print(
+            f"Refusing to record {case_id}: the redacted response classifies as "
+            f"{observed.get('status')}, not {expected}",
+            file=sys.stderr,
+        )
+        return 2
+
+    path = ROOT / replay_rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
     print(f"Recorded replay: {path} (sha256 {sha256_file(path)})")
     print(
         f"Replayed status: {observed.get('status')} "
-        f"(expected {case['expect']['status']}), {observed.get('contentChars', 0)} chars"
+        f"(expected {expected}), {observed.get('contentChars', 0)} chars, "
+        f"{redaction['removedChars']} chars removed by redaction"
     )
     return 0
 
