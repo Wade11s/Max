@@ -178,5 +178,9 @@ func ReconcileTask(task *AgentTask, now time.Time) (changed bool, err error) {
 	if task.State != TaskRunning {
 		return false, nil
 	}
-	return true, TransitionTask(task, TaskFailed, "", "interrupted", "the app stopped while the task was running", now)
+	err = TransitionTask(task, TaskFailed, "", "interrupted", "the app stopped while the task was running", now)
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }

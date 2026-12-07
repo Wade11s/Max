@@ -367,6 +367,11 @@ func TestReconcileTask(t *testing.T) {
 	if err != nil || changed || queued.State != domain.TaskQueued {
 		t.Fatalf("queued reconcile = %v changed=%v state=%s", err, changed, queued.State)
 	}
+	invalid := domain.AgentTask{ID: "tk_3", State: domain.TaskRunning, UpdatedAt: t0}
+	changed, err = domain.ReconcileTask(&invalid, time.Time{})
+	if err == nil || changed || invalid.State != domain.TaskRunning {
+		t.Fatalf("invalid reconcile = %v changed=%v state=%s", err, changed, invalid.State)
+	}
 }
 
 func TestNoteRevisionConflict(t *testing.T) {
