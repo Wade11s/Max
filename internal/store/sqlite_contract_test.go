@@ -26,8 +26,6 @@ func TestPinnedMyGoVersion(t *testing.T) {
 	t.Fatalf("github.com/egoist/mygo is not in build info")
 }
 
-// TestSQLiteContract re-runs the nine behavior checks from the SQLite spike
-// against the pinned MyGo engine.
 func TestSQLiteContract(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "contract.db")
@@ -41,11 +39,19 @@ func TestSQLiteContract(t *testing.T) {
 		t.Logf("sqlite_version=%v", rows.Values[0][0])
 	}
 
+	checks := map[string]bool{}
+	pass := func(name string) {
+		if checks[name] {
+			t.Fatalf("duplicate SQLite check %q", name)
+		}
+		checks[name] = true
+		t.Logf("PASS %s", name)
+	}
+
 	for _, statement := range []string{
 		`CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT NOT NULL)`,
 		`CREATE TABLE highlights (id INTEGER PRIMARY KEY, book_id INTEGER NOT NULL REFERENCES books(id), body TEXT NOT NULL)`,
 		`CREATE TABLE tx_probe (id INTEGER PRIMARY KEY, v TEXT NOT NULL)`,
-		`CREATE VIRTUAL TABLE docs USING fts5(title, body, tokenize='porter unicode61')`,
 	} {
 		if _, err := db.Execute(ctx, statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)
@@ -59,7 +65,7 @@ func TestSQLiteContract(t *testing.T) {
 	if _, err := db.Execute(ctx, `INSERT INTO highlights(book_id, body) VALUES (999, 'orphan')`); err == nil {
 		t.Fatalf("foreign key did not reject an orphan")
 	}
-	t.Log("PASS foreign keys enforced by default")
+	pass("foreign keys enforced")
 
 	_, err = db.Transaction(ctx, []sqlite.Statement{
 		{SQL: `INSERT INTO tx_probe(id, v) VALUES (1, 'a')`},
@@ -71,7 +77,7 @@ func TestSQLiteContract(t *testing.T) {
 	if n := count(t, ctx, db, `SELECT count(*) FROM tx_probe`); n != 0 {
 		t.Fatalf("tx after rollback = %d rows", n)
 	}
-	t.Log("PASS transaction rollback")
+	pass("transaction rollback")
 
 	if _, err := db.Transaction(ctx, []sqlite.Statement{{SQL: `INSERT INTO tx_probe(id, v) VALUES (2, 'committed')`}}); err != nil {
 		t.Fatalf("commit: %v", err)
@@ -79,7 +85,12 @@ func TestSQLiteContract(t *testing.T) {
 	if n := count(t, ctx, db, `SELECT count(*) FROM tx_probe WHERE id = 2`); n != 1 {
 		t.Fatalf("tx after commit = %d rows", n)
 	}
-	t.Log("PASS transaction commit")
+	pass("transaction commit")
+
+	if _, err := db.Execute(ctx, `CREATE VIRTUAL TABLE docs USING fts5(title, body, tokenize='porter unicode61')`); err != nil {
+		t.Fatalf("fts5 create: %v", err)
+	}
+	pass("FTS5 create")
 
 	for id, body := range map[int]string{
 		1: "SQLite is an embedded SQLite database with FTS5.",
@@ -93,13 +104,13 @@ func TestSQLiteContract(t *testing.T) {
 	if n := count(t, ctx, db, `SELECT count(*) FROM docs`); n != 3 {
 		t.Fatalf("fts rows = %d", n)
 	}
-	t.Log("PASS FTS5 create and insert")
+	pass("FTS5 insert")
 
 	match, err := db.Query(ctx, `SELECT rowid, title FROM docs WHERE docs MATCH ? ORDER BY bm25(docs)`, "sqlite")
 	if err != nil || len(match.Values) != 2 {
 		t.Fatalf("MATCH rows=%v err=%v", match.Values, err)
 	}
-	t.Log("PASS FTS5 MATCH")
+	pass("FTS5 MATCH")
 
 	order, err := db.Query(ctx, `SELECT rowid, bm25(docs) FROM docs WHERE docs MATCH ? ORDER BY bm25(docs)`, "sqlite")
 	if err != nil || len(order.Values) != 2 {
@@ -111,7 +122,7 @@ func TestSQLiteContract(t *testing.T) {
 	if firstID != 1 || firstScore > secondScore {
 		t.Fatalf("bm25 order = %v", order.Values)
 	}
-	t.Log("PASS FTS5 bm25 ordering")
+	pass("FTS5 bm25")
 
 	snippetRows, err := db.Query(ctx, `SELECT snippet(docs, 1, '[', ']', '...', 8) FROM docs WHERE docs MATCH ? ORDER BY bm25(docs) LIMIT 1`, "sqlite")
 	if err != nil || len(snippetRows.Values) != 1 {
@@ -121,7 +132,7 @@ func TestSQLiteContract(t *testing.T) {
 	if !strings.Contains(snippet, "[") || !strings.Contains(strings.ToLower(snippet), "sqlite") {
 		t.Fatalf("snippet = %q", snippet)
 	}
-	t.Log("PASS FTS5 snippet")
+	pass("FTS5 snippet")
 
 	if err := db.Close(); err != nil {
 		t.Fatalf("close: %v", err)
@@ -138,7 +149,11 @@ func TestSQLiteContract(t *testing.T) {
 	if _, err := reopened.Execute(ctx, `INSERT INTO highlights(book_id, body) VALUES (998, 'orphan')`); err == nil {
 		t.Fatalf("reopened database allowed an orphan")
 	}
-	t.Log("PASS foreign keys after reopen")
+	pass("foreign keys after reopen")
+
+	if len(checks) != 9 {
+		t.Fatalf("ran %d SQLite checks, want 9", len(checks))
+	}
 }
 
 func count(t *testing.T, ctx context.Context, db *sqlite.DB, query string) int64 {
