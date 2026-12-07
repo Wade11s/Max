@@ -409,7 +409,7 @@ func (r *Reader) CaptureURL(ctx context.Context, rawURL string, contentType doma
 			return CaptureOutcome{}, err
 		}
 		ref := domain.BlobRef{Hash: original.Hash, Size: original.Size, MediaType: mediaTypeFor(fetched)}
-		if err := r.failWithOriginal(ctx, item.ID, ref, aliases, mediaErr); err != nil {
+		if err := r.failWithOriginal(ctx, item.ID, ref, aliases, fetched.FinalURL, mediaErr); err != nil {
 			return CaptureOutcome{}, err
 		}
 		return r.outcome(ctx, item.ID, false)
@@ -421,11 +421,13 @@ func (r *Reader) CaptureURL(ctx context.Context, rawURL string, contentType doma
 		return CaptureOutcome{}, err
 	}
 	version, err := r.store.CreateVersion(ctx, store.CreateVersionInput{
-		ContentID:     item.ID,
-		Original:      originalRef,
-		Parser:        parserFor(media),
-		Sanitizer:     ingest.SanitizerID,
-		Retrieval:     retrievalJSON("url", finalCanonical.URL, fetched.ContentType),
+		ContentID: item.ID,
+		Original:  originalRef,
+		Parser:    parserFor(media),
+		Sanitizer: ingest.SanitizerID,
+		Retrieval: retrievalJSON(retrievalInfo{
+			Capture: "url", FinalURL: finalCanonical.URL, MediaType: fetched.ContentType, FetchURL: fetched.FinalURL,
+		}),
 		SourceAliases: aliases,
 		Now:           r.now(),
 	})
@@ -483,12 +485,14 @@ func (r *Reader) failedURLItem(ctx context.Context, canonical ingest.Canonical, 
 	}
 	code, message := failureDetail(failure)
 	if _, err := r.store.CreateFailedVersion(ctx, store.CreateFailedVersionInput{
-		ContentID:     item.ID,
-		Code:          code,
-		Message:       message,
-		Parser:        "none",
-		Sanitizer:     ingest.SanitizerID,
-		Retrieval:     retrievalJSON("url", canonical.URL, ""),
+		ContentID: item.ID,
+		Code:      code,
+		Message:   message,
+		Parser:    "none",
+		Sanitizer: ingest.SanitizerID,
+		Retrieval: retrievalJSON(retrievalInfo{
+			Capture: "url", FinalURL: canonical.URL, FetchURL: canonical.FetchURL,
+		}),
 		SourceAliases: canonical.Aliases,
 		Now:           r.now(),
 	}); err != nil {
@@ -497,14 +501,14 @@ func (r *Reader) failedURLItem(ctx context.Context, canonical ingest.Canonical, 
 	return item, nil
 }
 
-func (r *Reader) failWithOriginal(ctx context.Context, id domain.ContentID, original domain.BlobRef, aliases []string, failure error) error {
+func (r *Reader) failWithOriginal(ctx context.Context, id domain.ContentID, original domain.BlobRef, aliases []string, fetchURL string, failure error) error {
 	now := r.now()
 	version, err := r.store.CreateVersion(ctx, store.CreateVersionInput{
 		ContentID:     id,
 		Original:      original,
 		Parser:        "none",
 		Sanitizer:     ingest.SanitizerID,
-		Retrieval:     retrievalJSON("url", "", original.MediaType),
+		Retrieval:     retrievalJSON(retrievalInfo{Capture: "url", MediaType: original.MediaType, FetchURL: fetchURL}),
 		SourceAliases: aliases,
 		Now:           now,
 	})
@@ -577,7 +581,7 @@ func (r *Reader) ImportPDF(ctx context.Context, path string, contentType domain.
 		Original:  domain.BlobRef{Hash: original.Hash, Size: original.Size, MediaType: "application/pdf"},
 		Parser:    ingest.PDFParserID,
 		Sanitizer: ingest.SanitizerID,
-		Retrieval: retrievalJSON("file", "", "application/pdf"),
+		Retrieval: retrievalJSON(retrievalInfo{Capture: "file", MediaType: "application/pdf"}),
 		Now:       r.now(),
 	})
 	if err != nil {
@@ -611,7 +615,7 @@ func (r *Reader) RetryExtraction(ctx context.Context, id domain.ContentID) (Item
 	info := parseRetrieval(latest.Retrieval)
 
 	if info.Capture == "url" && item.CanonicalURL != "" {
-		return r.retryURL(ctx, item, aliases)
+		return r.retryURL(ctx, item, info, aliases)
 	}
 	if latest.Original.IsZero() {
 		return ItemView{}, fmt.Errorf("%w: the failed attempt has no original to retry", domain.ErrState)
@@ -632,8 +636,15 @@ func (r *Reader) RetryExtraction(ctx context.Context, id domain.ContentID) (Item
 	return r.GetItem(ctx, id)
 }
 
-func (r *Reader) retryURL(ctx context.Context, item domain.ContentItem, aliases []string) (ItemView, error) {
-	fetched, fetchErr := r.fetcher.Fetch(ctx, item.CanonicalURL)
+// retryURL re-reads the address the failed attempt requested. A PDF capture
+// retries its PDF address, never the canonical page, and the new version
+// records the parser that will run.
+func (r *Reader) retryURL(ctx context.Context, item domain.ContentItem, info retrievalInfo, aliases []string) (ItemView, error) {
+	source := info.FetchURL
+	if source == "" {
+		source = item.CanonicalURL
+	}
+	fetched, fetchErr := r.fetcher.Fetch(ctx, source)
 	if fetchErr != nil {
 		code, message := failureDetail(fetchErr)
 		if _, err := r.store.CreateFailedVersion(ctx, store.CreateFailedVersionInput{
@@ -642,7 +653,7 @@ func (r *Reader) retryURL(ctx context.Context, item domain.ContentItem, aliases 
 			Message:       message,
 			Parser:        "none",
 			Sanitizer:     ingest.SanitizerID,
-			Retrieval:     retrievalJSON("url", item.CanonicalURL, ""),
+			Retrieval:     retrievalJSON(retrievalInfo{Capture: "url", FinalURL: item.CanonicalURL, FetchURL: source}),
 			SourceAliases: aliases,
 			Now:           r.now(),
 		}); err != nil {
@@ -654,12 +665,22 @@ func (r *Reader) retryURL(ctx context.Context, item domain.ContentItem, aliases 
 	if err != nil {
 		return ItemView{}, err
 	}
+	ref := domain.BlobRef{Hash: original.Hash, Size: original.Size, MediaType: mediaTypeFor(fetched)}
+	media, mediaErr := ingest.DetectMedia(fetched)
+	if mediaErr != nil {
+		if err := r.failWithOriginal(ctx, item.ID, ref, aliases, fetched.FinalURL, mediaErr); err != nil {
+			return ItemView{}, err
+		}
+		return r.GetItem(ctx, item.ID)
+	}
 	version, err := r.store.CreateVersion(ctx, store.CreateVersionInput{
-		ContentID:     item.ID,
-		Original:      domain.BlobRef{Hash: original.Hash, Size: original.Size, MediaType: mediaTypeFor(fetched)},
-		Parser:        "pending",
-		Sanitizer:     ingest.SanitizerID,
-		Retrieval:     retrievalJSON("url", fetched.FinalURL, fetched.ContentType),
+		ContentID: item.ID,
+		Original:  ref,
+		Parser:    parserFor(media),
+		Sanitizer: ingest.SanitizerID,
+		Retrieval: retrievalJSON(retrievalInfo{
+			Capture: "url", FinalURL: fetched.FinalURL, MediaType: fetched.ContentType, FetchURL: fetched.FinalURL,
+		}),
 		SourceAliases: aliases,
 		Now:           r.now(),
 	})
@@ -773,19 +794,19 @@ func domainBlocks(version domain.ContentVersion, doc ingest.Document) ([]domain.
 	return blocks, chunks
 }
 
-func retrievalJSON(capture, finalURL, contentType string) string {
-	data, _ := json.Marshal(map[string]string{
-		"capture":      capture,
-		"final_url":    finalURL,
-		"content_type": contentType,
-	})
-	return string(data)
-}
-
+// retrievalInfo is the capture metadata each version owns. FetchURL is the
+// address the attempt actually requested, so a retry can return to the same
+// bytes while the item's canonical URL stays its identity.
 type retrievalInfo struct {
 	Capture   string `json:"capture"`
 	FinalURL  string `json:"final_url"`
 	MediaType string `json:"content_type"`
+	FetchURL  string `json:"fetch_url,omitempty"`
+}
+
+func retrievalJSON(info retrievalInfo) string {
+	data, _ := json.Marshal(info)
+	return string(data)
 }
 
 func parseRetrieval(raw string) retrievalInfo {
