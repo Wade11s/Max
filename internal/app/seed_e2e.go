@@ -27,6 +27,8 @@ type SeedReport struct {
 	ExpectedTodayMinutes  int
 	ExpectedLibraryPapers int
 	Tags                  int
+	Highlights            int
+	HighlightItemID       domain.ContentID
 }
 
 func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, error) {
@@ -59,6 +61,8 @@ func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, e
 	weekStart := domain.WeekStart(now)
 	timelineFrom := weekStart.AddDate(0, 0, -7*7)
 	timelineTo := weekStart.AddDate(0, 0, 7)
+	var firstBlock domain.TextBlock
+	var firstContent domain.ContentID
 	for i := 0; i < count; i++ {
 		acquired := now.AddDate(0, 0, -(i % 400)).Add(-time.Duration(i) * time.Minute)
 		item, err := r.store.CreateContent(ctx, store.CreateContentInput{
@@ -108,27 +112,31 @@ func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, e
 		}); err != nil {
 			return SeedReport{}, err
 		}
-		if i < 40 {
+		if i == 0 {
+			firstBlock = block
+			firstContent = item.ID
+		}
+		if i < 120 {
 			if _, err := r.store.OpenContent(ctx, item.ID, now.Add(-time.Duration(i)*time.Minute)); err != nil {
 				return SeedReport{}, err
 			}
 			report.Continue++
-		} else if i < 65 {
+		} else if i < 145 {
 			if _, err := r.store.ShortlistContent(ctx, item.ID, true, now.Add(-time.Duration(i)*time.Minute)); err != nil {
 				return SeedReport{}, err
 			}
 			report.Shortlist++
-		} else if i < 85 {
+		} else if i < 165 {
 			if _, err := r.store.FinishContent(ctx, item.ID, domain.CompletionRead, now.Add(-time.Duration(i)*time.Minute)); err != nil {
 				return SeedReport{}, err
 			}
 			report.FinishedRead++
-		} else if i < 100 {
+		} else if i < 180 {
 			if _, err := r.store.FinishContent(ctx, item.ID, domain.CompletionSkimmed, now.Add(-time.Duration(i)*time.Minute)); err != nil {
 				return SeedReport{}, err
 			}
 			report.FinishedSkimmed++
-		} else if i < 120 {
+		} else if i < 200 {
 			if _, err := r.store.ArchiveContent(ctx, item.ID, true, now.Add(-time.Duration(i)*time.Minute)); err != nil {
 				return SeedReport{}, err
 			}
@@ -152,6 +160,30 @@ func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, e
 			report.ExpectedTimelineSaved++
 		}
 	}
+	// One item carries more highlights than the first selection page held
+	// before pagination was completed.
+	runes := []rune(body)
+	for i := 0; i < 31; i++ {
+		start := i * 24
+		end := start + 12
+		if end > len(runes) {
+			break
+		}
+		if _, err := r.store.SaveHighlight(ctx, store.SaveSelectionInput{
+			ContentID: firstContent,
+			VersionID: firstBlock.VersionID,
+			BlockID:   firstBlock.ID,
+			BlockText: body,
+			Quote:     string(runes[start:end]),
+			StartChar: start,
+			EndChar:   end,
+			Now:       now.Add(-time.Duration(i) * time.Second),
+		}); err != nil {
+			return SeedReport{}, err
+		}
+		report.Highlights++
+	}
+	report.HighlightItemID = firstContent
 	report.ExpectedToday = report.Continue + report.Shortlist
 	report.ExpectedTodayMinutes = (report.ExpectedToday * int((normalized.Size+1199)/1200))
 	if report.ExpectedToday == 0 && count > 0 {

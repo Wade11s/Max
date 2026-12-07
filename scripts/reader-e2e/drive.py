@@ -543,6 +543,19 @@ def wait_api(run: AppRun, method: str, args: tuple, predicate, label: str, timeo
     raise Failure(f"{label}: timed out (last={last!r})")
 
 
+def wait_button(run: AppRun, selector: str, text: str, label: str, timeout: float = 10.0) -> None:
+    """Wait out a busy state, then click the named button by visible text."""
+    script = (
+        "(function(){"
+        f" const nodes=[...document.querySelectorAll({json.dumps(selector)})];"
+        f" const el=nodes.find((node)=>node.innerText.trim().includes({json.dumps(text)}));"
+        " return !!(el && !el.disabled);"
+        "})()"
+    )
+    run.wait(script, lambda value: value is True, timeout, label)
+    run.click_text(selector, text)
+
+
 def find_library_item(run: AppRun, suffix: str) -> dict:
     page = run.go("ReaderService.ListLibrary", "", "", "")
     for item in page["items"]:
@@ -601,11 +614,25 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
 
             run.click_text(".reader-tags button", "Manage tags")
             run.wait("!!document.querySelector('.tag-manager')", lambda v: v is True, 5, "tag manager")
+            focused = run.eval(
+                "(function(){const el=document.activeElement;"
+                "return el&&el.getAttribute?el.getAttribute('aria-label'):null;})()"
+            )
+            check(result, focused == "New tag name", "tag manager focuses the new tag field")
+            run.eval(
+                "(function(){const el=document.activeElement||document.querySelector('.tag-manager input');"
+                "el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return true;})()"
+            )
+            closed = run.wait("!document.querySelector('.tag-manager')", lambda v: v is True, 5,
+                              "tag manager closes on Escape")
+            check(result, closed is True, "Escape closes the tag manager")
+            run.click_text(".reader-tags button", "Manage tags")
+            run.wait("!!document.querySelector('.tag-manager')", lambda v: v is True, 5, "tag manager reopened")
             run.set_input(".tag-manager .inline-form input", "read-later")
-            run.click_text(".tag-manager .inline-form button", "Create tag")
+            wait_button(run, ".tag-manager .inline-form button", "Create tag", "first create ready")
             wait_api(run, "ReadingService.ListTags", (), lambda v: len(v) >= 1, "first tag")
             run.set_input(".tag-manager .inline-form input", "deep-read")
-            run.click_text(".tag-manager .inline-form button", "Create tag")
+            wait_button(run, ".tag-manager .inline-form button", "Create tag", "second create ready")
             tags = wait_api(run, "ReadingService.ListTags", (), lambda v: len(v) >= 2, "second tag")
             tag_by_name = {tag["name"]: tag for tag in tags}
             run.click_text(".tag-manager .dialog-head button", "Close")
@@ -649,9 +676,17 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
             run.set_textarea("[aria-label='Selection note markdown']", "> Retry creates a new immutable attempt\n\nThe note keeps the source link.")
             run.click_text(".selection-toolbar button", "Save note")
             note_page = wait_api(run, "ReadingService.ListNotes", (blog["id"], ""),
-                                 lambda v: len(v["notes"]) >= 2, "selection note")
-            check(result, any(note["title"] == "Retry note" for note in note_page["notes"]),
-                  "selection Note saves with a source link")
+                                 lambda v: any(note["title"] == "Retry note" and len(note["sources"]) == 2
+                                               for note in v["notes"]),
+                                 "selection note with both sources")
+            retry_note = next((note for note in note_page["notes"] if note["title"] == "Retry note"), None)
+            check(result, retry_note is not None, "selection Note saves with a source link")
+            source_kinds = sorted({source["kind"] for source in retry_note["sources"]}) if retry_note else []
+            check(result, source_kinds == ["content", "passage"],
+                  f"selection Note returns typed sources, got {source_kinds}")
+            passage_sources = [source for source in retry_note["sources"] if source["kind"] == "passage"] if retry_note else []
+            check(result, bool(passage_sources) and passage_sources[0]["blockId"]
+                  and passage_sources[0]["quote"], "passage source carries block and quote")
 
             run.select_phrase("One canonical item is the whole point")
             run.wait("!!document.querySelector('.selection-toolbar')", lambda v: v is True, 5, "selection for relation")
@@ -664,6 +699,13 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
                                  lambda v: len(v) >= 1, "relation saved")
             check(result, relations[0]["type"] == "extends" and relations[0]["toId"] == report["id"],
                   "human relation keeps direction and type")
+            target = run.eval(
+                "(function(){const el=document.querySelector('[data-action=\"open-relation-target\"]');"
+                "return el?{tag:el.tagName,id:el.dataset.targetId,text:el.innerText}:null;})()"
+            )
+            check(result, bool(target) and target["tag"] == "BUTTON" and target["id"] == report["id"],
+                  "relation target is a button for the target item")
+
 
             run.goto("#/library")
             run.wait("!!document.querySelector('.item-card')", lambda v: v is True, 8, "library cards")
@@ -683,6 +725,20 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
                              lambda v: v["entries"][0]["item"]["id"] == report["id"], "today reorder")
             check(result, moved["entries"][0]["source"] == "shortlist", "Today keeps the source label after reorder")
 
+            arrival = run.go("ReaderService.CaptureURL", f"{server.base}/xpost.html", "x_post", timeout=120)
+            xpost_id = arrival["item"]["id"]
+            wait_extraction(run, xpost_id)
+            run.go("ReadingService.OpenItem", xpost_id)
+            run.goto("#/today")
+            arrived = wait_api(run, "ReadingService.Today", (),
+                               lambda v: [e["item"]["id"] for e in v["entries"]] == [report["id"], blog["id"], xpost_id],
+                               "today keeps manual order for a new arrival")
+            check(result, [e["item"]["id"] for e in arrived["entries"]] == [report["id"], blog["id"], xpost_id],
+                  "new automatic arrival appends after the manual order")
+            check(result, arrived["entries"][0]["source"] == "shortlist" and arrived["entries"][1]["source"] == "continue",
+                  "manual order keeps both source labels")
+            result["screenshots"].append(run.shot(out_dir / "14-today.png"))
+
             run.click(f".today-row[data-item-id='{blog['id']}'] [data-action='hide-today']")
             hidden = wait_api(run, "ReadingService.Today", (),
                               lambda v: all(e["item"]["id"] != blog["id"] for e in v["entries"])
@@ -693,7 +749,8 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
             run.eval("document.querySelector('.hidden-today summary').click(); true")
             run.click(f".hidden-today [data-item-id='{blog['id']}'] [data-action='unhide-today']")
             restored = wait_api(run, "ReadingService.Today", (),
-                                lambda v: len(v["entries"]) == 2, "today restore")
+                                lambda v: [e["item"]["id"] for e in v["entries"]] == [report["id"], blog["id"], xpost_id],
+                                "today restore keeps the slot")
             check(result, restored["totalMinutes"] > 0, "Today shows a total reading estimate")
 
             review = run.go("ReadingService.Review")
@@ -703,7 +760,6 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
             run.click_text(".stale-threshold button", "Save")
             changed = wait_api(run, "ReadingService.Review", (), lambda v: v["staleDays"] == 10, "stale threshold")
             check(result, changed["staleDays"] == 10, "stale threshold is user visible and editable")
-            result["screenshots"].append(run.shot(out_dir / "14-today.png"))
 
             run.goto(f"#/item/{blog['id']}")
             run.wait("!!document.querySelector('.reading-column')", lambda v: v is True, 8, "reader for finish")
@@ -774,6 +830,29 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
             notes_text = run.text(".note-list")
             check(result, "Quiet machine note" in notes_text, "Notes view lists the user note")
             result["screenshots"].append(run.shot(out_dir / "18-notes.png"))
+            run.click_text(".note-item", "Retry note")
+            run.wait("!!document.querySelector('[data-action=\"open-source-passage\"]')",
+                     lambda v: v is True, 5, "note passage action")
+            run.click("[data-action='open-source-passage']")
+            note_target = run.wait("location.hash", lambda v: v == f"#/item/{blog['id']}", 8,
+                                   "note passage opens the source item")
+            check(result, note_target == f"#/item/{blog['id']}", "note passage action opens the source item")
+            cited = run.wait(
+                "document.querySelector('[data-cited=\"true\"]')"
+                "?document.querySelector('[data-cited=\"true\"]').innerText:''",
+                lambda v: "Retry creates a new immutable attempt" in (v or ""), 10,
+                "cited passage is marked",
+            )
+            check(result, "Retry creates a new immutable attempt" in cited,
+                  "note passage action marks the cited block")
+            opened_target = run.eval(
+                "(function(){const el=document.querySelector('[data-action=\"open-relation-target\"]');"
+                "if(!el) return null; el.click(); return location.hash;})()"
+            )
+            check(result, opened_target == f"#/item/{report['id']}", "relation target opens the linked item")
+            run.wait("document.querySelector('.reader-head h1')"
+                     "?document.querySelector('.reader-head h1').innerText:''",
+                     lambda v: report["title"] in (v or ""), 10, "relation target renders the reader")
 
             run.goto("#/library")
             run.wait("!!document.querySelector('.saved-views')", lambda v: v is True, 8, "library for tags")
@@ -783,20 +862,20 @@ def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
             deep = next(tag for tag in tags if tag["name"] == "deep-read")
             later = next(tag for tag in tags if tag["name"] == "read-later")
             run.set_input(f"[data-tag-id='{deep['id']}'] .tag-name-input", "deep reading")
-            run.click_text(f"[data-tag-id='{deep['id']}'] button", "Rename")
+            wait_button(run, f"[data-tag-id='{deep['id']}'] button", "Rename", "rename ready")
             renamed = wait_api(run, "ReadingService.ListTags", (),
                                lambda v: any(tag["name"] == "deep reading" for tag in v), "tag rename")
             check(result, any(tag["name"] == "deep reading" for tag in renamed), "human tag rename")
             run.set_select("[aria-label='Merge source']", later["id"])
             run.set_select("[aria-label='Merge target']", deep["id"])
-            run.click_text(".merge-row button", "Merge")
+            wait_button(run, ".merge-row button", "Merge", "merge ready")
             merged = wait_api(run, "ReadingService.ListTagMerges", (), lambda v: len(v) == 1, "tag merge")
             check(result, merged[0]["moved"] + merged[0]["duplicate"] >= 1, "merge records moved and duplicate roles")
-            run.click_text(".merge-history button", "Undo")
+            wait_button(run, ".merge-history button", "Undo", "undo ready")
             undone = wait_api(run, "ReadingService.ListTagMerges", (),
                               lambda v: v[0]["undoneAt"], "merge undo")
             check(result, bool(undone[0]["undoneAt"]), "merge undo is recorded")
-            run.click_text(f"[data-tag-id='{later['id']}'] button", "Delete")
+            wait_button(run, f"[data-tag-id='{later['id']}'] button", "Delete", "tag delete ready")
             still = run.go("ReadingService.ListTags")
             check(result, any(tag["id"] == later["id"] for tag in still),
                   "tag deletion waits for confirmation")
@@ -933,6 +1012,52 @@ def workflow_perf(app: Path, out_dir: Path, count: int, weeks: int = 8) -> dict:
         library_oldest = run.go("ReadingService.ListLibrary", "", "paper", "", "", "oldest")
         correctness.append({"check": "library oldest sort", "ok": bool(library_oldest["items"]) and library_oldest["items"][0]["acquiredAt"] <= library["items"][0]["acquiredAt"],
                             "value": library_oldest["items"][0]["acquiredAt"] if library_oldest["items"] else None})
+
+        run.goto("#/timeline")
+        run.wait("document.querySelectorAll('.timeline-week').length", lambda v: v == weeks, 10,
+                 "perf timeline agreement")
+        agreement = run.eval(
+            "(function(){"
+            " let badDays=0, entries=0, weekSaved=0, days=0;"
+            " const weeks=[...document.querySelectorAll('.timeline-week')];"
+            " for (const week of weeks) {"
+            "  const head=week.querySelector('h2');"
+            "  if (head) weekSaved+=parseInt(head.innerText,10)||0;"
+            "  for (const day of week.querySelectorAll('.timeline-day')) {"
+            "   const count=day.querySelector('.day-head .muted-copy');"
+            "   const saved=count?(parseInt(count.innerText,10)||0):0;"
+            "   const rows=day.querySelectorAll('.timeline-items .timeline-item').length;"
+            "   days++; entries+=rows; if (rows!==saved) badDays++;"
+            "  }"
+            " }"
+            " return {weeks:weeks.length,badDays:badDays,entries:entries,weekSaved:weekSaved,days:days,"
+            "  moreButtons:document.querySelectorAll('.timeline-wrap .more-button').length};"
+            "})()"
+        )
+        correctness.append({"check": "timeline days agree with their entries",
+                            "ok": agreement["badDays"] == 0 and agreement["days"] > 0,
+                            "value": agreement})
+        correctness.append({"check": "timeline window attaches every acquisition",
+                            "ok": agreement["entries"] == seeded["ExpectedTimelineSaved"]
+                                  and agreement["weekSaved"] == agreement["entries"],
+                            "value": agreement["entries"], "expected": seeded["ExpectedTimelineSaved"]})
+        correctness.append({"check": "acquisition timeline has no Load more",
+                            "ok": agreement["moreButtons"] == 0, "value": agreement["moreButtons"]})
+
+        run.goto(f"#/item/{seeded['HighlightItemID']}")
+        run.wait("document.querySelectorAll('.knowledge-panel .selection-list li').length",
+                 lambda v: v == seeded["Highlights"], 15, "perf highlights")
+        rendered_highlights = run.count(".knowledge-panel .selection-list li")
+        correctness.append({"check": "every highlight renders", "ok": rendered_highlights == seeded["Highlights"],
+                            "value": rendered_highlights, "expected": seeded["Highlights"]})
+
+        run.goto("#/notes")
+        run.wait("!!document.querySelector('.note-list')", lambda v: v is True, 10, "perf notes")
+        empty_notes = run.text(".note-list").strip()
+        correctness.append({"check": "global notes empty state",
+                            "ok": empty_notes == "No notes yet. Write the first one below.",
+                            "value": empty_notes})
+
         result["todayAPI"] = {"entries": len(today["entries"]), "totalMinutes": today["totalMinutes"]}
         result["timelineSaved"] = saved
         result["libraryFirstPage"] = len(library["items"])
