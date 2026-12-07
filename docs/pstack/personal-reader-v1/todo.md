@@ -5,7 +5,7 @@
 - [x] 03 Write the multi-phase plan with PR dependencies, file boundaries, live checks, performance checks, and merge gates (done 2026-12-07T17:42:29Z: plan.md ready for execution with BOOT-000, nine PRs, dependencies, file fences, live checks, and performance budgets)
 - [x] 04 Collect the independent real-content corpus and record reproducible manifests and fixtures (done 2026-12-07T17:42:29Z: Parent accepted 20 items, 3 clusters, 3 evidence-backed contradictions, 6 deterministic cases, and identical final-run hashes)
 - [x] 05 Run throwaway prototypes for the visual direction and empirical stack forks, then record decisions and discard rejected variants (done 2026-12-07T16:47:28Z: Visual, SQLite, extraction, Pi RPC, ACP v1, and MyGo shell prototypes completed with parent reruns)
-- [ ] 06 Implement and verify the MyGo desktop core with Go, React, SQLite, import, reading state, Timeline, Library, and human tags
+- [x] 06 Implement and verify the MyGo desktop core with Go, React, SQLite, import, reading state, Timeline, Library, and human tags (done 2026-12-07T21:42:56Z: PR-03 and PR-04 merged; real desktop capture, reading workflows, Notes, selections, and human Tags verified)
 - [ ] 07 Generate and execute the project verification skill on the real desktop app
 - [ ] 08 Implement and verify local Pi Agent summary, chat, citations, permissions, and persistent task lifecycle
 - [ ] 09 Implement and verify explainable relations, Agent tagging, and fx over ACP v1 behind the shared task interface
@@ -14,9 +14,9 @@
 
 ## Active delegates
 
-- `f07423`, PR-04 reading workflows owner, busy in `.worktrees/pr-04-reading`. Probe after 20 minutes without a pushed checkpoint or new artifact.
+- `e6a683`, PR-05 verification skill owner, busy in `.worktrees/pr-05-verification`. Probe after 20 minutes without a pushed checkpoint or new artifact.
 
-Merged: PR-01 `a27ad01`, PR-02 `3b884d6`, PR-03 `fad4b6b`.
+Merged: PR-01 `a27ad01`, PR-02 `3b884d6`, PR-03 `fad4b6b`, PR-04 `d04be64`.
 - [x] 12 Throughput checkpoint: blocking gates are BOOT-000, accepted architecture and corpus, pinned MyGo, and verified Agent transport spikes (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
 - [x] 13 Throughput checkpoint: independent workstreams are PR-01 corpus and PR-02 domain/store in separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
 - [x] 14 Throughput checkpoint: shared mutable state is limited to parent-owned pstack logs and one store writer; source writes use separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
