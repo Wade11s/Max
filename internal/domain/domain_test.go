@@ -244,6 +244,59 @@ func TestTagMergePlanClassifiesRoles(t *testing.T) {
 	}
 }
 
+func TestContentVersionFreezesAtomically(t *testing.T) {
+	original := domain.BlobRef{Hash: strings.Repeat("a", 64), Size: 12, MediaType: "text/html"}
+	normalized := domain.BlobRef{Hash: strings.Repeat("b", 64), Size: 9, MediaType: "text/plain"}
+	v := domain.ContentVersion{
+		ID: "vr_one", ContentID: "ci_one", Ordinal: 1,
+		State: domain.ExtractionPending, Original: original, CreatedAt: t0,
+	}
+	if err := v.Finalize(at(1)); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("finalize without a normalized blob err = %v, want ErrInvalid", err)
+	}
+	if v.State != domain.ExtractionPending || v.FinalizedAt != nil {
+		t.Fatalf("failed finalize sealed the version: %+v", v)
+	}
+	v.Normalized = normalized
+	if err := v.Finalize(at(2)); err != nil {
+		t.Fatalf("Finalize: %v", err)
+	}
+	if v.State != domain.ExtractionSucceeded || v.FinalizedAt == nil {
+		t.Fatalf("finalize = %+v", v)
+	}
+	if err := v.Finalize(at(3)); !errors.Is(err, domain.ErrState) {
+		t.Fatalf("second Finalize err = %v, want ErrState", err)
+	}
+	if err := v.Fail("code", "message", at(4)); !errors.Is(err, domain.ErrState) {
+		t.Fatalf("Fail after success err = %v, want ErrState", err)
+	}
+	if v.State != domain.ExtractionSucceeded || v.Normalized != normalized {
+		t.Fatalf("terminal version changed: %+v", v)
+	}
+
+	failed := domain.ContentVersion{
+		ID: "vr_two", ContentID: "ci_one", Ordinal: 2,
+		State: domain.ExtractionPending, Original: original, CreatedAt: t0,
+		FinalizedAt: v.FinalizedAt,
+	}
+	if err := failed.Finalize(at(5)); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("finalize with a finalization time err = %v, want ErrInvalid", err)
+	}
+	failed.FinalizedAt = nil
+	if err := failed.Fail("", "", at(6)); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("fail without detail err = %v, want ErrInvalid", err)
+	}
+	if failed.State != domain.ExtractionPending || failed.FinalizedAt != nil {
+		t.Fatalf("failed fail sealed the version: %+v", failed)
+	}
+	if err := failed.Fail("restricted", "login required", at(7)); err != nil {
+		t.Fatalf("Fail: %v", err)
+	}
+	if err := failed.Fail("other", "other", at(8)); !errors.Is(err, domain.ErrState) {
+		t.Fatalf("second Fail err = %v, want ErrState", err)
+	}
+}
+
 func TestTaskDedupAndStateMachine(t *testing.T) {
 	req := domain.TaskRequest{
 		Kind:           domain.TaskSummarize,

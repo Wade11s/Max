@@ -126,8 +126,8 @@ func (c ContentItem) Validate() error {
 	return nil
 }
 
-// ContentVersion is immutable once extraction reaches a terminal state. A
-// changed extraction creates another version rather than editing this one.
+// ContentVersion freezes when extraction reaches a terminal state. A changed
+// extraction creates another version rather than editing this one.
 type ContentVersion struct {
 	ID             VersionID
 	ContentID      ContentID
@@ -196,17 +196,28 @@ func (v *ContentVersion) Finalize(now time.Time) error {
 	if v.State != ExtractionPending {
 		return statef("version %s is already %s", v.ID, v.State)
 	}
+	if v.FinalizedAt != nil {
+		return invalidf("pending version has a finalization time")
+	}
 	if now.IsZero() {
 		return invalidf("finalization time is zero")
 	}
-	v.State = ExtractionSucceeded
-	v.FinalizedAt = &now
-	return v.Validate()
+	next := *v
+	next.State = ExtractionSucceeded
+	next.FinalizedAt = &now
+	if err := next.Validate(); err != nil {
+		return err
+	}
+	*v = next
+	return nil
 }
 
 func (v *ContentVersion) Fail(code, message string, now time.Time) error {
 	if v.State != ExtractionPending {
 		return statef("version %s is already %s", v.ID, v.State)
+	}
+	if v.FinalizedAt != nil {
+		return invalidf("pending version has a finalization time")
 	}
 	if code == "" && message == "" {
 		return invalidf("failure detail is empty")
@@ -214,11 +225,16 @@ func (v *ContentVersion) Fail(code, message string, now time.Time) error {
 	if now.IsZero() {
 		return invalidf("failure time is zero")
 	}
-	v.State = ExtractionFailed
-	v.FailureCode = code
-	v.FailureMessage = message
-	v.FinalizedAt = &now
-	return v.Validate()
+	next := *v
+	next.State = ExtractionFailed
+	next.FailureCode = code
+	next.FailureMessage = message
+	next.FinalizedAt = &now
+	if err := next.Validate(); err != nil {
+		return err
+	}
+	*v = next
+	return nil
 }
 
 // TextBlock locates a normalized passage in a version. Character offsets are
@@ -253,8 +269,7 @@ func (b TextBlock) Validate() error {
 	return nil
 }
 
-// MaxChunkRunes bounds one FTS row. Block text stays in blobs; only these
-// chunks are indexed in SQLite.
+// MaxChunkRunes bounds one FTS row.
 const MaxChunkRunes = 1200
 
 type TextChunk struct {
@@ -305,7 +320,6 @@ func SplitTextChunks(text string, max int) []string {
 	return chunks
 }
 
-// BuildChunks turns one block's text into bounded FTS rows.
 func BuildChunks(block TextBlock, text string) []TextChunk {
 	parts := SplitTextChunks(text, MaxChunkRunes)
 	chunks := make([]TextChunk, len(parts))
@@ -321,8 +335,6 @@ func BuildChunks(block TextBlock, text string) []TextChunk {
 	return chunks
 }
 
-// ValidateText checks that blocks and chunks belong to one another and that
-// each block's chunk ordinals are unique.
 func ValidateText(version ContentVersion, blocks []TextBlock, chunks []TextChunk) error {
 	byID := make(map[BlockID]TextBlock, len(blocks))
 	indexes := make(map[VersionID]map[int]bool)

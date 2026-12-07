@@ -98,6 +98,18 @@ func TestContentVersionFinalizationIsImmutable(t *testing.T) {
 	if !errors.Is(err, domain.ErrState) {
 		t.Fatalf("second finalize err = %v, want ErrState", err)
 	}
+	unchanged, err := s.GetVersion(ctx, version.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unchanged.State != domain.ExtractionSucceeded || unchanged.Normalized != version.Normalized || !unchanged.FinalizedAt.Equal(*version.FinalizedAt) {
+		t.Fatalf("terminal version changed: %+v", unchanged)
+	}
+	if err := s.FailVersion(ctx, store.FailVersionInput{
+		VersionID: version.ID, Code: "restricted", Message: "login required", Now: fixed(3),
+	}); !errors.Is(err, domain.ErrState) {
+		t.Fatalf("fail finalized version err = %v, want ErrState", err)
+	}
 
 	second, err := s.CreateVersion(ctx, store.CreateVersionInput{
 		ContentID: item.ID,
