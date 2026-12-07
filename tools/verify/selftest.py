@@ -270,6 +270,28 @@ class Selftest:
             self.payload(result).get("error"),
         )
 
+        for label, relative in (("data", "data"), ("log", "automation.log"), ("socket", "automation.sock")):
+            target = self.root / f"symlink-{label}-target"
+            if label == "data":
+                target.mkdir()
+                (target / "keep.txt").write_text("keep")
+            else:
+                target.write_text("keep")
+            run = self.root / "runs" / f"symlink-{label}"
+            run.mkdir(parents=True)
+            self.session(run, 0, "gone")
+            if label == "data":
+                shutil.rmtree(run / "data")
+            (run / relative).symlink_to(target, target_is_directory=label == "data")
+            result = self.run("cleanup", "--run-dir", run, "--timeout", "5")
+            self.check(
+                result.returncode == 3
+                and target.exists()
+                and (run / "data").exists(),
+                f"cleanup refuses a symlinked {label} path and leaves its target alone",
+                self.payload(result).get("error"),
+            )
+
         result = self.run(
             "cycle", "--feature", "capture-inbox", "--app", self.root / "missing-app",
             "--root", self.root,

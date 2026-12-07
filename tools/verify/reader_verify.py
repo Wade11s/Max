@@ -161,15 +161,22 @@ def expected_scratch(run_dir: Path) -> dict[str, Path]:
 def verified_scratch(session: dict, run_dir: Path) -> dict[str, Path]:
     """Bind the session's scratch paths to this run, or refuse before any delete."""
     paths: dict[str, Path] = {}
-    for key, expected in expected_scratch(run_dir).items():
-        recorded = Path(session.get(key) or "").resolve()
-        if recorded != expected.resolve():
+    for key, expected in expected_scratch(run_dir.absolute()).items():
+        recorded = Path(session.get(key) or "").absolute()
+        if recorded != expected:
             raise CliError(
                 f"session {key} {recorded} is not this run's {expected}; refusing cleanup",
                 EXIT_ENV,
                 sessionPath=key,
                 recorded=str(recorded),
                 expected=str(expected),
+            )
+        if recorded.is_symlink():
+            raise CliError(
+                f"session {key} {recorded} is a symbolic link; refusing cleanup",
+                EXIT_ENV,
+                sessionPath=key,
+                recorded=str(recorded),
             )
         paths[key] = recorded
     return paths
