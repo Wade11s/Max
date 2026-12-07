@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""Check the helper contracts of tools/verify/reader_verify.py.
-
-Run after `reader_verify.py build`. It exercises argument rejection, socket
-timeouts, socket ownership, pid reuse, crash cleanup, cleanup idempotence, and
-evidence survival. It never touches the user's app data or the repo's build
-output beyond reading the binary.
-
-    python3 tools/verify/selftest.py
-"""
+"""Check the helper contracts of tools/verify/reader_verify.py."""
 
 from __future__ import annotations
 
@@ -140,7 +132,6 @@ class Selftest:
         self.check(result.returncode == 2, "socket path over budget exits 2",
                    self.payload(result).get("error"))
 
-        # An unresponsive socket must time out, not hang.
         run = self.root / "runs" / "timeout"
         run.mkdir(parents=True)
         owner = self.spawn_socket_owner(run / "automation.sock")
@@ -154,7 +145,6 @@ class Selftest:
             {"exit": result.returncode, "seconds": round(elapsed, 2)},
         )
 
-        # A socket this run did not create must survive cleanup.
         run = self.root / "runs" / "foreign"
         run.mkdir(parents=True)
         owner = self.spawn_socket_owner(run / "automation.sock")
@@ -168,7 +158,6 @@ class Selftest:
             self.payload(result).get("error"),
         )
 
-        # A live pid that is not the recorded command must not be signalled.
         run = self.root / "runs" / "reuse"
         run.mkdir(parents=True)
         sleeper = subprocess.Popen(["sleep", "120"])
@@ -182,7 +171,6 @@ class Selftest:
             self.payload(result).get("error"),
         )
 
-        # A crash leaves a stale socket and data dir. Cleanup still converges.
         run_id = "crash"
         launched = self.payload(self.run("launch", "--root", self.root, "--run-id", run_id))
         self.check(launched.get("ok") is True, "launch starts a real app", launched.get("error"))

@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""Launch, doctor, drive, and clean up the real macOS Reader.
-
-The app is driven through the MyGo automation socket, the same path the
-existing scripts/reader-e2e/drive.py harness uses. This tool adds a session
-that survives across commands: launch records the pid it started, doctor
-proves that pid still owns the socket and data directory, drive runs one
-feature journey with screenshots and read-only SQLite side effects, and
-cleanup removes only what launch created. Evidence lives outside the data
-directory and survives cleanup.
-
-Run `python3 tools/verify/reader_verify.py --help` for the command list.
-"""
+"""Launch, doctor, drive, and clean up the real macOS Reader."""
 
 from __future__ import annotations
 
@@ -83,25 +72,6 @@ def load_harness():
 
 H = load_harness()
 Failure = H.Failure
-
-
-class Attached(H.AppRun):
-    """An AppRun-shaped view of an app another command launched."""
-
-    def __init__(self, auto, window: int, log_path: Path, out_dir: Path):
-        self.auto = auto
-        self.window = window
-        self.log_path = log_path
-        self.out_dir = out_dir
-        self.proc = None
-        self.data_dir = None
-        self.label = "attached"
-
-    def close(self) -> None:
-        if self.auto is not None:
-            with contextlib.suppress(Exception):
-                self.auto.close()
-            self.auto = None
 
 
 @contextlib.contextmanager
@@ -196,8 +166,7 @@ def process_alive(pid: int | None) -> bool:
     return "Z" not in ps_field(pid, "stat").upper()
 
 
-def process_matches(session: dict) -> bool:
-    """True only for the process launch recorded, not a reused pid."""
+def is_same_launch(session: dict) -> bool:
     pid = session.get("pid")
     if not isinstance(pid, int) or not process_alive(pid):
         return False
@@ -207,7 +176,6 @@ def process_matches(session: dict) -> bool:
 
 
 def unix_socket_owners(path: str) -> set[int]:
-    """Pids that hold the unix socket at path, from lsof."""
     try:
         result = subprocess.run(
             ["lsof", "-n", "-P", "-U", "-Fpn"],
@@ -271,21 +239,31 @@ def unlink_unowned_socket(path: Path) -> None:
     path.unlink()
 
 
-def connect(session: dict, timeout: float) -> Attached:
-    auto = H.Automation(Path(session["socket"]), timeout=timeout)
-    auto.sock.settimeout(timeout)
-    windows = auto.call("windows")["windows"]
+def attach(session: dict, timeout: float) -> H.AppRun:
+    run = H.AppRun(
+        Path(session["app"]),
+        Path(session["dataDir"]),
+        Path(session["runDir"]),
+        "attached",
+    )
+    run.auto = H.Automation(Path(session["socket"]), timeout=timeout)
+    run.auto.sock.settimeout(timeout)
+    windows = run.auto.call("windows")["windows"]
     page = next((window for window in windows if window["kind"] == "page"), None)
     if page is None:
-        auto.close()
+        detach(run)
         raise CliError("app has no page window", EXIT_CHECK)
-    app = Attached(auto, page["id"], Path(session["log"]), Path(session["runDir"]))
-    app.auto.sock.settimeout(timeout)
-    return app
+    run.window = page["id"]
+    return run
 
 
-# ---------------------------------------------------------------------------
-# build
+def detach(run: H.AppRun) -> None:
+    if run.auto is not None:
+        with contextlib.suppress(Exception):
+            run.auto.close()
+        run.auto = None
+
+
 
 
 def command_build(args) -> dict:
@@ -339,8 +317,6 @@ def command_build(args) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# launch
 
 
 def command_launch(args) -> dict:
@@ -449,8 +425,6 @@ def command_launch(args) -> dict:
         raise
 
 
-# ---------------------------------------------------------------------------
-# doctor
 
 
 def doctor_checks(session: dict, timeout: float) -> dict:
@@ -484,7 +458,7 @@ def doctor_checks(session: dict, timeout: float) -> dict:
             "app binary matches the build launch recorded",
             app_sha,
         )
-    matches = process_matches(session)
+    matches = is_same_launch(session)
     check(matches, "recorded pid is alive and still the launched process",
           session.get("pid"))
     if not matches:
@@ -516,7 +490,7 @@ def doctor_checks(session: dict, timeout: float) -> dict:
     app_view = None
     try:
         with wall_clock(timeout, "doctor"):
-            app_view = connect(session, timeout)
+            app_view = attach(session, timeout)
             check(True, "automation socket answers", socket_path.name)
             windows = app_view.auto.call("windows")["windows"]
             check(
@@ -537,7 +511,7 @@ def doctor_checks(session: dict, timeout: float) -> dict:
         check(False, "automation answered", str(err))
     finally:
         if app_view is not None:
-            app_view.close()
+            detach(app_view)
     return {"ok": all(entry["ok"] for entry in checks), "checks": checks}
 
 
@@ -561,8 +535,6 @@ def command_doctor(args) -> dict:
     return result
 
 
-# ---------------------------------------------------------------------------
-# evidence and SQLite facts
 
 
 def read_facts(data_dir: Path) -> dict:
@@ -661,8 +633,6 @@ def command_evidence(args) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# cleanup
 
 
 def command_cleanup(args) -> dict:
@@ -707,7 +677,7 @@ def command_cleanup(args) -> dict:
             EXIT_ENV,
             socketOwners=sorted(foreign),
         )
-    owned = process_matches(session)
+    owned = is_same_launch(session)
     if pid and process_alive(pid) and not owned:
         check(False, "recorded pid was reused by another process", pid)
         raise CliError(
@@ -717,13 +687,13 @@ def command_cleanup(args) -> dict:
     if owned:
         app_view = None
         try:
-            app_view = connect(session, args.timeout)
+            app_view = attach(session, args.timeout)
             app_view.eval("window.mygo.window.close(); 'closing'")
         except (Failure, OSError, TimeoutError, CliError):
             pass
         finally:
             if app_view is not None:
-                app_view.close()
+                detach(app_view)
         deadline = time.time() + args.timeout
         while time.time() < deadline and process_alive(pid):
             time.sleep(0.1)
@@ -797,12 +767,10 @@ def command_cleanup(args) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# drive
 
 
 class DriveContext:
-    def __init__(self, app: Attached, session: dict, feature: str, server, evidence_dir: Path):
+    def __init__(self, app: H.AppRun, session: dict, feature: str, server, evidence_dir: Path):
         self.app = app
         self.session = session
         self.feature = feature
@@ -838,7 +806,7 @@ class DriveContext:
         return self.facts
 
 
-def capture_via_dialog(app: Attached, url: str, content_type: str = "") -> None:
+def capture_via_dialog(app: H.AppRun, url: str, content_type: str = "") -> None:
     app.click(".capture-button")
     app.wait(
         "!!document.querySelector('.capture-dialog[open]')",
@@ -858,14 +826,14 @@ def capture_via_dialog(app: Attached, url: str, content_type: str = "") -> None:
     )
 
 
-def capture_and_wait(app: Attached, url: str, content_type: str = "") -> dict:
+def capture_and_wait(app: H.AppRun, url: str, content_type: str = "") -> dict:
     capture_via_dialog(app, url, content_type)
     item = H.find_item(app, url)
     final, _ = H.wait_extraction(app, item["id"], 120)
     return final
 
 
-def open_from_inbox(app: Attached, item_id: str) -> None:
+def open_from_inbox(app: H.AppRun, item_id: str) -> None:
     app.goto("#/inbox")
     selector = f".reading-row[data-item-id='{item_id}'] .row-open"
     app.wait(
@@ -883,7 +851,7 @@ def open_from_inbox(app: Attached, item_id: str) -> None:
     )
 
 
-def select_in_library(app: Attached, item_id: str) -> None:
+def select_in_library(app: H.AppRun, item_id: str) -> None:
     app.goto("#/library")
     app.wait(
         "!!document.querySelector('.item-card')",
@@ -1523,7 +1491,7 @@ def command_drive(args) -> dict:
         with wall_clock(args.timeout, "drive"):
             server = H.FixtureServer()
             fixture_base = server.base
-            app_view = connect(session, min(args.timeout, 30))
+            app_view = attach(session, min(args.timeout, 30))
             ready = app_view.wait(
                 "document.documentElement.dataset.appReady",
                 lambda value: value == "true",
@@ -1550,7 +1518,7 @@ def command_drive(args) -> dict:
         if server is not None:
             server.close()
         if app_view is not None:
-            app_view.close()
+            detach(app_view)
     if ctx is None:
         ctx = DriveContext.__new__(DriveContext)
         ctx.checks = [{"ok": False, "label": "drive started", "detail": error}]
@@ -1602,8 +1570,6 @@ def command_drive(args) -> dict:
     return result
 
 
-# ---------------------------------------------------------------------------
-# cycle
 
 
 def command_cycle(args) -> dict:
@@ -1692,8 +1658,6 @@ def command_cycle(args) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
-# argument parsing
 
 
 def seconds(value: str) -> float:
