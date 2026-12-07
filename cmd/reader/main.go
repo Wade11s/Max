@@ -22,8 +22,10 @@ func main() {
 	mygo.SetFrontend(frontend.FS())
 	service := ipc.NewService()
 	reading := ipc.NewReadingService()
+	agentService := ipc.NewAgentService()
 	mygo.BindAs("ReaderService", service)
 	mygo.BindAs("ReadingService", reading)
+	mygo.BindAs("AgentService", agentService)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	var reader *app.Reader
@@ -34,10 +36,12 @@ func main() {
 			log.Printf("reader: data directory: %v", err)
 			ipc.Configure(service, nil, err)
 			ipc.ConfigureReading(reading, nil, err)
+			ipc.ConfigureAgent(agentService, nil, err)
 		} else if opened, err := app.Open(ctx, dir); err != nil {
 			log.Printf("reader: open: %v", err)
 			ipc.Configure(service, nil, err)
 			ipc.ConfigureReading(reading, nil, err)
+			ipc.ConfigureAgent(agentService, nil, err)
 		} else {
 			reader = opened
 			report, err := reader.Start(ctx)
@@ -45,11 +49,13 @@ func main() {
 				log.Printf("reader: start: %v", err)
 				ipc.Configure(service, nil, err)
 				ipc.ConfigureReading(reading, nil, err)
+				ipc.ConfigureAgent(agentService, nil, err)
 			} else {
-				log.Printf("reader: ready dir=%s interrupted_tasks=%d removed_blobs=%d removed_temps=%d requeued=%d",
-					dir, report.InterruptedTasks, report.RemovedBlobs, report.RemovedTemps, report.Requeued)
+				log.Printf("reader: ready dir=%s interrupted_tasks=%d removed_blobs=%d removed_temps=%d requeued=%d resumed_tasks=%d",
+					dir, report.InterruptedTasks, report.RemovedBlobs, report.RemovedTemps, report.Requeued, report.ResumedTasks)
 				ipc.Configure(service, reader, nil)
 				ipc.ConfigureReading(reading, reader, nil)
+				ipc.ConfigureAgent(agentService, reader, nil)
 			}
 		}
 		mygo.NewWindow(mygo.WindowOptions{

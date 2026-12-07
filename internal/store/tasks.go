@@ -63,40 +63,6 @@ func (s *Store) SubmitChatTask(ctx context.Context, req domain.TaskRequest, inpu
 	})
 }
 
-func (s *Store) RegenerateChatTask(ctx context.Context, req domain.TaskRequest, input domain.TaskInput, messageID string, now time.Time) (domain.TaskSubmission, error) {
-	return s.planTask(ctx, "task.regenerate_chat", req, now, domain.RegenerateTask, func(task domain.AgentTask) ([]Stmt, error) {
-		input.TaskID = task.ID
-		if err := input.Validate(); err != nil {
-			return nil, err
-		}
-		message := domain.ChatMessage{
-			ID:        messageID,
-			ContentID: task.ContentID,
-			TaskID:    task.ID,
-			Role:      domain.ChatUser,
-			Text:      input.Question,
-			CreatedAt: now,
-		}
-		if err := message.Validate(); err != nil {
-			return nil, err
-		}
-		return []Stmt{
-			{
-				SQL: `INSERT INTO agent_task_inputs(task_id, question, selection_block_id,
-					selection_quote, selection_start, selection_end) VALUES (?,?,?,?,?,?)`,
-				Args: []any{string(task.ID), input.Question, string(input.SelectionBlockID),
-					input.SelectionQuote, int64(input.SelectionStart), int64(input.SelectionEnd)},
-			},
-			{
-				SQL: `INSERT INTO chat_messages(message_id, content_id, task_id, role, text,
-					agent_id, model_id, language, created_at_ms) VALUES (?,?,?,'user',?,'','','',?)`,
-				Args: []any{message.ID, string(message.ContentID), string(message.TaskID),
-					message.Text, toMS(message.CreatedAt)},
-			},
-		}, nil
-	})
-}
-
 func (s *Store) planTask(ctx context.Context, name string, req domain.TaskRequest, now time.Time, plan taskPlanner, extra taskExtra) (domain.TaskSubmission, error) {
 	var submission domain.TaskSubmission
 	_, err := s.Write(ctx, name, func(ctx context.Context, r Reader) ([]Stmt, error) {

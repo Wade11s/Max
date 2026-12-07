@@ -12,20 +12,20 @@ import (
 const noteColumns = `note_id, resource_id, content_id, title, markdown, revision, created_at_ms, updated_at_ms`
 
 type CreateNoteInput struct {
-	ContentID   domain.ContentID
-	Title       string
-	Markdown    string
-	Origin      domain.Origin
-	TaskID      domain.TaskID
-	FromSummary bool
-	Confirmed   bool
-	Now         time.Time
+	ContentID       domain.ContentID
+	Title           string
+	Markdown        string
+	Origin          domain.Origin
+	TaskID          domain.TaskID
+	FromAgentOutput bool
+	Confirmed       bool
+	Now             time.Time
 }
 
 func (s *Store) CreateNote(ctx context.Context, input CreateNoteInput) (domain.Note, error) {
 	var note domain.Note
 	_, err := s.Write(ctx, "note.create", func(ctx context.Context, r Reader) ([]Stmt, error) {
-		if input.FromSummary {
+		if input.FromAgentOutput {
 			if err := domain.SummarySaveAllowed(input.Confirmed); err != nil {
 				return nil, err
 			}

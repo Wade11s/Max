@@ -228,6 +228,28 @@ func (s *Store) ListChatMessages(ctx context.Context, contentID domain.ContentID
 	return result, err
 }
 
+// GetChatMessage reads one visible turn with its citations.
+func (s *Store) GetChatMessage(ctx context.Context, id string) (domain.ChatMessage, error) {
+	var message domain.ChatMessage
+	err := s.read(ctx, func(ctx context.Context, r Reader) error {
+		row, err := r.One(ctx, `SELECT `+chatColumns+` FROM chat_messages WHERE message_id = ?`, id)
+		if err != nil {
+			return err
+		}
+		message, err = scanChatMessage(row)
+		if err != nil {
+			return err
+		}
+		citations, err := chatCitations(ctx, r, []string{message.ID})
+		if err != nil {
+			return err
+		}
+		message.Citations = citations[message.ID]
+		return nil
+	})
+	return message, err
+}
+
 // RecentChatMessages returns the visible history in chronological order.
 func (s *Store) RecentChatMessages(ctx context.Context, contentID domain.ContentID, limit int) ([]domain.ChatMessage, error) {
 	if limit < 1 || limit > MaxPageSize {

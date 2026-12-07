@@ -4,6 +4,82 @@ import { bind } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface AgentChatMessage {
+  id: string;
+  taskId: string;
+  role: string;
+  text: string;
+  agentId?: string;
+  modelId?: string;
+  language?: string;
+  citations: AgentCitation[];
+  createdAt: string;
+}
+
+export interface AgentCitation {
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startChar: number;
+  endChar: number;
+  page?: number;
+}
+
+export interface AgentClaim {
+  text: string;
+  citations: AgentCitation[];
+}
+
+export interface AgentSettings {
+  acknowledged: boolean;
+  provider: string;
+  defaultSummarize: string;
+  defaultChat: string;
+  defaultRelations: string;
+}
+
+export interface AgentState {
+  settings: AgentSettings;
+  summary: AgentSummary | null;
+  chat: AgentChatMessage[];
+  tasks: AgentTask[];
+  active: AgentTask | null;
+}
+
+export interface AgentSummary {
+  resource: string;
+  contentId: string;
+  taskId: string;
+  version: number;
+  claims: AgentClaim[];
+  agentId: string;
+  modelId: string;
+  language: string;
+  partial: boolean;
+  coverage?: string;
+  createdAt: string;
+}
+
+export interface AgentTask {
+  id: string;
+  kind: string;
+  state: string;
+  agentId: string;
+  provider: string;
+  model: string;
+  language: string;
+  runtimeProvider?: string;
+  runtimeModel?: string;
+  runtimeResponseModel?: string;
+  firstResultMs?: number;
+  errorCode?: string;
+  errorMessage?: string;
+  resultResource?: string;
+  startedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Assignment {
   id: string;
   tagId: string;
@@ -320,4 +396,15 @@ export const ReadingService = {
   unassignTag: bind<[string], boolean>("ReadingService.UnassignTag", (assignmentID: string) => [assignmentID]),
   undoMerge: bind<[string], TagMerge>("ReadingService.UndoMerge", (mergeID: string) => [mergeID]),
   unhideTodayItem: bind<[string], TodayView>("ReadingService.UnhideTodayItem", (id: string) => [id]),
+} as const;
+
+export const AgentService = {
+  acknowledgeProvider: bind<[boolean], AgentSettings>("AgentService.AcknowledgeProvider", (confirmed: boolean) => [confirmed]),
+  cancelTask: bind<[string], AgentTask>("AgentService.CancelTask", (taskID: string) => [taskID]),
+  saveChatNote: bind<[string, boolean], Note>("AgentService.SaveChatNote", (messageID: string, confirmed: boolean) => [messageID, confirmed]),
+  saveSummaryNote: bind<[string, boolean], Note>("AgentService.SaveSummaryNote", (summaryResource: string, confirmed: boolean) => [summaryResource, confirmed]),
+  setDefaultAgent: bind<[string, string], AgentSettings>("AgentService.SetDefaultAgent", (kind: string, agentID: string) => [kind, agentID]),
+  state: bind<[string], AgentState>("AgentService.State", (contentID: string) => [contentID]),
+  submitChat: bind<[string, string, string, string, number, number, string], AgentTask>("AgentService.SubmitChat", (contentID: string, question: string, blockID: string, quote: string, start: number, end: number, language: string) => [contentID, question, blockID, quote, start, end, language]),
+  submitSummary: bind<[string, boolean, string], AgentTask>("AgentService.SubmitSummary", (contentID: string, regenerate: boolean, language: string) => [contentID, regenerate, language]),
 } as const;

@@ -219,6 +219,19 @@ func Errorf(code Code, format string, args ...any) *TaskError {
 	return &TaskError{Code: code, Message: fmt.Sprintf(format, args...)}
 }
 
+// TaskCode reports the task code a caller supplied, if any. It does not
+// classify store or domain errors.
+func TaskCode(err error) (Code, bool) {
+	var taskErr *TaskError
+	if errors.As(err, &taskErr) {
+		return taskErr.Code, true
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return CodeTimeout, true
+	}
+	return "", false
+}
+
 // CodeOf maps any runner error to a stable task code.
 func CodeOf(err error) Code {
 	if err == nil {

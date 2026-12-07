@@ -110,7 +110,10 @@ func TestCompleteChatIsAtomicWithTaskState(t *testing.T) {
 	}
 
 	// A cancelled task can no longer write an artifact.
-	second, err := s.RegenerateChatTask(ctx, req, domain.TaskInput{Question: "And the harbor?"}, "msg_user_3", fixed(4))
+	second, err := s.SubmitChatTask(ctx, domain.TaskRequest{
+		Kind: domain.TaskChat, AgentID: "pi", Provider: "magpie", Model: "dgx-spark/Inkling-2-Mini",
+		Language: "zh-Hans", IdempotencyKey: "chat-second:" + string(item.ID), ContentID: item.ID,
+	}, domain.TaskInput{Question: "And the harbor?"}, "msg_user_3", fixed(4))
 	if err != nil {
 		t.Fatal(err)
 	}
