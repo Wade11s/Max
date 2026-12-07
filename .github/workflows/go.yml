@@ -11,19 +11,34 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - uses: actions/cache@v4
         with:
           path: |
             ~/Library/Caches/mygo
             ~/.cache/mygo
           key: mygo-${{ runner.os }}-${{ runner.arch }}-v0.11.1
+      - name: frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: frontend typecheck
+        run: bun run typecheck
+      - name: frontend tests
+        run: bun run test:web
+      - name: frontend build
+        run: bun run build:web
+      - name: generated client drift
+        run: |
+          bun run generate
+          git diff --exit-code -- frontend/src/mygo.ts
       - name: gofmt
         run: |
           files="$(gofmt -l .)"
