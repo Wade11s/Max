@@ -1,7 +1,5 @@
 package domain
 
-// Origin records who produced a record. Agent and human origin stay visible
-// on tags, assignments, notes, relations, and tasks.
 type Origin string
 
 const (
@@ -11,8 +9,6 @@ const (
 
 func (o Origin) Valid() bool { return o == OriginHuman || o == OriginAgent }
 
-// ResourceKind limits what can be tagged or related. Chat messages and
-// relations are deliberately absent.
 type ResourceKind string
 
 const (

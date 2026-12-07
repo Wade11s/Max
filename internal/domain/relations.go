@@ -56,8 +56,6 @@ func (r Relation) Key() RelationKey {
 	return RelationKey{r.From, r.To, r.Type, r.FromVersion, r.ToVersion}
 }
 
-// NewRelation requires an explanation. Similarity alone cannot create a
-// visible relation.
 func NewRelation(id RelationID, from, to ResourceID, typ RelationType, fromVersion, toVersion VersionID, rationale, evidence string, origin Origin, task TaskID, now time.Time) (Relation, error) {
 	if id == "" {
 		return Relation{}, invalidf("relation id is empty")
@@ -115,8 +113,7 @@ func (r *Relation) Pin(now time.Time) error {
 	return nil
 }
 
-// Dismiss records the exact directed version pair. Repeating a dismissal is a
-// no-op so retries converge.
+// Dismiss records the exact directed version pair.
 func (r *Relation) Dismiss(now time.Time) (RelationDismissal, bool, error) {
 	if r == nil {
 		return RelationDismissal{}, false, invalidf("relation is nil")

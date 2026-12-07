@@ -68,8 +68,6 @@ func NewNote(id NoteID, resource ResourceID, content ContentID, title, markdown 
 	return note, revision, nil
 }
 
-// EditNote appends a revision. An Agent edit must name the revision it saw;
-// a mismatch returns the current text so the caller can show a diff.
 func EditNote(note *Note, expected int, title, markdown string, origin Origin, task TaskID, now time.Time) (NoteRevision, error) {
 	if note == nil {
 		return NoteRevision{}, invalidf("note is nil")

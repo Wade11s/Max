@@ -111,8 +111,6 @@ func (s *Store) SaveSummary(ctx context.Context, input SaveSummaryInput) (domain
 	return summary, nil
 }
 
-// GetSummary returns artifact metadata. Claims and citations are paged through
-// ListSummaryClaims and ListSummaryCitations.
 func (s *Store) GetSummary(ctx context.Context, resource domain.ResourceID) (domain.Summary, error) {
 	var summary domain.Summary
 	err := s.read(ctx, func(ctx context.Context, r Reader) error {

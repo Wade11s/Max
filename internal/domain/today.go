@@ -6,8 +6,7 @@ import (
 )
 
 // TodayOverride is the persisted user order for the Today queue. Hidden items
-// stay hidden across restarts; removing an item from Today never clears
-// Shortlist.
+// stay hidden across restarts.
 type TodayOverride struct {
 	ItemID    ContentID
 	Position  int
@@ -28,7 +27,6 @@ func (s RecommendationStatus) Valid() bool {
 	return s == RecommendationSuggested || s == RecommendationDismissed
 }
 
-// ReadingRecommendation is an Agent-picked Today item. It is not a Relation.
 type ReadingRecommendation struct {
 	ID          RecommendationID
 	ItemID      ContentID

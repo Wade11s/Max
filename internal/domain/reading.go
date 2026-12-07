@@ -78,8 +78,6 @@ func markTriaged(item *ContentItem, now time.Time) {
 	}
 }
 
-// Open starts an unread item or records another visit. Opening a finished
-// item leaves it finished and never completes anything.
 func Open(item *ContentItem, now time.Time) (ReadingEvent, error) {
 	if item == nil {
 		return ReadingEvent{}, invalidf("content item is nil")
@@ -99,8 +97,6 @@ func Open(item *ContentItem, now time.Time) (ReadingEvent, error) {
 	return eventFor(*item, EventOpen, now), nil
 }
 
-// RecordProgress stores basis points without changing reading state. Reaching
-// 10000 does not finish the item.
 func RecordProgress(item *ContentItem, bps int, now time.Time) (ReadingEvent, error) {
 	if item == nil {
 		return ReadingEvent{}, invalidf("content item is nil")
@@ -116,8 +112,7 @@ func RecordProgress(item *ContentItem, bps int, now time.Time) (ReadingEvent, er
 	return eventFor(*item, EventProgress, now), nil
 }
 
-// Finish is the only transition that completes an item. A finished item must
-// be reopened before its completion kind can change.
+// A finished item must be reopened before its completion kind changes.
 func Finish(item *ContentItem, kind CompletionKind, now time.Time) (ReadingEvent, error) {
 	if item == nil {
 		return ReadingEvent{}, invalidf("content item is nil")
@@ -140,8 +135,6 @@ func Finish(item *ContentItem, kind CompletionKind, now time.Time) (ReadingEvent
 	return eventFor(*item, EventFinish, now), nil
 }
 
-// Reopen moves finished content back to reading and clears only the current
-// completion fields. Earlier finish events remain in history.
 func Reopen(item *ContentItem, now time.Time) (ReadingEvent, error) {
 	if item == nil {
 		return ReadingEvent{}, invalidf("content item is nil")
@@ -159,8 +152,6 @@ func Reopen(item *ContentItem, now time.Time) (ReadingEvent, error) {
 	return eventFor(*item, EventReopen, now), nil
 }
 
-// Archive changes only the archive timestamp. Reading state and completion
-// history stay untouched.
 func Archive(item *ContentItem, archived bool, now time.Time) (ReadingEvent, error) {
 	if item == nil {
 		return ReadingEvent{}, invalidf("content item is nil")

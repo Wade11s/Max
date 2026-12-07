@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// SummarySaveAllowed gates copying a Summary into a Note. Only an explicit
-// user command may pass confirmation.
 func SummarySaveAllowed(confirmed bool) error {
 	if !confirmed {
 		return ErrConfirmationRequired

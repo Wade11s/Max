@@ -187,7 +187,6 @@ type Store struct {
 	observe func(sql string, limit int)
 }
 
-// Open opens one database file, asserts foreign keys, and applies migrations.
 func Open(ctx context.Context, path string) (*Store, error) {
 	db, err := sqlite.Open(ctx, path, sqlite.OpenOptions{})
 	if err != nil {
@@ -225,9 +224,7 @@ func (s *Store) Close() error {
 	return s.db.Close()
 }
 
-// Write holds one mutex across the bounded plan reads and the SQLite
-// transaction. A plan sees a stable database, then commits its statements
-// together. An empty plan is a no-op.
+// Write plans and commits under one mutex, so a plan sees a stable database.
 func (s *Store) Write(ctx context.Context, name string, plan func(context.Context, Reader) ([]Stmt, error)) (WriteResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

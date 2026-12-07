@@ -13,8 +13,6 @@ type SaveSelectionInput struct {
 	ContentID domain.ContentID
 	VersionID domain.VersionID
 	BlockID   domain.BlockID
-	// BlockText is the normalized text of BlockID. The store verifies the
-	// quote against it before saving the selection.
 	BlockText string
 	Quote     string
 	StartChar int

@@ -12,8 +12,6 @@ var (
 	ErrConfirmationRequired = errors.New("domain: explicit user confirmation required")
 )
 
-// RevisionConflict carries the current note so the caller can present a diff
-// instead of overwriting another edit.
 type RevisionConflict struct {
 	NoteID          NoteID
 	Expected        int

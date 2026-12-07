@@ -8,8 +8,6 @@ import (
 
 const MaxTagNameRunes = 64
 
-// NormalizeTagName lowercases, collapses whitespace, and trims. Canonical
-// names are unique after this normalization.
 func NormalizeTagName(raw string) (string, error) {
 	name := strings.Join(strings.Fields(strings.ToLower(raw)), " ")
 	if name == "" {
@@ -49,8 +47,6 @@ func NewTag(id TagID, name string, origin Origin, now time.Time) (Tag, error) {
 	return Tag{ID: id, Name: normalized, Origin: origin, CreatedAt: now}, nil
 }
 
-// CanDelete enforces the Agent rule. An Agent-originated delete only runs with
-// an explicit user confirmation; a merged source tag cannot be deleted.
 func (t Tag) CanDelete(origin Origin, confirmed bool) error {
 	if !origin.Valid() {
 		return invalidf("delete origin %q", origin)
@@ -156,8 +152,6 @@ type TagMergePlan struct {
 	Noop       bool
 }
 
-// PlanTagMerge classifies source assignments as moved or duplicate. Repeating
-// an active merge returns the prior merge as a no-op.
 func PlanTagMerge(mergeID TagMergeID, source, target Tag, sourceAssignments, targetAssignments []TagAssignment, prior *TagMerge, origin Origin, now time.Time) (TagMergePlan, error) {
 	if mergeID == "" {
 		return TagMergePlan{}, invalidf("merge id is empty")

@@ -134,7 +134,6 @@ func TestTagMergeRolesRepeatAndUndo(t *testing.T) {
 		t.Fatalf("second undo err = %v", err)
 	}
 
-	// A later removal survives the undo.
 	outcome2, err := s.MergeTags(ctx, store.MergeTagsInput{
 		Source: goTag.ID, Target: golang.ID, Origin: domain.OriginHuman, Now: fixed(8),
 	})
