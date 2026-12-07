@@ -14,12 +14,20 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urldefrag, urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = ROOT / "corpus" / "manifest.json"
 DEFAULT_CACHE = ROOT / ".cache" / "corpus"
-COLLECTOR_VERSION = "1.2.0"
+COLLECTOR_VERSION = "1.3.0"
+TINYFISH_PROVIDER = "tinyfish"
+FIRECRAWL_PROVIDER = "firecrawl-local"
+QUOTA_ERROR_CODES = {
+    "RATE_LIMIT_EXCEEDED",
+    "QUOTA_EXCEEDED",
+    "INSUFFICIENT_CREDITS",
+    "TOO_MANY_REQUESTS",
+}
 MAX_REPLAY_BYTES = 5 * 1024 * 1024
 REPLAY_SCHEMA = "pi-reading-corpus/replay@1"
 OBSERVATION_SCHEMA = "pi-reading-corpus/observation@1"
@@ -84,7 +92,6 @@ RESTRICTED_ERROR_MARKERS = (
     "403",
     "401",
     "unauthorized",
-    "login",
     "paywall",
     "captcha",
     "access_denied",
@@ -119,6 +126,7 @@ DEAD_TEXT_MARKERS = (
     "this page does not exist",
     "404 not found",
     "page unavailable",
+    "unable to show this content",
 )
 
 
@@ -153,6 +161,24 @@ def is_https(value: object) -> bool:
 def require(condition: object, message: str, errors: list[str]) -> None:
     if not condition:
         errors.append(message)
+
+
+SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+def split_restriction_sentences(text: str) -> tuple[list[str], list[str]]:
+    markers = PAYWALL_TEXT_MARKERS + RESTRICTED_TEXT_MARKERS
+    kept: list[str] = []
+    stray: list[str] = []
+    for block in text.split("\n\n"):
+        for sentence in SENTENCE_RE.split(block.strip()):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            lowered = sentence.lower().replace("\u2019", "'")
+            target = kept if any(marker in lowered for marker in markers) else stray
+            target.append(sentence)
+    return kept, stray
 
 
 def validate_manifest(manifest: dict, replay_root: Path | None = None) -> dict:
@@ -404,18 +430,10 @@ def validate_manifest(manifest: dict, replay_root: Path | None = None) -> dict:
                                 f"{label}.replay redaction.removedChars must be a non-negative integer",
                                 errors,
                             )
-                        stray = [
-                            paragraph
-                            for paragraph in recorded_text.split("\n\n")
-                            if paragraph.strip()
-                            and not any(
-                                marker in paragraph.lower()
-                                for marker in PAYWALL_TEXT_MARKERS + RESTRICTED_TEXT_MARKERS
-                            )
-                        ]
+                        stray = split_restriction_sentences(recorded_text)[1]
                         require(
                             not stray,
-                            f"{label}.replay keeps paragraphs without a restriction marker; re-record with --record-replay",
+                            f"{label}.replay keeps sentences without a restriction marker: {stray[:3]}",
                             errors,
                         )
 
@@ -447,35 +465,44 @@ def extract_json(text: str) -> dict | None:
         return None
 
 
-def fetch_once(url: str, timeout: int) -> dict:
-    command = ["tinyfish", "fetch", "content", "get", "--format", "markdown", url]
-    try:
-        process = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
-    except FileNotFoundError as exc:
-        raise CollectorError("tinyfish CLI not found on PATH; install @tiny-fish/cli and authenticate") from exc
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "timeout", "finalUrl": normalize_url(url)}
+def quota_error_message(payload: object) -> str | None:
+    if not isinstance(payload, dict):
+        return None
+    entries = [payload, *[entry for entry in payload.get("errors") or [] if isinstance(entry, dict)]]
+    for entry in entries:
+        signal = str(entry.get("code") or entry.get("error") or "")
+        if entry.get("status") == 429 or signal.upper() in QUOTA_ERROR_CODES:
+            return str(entry.get("error") or entry.get("message") or signal)
+    return None
 
-    payload = extract_json(process.stdout or "")
-    if payload is None:
-        detail = (process.stderr or process.stdout or "").strip()[-300:]
-        return {"ok": False, "error": f"invalid json from tinyfish (exit {process.returncode}): {detail}", "finalUrl": normalize_url(url)}
 
+def parse_tinyfish_payload(payload: dict, url: str) -> dict:
     results = payload.get("results") or []
     errors = payload.get("errors") or []
+    quota = quota_error_message(payload)
+    if quota:
+        return {
+            "ok": False,
+            "provider": TINYFISH_PROVIDER,
+            "quotaLimited": True,
+            "error": quota,
+            "errors": errors or [payload],
+            "finalUrl": normalize_url(url),
+        }
     if not results:
-        error = errors[0].get("error") if errors else "no_result"
-        return {"ok": False, "error": str(error), "errors": errors, "finalUrl": normalize_url(url)}
+        error = errors[0].get("error") if errors and isinstance(errors[0], dict) else "no_result"
+        return {"ok": False, "provider": TINYFISH_PROVIDER, "error": str(error), "errors": errors, "finalUrl": normalize_url(url)}
 
     result = results[0]
     text = result.get("text") or ""
     final_url = normalize_url(result.get("final_url") or url)
     if not text.strip():
         error = errors[0].get("error") if errors else "empty_text"
-        return {"ok": False, "error": str(error), "errors": errors, "finalUrl": final_url}
+        return {"ok": False, "provider": TINYFISH_PROVIDER, "error": str(error), "errors": errors, "finalUrl": final_url}
 
     return {
         "ok": True,
+        "provider": TINYFISH_PROVIDER,
         "text": text,
         "title": result.get("title"),
         "author": result.get("author"),
@@ -485,10 +512,142 @@ def fetch_once(url: str, timeout: int) -> dict:
     }
 
 
-def fetch_with_retries(url: str, timeout: int, min_text_chars: int = 0) -> dict:
+def fetch_once(url: str, timeout: int) -> dict:
+    command = ["tinyfish", "fetch", "content", "get", "--format", "markdown", url]
+    try:
+        process = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    except FileNotFoundError as exc:
+        raise CollectorError("tinyfish CLI not found on PATH; install @tiny-fish/cli and authenticate") from exc
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "provider": TINYFISH_PROVIDER, "error": "timeout", "finalUrl": normalize_url(url)}
+
+    payload = extract_json(process.stdout or "")
+    if payload is None:
+        quota_payload = extract_json(process.stderr or "")
+        quota = quota_error_message(quota_payload)
+        if quota:
+            return {
+                "ok": False,
+                "provider": TINYFISH_PROVIDER,
+                "quotaLimited": True,
+                "error": quota,
+                "errors": [quota_payload],
+                "finalUrl": normalize_url(url),
+            }
+        detail = (process.stderr or process.stdout or "").strip()[-300:]
+        return {
+            "ok": False,
+            "provider": TINYFISH_PROVIDER,
+            "error": f"invalid json from tinyfish (exit {process.returncode}): {detail}",
+            "finalUrl": normalize_url(url),
+        }
+    return parse_tinyfish_payload(payload, url)
+
+
+def firecrawl_command(url: str, timeout: int, public_only: bool) -> list[str]:
+    command = [
+        "firecrawl-local",
+        "scrape",
+        "--browser",
+        "auto",
+        "--format",
+        "markdown",
+        "--timeout",
+        str(timeout * 1000),
+    ]
+    if public_only:
+        command.append("--public-only")
+    command.append(url)
+    return command
+
+
+def parse_firecrawl_payload(payload: dict, url: str) -> dict:
+    if payload.get("success") is not True:
+        code = str(payload.get("code") or "firecrawl_error")
+        message = str(payload.get("error") or "scrape failed")
+        return {
+            "ok": False,
+            "provider": FIRECRAWL_PROVIDER,
+            "error": f"{code}: {message}",
+            "errors": [payload],
+            "finalUrl": normalize_url(str(payload.get("url") or url)),
+        }
+
+    data = payload.get("data") or {}
+    metadata = data.get("metadata") or {}
+    text = data.get("markdown") or ""
+    final_url = normalize_url(urldefrag(str(metadata.get("url") or metadata.get("sourceURL") or url))[0])
+    if not text.strip():
+        return {"ok": False, "provider": FIRECRAWL_PROVIDER, "error": "empty_text", "errors": [], "finalUrl": final_url}
+    return {
+        "ok": True,
+        "provider": FIRECRAWL_PROVIDER,
+        "text": text,
+        "title": metadata.get("title"),
+        "author": metadata.get("author"),
+        "published": metadata.get("publishedTime") or metadata.get("date"),
+        "finalUrl": final_url,
+        "errors": [],
+    }
+
+
+def fetch_firecrawl(url: str, timeout: int, public_only: bool) -> dict:
+    try:
+        process = subprocess.run(
+            firecrawl_command(url, timeout, public_only),
+            capture_output=True,
+            text=True,
+            timeout=timeout + 15,
+        )
+    except FileNotFoundError:
+        return {
+            "ok": False,
+            "provider": FIRECRAWL_PROVIDER,
+            "error": "firecrawl-local CLI not found on PATH",
+            "finalUrl": normalize_url(url),
+        }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "provider": FIRECRAWL_PROVIDER, "error": "timeout", "finalUrl": normalize_url(url)}
+
+    payload = extract_json(process.stdout or "")
+    if payload is None:
+        detail = (process.stderr or process.stdout or "").strip()[-300:]
+        return {
+            "ok": False,
+            "provider": FIRECRAWL_PROVIDER,
+            "error": f"invalid json from firecrawl-local (exit {process.returncode}): {detail}",
+            "finalUrl": normalize_url(url),
+        }
+    return parse_firecrawl_payload(payload, url)
+
+
+def firecrawl_fallback(url: str, timeout: int, primary: dict, public_only: bool) -> dict:
+    result = fetch_firecrawl(url, timeout, public_only)
+    result["fallback"] = {"from": primary.get("provider") or TINYFISH_PROVIDER, "reason": primary.get("error")}
+    return result
+
+
+def provider_fields(result: dict) -> dict:
+    if not result.get("provider"):
+        return {}
+    fields = {"fetchProvider": result["provider"]}
+    if result.get("fallback"):
+        fields["fetchFallback"] = dict(result["fallback"])
+    return fields
+
+
+def record_source(result: dict) -> str:
+    if result.get("provider") == FIRECRAWL_PROVIDER:
+        return "firecrawl-local scrape --format markdown"
+    return "tinyfish fetch content get --format markdown"
+
+
+def fetch_with_retries(url: str, timeout: int, min_text_chars: int = 0, public_only: bool = False) -> dict:
     last: dict | None = None
     for attempt in range(2):
         last = fetch_once(url, timeout)
+        if last.get("quotaLimited"):
+            return firecrawl_fallback(url, timeout, last, public_only)
         if last["ok"] and len((last.get("text") or "").strip()) >= min_text_chars:
             return last
         if last["ok"]:
@@ -519,6 +678,7 @@ def normalize_text(text: str, is_x_post: bool) -> str:
             text,
         )
         text = re.sub(r"\s*·\s*\d[\d.,]*\s*[KM]?\s*$", "", text)
+        text = re.sub(r"(?:\n\s*\d[\d.,]*\s*[KM]?){1,5}\s*$", "", text)
     return text.strip() + "\n"
 
 
@@ -536,7 +696,7 @@ def classify_error(error: str) -> str:
 
 
 def classify_text(text: str, threshold: int) -> str:
-    lowered = text.lower()
+    lowered = text.lower().replace("\u2019", "'")
     if any(marker in lowered[:PAYWALL_BANNER_HEADER_CHARS] for marker in PAYWALL_TEXT_MARKERS):
         return "restricted"
     if len(text) < 3000:
@@ -603,60 +763,99 @@ def same_failure(existing: dict, candidate: dict) -> bool:
     )
 
 
-def collect_item(item: dict, cache: Path, timeout: int, existing: dict | None, force: bool) -> tuple[dict, str]:
-    result = fetch_with_retries(item["url"], timeout, min_chars(item["kind"]))
-    now = utcnow()
-    base = {
+def retained_fixture(cache: Path, existing: dict | None) -> str | None:
+    if not existing:
+        return None
+    fixture = existing.get("fixture")
+    if not fixture or not existing.get("contentSha256"):
+        return None
+    return fixture if (cache / fixture).is_file() else None
+
+
+def failed_item_record(
+    item: dict,
+    cache: Path,
+    existing: dict | None,
+    result: dict,
+    status: str,
+    error: str | None,
+    final_url: str,
+    content_chars: int,
+    now: str,
+) -> tuple[dict, str]:
+    provider = result.get("provider") or TINYFISH_PROVIDER
+    if retained_fixture(cache, existing):
+        if (
+            existing.get("status") == "stale"
+            and existing.get("error") == error
+            and existing.get("lastAttemptProvider") == provider
+        ):
+            return existing, "unchanged"
+        record = dict(existing)
+        record.update(
+            {
+                "status": "stale",
+                "lastAttemptAt": now,
+                "lastAttemptProvider": provider,
+                "error": error if error is not None else f"classified {status}",
+            }
+        )
+        return record, "stale"
+
+    record = {
         "id": item["id"],
         "kind": item["kind"],
         "topicCluster": item["topicCluster"],
         "url": item["url"],
+        **provider_fields(result),
+        "status": status,
+        "finalUrl": final_url,
+        "retrievedAt": now,
+        "contentChars": content_chars,
+        "fixture": None,
+        "error": error,
     }
+    if existing and same_failure(existing, record):
+        return existing, "unchanged"
+    return record, "failed"
+
+
+def collect_item(
+    item: dict, cache: Path, timeout: int, existing: dict | None, force: bool, public_only: bool = False
+) -> tuple[dict, str]:
+    result = fetch_with_retries(item["url"], timeout, min_chars(item["kind"]), public_only)
+    now = utcnow()
 
     if not result["ok"]:
         error = str(result.get("error") or "unknown error")
-        if existing and existing.get("status") == "stale" and existing.get("error") == error and existing.get("lastAttemptAt"):
-            return existing, "unchanged"
-        if (
-            existing
-            and existing.get("status") == "fetched"
-            and existing.get("fixture")
-            and (cache / existing["fixture"]).is_file()
-        ):
-            record = dict(existing)
-            record["status"] = "stale"
-            record["lastAttemptAt"] = now
-            record["error"] = error
-            return record, "stale"
-        record = {
-            **base,
-            "status": classify_error(error),
-            "finalUrl": result.get("finalUrl") or item["url"],
-            "retrievedAt": now,
-            "contentChars": 0,
-            "fixture": None,
-            "error": error,
-        }
-        if existing and same_failure(existing, record):
-            return existing, "unchanged"
-        return record, "failed"
+        return failed_item_record(
+            item,
+            cache,
+            existing,
+            result,
+            classify_error(error),
+            error,
+            result.get("finalUrl") or item["url"],
+            0,
+            now,
+        )
 
     text = normalize_text(result["text"], item["kind"] == "X Post")
     chars = len(text)
+    final_url = result.get("finalUrl") or item["url"]
     status = classify_text(text, min_chars(item["kind"]))
     if status != "fetched":
-        record = {
-            **base,
-            "status": status,
-            "finalUrl": result.get("finalUrl") or item["url"],
-            "retrievedAt": now,
-            "contentChars": chars,
-            "fixture": None,
-            "error": None,
-        }
-        if existing and same_failure(existing, record):
-            return existing, "unchanged"
-        return record, "failed"
+        return failed_item_record(
+            item,
+            cache,
+            existing,
+            result,
+            status,
+            f"classified {status}",
+            final_url,
+            chars,
+            now,
+        )
 
     digest = sha256_text(text)
     fixture = f"items/{item['id']}.md"
@@ -675,13 +874,17 @@ def collect_item(item: dict, cache: Path, timeout: int, existing: dict | None, f
 
     write_fixture(cache, fixture, text)
     record = {
-        **base,
+        "id": item["id"],
+        "kind": item["kind"],
+        "topicCluster": item["topicCluster"],
+        "url": item["url"],
+        **provider_fields(result),
         "status": "fetched",
-        "finalUrl": result.get("finalUrl") or item["url"],
+        "finalUrl": final_url,
         "retrievedAt": now,
         "contentSha256": digest,
         "contentChars": chars,
-        "mediaType": media_type(result.get("finalUrl") or item["url"], text),
+        "mediaType": media_type(final_url, text),
         "fixture": fixture,
         "fetchedTitle": result.get("title"),
         "error": None,
@@ -736,10 +939,12 @@ def observe_case_result(
     write_fixtures: bool = True,
 ) -> dict:
     case_type = case["type"]
+    provider = provider_fields(result)
 
     if not result["ok"]:
         error = str(result.get("error") or "unknown error")
         return {
+            **provider,
             "status": classify_error(error),
             "finalUrl": result.get("finalUrl") or case["url"],
             "error": error,
@@ -748,6 +953,7 @@ def observe_case_result(
     text = normalize_text(result.get("text") or "", case["url"].startswith("https://x.com/"))
     status = classify_text(text, 400)
     observed: dict = {
+        **provider,
         "status": status,
         "finalUrl": result.get("finalUrl") or case["url"],
         "contentChars": len(text),
@@ -795,6 +1001,7 @@ def collect_case(
     timeout: int,
     items: dict[str, dict],
     existing: dict | None,
+    public_only: bool = False,
 ) -> tuple[dict, str]:
     case_type = case["type"]
 
@@ -835,7 +1042,7 @@ def collect_case(
         observed["replaySha256"] = sha256_file(replay_path)
         observed["recordedAt"] = payload.get("recordedAt")
     else:
-        result = fetch_with_retries(case["url"], timeout)
+        result = fetch_with_retries(case["url"], timeout, 0, public_only)
         observed = observe_case_result(case, result, cache, items, existing)
 
     status, failures = evaluate_case(case, observed, items)
@@ -852,15 +1059,16 @@ def collect_case(
 
 
 def redact_restricted_text(text: str) -> tuple[str, dict]:
-    markers = PAYWALL_TEXT_MARKERS + RESTRICTED_TEXT_MARKERS
-    paragraphs = [paragraph.strip() for paragraph in text.split("\n\n") if paragraph.strip()]
-    kept = [paragraph for paragraph in paragraphs if any(marker in paragraph.lower() for marker in markers)]
+    kept, _ = split_restriction_sentences(text)
     retained = "\n\n".join(kept)
     stored = retained + "\n" if retained else ""
+    blocks = [block for block in text.split("\n\n") if block.strip()]
+    with_marker = [block for block in blocks if split_restriction_sentences(block)[0]]
     return stored, {
         "policy": "restricted-markers-only",
-        "keptParagraphs": len(kept),
-        "droppedParagraphs": len(paragraphs) - len(kept),
+        "keptSentences": len(kept),
+        "keptParagraphs": len(with_marker),
+        "droppedParagraphs": len(blocks) - len(with_marker),
         "retainedChars": len(stored),
         "removedChars": len(text) - len(retained),
     }
@@ -871,9 +1079,15 @@ def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id
     if case is None:
         print(f"No dev case named {case_id}", file=sys.stderr)
         return 2
+    if not case.get("url"):
+        print(
+            f"Refusing to record {case_id}: a {case['type']} case reads a collected item and has no url to fetch",
+            file=sys.stderr,
+        )
+        return 2
 
     replay_rel = case.get("replay") or f"corpus/replays/{case_id}.json"
-    result = fetch_with_retries(case["url"], args.timeout)
+    result = fetch_with_retries(case["url"], args.timeout, 0, args.firecrawl_public_only)
     raw_text = result.get("text") or ""
     text, redaction = redact_restricted_text(raw_text)
     if raw_text.strip() and not text:
@@ -889,7 +1103,7 @@ def record_replay(manifest: dict, cache: Path, args: argparse.Namespace, case_id
         "caseId": case_id,
         "url": case["url"],
         "recordedAt": utcnow(),
-        "recordedWith": "tinyfish fetch content get --format markdown",
+        "recordedWith": record_source(result),
         "expectedStatus": case["expect"]["status"],
         "redaction": {**redaction, "redactedAt": utcnow()},
         "recorded": {
@@ -952,7 +1166,7 @@ def observe_live(manifest: dict, cache: Path, args: argparse.Namespace) -> int:
         if case["type"] in ("duplicate", "long-pdf"):
             print(f"[live] {case['id']}: skipped, {case['type']} needs collected items")
             continue
-        result = fetch_with_retries(case["url"], args.timeout)
+        result = fetch_with_retries(case["url"], args.timeout, 0, args.firecrawl_public_only)
         observed = observe_case_result(case, result, cache, {}, None, write_fixtures=False)
         expected = case["expect"]["status"]
         match = observed.get("status") == expected
@@ -1105,6 +1319,7 @@ def run(args: argparse.Namespace) -> int:
             args.timeout,
             previous_items.get(item["id"]),
             args.force,
+            args.firecrawl_public_only,
         )
         item_records[item["id"]] = record
         outcomes[outcome] += 1
@@ -1120,6 +1335,7 @@ def run(args: argparse.Namespace) -> int:
             args.timeout,
             item_records,
             previous_cases.get(case["id"]),
+            args.firecrawl_public_only,
         )
         case_records[case["id"]] = record
         outcomes[outcome] += 1
@@ -1192,6 +1408,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--observe-live",
         action="store_true",
         help="fetch replay-backed cases live as an observation; never changes the lock or the case verdicts",
+    )
+    parser.add_argument(
+        "--firecrawl-public-only",
+        action="store_true",
+        help="pass --public-only to firecrawl-local; off by default because a proxied resolver makes public hosts unresolvable",
     )
     return parser.parse_args(argv)
 
