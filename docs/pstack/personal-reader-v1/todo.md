@@ -14,10 +14,9 @@
 
 ## Active delegates
 
-- `bcb414`, PR-01 release code verifier, busy. Probe after 15 minutes without a verdict.
-- `d5836d`, PR-01 release live verifier, busy. Probe after 20 minutes without a verdict.
+- `46d0bf`, PR-03 desktop capture owner, busy in `.worktrees/pr-03-desktop`. Probe after 20 minutes without a pushed checkpoint or new artifact.
 
-PR-02 merged as `3b884d6b0d1525f768dd8fd64ea74a38abdd84ca`.
+PR-01 merged as `a27ad01ebddfa16fb2325662689230676c8f0d6c`. PR-02 merged as `3b884d6b0d1525f768dd8fd64ea74a38abdd84ca`.
 - [x] 12 Throughput checkpoint: blocking gates are BOOT-000, accepted architecture and corpus, pinned MyGo, and verified Agent transport spikes (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
 - [x] 13 Throughput checkpoint: independent workstreams are PR-01 corpus and PR-02 domain/store in separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
 - [x] 14 Throughput checkpoint: shared mutable state is limited to parent-owned pstack logs and one store writer; source writes use separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
