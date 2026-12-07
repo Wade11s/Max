@@ -323,7 +323,7 @@ func (s *Store) SetTagPinned(ctx context.Context, id domain.TagID, pinned bool, 
 func (s *Store) PinnedTagIDs(ctx context.Context) ([]domain.TagID, error) {
 	var ids []domain.TagID
 	err := s.read(ctx, func(ctx context.Context, r Reader) error {
-		rows, err := r.Many(ctx, 1000,
+		rows, err := r.Many(ctx, 200,
 			`SELECT p.tag_id FROM tag_pins p JOIN tags t ON t.tag_id = p.tag_id
 			 WHERE t.merged_into_tag_id IS NULL ORDER BY p.pinned_at_ms DESC, p.tag_id DESC`)
 		if err != nil {
@@ -415,7 +415,7 @@ func (s *Store) AcquisitionDays(ctx context.Context, from, to time.Time) ([]DayC
 	}
 	var days []DayCount
 	err := s.read(ctx, func(ctx context.Context, r Reader) error {
-		rows, err := r.Many(ctx, 400,
+		rows, err := r.Many(ctx, 200,
 			`SELECT acquired_at_ms / 86400000 AS day, COUNT(*),
 				SUM(CASE WHEN reading_state <> 'finished' AND archived_at_ms IS NULL THEN 1 ELSE 0 END)
 			 FROM content_items WHERE acquired_at_ms >= ? AND acquired_at_ms < ?

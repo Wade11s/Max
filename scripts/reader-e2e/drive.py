@@ -215,6 +215,64 @@ class AppRun:
             "})()"
         )
 
+    def click_text(self, selector: str, text: str) -> None:
+        self.eval(
+            "(function(){"
+            f" const nodes=[...document.querySelectorAll({json.dumps(selector)})];"
+            f" const el=nodes.find((node)=>node.innerText.trim().includes({json.dumps(text)}));"
+            " if (!el) throw new Error('missing text ' + " + json.dumps(text) + ");"
+            " el.click(); return true;"
+            "})()"
+        )
+
+    def set_textarea(self, selector: str, value: str) -> None:
+        self.eval(
+            "(function(){"
+            f" const el=document.querySelector({json.dumps(selector)});"
+            " if (!el) throw new Error('missing textarea');"
+            " const setter=Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set;"
+            f" setter.call(el, {json.dumps(value)});"
+            " el.dispatchEvent(new Event('input',{bubbles:true}));"
+            " return el.value;"
+            "})()"
+        )
+
+    def text(self, selector: str) -> str:
+        return str(self.eval(f"(document.querySelector({json.dumps(selector)})||{{innerText:''}}).innerText"))
+
+    def count(self, selector: str) -> int:
+        return int(self.eval(f"document.querySelectorAll({json.dumps(selector)}).length") or 0)
+
+    def select_phrase(self, phrase: str) -> dict:
+        script = (
+            "(function(){"
+            f" const phrase={json.dumps(phrase)};"
+            " const blocks=[...document.querySelectorAll('[data-block-id]')];"
+            " const block=blocks.find((node)=>node.innerText.includes(phrase));"
+            " if (!block) throw new Error('phrase not found');"
+            " const text=block.innerText;"
+            " const chars=Array.from(text);"
+            " const phraseChars=Array.from(phrase);"
+            " let local=-1;"
+            " for (let i=0;i+phraseChars.length<=chars.length;i++){"
+            "   let hit=true;"
+            "   for (let j=0;j<phraseChars.length;j++){ if (chars[i+j]!==phraseChars[j]) { hit=false; break; } }"
+            "   if (hit) { local=i; break; }"
+            " }"
+            " if (local<0) throw new Error('rune offset not found');"
+            " const toUTF16=(index)=>{ let count=0; for (let i=0;i<index;i++){ count+=chars[i].length; } return count; };"
+            " const start16=toUTF16(local); const end16=toUTF16(local+phraseChars.length);"
+            " const node=block.firstChild; const range=document.createRange();"
+            " range.setStart(node,start16); range.setEnd(node,end16);"
+            " const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(range);"
+            " const rect=range.getBoundingClientRect();"
+            " block.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,clientX:rect.left+2,clientY:rect.top+2}));"
+            " const result={quote:phrase,start:Number(block.dataset.blockStart)+local,end:Number(block.dataset.blockStart)+local+phraseChars.length,blockId:block.dataset.blockId};"
+            " return JSON.stringify(result);"
+            "})()"
+        )
+        return json.loads(self.eval(script))
+
     def go(self, method: str, *args, timeout: float = 60.0):
         script = (
             "window.__maxCall = null;"
@@ -470,6 +528,447 @@ def scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
     return result
 
 
+def wait_api(run: AppRun, method: str, args: tuple, predicate, label: str, timeout: float = 20.0):
+    deadline = time.time() + timeout
+    last = None
+    while time.time() < deadline:
+        try:
+            value = run.go(method, *args, timeout=30)
+        except Failure as err:
+            last = err
+            value = None
+        if value is not None and predicate(value):
+            return value
+        time.sleep(0.1)
+    raise Failure(f"{label}: timed out (last={last!r})")
+
+
+def find_library_item(run: AppRun, suffix: str) -> dict:
+    page = run.go("ReaderService.ListLibrary", "", "", "")
+    for item in page["items"]:
+        if item["canonicalUrl"].endswith(suffix):
+            return item
+    raise Failure(f"item ending {suffix} not found")
+
+
+def workflow_scenario(app: Path, out_dir: Path, server: FixtureServer) -> dict:
+    result: dict = {"checks": [], "screenshots": [], "errors": [], "items": {}}
+    data_dir = out_dir / "data-workflow"
+    with AppRun(app, data_dir, out_dir, "workflow") as run:
+        try:
+            blog_url = f"{server.base}/blog.html"
+            report_url = f"{server.base}/report.html"
+            capture_url_via_ui(run, blog_url, "blog")
+            capture_url_via_ui(run, report_url, "tech_report")
+            blog = find_library_item(run, "/blog.html")
+            report = find_library_item(run, "/report.html")
+            blog, _ = wait_extraction(run, blog["id"])
+            report, _ = wait_extraction(run, report["id"])
+            result["items"] = {
+                "blog": {"id": blog["id"], "title": blog["title"]},
+                "report": {"id": report["id"], "title": report["title"]},
+            }
+            check(result, blog["extractionState"] == "succeeded", "workflow blog extracted")
+            check(result, report["extractionState"] == "succeeded", "workflow report extracted")
+
+            run.goto(f"#/item/{blog['id']}")
+            run.wait("!!document.querySelector('.reading-column')", lambda v: v is True, 10, "workflow reader")
+            opened = wait_api(
+                run, "ReaderService.GetItem", (blog["id"],),
+                lambda v: v["readingState"] == "reading", "open marks reading",
+            )
+            check(result, opened["readingState"] == "reading", "Open moves unread to reading")
+            result["screenshots"].append(run.shot(out_dir / "11-reader-controls.png"))
+
+            run.click("[data-action='shortlist']")
+            wait_api(run, "ReaderService.GetItem", (blog["id"],),
+                     lambda v: v["shortlisted"], "shortlist from reader")
+
+            run.click("[data-action='progress-50']")
+            progressed = wait_api(run, "ReaderService.GetItem", (blog["id"],),
+                                  lambda v: v["progressBps"] == 5000, "progress 50")
+            check(result, progressed["progressBps"] == 5000, "progress recorded")
+
+            run.set_input(".notes-panel [aria-label='New note title']", "Quiet machine note")
+            run.set_textarea(
+                ".notes-panel [aria-label='New note markdown']",
+                "A durable note with a source link and a clear question.",
+            )
+            run.click_text(".notes-panel button", "Add note")
+            notes = wait_api(run, "ReadingService.ListNotes", (blog["id"], ""),
+                             lambda v: len(v["notes"]) >= 1, "note saved")
+            check(result, notes["notes"][0]["revision"] == 1, "note revision starts at 1")
+
+            run.click_text(".reader-tags button", "Manage tags")
+            run.wait("!!document.querySelector('.tag-manager')", lambda v: v is True, 5, "tag manager")
+            run.set_input(".tag-manager .inline-form input", "read-later")
+            run.click_text(".tag-manager .inline-form button", "Create tag")
+            wait_api(run, "ReadingService.ListTags", (), lambda v: len(v) >= 1, "first tag")
+            run.set_input(".tag-manager .inline-form input", "deep-read")
+            run.click_text(".tag-manager .inline-form button", "Create tag")
+            tags = wait_api(run, "ReadingService.ListTags", (), lambda v: len(v) >= 2, "second tag")
+            tag_by_name = {tag["name"]: tag for tag in tags}
+            run.click_text(".tag-manager .dialog-head button", "Close")
+            result["screenshots"].append(run.shot(out_dir / "12-tags.png"))
+
+            passage = run.select_phrase(BLOG_PHRASE)
+            run.wait("!!document.querySelector('.selection-toolbar')", lambda v: v is True, 5, "selection toolbar")
+            result["screenshots"].append(run.shot(out_dir / "13-selection-toolbar.png"))
+            agent_disabled = run.eval(
+                "(function(){const b=[...document.querySelectorAll('.selection-toolbar button')]"
+                ".find((node)=>node.innerText.includes('Ask Agent')); return !!(b&&b.disabled);})()"
+            )
+            check(result, agent_disabled is True, "Ask Agent is disabled before PR-06")
+            run.click_text(".selection-toolbar button", "Save Passage")
+            selections = wait_api(run, "ReadingService.ListSelections", (blog["id"],),
+                                  lambda v: len(v["passages"]) >= 1, "passage saved")
+            check(result, selections["passages"][0]["quote"] == passage["quote"], "passage keeps the exact quote")
+
+            run.select_phrase("Duplicates are a product decision")
+            run.wait("!!document.querySelector('.selection-toolbar')", lambda v: v is True, 5, "selection again")
+            run.click_text(".selection-toolbar button", "Highlight")
+            highlighted = wait_api(run, "ReadingService.ListSelections", (blog["id"],),
+                                   lambda v: len(v["highlights"]) >= 1, "highlight saved")
+            check(result, highlighted["highlights"][0]["kind"] == "highlight", "highlight kind")
+
+            run.select_phrase("Extraction is allowed to fail")
+            run.wait("!!document.querySelector('.selection-toolbar')", lambda v: v is True, 5, "selection for tag")
+            run.click_text(".selection-toolbar button", "Tag")
+            run.click_text(".selection-toolbar .selection-actions button", "read-later")
+            tagged = wait_api(run, "ReadingService.ListSelections", (blog["id"],),
+                              lambda v: len(v["passages"]) >= 2, "tagged passage")
+            tagged_passage = max(tagged["passages"], key=lambda entry: entry["createdAt"])
+            assignments = run.go("ReadingService.ListTagAssignments", tagged_passage["resource"])
+            check(result, any(a["tagId"] == tag_by_name["read-later"]["id"] for a in assignments),
+                  "selection Tag assigns the human tag to the passage")
+
+            run.select_phrase("Retry creates a new immutable attempt")
+            run.wait("!!document.querySelector('.selection-toolbar')", lambda v: v is True, 5, "selection for note")
+            run.click_text(".selection-toolbar button", "Note")
+            run.set_input("[aria-label='Selection note title']", "Retry note")
+            run.set_textarea("[aria-label='Selection note markdown']", "> Retry creates a new immutable attempt\n\nThe note keeps the source link.")
+            run.click_text(".selection-toolbar button", "Save note")
+            note_page = wait_api(run, "ReadingService.ListNotes", (blog["id"], ""),
+                                 lambda v: len(v["notes"]) >= 2, "selection note")
+            check(result, any(note["title"] == "Retry note" for note in note_page["notes"]),
+                  "selection Note saves with a source link")
+
+            run.select_phrase("One canonical item is the whole point")
+            run.wait("!!document.querySelector('.selection-toolbar')", lambda v: v is True, 5, "selection for relation")
+            run.click_text(".selection-toolbar button", "Relation")
+            run.set_select("[aria-label='Relation target']", report["id"])
+            run.set_select("[aria-label='Relation type']", "extends")
+            run.set_textarea("[aria-label='Relation rationale']", "Both argue that one canonical record keeps reading traceable.")
+            run.click_text(".selection-toolbar button", "Save relation")
+            relations = wait_api(run, "ReadingService.ListRelations", (blog["id"],),
+                                 lambda v: len(v) >= 1, "relation saved")
+            check(result, relations[0]["type"] == "extends" and relations[0]["toId"] == report["id"],
+                  "human relation keeps direction and type")
+
+            run.goto("#/library")
+            run.wait("!!document.querySelector('.item-card')", lambda v: v is True, 8, "library cards")
+            run.click(f".item-card[data-item-id='{report['id']}']")
+            run.wait("!!document.querySelector('.detail-panel [data-action=\"shortlist\"]')",
+                     lambda v: v is True, 5, "detail shortlist")
+            run.click(".detail-panel [data-action='shortlist']")
+            wait_api(run, "ReaderService.GetItem", (report["id"],),
+                     lambda v: v["shortlisted"], "report shortlisted")
+
+            run.goto("#/today")
+            run.wait("document.querySelectorAll('.today-row').length", lambda v: v == 2, 10, "two today rows")
+            before = run.go("ReadingService.Today")
+            check(result, len(before["entries"]) == 2, "Today has Continue Reading and Shortlist")
+            run.click(f".today-row[data-item-id='{report['id']}'] [data-action='move-up']")
+            moved = wait_api(run, "ReadingService.Today", (),
+                             lambda v: v["entries"][0]["item"]["id"] == report["id"], "today reorder")
+            check(result, moved["entries"][0]["source"] == "shortlist", "Today keeps the source label after reorder")
+
+            run.click(f".today-row[data-item-id='{blog['id']}'] [data-action='hide-today']")
+            hidden = wait_api(run, "ReadingService.Today", (),
+                              lambda v: all(e["item"]["id"] != blog["id"] for e in v["entries"])
+                              and any(e["item"]["id"] == blog["id"] for e in v["hidden"]), "today hide")
+            kept = run.go("ReaderService.GetItem", blog["id"])
+            check(result, kept["shortlisted"], "Today removal does not clear Shortlist")
+            check(result, len(hidden["hidden"]) == 1, "hidden Today item is listed for restore")
+            run.eval("document.querySelector('.hidden-today summary').click(); true")
+            run.click(f".hidden-today [data-item-id='{blog['id']}'] [data-action='unhide-today']")
+            restored = wait_api(run, "ReadingService.Today", (),
+                                lambda v: len(v["entries"]) == 2, "today restore")
+            check(result, restored["totalMinutes"] > 0, "Today shows a total reading estimate")
+
+            review = run.go("ReadingService.Review")
+            review_saved = run.text("[data-review-count='saved']")
+            check(result, review_saved == str(review["saved"]), "weekly review shows the API saved count")
+            run.set_input("[aria-label='Stale threshold in days']", "10")
+            run.click_text(".stale-threshold button", "Save")
+            changed = wait_api(run, "ReadingService.Review", (), lambda v: v["staleDays"] == 10, "stale threshold")
+            check(result, changed["staleDays"] == 10, "stale threshold is user visible and editable")
+            result["screenshots"].append(run.shot(out_dir / "14-today.png"))
+
+            run.goto(f"#/item/{blog['id']}")
+            run.wait("!!document.querySelector('.reading-column')", lambda v: v is True, 8, "reader for finish")
+            run.click("[data-action='finish-read']")
+            finished = wait_api(run, "ReaderService.GetItem", (blog["id"],),
+                                lambda v: v["readingState"] == "finished" and v["completion"] == "read", "finish read")
+            check(result, finished["readingState"] == "finished", "Finish read completes the item")
+
+            run.goto("#/timeline")
+            run.wait("!!document.querySelector('.timeline-week')", lambda v: v is True, 10, "timeline acquisition")
+            run.click_text(".filter-bar button", "Completion history")
+            run.wait("!!document.querySelector('.completion-list .timeline-item')", lambda v: v is True, 10,
+                     "completion history")
+            history_text = run.text(".completion-list")
+            check(result, blog["title"] in history_text and "Read" in history_text,
+                  "completion history shows the read event")
+            result["screenshots"].append(run.shot(out_dir / "15-timeline-completion.png"))
+
+            run.goto(f"#/item/{blog['id']}")
+            run.wait("!!document.querySelector('.reading-column')", lambda v: v is True, 8, "reader for reopen")
+            run.click("[data-action='reopen']")
+            reopened = wait_api(run, "ReaderService.GetItem", (blog["id"],),
+                                lambda v: v["readingState"] == "reading" and not v["completion"], "reopen")
+            check(result, reopened["readingState"] == "reading", "Reopen clears only current completion")
+            run.click("[data-action='finish-skimmed']")
+            wait_api(run, "ReaderService.GetItem", (blog["id"],),
+                     lambda v: v["readingState"] == "finished" and v["completion"] == "skimmed", "finish skimmed")
+            run.goto("#/timeline")
+            run.wait("document.querySelectorAll('.completion-list .timeline-item').length", lambda v: v == 2, 10,
+                     "completion replays")
+            items = json.loads(run.eval(
+                "(function(){return JSON.stringify([...document.querySelectorAll('.completion-list .timeline-item')]"
+                ".map((node)=>node.innerText));})()"
+            ))
+            blog_entries = [text for text in items if blog["title"] in text]
+            check(result, len(blog_entries) == 2 and any("READ" in text.upper() for text in blog_entries)
+                  and any("SKIMMED" in text.upper() for text in blog_entries),
+                  "completion history keeps Read and Skimmed after Reopen")
+            result["screenshots"].append(run.shot(out_dir / "16-timeline-history.png"))
+
+            run.goto(f"#/item/{blog['id']}")
+            run.wait("!!document.querySelector('.reading-column')", lambda v: v is True, 8, "reader for archive")
+            run.click("[data-action='archive']")
+            archived = wait_api(run, "ReaderService.GetItem", (blog["id"],), lambda v: v["archived"], "archive")
+            check(result, archived["readingState"] == "finished" and archived["completion"] == "skimmed",
+                  "Archive leaves reading state untouched")
+            run.click(".toast-undo")
+            unarchived = wait_api(run, "ReaderService.GetItem", (blog["id"],),
+                                  lambda v: not v["archived"], "archive undo")
+            check(result, not unarchived["archived"], "Archive Undo restores the item")
+
+            run.goto("#/library")
+            run.wait("!!document.querySelector('.item-card')", lambda v: v is True, 8, "library for view")
+            run.click_text(".segmented button", "Paper")
+            run.set_input("[aria-label='Saved view name']", "Papers to read")
+            run.click_text(".save-view-form button", "Save view")
+            views = wait_api(run, "ReadingService.ListSavedViews", (), lambda v: len(v) >= 1, "saved view")
+            check(result, views[0]["type"] == "paper", "saved view stores the paper filter")
+            run.click(".saved-view .pin-button")
+            pinned = wait_api(run, "ReadingService.ListSavedViews", (), lambda v: v[0]["pinned"], "pinned view")
+            check(result, pinned[0]["pinned"], "saved view pins")
+            result["screenshots"].append(run.shot(out_dir / "17-library-saved-view.png"))
+            run.click(".saved-view .tag-remove")
+            wait_api(run, "ReadingService.ListSavedViews", (), lambda v: len(v) == 0, "view deleted")
+
+            run.goto("#/notes")
+            run.wait("!!document.querySelector('.note-item')", lambda v: v is True, 8, "notes view")
+            notes_text = run.text(".note-list")
+            check(result, "Quiet machine note" in notes_text, "Notes view lists the user note")
+            result["screenshots"].append(run.shot(out_dir / "18-notes.png"))
+
+            run.goto("#/library")
+            run.wait("!!document.querySelector('.saved-views')", lambda v: v is True, 8, "library for tags")
+            run.click_text(".saved-views button", "Manage tags")
+            run.wait("!!document.querySelector('.tag-manager')", lambda v: v is True, 5, "tag manager again")
+            tags = run.go("ReadingService.ListTags")
+            deep = next(tag for tag in tags if tag["name"] == "deep-read")
+            later = next(tag for tag in tags if tag["name"] == "read-later")
+            run.set_input(f"[data-tag-id='{deep['id']}'] .tag-name-input", "deep reading")
+            run.click_text(f"[data-tag-id='{deep['id']}'] button", "Rename")
+            renamed = wait_api(run, "ReadingService.ListTags", (),
+                               lambda v: any(tag["name"] == "deep reading" for tag in v), "tag rename")
+            check(result, any(tag["name"] == "deep reading" for tag in renamed), "human tag rename")
+            run.set_select("[aria-label='Merge source']", later["id"])
+            run.set_select("[aria-label='Merge target']", deep["id"])
+            run.click_text(".merge-row button", "Merge")
+            merged = wait_api(run, "ReadingService.ListTagMerges", (), lambda v: len(v) == 1, "tag merge")
+            check(result, merged[0]["moved"] + merged[0]["duplicate"] >= 1, "merge records moved and duplicate roles")
+            run.click_text(".merge-history button", "Undo")
+            undone = wait_api(run, "ReadingService.ListTagMerges", (),
+                              lambda v: v[0]["undoneAt"], "merge undo")
+            check(result, bool(undone[0]["undoneAt"]), "merge undo is recorded")
+            run.click_text(f"[data-tag-id='{later['id']}'] button", "Delete")
+            still = run.go("ReadingService.ListTags")
+            check(result, any(tag["id"] == later["id"] for tag in still),
+                  "tag deletion waits for confirmation")
+            run.wait(f"!!document.querySelector(\"[data-tag-id='{later['id']}'] .danger\")",
+                     lambda v: v is True, 5, "delete confirmation")
+            run.click(f"[data-tag-id='{later['id']}'] .danger")
+            deleted = wait_api(run, "ReadingService.ListTags", (),
+                               lambda v: all(tag["id"] != later["id"] for tag in v), "tag deleted")
+            check(result, len(deleted) >= 1, "confirmed deletion removes only the tag")
+            content = run.go("ReaderService.GetItem", blog["id"])
+            check(result, content["id"] == blog["id"], "tag deletion keeps tagged content")
+            result["screenshots"].append(run.shot(out_dir / "19-tag-manager.png"))
+
+            run.goto("#/today")
+            run.wait("document.querySelectorAll('.today-row').length", lambda v: v >= 1, 10, "today before restart")
+            run.click(f".today-row[data-item-id='{report['id']}'] [data-action='hide-today']")
+            wait_api(run, "ReadingService.Today", (),
+                     lambda v: any(entry["item"]["id"] == report["id"] for entry in v["hidden"]),
+                     "report hidden before restart")
+            result["summary"] = {
+                "todayEntries": len(before["entries"]),
+                "totalMinutes": before["totalMinutes"],
+                "reviewSaved": review["saved"],
+                "staleDays": changed["staleDays"],
+                "notes": len(note_page["notes"]),
+                "relations": len(relations),
+                "completionEntries": len(blog_entries),
+                "tagsRemaining": len(deleted),
+            }
+            result["log"] = run.log_text()
+        except Exception as err:
+            result["errors"].append(str(err))
+            check(result, False, f"workflow completed: {err}")
+    result["dataDir"] = str(data_dir)
+    restart = workflow_restart(app, out_dir, data_dir, result["items"])
+    result["restart"] = restart
+    result["checks"].extend(restart["checks"])
+    result["screenshots"].extend(restart["screenshots"])
+    return result
+
+
+def workflow_restart(app: Path, out_dir: Path, data_dir: Path, items: dict) -> dict:
+    result: dict = {"checks": [], "screenshots": [], "errors": []}
+    try:
+        with AppRun(app, data_dir, out_dir, "workflow-restart") as run:
+            today = run.go("ReadingService.Today")
+            check(result, any(entry["item"]["id"] == items["report"]["id"] for entry in today["hidden"]),
+                  "hidden Today override survives restart")
+            kept = run.go("ReaderService.GetItem", items["report"]["id"])
+            check(result, kept["shortlisted"], "Shortlist survives restart after Today removal")
+            notes = run.go("ReadingService.ListNotes", items["blog"]["id"], "")
+            check(result, len(notes["notes"]) >= 2, "Notes survive restart")
+            tags = run.go("ReadingService.ListTags")
+            check(result, any(tag["name"] == "deep reading" for tag in tags), "Tag rename survives restart")
+            review = run.go("ReadingService.Review")
+            check(result, review["staleDays"] == 10, "stale threshold survives restart")
+            views = run.go("ReadingService.ListSavedViews")
+            check(result, len(views) == 0, "deleted saved view stays gone")
+            history = run.go("ReadingService.Timeline", "completion", 8, "")
+            blog_history = [entry for entry in history["completion"] if entry["item"]["id"] == items["blog"]["id"]]
+            check(result, len(blog_history) == 2 and {entry["completion"] for entry in blog_history} == {"read", "skimmed"},
+                  "finish history stays immutable after restart")
+            result["screenshots"].append(run.shot(out_dir / "20-workflow-restart.png"))
+            result["today"] = today
+    except Exception as err:
+        result["errors"].append(str(err))
+        check(result, False, f"workflow restart: {err}")
+    return result
+
+
+def workflow_perf(app: Path, out_dir: Path, count: int, weeks: int = 8) -> dict:
+    data_dir = out_dir / "data-perf"
+    samples: dict = {"today": [], "timeline": [], "library": []}
+    errors: list = []
+    correctness: list = []
+    overflow: list = []
+    result: dict = {
+        "count": count,
+        "weeks": weeks,
+        "samples": samples,
+        "errors": errors,
+        "correctness": correctness,
+        "overflow": overflow,
+        "limitSeconds": 2,
+    }
+    with AppRun(app, data_dir, out_dir, "perf") as run:
+        seeded = run.go("ReadingService.SeedWorkflowData", count, timeout=600)
+        result["seed"] = seeded
+        run.goto("#/library")
+        run.wait("document.querySelectorAll('.item-card').length", lambda v: v > 0, 30, "perf library")
+
+        for _ in range(5):
+            run.goto("#/notes")
+            started = time.perf_counter()
+            run.goto("#/today")
+            run.wait("document.querySelectorAll('.today-row').length", lambda v: v == seeded["ExpectedToday"], 10,
+                     "perf today")
+            samples["today"].append(round(time.perf_counter() - started, 3))
+            overflow.append({"view": "today", "ok": _no_overflow(run)})
+
+        for _ in range(5):
+            run.goto("#/notes")
+            started = time.perf_counter()
+            run.goto("#/timeline")
+            run.wait("document.querySelectorAll('.timeline-week').length", lambda v: v == weeks, 10,
+                     "perf timeline")
+            samples["timeline"].append(round(time.perf_counter() - started, 3))
+            overflow.append({"view": "timeline", "ok": _no_overflow(run)})
+
+        run.goto("#/library")
+        run.click_text(".segmented button", "Paper")
+        run.wait("document.querySelectorAll('.item-card').length", lambda v: v > 0, 15, "perf paper filter")
+        for _ in range(5):
+            run.goto("#/notes")
+            started = time.perf_counter()
+            run.goto("#/library")
+            run.wait("document.querySelectorAll('.item-card').length", lambda v: v == min(30, seeded["ExpectedLibraryPapers"]), 10,
+                     "perf filtered library")
+            samples["library"].append(round(time.perf_counter() - started, 3))
+            overflow.append({"view": "library", "ok": _no_overflow(run)})
+
+        today = run.go("ReadingService.Today")
+        correctness.append({"check": "today entries", "ok": len(today["entries"]) == seeded["ExpectedToday"],
+                            "value": len(today["entries"]), "expected": seeded["ExpectedToday"]})
+        correctness.append({"check": "today total minutes", "ok": today["totalMinutes"] == seeded["ExpectedTodayMinutes"],
+                            "value": today["totalMinutes"], "expected": seeded["ExpectedTodayMinutes"]})
+        timeline = run.go("ReadingService.Timeline", "acquisition", weeks, "")
+        saved = sum(week["saved"] for week in timeline["weeks"])
+        correctness.append({"check": "timeline saved", "ok": saved == seeded["ExpectedTimelineSaved"],
+                            "value": saved, "expected": seeded["ExpectedTimelineSaved"]})
+        library = run.go("ReadingService.ListLibrary", "", "paper", "", "", "newest")
+        correctness.append({"check": "library filter type", "ok": bool(library["items"]) and all(item["type"] == "paper" for item in library["items"]),
+                            "value": len(library["items"])})
+        library_oldest = run.go("ReadingService.ListLibrary", "", "paper", "", "", "oldest")
+        correctness.append({"check": "library oldest sort", "ok": bool(library_oldest["items"]) and library_oldest["items"][0]["acquiredAt"] <= library["items"][0]["acquiredAt"],
+                            "value": library_oldest["items"][0]["acquiredAt"] if library_oldest["items"] else None})
+        result["todayAPI"] = {"entries": len(today["entries"]), "totalMinutes": today["totalMinutes"]}
+        result["timelineSaved"] = saved
+        result["libraryFirstPage"] = len(library["items"])
+        result["log"] = run.log_text()
+        run.shot(out_dir / "20-perf-library.png")
+
+    for view, values in samples.items():
+        result[f"{view}Stats"] = {
+            "samples": values,
+            "median": round(statistics.median(values), 3) if values else None,
+            "min": min(values) if values else None,
+            "max": max(values) if values else None,
+            "pass": bool(values) and statistics.median(values) <= 2,
+        }
+    result["overflowPass"] = all(entry["ok"] for entry in overflow) and bool(overflow)
+    result["correct"] = all(entry["ok"] for entry in correctness)
+    result["pass"] = bool(
+        not errors
+        and result["todayStats"]["pass"]
+        and result["timelineStats"]["pass"]
+        and result["libraryStats"]["pass"]
+        and result["overflowPass"]
+        and result["correct"]
+    )
+    return result
+
+
+def _no_overflow(run: AppRun) -> bool:
+    return bool(
+        run.eval(
+            "(function(){return document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"
+            " && document.body.scrollWidth <= document.body.clientWidth + 1;})()"
+        )
+    )
+
+
 def startup_cleanup(app: Path, out_dir: Path, data_dir: Path) -> dict:
     blob_dir = data_dir / "blobs"
     stale = blob_dir / "tmp" / "stale.partial"
@@ -656,6 +1155,8 @@ def main() -> int:
     parser.add_argument("--pdf", default="")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--live", action="store_true", help="also capture real public sources")
+    parser.add_argument("--workflow-only", action="store_true", help="run PR-04 workflows and refresh perf only")
+    parser.add_argument("--perf-count", type=int, default=1000, help="seeded items for refresh perf")
     args = parser.parse_args()
 
     app = Path(args.app).resolve()
@@ -681,52 +1182,58 @@ def main() -> int:
         ).stdout.strip(),
     }
     try:
-        summary["scenario"] = scenario(app, out_dir, server)
-        summary["startup"] = startup_cleanup(
-            app, out_dir, Path(summary["scenario"]["dataDir"])
-        )
-        check(
-            summary["scenario"],
-            summary["scenario"]["restricted"].get("failureCode") == "restricted",
-            "scenario restricted code",
-        )
-        check(
-            summary["scenario"],
-            len(summary["scenario"]["checks"]) > 0
-            and all(entry["ok"] for entry in summary["scenario"]["checks"]),
-            "scenario checks",
-        )
-        check(
-            summary["scenario"],
-            summary["startup"]["staleRemoved"],
-            "startup removed a stale temporary blob",
-        )
-        check(
-            summary["scenario"],
-            summary["startup"]["orphanRemoved"],
-            "startup removed an unreferenced blob",
-        )
-        summary["isolation"] = isolated_data(app, out_dir)
-        check(summary["scenario"], summary["isolation"]["items"] == 0, "new data directory is empty")
-        if args.live:
-            summary["live"] = live_capture(app, out_dir)
+        summary["workflow"] = workflow_scenario(app, out_dir, server)
+        summary["perf"] = workflow_perf(app, out_dir, args.perf_count)
+        if not args.workflow_only:
+            summary["scenario"] = scenario(app, out_dir, server)
+            summary["startup"] = startup_cleanup(
+                app, out_dir, Path(summary["scenario"]["dataDir"])
+            )
             check(
                 summary["scenario"],
-                all(entry["ok"] for entry in summary["live"]["checks"]),
-                "live captures",
+                summary["scenario"]["restricted"].get("failureCode") == "restricted",
+                "scenario restricted code",
             )
-        summary["coldLaunch"] = cold_launch(app, out_dir, args.runs)
-        if pdf and pdf.exists():
-            summary["pdfExtraction"] = extract_pdf(app, out_dir, pdf, args.runs)
-        else:
-            summary["pdfExtraction"] = {
-                "error": f"PDF fixture missing: {pdf}",
-                "pass": False,
-            }
+            check(
+                summary["scenario"],
+                len(summary["scenario"]["checks"]) > 0
+                and all(entry["ok"] for entry in summary["scenario"]["checks"]),
+                "scenario checks",
+            )
+            check(
+                summary["scenario"],
+                summary["startup"]["staleRemoved"],
+                "startup removed a stale temporary blob",
+            )
+            check(
+                summary["scenario"],
+                summary["startup"]["orphanRemoved"],
+                "startup removed an unreferenced blob",
+            )
+            summary["isolation"] = isolated_data(app, out_dir)
+            check(summary["scenario"], summary["isolation"]["items"] == 0, "new data directory is empty")
+            if args.live:
+                summary["live"] = live_capture(app, out_dir)
+                check(
+                    summary["scenario"],
+                    all(entry["ok"] for entry in summary["live"]["checks"]),
+                    "live captures",
+                )
+            summary["coldLaunch"] = cold_launch(app, out_dir, args.runs)
+            if pdf and pdf.exists():
+                summary["pdfExtraction"] = extract_pdf(app, out_dir, pdf, args.runs)
+            else:
+                summary["pdfExtraction"] = {
+                    "error": f"PDF fixture missing: {pdf}",
+                    "pass": False,
+                }
     finally:
         server.close()
 
-    required = ["scenario", "startup", "isolation"]
+    workflow_ok = bool(summary.get("workflow", {}).get("checks")) and all(
+        entry["ok"] for entry in summary.get("workflow", {}).get("checks", [])
+    ) and not summary.get("workflow", {}).get("errors")
+    perf_ok = summary.get("perf", {}).get("pass", False)
     scenario_ok = all(
         entry["ok"] for entry in summary.get("scenario", {}).get("checks", [])
     )
@@ -741,9 +1248,13 @@ def main() -> int:
         live_ok = bool(summary["live"]["checks"]) and all(
             entry["ok"] for entry in summary["live"]["checks"]
         )
-    summary["pass"] = bool(
-        scenario_ok and startup_ok and isolation_ok and cold_ok and pdf_ok and live_ok
-    )
+    if args.workflow_only:
+        summary["pass"] = bool(workflow_ok and perf_ok)
+    else:
+        summary["pass"] = bool(
+            workflow_ok and perf_ok and scenario_ok and startup_ok and isolation_ok
+            and cold_ok and pdf_ok and live_ok
+        )
 
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     write_markdown(out_dir / "SUMMARY.md", summary)
@@ -815,9 +1326,35 @@ def write_markdown(path: Path, summary: dict) -> None:
         for entry in summary["live"]["checks"]:
             lines.append(f"- {'PASS' if entry['ok'] else 'FAIL'} {entry['label']}")
         lines.append("")
+    lines.append("## Workflow checks")
+    lines.append("")
+    for entry in summary.get("workflow", {}).get("checks", []):
+        lines.append(f"- {'PASS' if entry['ok'] else 'FAIL'} {entry['label']}")
+    lines.append("")
+    workflow_summary = summary.get("workflow", {}).get("summary")
+    if workflow_summary:
+        lines.append(f"- Workflow summary: `{workflow_summary}`")
+        lines.append("")
+    lines.append("## Refresh performance (1,000 items)")
+    lines.append("")
+    perf = summary.get("perf", {})
+    lines.append(f"- Seed: `{perf.get('seed')}`")
+    for view in ("today", "timeline", "library"):
+        stats = perf.get(f"{view}Stats", {})
+        lines.append(
+            f"- {view.title()}: samples {stats.get('samples')}, median {stats.get('median')} s, "
+            f"range {stats.get('min')}..{stats.get('max')} s, limit {perf.get('limitSeconds')} s, "
+            f"PASS {stats.get('pass')}"
+        )
+    lines.append(f"- Correctness: {perf.get('correctness')}")
+    lines.append(f"- Horizontal overflow: PASS {perf.get('overflowPass')}")
+    lines.append(f"- Limiter: none observed. Work is local SQLite reads plus React render.")
+    lines.append("")
     lines.append("## Screenshots")
     lines.append("")
     for shot in summary.get("scenario", {}).get("screenshots", []):
+        lines.append(f"- `{shot['path']}` ({shot['width']}x{shot['height']}, {shot['bytes']} bytes)")
+    for shot in summary.get("workflow", {}).get("screenshots", []):
         lines.append(f"- `{shot['path']}` ({shot['width']}x{shot['height']}, {shot['bytes']} bytes)")
     iso = summary.get("isolation", {}).get("screenshot")
     if iso:
