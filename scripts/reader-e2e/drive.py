@@ -501,7 +501,7 @@ def cold_launch(app: Path, out_dir: Path, count: int) -> dict:
             with AppRun(app, data_dir, out_dir, f"cold-{index}") as run:
                 run.goto("#/library")
                 run.wait(
-                    "document.querySelector('.empty-state') && document.body.innerText.includes('No items match')",
+                    "document.querySelector('.empty-state') && document.body.innerText.includes('Nothing in the Library yet')",
                     lambda v: v is True,
                     10,
                     "empty library",
