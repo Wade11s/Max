@@ -1013,6 +1013,25 @@ def observe_case_result(
     return observed
 
 
+def equivalent_case_success(existing: dict, candidate: dict) -> bool:
+    if existing.get("status") != "pass" or candidate.get("status") != "pass":
+        return False
+
+    def evidence(record: dict) -> dict:
+        observed = dict(record.get("observed") or {})
+        for key in ("fetchProvider", "fetchFallback", "lastAttemptProvider", "error"):
+            observed.pop(key, None)
+        return {
+            "id": record.get("id"),
+            "type": record.get("type"),
+            "status": record.get("status"),
+            "observed": observed,
+            "error": record.get("error"),
+        }
+
+    return evidence(existing) == evidence(candidate)
+
+
 def collect_case(
     case: dict,
     cache: Path,
@@ -1073,6 +1092,8 @@ def collect_case(
     }
     if existing is None:
         return record, "new"
+    if equivalent_case_success(existing, record):
+        return existing, "unchanged"
     return record, "unchanged" if existing == record else "updated"
 
 

@@ -682,6 +682,39 @@ class RedactionTests(unittest.TestCase):
         self.assertEqual(outcome, "failed")
         self.assertEqual(record["fetchFallback"]["reason"], "quota exhausted")
         self.assertEqual(record["fetchProvider"], "firecrawl-local")
+    def test_equivalent_case_success_keeps_evidence_provider(self):
+        case = {
+            "id": "case-missing-body",
+            "type": "missing-body",
+            "url": "https://example.com/",
+            "expect": {"status": "missing-body"},
+        }
+        first = {"ok": True, "provider": "tinyfish", "text": "tiny", "finalUrl": "https://example.com/"}
+        second = {
+            "ok": True,
+            "provider": "firecrawl-local",
+            "fallback": {"from": "tinyfish", "reason": "quota"},
+            "text": "tiny",
+            "finalUrl": "https://example.com/",
+        }
+        third = {
+            "ok": True,
+            "provider": "firecrawl-local",
+            "text": "a different short body",
+            "finalUrl": "https://example.com/",
+        }
+
+        with mock.patch.object(collect, "fetch_with_retries", side_effect=[first, second, third]):
+            original, first_outcome = collect.collect_case(case, Path(tempfile.mkdtemp()), 30, {}, None)
+            reused, second_outcome = collect.collect_case(case, Path(tempfile.mkdtemp()), 30, {}, original)
+            changed, third_outcome = collect.collect_case(case, Path(tempfile.mkdtemp()), 30, {}, original)
+
+        self.assertEqual(first_outcome, "new")
+        self.assertEqual(second_outcome, "unchanged")
+        self.assertEqual(reused, original)
+        self.assertEqual(reused["observed"]["fetchProvider"], "tinyfish")
+        self.assertEqual(third_outcome, "updated")
+        self.assertNotEqual(changed["observed"]["contentChars"], original["observed"]["contentChars"])
 
 
 class ErrorClassificationTests(unittest.TestCase):
