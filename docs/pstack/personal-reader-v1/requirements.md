@@ -158,6 +158,8 @@ Development uses an independently collected corpus of 20 public items, five per 
 
 The corpus has a source manifest, retrieval metadata, content hashes, and expected evidence-based relations. Raw fixtures use an isolated development cache. Tests use temporary data directories. Normal first launch never imports this corpus.
 
+TinyFish is the first corpus fetcher. When TinyFish explicitly reports quota exhaustion, the collector falls back to local `firecrawl-local scrape` and records the actual fetch provider. Other TinyFish failures do not trigger this fallback. Offline CI needs neither service.
+
 Acceptance checks assert observable behavior instead of fixed model prose. Required checks include:
 
 - Repeated import creates no duplicate items or assignments.

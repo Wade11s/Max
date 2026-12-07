@@ -81,9 +81,9 @@ Performance budgets below are regression guards, not speedup claims. Record the 
 
 **Observable result.** Twenty public items, five per content type, three topic clusters, evidence-backed directed Relations including required contradictions, and six deterministic anomaly cases. Raw text remains in `.cache/corpus` unless redistribution is allowed.
 
-**Unit checks.** Validate schema, IDs, URLs, relation targets, relation types, cluster coverage, and license records.
+**Unit checks.** Validate schema, IDs, URLs, relation targets, relation types, cluster coverage, and license records. Test that only an explicit TinyFish quota error triggers `firecrawl-local`, non-quota errors do not, and provider metadata is recorded.
 
-**Live checks.** Run three full collections. The final two runs must produce identical case verdicts and leave lock and fixture bytes unchanged. Run the recorded restricted response without depending on a live remote restriction.
+**Live checks.** Run three full collections. The final two runs must produce identical case verdicts and leave lock and fixture bytes unchanged. Run the recorded restricted response without depending on a live remote restriction. When TinyFish quota is exhausted, prove the real local `firecrawl-local` fallback fetches the required sources and records its provider identity.
 
 **Performance check.** Measure five `--check-only` runs. Fail if median validation exceeds 2 seconds or any run errors. Fail if committed redistributable fixture bytes exceed 5 MiB. Record the first measurement as the baseline.
 
