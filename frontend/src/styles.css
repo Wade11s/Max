@@ -364,8 +364,16 @@ kbd {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
   color: var(--ink-muted);
   font-size: 11px;
+}
+
+.row-meta > span,
+.reader-meta > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .type-label {
