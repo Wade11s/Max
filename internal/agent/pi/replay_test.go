@@ -298,6 +298,26 @@ func TestFirstResponseDeadlineIsOwnedByTheAdapter(t *testing.T) {
 	}
 }
 
+func TestTotalDeadlineFailsTheTaskAsTimeout(t *testing.T) {
+	frames := readFrames(t, "summary.jsonl")[:3]
+	spec := replaySpec()
+	spec.FirstResponseTimeout = 100 * time.Millisecond
+	spec.Timeout = 200 * time.Millisecond
+	reader, writer := io.Pipe()
+	defer writer.Close()
+	go func() {
+		for _, line := range frames {
+			_, _ = io.WriteString(writer, line+"\n")
+		}
+		time.Sleep(time.Second)
+	}()
+	sess := newSession(spec, nil, reader, io.Discard)
+	_, err := sess.run(context.Background())
+	if agent.CodeOf(err) != agent.CodeTimeout {
+		t.Fatalf("timeout err = %v", err)
+	}
+}
+
 func TestSessionReadsOnlyLFRecords(t *testing.T) {
 	frames := readFrames(t, "summary.jsonl")
 	// A U+2028 inside a JSON string must not split the record.

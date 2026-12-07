@@ -91,7 +91,7 @@ describe("AgentPanel", () => {
     expect(html).toContain("渡轮六点离港。");
     expect(html).toContain("The ferry left at six.");
     expect(html).toContain("dgx-spark/Inkling-2-Mini");
-    expect(html).toContain("data-action=\"agent-citation\"");
+    expect(html).toContain("data-action=\"agent-summary-citation\"");
     expect(html).toContain("Partial Summary.");
     expect(html).toContain("2 of 40 blocks");
     expect(html).toContain("v2");
@@ -147,6 +147,7 @@ describe("AgentPanel", () => {
     );
     expect(html).toContain("When did the ferry leave?");
     expect(html).toContain("data-action=\"agent-save-chat\"");
+    expect(html).toContain("data-action=\"agent-chat-citation\"");
     expect(html).toContain("data-action=\"agent-selection\"");
     expect(html).toContain("data-action=\"agent-cancel\"");
     expect(html).toContain("First text 0.9 s");

@@ -13,13 +13,13 @@ Notes keep durable Markdown with revision history and typed source links. Select
 - `selection-source` opens the cited passage back in the Reader and marks the block.
 - `selection-tag` assigns a human tag to a saved passage. The tag must exist first.
 - `selection-relation` links the selection to another item with a type and rationale.
-- `selection-agent` is present but disabled until the Agent phase.
+- `selection-agent` adds the selected text to Agent Chat. See [Agent Summary and Chat](./agent-summary-chat.md).
 
 ## How to get to it (user POV)
 
 - Open any readable item and scroll to the `Notes` panel below the text.
 - Type a title and Markdown in `New note title` and `New note markdown`, then choose `Add note`.
-- Select text in the reading column. The selection toolbar appears with `Save Passage`, `Highlight`, `Tag`, `Note`, `Relation`, and a disabled `Ask Agent`.
+- Select text in the reading column. The selection toolbar appears with `Save Passage`, `Highlight`, `Tag`, `Note`, `Ask Agent`, and `Relation`.
 - Choose `Note`, fill `Selection note title` and `Selection note markdown`, then choose `Save note`.
 - Choose `Notes` in the left navigation to see every note.
 - Choose a note in the list, then choose `Open passage` or `Open item` under its sources.

@@ -218,7 +218,7 @@ export function AgentPanel({
                           key={`${citation.blockId}-${citation.startChar}`}
                           type="button"
                           className="citation"
-                          data-action="agent-citation"
+                          data-action="agent-summary-citation"
                           data-citation-block={citation.blockId}
                           data-citation-quote={citation.quote}
                           title={citation.quote}
@@ -258,6 +258,7 @@ export function AgentPanel({
                     key={message.id}
                     className={`agent-message ${message.role}`}
                     data-message-role={message.role}
+                    data-message-id={message.id}
                   >
                     <p>{message.text}</p>
                     {message.role === "assistant" && (
@@ -283,7 +284,7 @@ export function AgentPanel({
                             key={`${message.id}-${citation.blockId}-${citation.startChar}`}
                             type="button"
                             className="citation"
-                            data-action="agent-citation"
+                            data-action="agent-chat-citation"
                             data-citation-block={citation.blockId}
                             data-citation-quote={citation.quote}
                             onClick={() => onCitation(citation)}

@@ -1,6 +1,6 @@
 ---
 name: verify-reader
-description: Drive and prove behavior of the Max personal reader, the real macOS MyGo desktop app. Use when a change touches capture, reading controls, Today, Library views, notes, or selections, or when a reader instance needs a launch, health check, scripted journey, screenshot evidence, or cleanup.
+description: Drive and prove behavior of the Max personal reader, the real macOS MyGo desktop app. Use when a change touches capture, reading controls, Today, Library views, notes, selections, or Agent Summary and Chat, or when a reader instance needs a launch, health check, scripted journey, restart proof, screenshot evidence, or cleanup.
 ---
 
 # Verify the personal reader
@@ -22,7 +22,7 @@ echo "$RUN_DIR"
 
 `build` runs `bun run build:web`, then `CGO_ENABLED=1 go build -tags e2e -o build/reader-e2e ./cmd/reader`. The frontend step is required. Without `frontend/dist/index.html` the window opens blank, `dataset.appReady` never becomes `true`, and launch times out. `--skip-frontend` reuses an existing build.
 
-`launch` creates `<root>/runs/<run-id>/data` as an empty data directory, writes `session.json`, starts the app with `MYGO_AUTOMATION=<run-dir>/automation.sock` and `MAX_READER_DATA_DIR=<run-dir>/data`, then waits for a page window and `document.documentElement.dataset.appReady === "true"`. The database and migrations are created on that first ready.
+`launch` creates `<root>/runs/<run-id>/data` as an empty data directory, writes `session.json`, starts the app with `MYGO_AUTOMATION=<run-dir>/automation.sock` and `MAX_READER_DATA_DIR=<run-dir>/data`, then waits for a page window and `document.documentElement.dataset.appReady === "true"`. The database and migrations are created on that first ready. It also sets `MAX_READER_AGENT_MODEL=magpie/dgx-spark/Inkling-2-Mini` and records it as `agentModel`, so an Agent run cannot pass on a default model.
 
 The default root is `/tmp/max-reader-verify`, which resolves to `/private/tmp/max-reader-verify` on macOS. The short path keeps the Unix socket under the 104-byte limit. Override it with `--root` or `MAX_READER_VERIFY_ROOT`. A socket path over 100 bytes is rejected before anything starts.
 
@@ -43,6 +43,7 @@ Doctor is read-only. It does not rewrite `session.json` or the evidence director
 - The session state is `running`.
 - The data directory exists and is inside the run directory.
 - The app binary still matches the SHA-256 recorded at launch.
+- The recorded `agentModel` is `magpie/dgx-spark/Inkling-2-Mini`.
 - The recorded pid is alive, and its `ps` start time and command still match the launched process.
 - The automation socket exists, is a socket, and is held by the recorded pid according to `lsof -U`.
 - The recorded pid has this run's `data/reader.db` open.
@@ -60,7 +61,7 @@ One feature per fresh run. Each drive refuses unless `content_items` is empty, t
 python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature reader-controls
 ```
 
-The five mapped features are below. Read the matching file in `features/` before driving it, and extend that file when a new user path appears.
+The six mapped features are below. Read the matching file in `features/` before driving it, and extend that file when a new user path appears.
 
 | Feature | File | Covers |
 | --- | --- | --- |
@@ -69,6 +70,7 @@ The five mapped features are below. Read the matching file in `features/` before
 | `today-queue` | `features/today-queue.md` | Continue and Shortlist sources, manual order, hide and restore, stale threshold |
 | `library-views` | `features/library-views.md` | type filter, saved view save/apply/pin/delete |
 | `notes-selections` | `features/notes-selections.md` | note creation, passages, highlights, note from selection, open cited passage |
+| `agent-summary-chat` | `features/agent-summary-chat.md` | provider disclosure, Chinese Summary and Chat, exact citations, regenerate, save to Note, cancel, fail-closed defaults |
 
 Each drive writes JSON to stdout and prints `PASS`/`FAIL` lines to stderr. Use the JSON for the verdict. The `checks` array is the record, and `screenshots` lists the PNGs with sizes and hashes.
 
@@ -100,6 +102,16 @@ python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"
 
 This checks that every recorded screenshot still matches its hash, that each feature has its report, that a cleanup record exists, that the copied app log matches it, that the record's own checks all passed, that the record names this run's own `data` directory and `automation.sock`, and that both are gone. A missing or unreadable `cleanup.json` is a problem, and so is a surviving data directory or socket. `ok` is never true without a valid cleanup record, and `cleaned` is false whenever any of these problems exists. A cleanup that eats the proof fails here. It validates artifacts, not behavior, so the drive's own `ok` must also be true.
 
+## Restart
+
+A drive proves one session. `restart` proves recovery on the same data directory. Run it after a drive that leaves a running Agent task, which `agent-summary-chat` does on purpose.
+
+```sh
+python3 tools/verify/reader_verify.py restart --run-dir "$RUN_DIR"
+```
+
+It records the running task and its runtime model identity, closes the owned process through its own socket, relaunches the app on the same `data` directory, and checks the task row. The task must be `failed` with `interrupted`, carry no result resource, keep `runtime_provider` and `runtime_model`, and add no Summary, Chat, or task rows. The detail panel must show the interrupted reason. Evidence goes to `<runDir>/evidence/restart/`. The session's pid and socket ownership move to the relaunched process, so `cleanup` still owns only this run. A run that was already restarted, or has no running task, is refused with exit `2`.
+
 ## Cleanup
 
 ```sh
@@ -129,6 +141,7 @@ The data directory is deliberately removed. Read any post-run database fact befo
 | `launch [--app PATH] [--root DIR] [--run-id ID]` | start an isolated run and record the session |
 | `doctor --run-dir DIR` | read-only health and ownership check |
 | `drive --run-dir DIR --feature NAME` | run one mapped feature and write evidence |
+| `restart --run-dir DIR` | stop mid-task, relaunch, and prove interrupted recovery |
 | `evidence --run-dir DIR` | verify evidence hashes and that scratch is gone |
 | `cleanup --run-dir DIR` | close the owned app and remove scratch, keep evidence |
 | `cycle --feature NAME` | launch, doctor, drive, cleanup, and evidence in one call |

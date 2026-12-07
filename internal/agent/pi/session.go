@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"strconv"
 	"strings"
@@ -179,6 +180,9 @@ func (s *session) run(ctx context.Context) (agent.RawResult, error) {
 	for {
 		select {
 		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return agent.RawResult{}, agent.Errorf(agent.CodeTimeout, "the task exceeded its time limit")
+			}
 			return s.abort(frames, agent.ErrCancelled)
 		case <-totalDeadline.C:
 			return agent.RawResult{}, agent.Errorf(agent.CodeTimeout, "the task exceeded its time limit")
@@ -350,7 +354,7 @@ func (s *session) sendPrompt() error {
 
 func (s *session) handleEvent(record frame) (bool, agent.RawResult, error) {
 	switch record.Type {
-	case "agent_start", "turn_start", "queue_update", "auto_retry_start":
+	case "agent_start", "turn_start", "queue_update", "auto_retry_start", "entry_appended":
 		return false, agent.RawResult{}, nil
 	case "auto_retry_end":
 		if record.Success != nil && !*record.Success {
@@ -403,8 +407,9 @@ func (s *session) handleEvent(record frame) (bool, agent.RawResult, error) {
 	case "tool_execution_start", "tool_execution_update", "tool_execution_end":
 		return false, agent.RawResult{}, agent.Errorf(agent.CodeProtocol, "the agent tried to use a tool")
 	case "compaction_start", "compaction_end", "session_info_changed", "thinking_level_changed",
-		"entry_appended", "extension_error", "extension_ui_request", "bash_execution_update":
-		return false, agent.RawResult{}, agent.Errorf(agent.CodeProtocol, "the agent emitted an unsupported lifecycle event")
+		"extension_error", "extension_ui_request", "bash_execution_update":
+		return false, agent.RawResult{}, agent.Errorf(agent.CodeProtocol,
+			"the agent emitted an unsupported lifecycle event (%s)", record.Type)
 	default:
 		return false, agent.RawResult{}, agent.Errorf(agent.CodeProtocol, "the agent emitted an unknown event %q", record.Type)
 	}

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime
 import hashlib
 import importlib.util
 import json
@@ -27,6 +28,8 @@ ROOT = Path(__file__).resolve().parents[2]
 HARNESS_PATH = ROOT / "scripts" / "reader-e2e" / "drive.py"
 DEFAULT_ROOT = Path("/tmp/max-reader-verify")
 DEFAULT_APP = ROOT / "build" / "reader-e2e"
+AGENT_MODEL = "magpie/dgx-spark/Inkling-2-Mini"
+AGENT_PROVIDER, AGENT_MODEL_ID = AGENT_MODEL.split("/", 1)
 SCHEMA = 1
 MAX_SOCKET_PATH = 100
 
@@ -48,6 +51,13 @@ TABLES = (
     "tags",
     "tag_assignments",
     "relations",
+    "agent_tasks",
+    "agent_task_inputs",
+    "chat_messages",
+    "chat_citations",
+    "summaries",
+    "summary_claims",
+    "summary_citations",
 )
 
 
@@ -360,6 +370,54 @@ def command_build(args) -> dict:
 
 
 
+def pin_agent_env() -> None:
+    """Pin the live Agent target in the app's environment for this invocation."""
+    os.environ["MAX_READER_AGENT_MODEL"] = AGENT_MODEL
+    os.environ.pop("MAX_READER_AGENT_BIN", None)
+
+
+def agent_snapshot(data_dir: Path) -> dict:
+    database = data_dir / "reader.db"
+    if not database.is_file():
+        raise CliError(f"missing database: {database}", EXIT_CHECK)
+    connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=5)
+    try:
+        columns = ("task_id", "kind", "state", "agent_id", "provider", "model",
+                   "runtime_provider", "runtime_model", "first_result_ms",
+                   "error_code", "error_message", "result_resource_id",
+                   "content_id", "created_at_ms", "updated_at_ms", "started_at_ms")
+        tasks = [
+            dict(zip(columns, row))
+            for row in connection.execute(
+                "SELECT task_id, kind, state, agent_id, provider, model, "
+                "runtime_provider, runtime_model, first_result_ms, error_code, "
+                "error_message, result_resource_id, content_id, created_at_ms, "
+                "updated_at_ms, started_at_ms FROM agent_tasks "
+                "ORDER BY created_at_ms, task_id"
+            )
+        ]
+        summaries = [
+            dict(zip(("resource", "content_id", "task_id", "version", "agent_id",
+                      "model_id", "language", "partial", "coverage", "created_at_ms"), row))
+            for row in connection.execute(
+                "SELECT summary_resource_id, content_id, task_id, version, agent_id, "
+                "model_id, language, partial, coverage, created_at_ms FROM summaries "
+                "ORDER BY content_id, version"
+            )
+        ]
+        chat = [
+            dict(zip(("message_id", "content_id", "task_id", "role", "agent_id",
+                      "model_id", "language", "created_at_ms"), row))
+            for row in connection.execute(
+                "SELECT message_id, content_id, task_id, role, agent_id, model_id, "
+                "language, created_at_ms FROM chat_messages ORDER BY created_at_ms, message_id"
+            )
+        ]
+    finally:
+        connection.close()
+    return {"tasks": tasks, "summaries": summaries, "chat": chat}
+
+
 def command_launch(args) -> dict:
     app = Path(args.app).resolve()
     if not app.is_file() or not os.access(app, os.X_OK):
@@ -408,6 +466,9 @@ def command_launch(args) -> dict:
     }
     save_session(run_dir, session)
     started = time.perf_counter()
+    pin_agent_env()
+    session["agentModel"] = AGENT_MODEL
+    save_session(run_dir, session)
     app_run = None
     try:
         with wall_clock(args.timeout, "launch"):
@@ -604,6 +665,37 @@ def read_facts(data_dir: Path) -> dict:
                 "FROM content_items ORDER BY acquired_at_ms"
             )
         ]
+        def optional(query: str, names: tuple) -> list[dict]:
+            # Agent facts are supplementary. A foreign or stale database still
+            # answers the freshness and reading-state checks without them.
+            try:
+                return [dict(zip(names, row)) for row in connection.execute(query)]
+            except sqlite3.Error:
+                return []
+
+        agent_tasks = optional(
+            "SELECT task_id, kind, state, agent_id, provider, model, "
+            "runtime_provider, runtime_model, first_result_ms, error_code, "
+            "error_message, result_resource_id, content_id, created_at_ms, "
+            "updated_at_ms, started_at_ms FROM agent_tasks "
+            "ORDER BY created_at_ms, task_id",
+            ("id", "kind", "state", "agent", "provider", "model",
+             "runtimeProvider", "runtimeModel", "firstResultMs", "errorCode",
+             "errorMessage", "resultResource", "contentId", "createdAtMs",
+             "updatedAtMs", "startedAtMs"),
+        )
+        summaries = optional(
+            "SELECT summary_resource_id, content_id, task_id, version, agent_id, "
+            "model_id, language, partial, coverage FROM summaries "
+            "ORDER BY content_id, version",
+            ("resource", "contentId", "taskId", "version", "agentId",
+             "modelId", "language", "partial", "coverage"),
+        )
+        chat = optional(
+            "SELECT message_id, content_id, task_id, role, agent_id, model_id, "
+            "language FROM chat_messages ORDER BY created_at_ms, message_id",
+            ("id", "contentId", "taskId", "role", "agentId", "modelId", "language"),
+        )
     finally:
         connection.close()
     return {
@@ -612,6 +704,9 @@ def read_facts(data_dir: Path) -> dict:
         "settings": settings,
         "todayHidden": hidden,
         "content": content,
+        "agentTasks": agent_tasks,
+        "summaries": summaries,
+        "chatMessages": chat,
     }
 
 
@@ -696,6 +791,37 @@ def command_evidence(args) -> dict:
 
 
 
+def close_owned_process(session: dict, timeout: float) -> None:
+    """Close the recorded app through its own socket, then signal that pid only."""
+    pid = session.get("pid")
+    if not isinstance(pid, int) or not process_alive(pid):
+        return
+    app_view = None
+    try:
+        app_view = attach(session, timeout)
+        app_view.eval("window.mygo.window.close(); 'closing'")
+    except (Failure, OSError, TimeoutError, CliError):
+        pass
+    finally:
+        if app_view is not None:
+            detach(app_view)
+    deadline = time.time() + timeout
+    while time.time() < deadline and process_alive(pid):
+        time.sleep(0.1)
+    if process_alive(pid):
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGTERM)
+        deadline = time.time() + 5
+        while time.time() < deadline and process_alive(pid):
+            time.sleep(0.1)
+    if process_alive(pid):
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+        deadline = time.time() + 5
+        while time.time() < deadline and process_alive(pid):
+            time.sleep(0.1)
+
+
 def command_cleanup(args) -> dict:
     run_dir = Path(args.run_dir).resolve()
     session = load_session(run_dir)
@@ -748,30 +874,7 @@ def command_cleanup(args) -> dict:
             EXIT_ENV,
         )
     if owned:
-        app_view = None
-        try:
-            app_view = attach(session, args.timeout)
-            app_view.eval("window.mygo.window.close(); 'closing'")
-        except (Failure, OSError, TimeoutError, CliError):
-            pass
-        finally:
-            if app_view is not None:
-                detach(app_view)
-        deadline = time.time() + args.timeout
-        while time.time() < deadline and process_alive(pid):
-            time.sleep(0.1)
-        if process_alive(pid):
-            with contextlib.suppress(ProcessLookupError):
-                os.kill(pid, signal.SIGTERM)
-            deadline = time.time() + 5
-            while time.time() < deadline and process_alive(pid):
-                time.sleep(0.1)
-        if process_alive(pid):
-            with contextlib.suppress(ProcessLookupError):
-                os.kill(pid, signal.SIGKILL)
-            deadline = time.time() + 5
-            while time.time() < deadline and process_alive(pid):
-                time.sleep(0.1)
+        close_owned_process(session, args.timeout)
         check(not process_alive(pid), "launched process exited", pid)
     else:
         check(pid is None or not process_alive(pid), "launched process was already gone", pid)
@@ -829,6 +932,188 @@ def command_cleanup(args) -> dict:
     }
 
 
+
+
+def command_restart(args) -> dict:
+    run_dir = Path(args.run_dir).resolve()
+    session = load_session(run_dir)
+    if session.get("state") != "running":
+        raise CliError(f"session is {session.get('state')!r}, not running", EXIT_USAGE)
+    if session.get("restart"):
+        raise CliError("this run was already restarted", EXIT_USAGE)
+    data_dir = Path(session["dataDir"])
+    evidence_dir = Path(session["evidenceDir"])
+    checks: list[dict] = []
+
+    def check(ok: bool, label: str, detail=None) -> bool:
+        entry = {"ok": bool(ok), "label": label}
+        if detail is not None:
+            entry["detail"] = detail
+        checks.append(entry)
+        return bool(entry["ok"])
+
+    doctor = doctor_checks(session, min(args.timeout, 15))
+    if not doctor["ok"]:
+        failed = [entry["label"] for entry in doctor["checks"] if not entry["ok"]]
+        raise CliError("doctor failed before restart: " + "; ".join(failed), EXIT_CHECK,
+                       checks=doctor["checks"])
+    check(True, "doctor passed before restart")
+    pre = agent_snapshot(data_dir)
+    running = [task for task in pre["tasks"] if task["state"] == "running"]
+    if not running:
+        raise CliError("no running Agent task to interrupt; run the agent-summary-chat drive first",
+                       EXIT_USAGE, tasks=pre["tasks"])
+    interrupted = running[0]
+    item_id = interrupted["content_id"]
+    check(True, "a task was running before restart", interrupted["task_id"])
+    before_summaries = len(pre["summaries"])
+    before_chat = len(pre["chat"])
+    before_tasks = len(pre["tasks"])
+
+    started = time.perf_counter()
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    out = evidence_dir / "restart"
+    out.mkdir(parents=True, exist_ok=True)
+    app_view = None
+    old_pid = session.get("pid")
+    try:
+        if app_view is None:
+            app_view = attach(session, min(args.timeout, 20))
+            app_view.shot(out / "01-running.png")
+            detach(app_view)
+            app_view = None
+        old_log = Path(session["log"])
+        if old_log.is_file():
+            shutil.copyfile(old_log, out / "app-before-restart.log")
+        close_owned_process(session, args.timeout)
+        check(not process_alive(old_pid) if isinstance(old_pid, int) else True,
+              "the app stopped with the task still running", old_pid)
+        deadline = time.time() + 10
+        socket_path = Path(session["socket"])
+        while time.time() < deadline and socket_path.exists() and unix_socket_owners(str(socket_path)):
+            time.sleep(0.1)
+        pin_agent_env()
+        relaunched = H.AppRun(Path(session["app"]), data_dir, run_dir, "automation")
+        relaunched.__enter__()
+        pid = relaunched.proc.pid
+        lstart = ps_field(pid, "lstart")
+        command = ps_field(pid, "command")
+        if relaunched.auto is not None:
+            relaunched.auto.close()
+            relaunched.auto = None
+        relaunched.log.close()
+        session.update({
+            "pid": pid,
+            "psLstart": lstart,
+            "psCommand": command,
+            "restart": {
+                "at": now_iso(),
+                "previousPid": old_pid,
+                "interruptedTask": interrupted["task_id"],
+                "itemId": item_id,
+            },
+        })
+        save_session(run_dir, session)
+        check(bool(pid) and bool(lstart), "the app relaunched on the same data directory", pid)
+
+        post = agent_snapshot(data_dir)
+        after = next((task for task in post["tasks"] if task["task_id"] == interrupted["task_id"]), None)
+        check(after is not None, "the interrupted task row survived restart")
+        if after is not None:
+            check(after["state"] == "failed", "restart marks the running task failed", after["state"])
+            check(after["error_code"] == "interrupted",
+                  "restart records the interrupted reason", after["error_code"])
+            check(not after["result_resource_id"], "the interrupted task has no result resource",
+                  after["result_resource_id"])
+            check(after["runtime_provider"] == AGENT_PROVIDER and after["runtime_model"] == AGENT_MODEL_ID,
+                  "restart keeps the observed target-model identity",
+                  {"provider": after["runtime_provider"], "model": after["runtime_model"]})
+        check(len(post["summaries"]) == before_summaries,
+              "the interrupted task wrote no Summary artifact", len(post["summaries"]))
+        check(len(post["chat"]) == before_chat,
+              "the interrupted task wrote no Chat reply", len(post["chat"]))
+        check(len(post["tasks"]) == before_tasks,
+              "restart does not retry the interrupted task automatically", len(post["tasks"]))
+
+        app_view = attach(session, min(args.timeout, 20))
+        select_in_library(app_view, item_id)
+        app_view.wait(
+            "!!document.querySelector('.agent-tasks [data-task-state=\"failed\"]')",
+            lambda value: value is True,
+            20,
+            "interrupted task visible",
+        )
+        detail = app_view.text(".agent-tasks")
+        check("interrupted" in detail, "the interrupted reason is visible in the panel", detail[:160])
+        shot = app_view.shot(out / "02-after-restart.png")
+        shot["sha256"] = sha256_file(out / "02-after-restart.png")
+        shot["path"] = str(out / "02-after-restart.png")
+        screenshots = [shot]
+        detach(app_view)
+        app_view = None
+        time.sleep(1.5)
+        settled = agent_snapshot(data_dir)
+        check(len(settled["summaries"]) == before_summaries,
+              "no artifact appears after restart settles", len(settled["summaries"]))
+        check(len(settled["tasks"]) == before_tasks,
+              "no task appears after restart settles", len(settled["tasks"]))
+    finally:
+        if app_view is not None:
+            detach(app_view)
+
+    seconds = round(time.perf_counter() - started, 3)
+    result = {
+        "schema": SCHEMA,
+        "ok": all(entry["ok"] for entry in checks),
+        "runId": session.get("runId"),
+        "feature": "restart",
+        "command": " ".join(sys.argv),
+        "app": session.get("app"),
+        "appSha256": session.get("appSha256"),
+        "gitHead": session.get("gitHead"),
+        "dataDir": str(data_dir),
+        "agentModel": AGENT_MODEL,
+        "startedAt": now_iso(),
+        "seconds": seconds,
+        "checks": checks,
+        "screenshots": screenshots if "screenshots" in locals() else [],
+        "facts": {
+            "before": {"tasks": before_tasks, "summaries": before_summaries, "chat": before_chat},
+            "after": {
+                "tasks": len(settled["tasks"]),
+                "summaries": len(settled["summaries"]),
+                "chat": len(settled["chat"]),
+            },
+            "interruptedTask": {
+                "id": interrupted["task_id"],
+                "state": after["state"] if after else None,
+                "errorCode": after["error_code"] if after else None,
+            },
+        },
+    }
+    write_json(out / "evidence.json", result)
+    lines = [
+        "# restart verification",
+        "",
+        f"- Run: `{result['runId']}`",
+        f"- App: `{result['app']}` (`{result['appSha256'][:16]}...`)",
+        f"- Git head: `{result['gitHead']}`",
+        f"- Agent model: `{AGENT_MODEL}`",
+        f"- Seconds: {seconds}",
+        f"- Overall: {'PASS' if result['ok'] else 'FAIL'}",
+        "",
+        "## Checks",
+        "",
+    ]
+    lines.extend(f"- {'PASS' if entry['ok'] else 'FAIL'} {entry['label']}" for entry in checks)
+    lines.extend(["", "## Screenshots", ""])
+    for shot in result["screenshots"]:
+        lines.append(f"- `{shot['path']}` ({shot['width']}x{shot['height']}, sha256 `{shot['sha256'][:16]}`)")
+    (out / "report.md").write_text("\n".join(lines) + "\n")
+    if not result["ok"]:
+        failed = [entry["label"] for entry in checks if not entry["ok"]]
+        result["error"] = "failed: " + "; ".join(failed)
+    return result
 
 
 class DriveContext:
@@ -1474,12 +1759,389 @@ def journey_notes(ctx: DriveContext) -> dict:
     return facts
 
 
+def parse_time(value: str) -> float:
+    if not value:
+        return 0.0
+    try:
+        return datetime.datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def task_seconds(task: dict) -> dict:
+    started = parse_time(task.get("startedAt") or task.get("createdAt") or "")
+    updated = parse_time(task.get("updatedAt") or "")
+    return {
+        "firstResult": round(float(task.get("firstResultMs") or 0) / 1000.0, 3),
+        "total": round(max(updated - started, 0.0), 3),
+    }
+
+
+def wait_agent(app: H.AppRun, item_id: str, predicate, label: str, timeout: float = 150):
+    return H.wait_api(app, "AgentService.State", (item_id,), predicate, label, timeout=timeout)
+
+
+def has_han(text: str) -> bool:
+    return bool(re.search(r"[\u3400-\u9fff]", text or ""))
+
+
+def citation_list(state: dict) -> list[dict]:
+    citations: list[dict] = []
+    summary = state.get("summary") or {}
+    for claim in summary.get("claims") or []:
+        citations.extend(claim.get("citations") or [])
+    for message in state.get("chat") or []:
+        if message.get("role") == "assistant":
+            citations.extend(message.get("citations") or [])
+    return citations
+
+
+def verify_citations(citations: list[dict], blocks: list[dict]) -> list[str]:
+    problems: list[str] = []
+    by_id = {block["id"]: block for block in blocks}
+    for citation in citations:
+        block = by_id.get(citation.get("blockId"))
+        if block is None:
+            problems.append(f"unknown block {citation.get('blockId')}")
+            continue
+        runes = list(block.get("text") or "")
+        start = int(citation.get("startChar", -1)) - int(block.get("startChar", 0))
+        end = int(citation.get("endChar", -1)) - int(block.get("startChar", 0))
+        if start < 0 or end > len(runes) or end <= start:
+            problems.append(f"offsets outside block for {citation.get('blockId')}")
+            continue
+        if "".join(runes[start:end]) != citation.get("quote"):
+            problems.append(f"quote mismatch at {citation.get('blockId')}")
+        if citation.get("page") and citation.get("page") != (block.get("page") or 0):
+            problems.append(f"page mismatch at {citation.get('blockId')}")
+    return problems
+
+
+def read_blocks(app: H.AppRun, item_id: str) -> list[dict]:
+    page = app.go("ReaderService.ReadItem", item_id, "", timeout=30)
+    return list(page.get("blocks") or [])
+
+
+def return_to_panel(app: H.AppRun, item_id: str) -> dict:
+    select_in_library(app, item_id)
+    return wait_agent(
+        app,
+        item_id,
+        lambda state: state["settings"]["acknowledged"] is True,
+        "agent panel ready",
+        timeout=20,
+    )
+
+
+def open_each_citation(
+    ctx: DriveContext,
+    app: H.AppRun,
+    item_id: str,
+    quotes: list[str],
+    action: str = "agent-summary-citation",
+) -> None:
+    selector = f"[data-action='{action}']"
+    scope = "" if action == "agent-summary-citation" else ".agent-message.assistant:last-child "
+    for index, quote in enumerate(quotes):
+        select_in_library(app, item_id)
+        app.wait(
+            f"document.querySelectorAll({json.dumps(scope + selector)}).length > {index}",
+            lambda value: value is True,
+            20,
+            f"citation button {index}",
+        )
+        app.eval(
+            f"document.querySelectorAll({json.dumps(scope + selector)})[{index}].click(); true"
+        )
+        app.wait(
+            "location.hash",
+            lambda value: value == f"#/item/{item_id}",
+            20,
+            f"citation {index} opens the source",
+        )
+        cited = app.wait(
+            "document.querySelector('mark[data-cited-quote=\"true\"]')"
+            "?document.querySelector('mark[data-cited-quote=\"true\"]').textContent:''",
+            lambda value: value == quote,
+            20,
+            f"citation {index} highlights its quote",
+        )
+        ctx.check(cited == quote, f"citation {index + 1} opens the exact source quote", cited[:80])
+
+
+def submit_summary(ctx: DriveContext, app: H.AppRun, item_id: str, regenerate: bool) -> dict:
+    selector = "[data-action='agent-summary-regenerate']" if regenerate else "[data-action='agent-summary']"
+    app.wait(f"!!document.querySelector({json.dumps(selector)})", lambda value: value is True, 20,
+             "summary button")
+    before = app.go("AgentService.State", item_id, timeout=30)["summary"]
+    before_version = int((before or {}).get("version") or 0)
+    started = time.perf_counter()
+    app.click(selector)
+    state = wait_agent(
+        app,
+        item_id,
+        lambda value: (
+            value.get("summary") is not None
+            and int(value["summary"]["version"]) > before_version
+            and not value.get("active")
+            and any(task["state"] == "succeeded" for task in value.get("tasks") or [])
+        ),
+        "summary task settles",
+        timeout=140,
+    )
+    wall = time.perf_counter() - started
+    task = state["tasks"][0]
+    timing = task_seconds(task)
+    ctx.check(task["state"] == "succeeded", f"Summary task succeeded ({'regenerate' if regenerate else 'first'})",
+              task.get("errorCode"))
+    ctx.check(timing["firstResult"] > 0, "Summary records its first-result time", timing)
+    ctx.check(wall <= 120, "Summary finished within the 120-second acceptance budget", round(wall, 2))
+    return {"state": state, "task": task, "wall": round(wall, 3), **timing}
+
+
+def journey_agent(ctx: DriveContext) -> dict:
+    app = ctx.app
+    blog = capture_and_wait(app, f"{ctx.server.base}/blog.html", "blog")
+    ctx.require(blog["extractionState"] == "succeeded", "Agent fixture extracted")
+    item_id = blog["id"]
+    select_in_library(app, item_id)
+    app.wait("!!document.querySelector('[data-action=\"agent-enable\"]')", lambda value: value is True,
+             20, "provider disclosure")
+    disclosure = app.text(".agent-disclosure")
+    ctx.check("magpie" in disclosure and "provider" in disclosure,
+              "provider disclosure names the provider before first use", disclosure[:160])
+    ctx.check(app.count("[data-action='agent-summary']") == 0,
+              "no Summary can start before disclosure")
+    ctx.shot("01-agent-disclosure.png")
+
+    app.click("[data-action='agent-enable']")
+    state = wait_agent(app, item_id, lambda value: value["settings"]["acknowledged"] is True,
+                       "provider disclosure recorded", timeout=20)
+    ctx.check(state["settings"]["defaultSummarize"] == "pi" and state["settings"]["defaultChat"] == "pi",
+              "Pi is the default Agent for Summary and Chat", state["settings"])
+    app.wait("!!document.querySelector('[data-action=\"agent-summary\"]')", lambda value: value is True,
+             20, "summary control")
+    ctx.shot("02-agent-enabled.png")
+
+    first = submit_summary(ctx, app, item_id, regenerate=False)
+    state = first["state"]
+    task = first["task"]
+    summary = state["summary"]
+    ctx.check(summary["version"] == 1, "the first Summary is version 1", summary["version"])
+    ctx.check(summary["agentId"] == "pi" and summary["modelId"] == AGENT_MODEL_ID,
+              "the Summary stores Agent and model identity",
+              {"agent": summary["agentId"], "model": summary["modelId"]})
+    ctx.check(task["provider"] == AGENT_PROVIDER and task["model"] == AGENT_MODEL_ID,
+              "the task stores the requested provider and model", task)
+    ctx.check(task["runtimeProvider"] == AGENT_PROVIDER and task["runtimeModel"] == AGENT_MODEL_ID,
+              "Pi reported the exact target model at runtime", task.get("runtimeProvider"))
+    claim_text = " ".join(claim["text"] for claim in summary["claims"])
+    ctx.check(has_han(claim_text), "the Summary is written in Chinese", claim_text[:120])
+    ctx.check(all(claim["citations"] for claim in summary["claims"]),
+              "every Summary claim has a citation")
+    blocks = read_blocks(app, item_id)
+    problems = verify_citations(citation_list({"summary": summary, "chat": []}), blocks)
+    ctx.check(not problems, "every Summary citation resolves to its exact source slice", problems[:4])
+    app.wait("!!document.querySelector('[data-agent-summary]')", lambda value: value is True, 15,
+             "summary rendered")
+    ctx.shot("03-summary.png")
+
+    summary_quotes = [citation["quote"] for claim in summary["claims"] for citation in claim["citations"]]
+    open_each_citation(ctx, app, item_id, summary_quotes)
+    ctx.shot("04-citation-open.png")
+
+    regenerated = submit_summary(ctx, app, item_id, regenerate=True)
+    second = regenerated["state"]["summary"]
+    ctx.check(second["version"] == 2 and second["resource"] != summary["resource"],
+              "Regenerate creates a new Summary version and resource",
+              {"version": second["version"], "resource": second["resource"]})
+    ctx.check(second["taskId"] != summary["taskId"], "Regenerate creates a new task")
+    facts = ctx.facts_now()
+    ctx.check(db_rows(facts, "summaries") == 2, "SQLite stores both Summary versions",
+              db_rows(facts, "summaries"))
+
+    return_to_panel(app, item_id)
+    app.goto(f"#/item/{item_id}")
+    app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20, "reader")
+    phrase = app.select_phrase("Capture should be boring")
+    app.wait("!!document.querySelector('.selection-toolbar')", lambda value: value is True, 8,
+             "selection toolbar")
+    app.click_text(".selection-toolbar button", "Ask Agent")
+    app.wait("!!document.querySelector('[data-action=\"agent-selection\"]')", lambda value: value is True,
+             10, "selection added to Chat")
+    ctx.check(phrase["quote"] in app.text("[data-action='agent-selection']"),
+              "the selected text is visible in Agent Chat")
+
+    before_chat = len((app.go("AgentService.State", item_id, timeout=30).get("chat") or []))
+    app.set_textarea("[data-action='agent-chat-input']", "When should capture be boring, and why?")
+    app.click("[data-action='agent-chat-send']")
+    state = wait_agent(
+        app,
+        item_id,
+        lambda value: any(message["role"] == "assistant" for message in value.get("chat") or [])
+        and not value.get("active"),
+        "Chat reply settles",
+        timeout=140,
+    )
+    chat = state["chat"]
+    assistant = [message for message in chat if message["role"] == "assistant"]
+    ctx.check(len(chat) == before_chat + 2, "Chat stores the visible question and reply",
+              [message["role"] for message in chat])
+    ctx.check(has_han(assistant[-1]["text"]), "the Chat reply is written in Chinese",
+              assistant[-1]["text"][:120])
+    ctx.check(assistant[-1]["agentId"] == "pi" and assistant[-1]["modelId"] == AGENT_MODEL_ID,
+              "the assistant message stores Agent and model identity", assistant[-1].get("modelId"))
+    ctx.check(bool(assistant[-1]["citations"]), "the Chat reply carries citations")
+    problems = verify_citations(assistant[-1]["citations"], blocks)
+    ctx.check(not problems, "every Chat citation resolves to its exact source slice", problems[:4])
+    app.wait("!!document.querySelector('.agent-message.assistant')", lambda value: value is True, 15,
+             "chat rendered")
+    ctx.shot("05-agent-chat.png")
+
+    chat_quotes = [citation["quote"] for citation in assistant[-1]["citations"]]
+    open_each_citation(ctx, app, item_id, chat_quotes, action="agent-chat-citation")
+
+    return_to_panel(app, item_id)
+    app.click("[data-action='agent-selection-clear']")
+    app.goto(f"#/item/{item_id}")
+    app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20, "reader again")
+    app.set_textarea("[data-action='agent-chat-input']", "Which sentence says duplicates are a product decision?")
+    app.click("[data-action='agent-chat-send']")
+    state = wait_agent(
+        app,
+        item_id,
+        lambda value: len([message for message in value.get("chat") or []
+                           if message["role"] == "assistant"]) >= 2 and not value.get("active"),
+        "second Chat reply settles",
+        timeout=140,
+    )
+    ctx.check(len([message for message in state["chat"] if message["role"] == "assistant"]) == 2,
+              "a second Chat turn appends to the same visible history")
+
+    return_to_panel(app, item_id)
+    summary_claims = state["summary"]["claims"]
+    ctx.check(bool(summary_claims), "the panel still shows the Summary while Chat grows")
+    app.click("[data-action='agent-save-summary']")
+    notes = H.wait_api(
+        app,
+        "ReadingService.ListNotes",
+        (item_id, ""),
+        lambda value: any(note["title"] == "Summary v2" for note in value["notes"]),
+        "summary note saved",
+        timeout=20,
+    )
+    saved = next(note for note in notes["notes"] if note["title"] == "Summary v2")
+    ctx.check(AGENT_MODEL_ID in saved["markdown"] and has_han(saved["markdown"]),
+              "saving a Summary to a Note keeps claims and Agent identity", saved["markdown"][:120])
+    app.click("[data-action='agent-save-chat']")
+    notes = H.wait_api(
+        app,
+        "ReadingService.ListNotes",
+        (item_id, ""),
+        lambda value: any(note["title"].startswith("Chat answer") for note in value["notes"]),
+        "chat note saved",
+        timeout=20,
+    )
+    chat_note = next(note for note in notes["notes"] if note["title"].startswith("Chat answer"))
+    ctx.check(AGENT_MODEL_ID in chat_note["markdown"],
+              "saving a Chat reply to a Note keeps Agent identity")
+
+    before_cancel_chat = len(app.go("AgentService.State", item_id, timeout=30)["chat"])
+    before_cancel_summaries = db_rows(ctx.facts_now(), "summaries")
+    app.set_textarea(
+        "[data-action='agent-chat-input']",
+        "List every sentence of this item as a separate numbered bullet, with a short comment for each.",
+    )
+    app.click("[data-action='agent-chat-send']")
+    wait_agent(
+        app,
+        item_id,
+        lambda value: any(task["state"] == "running" for task in value.get("tasks") or []),
+        "task streaming",
+        timeout=30,
+    )
+    app.wait("!!document.querySelector('[data-action=\"agent-cancel\"]')", lambda value: value is True,
+             15, "cancel control")
+    ctx.shot("06-running.png")
+    app.click("[data-action='agent-cancel']")
+    state = wait_agent(
+        app,
+        item_id,
+        lambda value: value.get("active") is None
+        and any(task["state"] == "cancelled" for task in value.get("tasks") or []),
+        "cancelled task settles",
+        timeout=40,
+    )
+    cancelled = next(task for task in state["tasks"] if task["state"] == "cancelled")
+    ctx.check(cancelled["resultResource"] == "", "a cancelled task has no result resource")
+    ctx.check(len(state["chat"]) == before_cancel_chat,
+              "cancellation writes no Chat reply", len(state["chat"]))
+    ctx.check(db_rows(ctx.facts_now(), "summaries") == before_cancel_summaries,
+              "cancellation writes no Summary")
+    ctx.shot("07-cancelled.png")
+
+    app.set_select("[data-action='agent-default-summarize']", "fx")
+    wait_agent(app, item_id, lambda value: value["settings"]["defaultSummarize"] == "fx",
+               "fx default recorded", timeout=20)
+    task_count = len(app.go("AgentService.State", item_id, timeout=30)["tasks"])
+    app.click("[data-action='agent-summary']")
+    banner = app.wait(
+        "document.querySelector('.error-banner')?document.querySelector('.error-banner').innerText:''",
+        lambda value: "not available" in value,
+        20,
+        "unsupported Agent error",
+    )
+    ctx.check("not available" in banner, "an unavailable default Agent fails closed", banner[:160])
+    ctx.check(len(app.go("AgentService.State", item_id, timeout=30)["tasks"]) == task_count,
+              "a failed Agent starts no fallback task")
+    ctx.shot("08-fail-closed.png")
+    app.set_select("[data-action='agent-default-summarize']", "pi")
+    wait_agent(app, item_id, lambda value: value["settings"]["defaultSummarize"] == "pi",
+               "Pi default restored", timeout=20)
+
+    samples = []
+    for index in range(4):
+        sample = submit_summary(ctx, app, item_id, regenerate=True)
+        problems = verify_citations(
+            citation_list({"summary": sample["state"]["summary"], "chat": []}),
+            read_blocks(app, item_id),
+        )
+        ctx.check(not problems, f"Summary sample {index + 2} has valid citations", problems[:4])
+        samples.append({
+            "request": index + 2,
+            "kind": "summarize",
+            "firstResultSeconds": sample["firstResult"],
+            "totalSeconds": sample["total"],
+            "wallSeconds": sample["wall"],
+            "taskId": sample["task"]["id"],
+        })
+
+    return_to_panel(app, item_id)
+    app.click("[data-action='agent-summary-regenerate']")
+    wait_agent(app, item_id, lambda value: value.get("active") is not None,
+               "restart probe running", timeout=30)
+    state = app.go("AgentService.State", item_id, timeout=30)
+    running = next(task for task in state["tasks"] if task["state"] in ("queued", "running"))
+    ctx.shot("09-restart-running.png")
+    facts = ctx.facts_now()
+    facts["agentPerf"] = samples
+    facts["agentRestartProbe"] = {
+        "taskId": running["id"],
+        "itemId": item_id,
+        "state": running["state"],
+    }
+    ctx.check(db_rows(facts, "summaries") == 6, "five Summary requests created valid versions",
+              db_rows(facts, "summaries"))
+    return facts
+
+
 FEATURES = {
     "capture-inbox": journey_capture,
     "reader-controls": journey_reader,
     "today-queue": journey_today,
     "library-views": journey_library,
     "notes-selections": journey_notes,
+    "agent-summary-chat": journey_agent,
 }
 
 
@@ -1508,6 +2170,18 @@ def render_report(result: dict) -> str:
         lines.append(f"| `{table}` rows | {counts.get(table)} |")
     lines.append(f"| `today_overrides` hidden | {result.get('facts', {}).get('todayHidden')} |")
     lines.append(f"| `review.stale_days` | {result.get('facts', {}).get('settings', {}).get('review.stale_days')} |")
+    perf = result.get("facts", {}).get("agentPerf") or []
+    if perf:
+        lines.extend(["", "## Agent timing samples", "",
+                      "| Request | Kind | First result (s) | Total (s) | Wall (s) | Task |",
+                      "| --- | --- | --- | --- | --- | --- |"])
+        for sample in perf:
+            lines.append(
+                f"| {sample['request']} | {sample['kind']} | {sample['firstResultSeconds']} | "
+                f"{sample['totalSeconds']} | {sample['wallSeconds']} | `{sample['taskId']}` |"
+            )
+        lines.append("")
+        lines.append("These are local records for one target model. They are not a model speed comparison.")
     lines.extend(["", "## Screenshots", ""])
     for shot in result["screenshots"]:
         lines.append(
@@ -1786,6 +2460,12 @@ def parser() -> argparse.ArgumentParser:
     cleanup.add_argument("--run-dir", required=True)
     cleanup.add_argument("--timeout", type=seconds, default=30)
     cleanup.set_defaults(func=command_cleanup)
+
+    restart = commands.add_parser(
+        "restart", help="stop the owned app mid-task, relaunch it, and prove recovery")
+    restart.add_argument("--run-dir", required=True)
+    restart.add_argument("--timeout", type=seconds, default=60)
+    restart.set_defaults(func=command_restart)
 
     cycle = commands.add_parser("cycle", help="launch, doctor, drive, cleanup, check evidence")
     cycle.add_argument("--feature", required=True, type=feature)

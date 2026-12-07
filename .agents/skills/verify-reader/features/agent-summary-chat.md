@@ -1,0 +1,69 @@
+# Agent Summary and Chat
+
+Pi generates a Chinese Summary and item Chat answers with exact source citations. The task runs locally in an ephemeral `pi --mode rpc --no-session` process with no tools. The app stores the task, its model identity, the visible Chat turns, and every citation in SQLite. Cancellation and restart never write an artifact.
+
+## Sub-features
+
+- `agent-disclosure` names the provider and requires one explicit confirmation before the first run.
+- `agent-summary` creates a versioned Summary with claims, citations, and Agent and model identity.
+- `agent-citations` opens every citation in Reader and marks the exact quoted range.
+- `agent-regenerate` creates a new Summary version and resource instead of overwriting one.
+- `agent-chat` asks about the current item with an optional selected passage and linked notes.
+- `agent-chat-history` keeps the visible question and Agent reply across turns.
+- `agent-save-note` saves a Summary or an Agent reply to a Note only when the user chooses it.
+- `agent-cancel` stops a running task and writes no Summary or reply.
+- `agent-fail-closed` fails an unavailable default Agent instead of falling back.
+- `agent-restart` marks a running task interrupted after relaunch and does not retry it.
+- `agent-partial` labels a Summary that sees only part of a long item.
+
+## How to get to it (user POV)
+
+- Select an item in Today, Inbox, Timeline, or Library. The Agent panel is in the shared detail panel on the right.
+- Choose `I understand, enable Pi` once.
+- Choose `Generate Summary`, then read the claims and click a quoted citation to open it in Reader.
+- Choose `Regenerate` for a new Summary version.
+- Type a question in `Ask a question about this item` and choose `Ask`.
+- In Reader, select text and choose `Ask Agent`. The selection appears in the detail panel and is sent with the next question.
+- Choose `Save Summary to Note` or `Save to Note` on an Agent reply.
+- Choose `Cancel` while a task runs.
+- Open `Agent settings` and change the default Agent for Summary or Chat.
+
+## Driving it with reader_verify.py
+
+Preconditions:
+
+- A fresh run from the baseline in [the map index](./README.md).
+- `doctor` returns `ok: true` and `content_items = 0`.
+- The app runs with `MAX_READER_AGENT_MODEL=magpie/dgx-spark/Inkling-2-Mini`. The driver pins it on `launch` and records it as `agentModel` in `session.json`.
+- Pi 1.8.0 is on `PATH` and its configured provider has credentials.
+
+- **Run the mapped journey.** Run `python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature agent-summary-chat --timeout 600`. Exit `0` and nine screenshots are written under `$RUN_DIR/evidence/agent-summary-chat/`.
+- **Disclosure.** The driver captures `blog.html`, selects it in Library, requires `[data-action='agent-enable']`, checks that the text names `magpie`, and checks that no Summary control exists yet. `01-agent-disclosure.png` records the gate.
+- **First Summary.** It clicks `agent-enable`, waits for `AgentService.State` to report `settings.acknowledged: true`, and requires `defaultSummarize` and `defaultChat` to be `pi`. It clicks `[data-action='agent-summary']` and waits for the task to succeed. The task must record `provider: magpie`, `model: dgx-spark/Inkling-2-Mini`, the same runtime provider and model, and a positive `firstResultMs`. The Summary must be version 1, contain Han characters, cite every claim, and finish within 120 seconds.
+- **Citations.** For every summary citation, it checks `StartChar` and `EndChar` against the block text from `ReaderService.ReadItem`, then opens each one. Reader must mark `mark[data-cited-quote='true']` with exactly the citation quote. `04-citation-open.png` records one open citation.
+- **Regenerate.** It clicks `[data-action='agent-summary-regenerate']`. The second Summary must be version 2 with a new resource and a new task. SQLite must hold two `summaries` rows.
+- **Chat.** It opens Reader, selects `Capture should be boring`, clicks `Ask Agent`, requires the selection in `[data-action='agent-selection']`, asks a question, and waits for the reply. The visible history must be one user and one assistant message. The assistant message must be Chinese, carry Agent and model identity, and cite a locatable quote. The driver opens each Chat citation and checks the marked quote. A second question must append two more messages.
+- **Save to Note.** It clicks `agent-save-summary` and waits for `Summary v2` in `ReadingService.ListNotes`, then clicks `agent-save-chat` and waits for a `Chat answer` note. Both Markdown bodies must contain the model id.
+- **Cancel.** It asks for a long answer, waits for a `running` task, captures `06-running.png`, clicks `[data-action='agent-cancel']`, and waits for a `cancelled` task with no result resource. Chat and Summary row counts must not change. `07-cancelled.png` records the result.
+- **Fail closed.** It sets `[data-action='agent-default-summarize']` to `fx` and clicks Summary. The error banner must say the Agent is not available, and the task count must not change. `08-fail-closed.png` records it. The default returns to `pi`.
+- **Timing samples.** It runs four more regenerations, each with valid citations and under 120 seconds. `facts.agentPerf` records first-result, total, and wall seconds for five Summary requests. The report table is not a model speed comparison.
+- **Restart probe.** The journey ends by starting one more Summary and leaving it running. `09-restart-running.png` records it.
+
+Then prove restart recovery on the same run.
+
+```sh
+python3 tools/verify/reader_verify.py restart --run-dir "$RUN_DIR"
+python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"
+python3 tools/verify/reader_verify.py cleanup --run-dir "$RUN_DIR"
+```
+
+`restart` stops the owned app with the task still running, relaunches on the same data directory, and requires the task to be `failed` with `interrupted`, no result resource, the same runtime model identity, and no new Summary, Chat, or task rows. `evidence/restart/` gets `01-running.png`, `02-after-restart.png`, `evidence.json`, and `report.md`. The panel must show the interrupted reason.
+
+## Gotchas
+
+- The app defaults to the target model, but the driver still pins it. A `task.provider` or `runtimeProvider` other than `magpie` fails the journey on purpose. A default-model run is not acceptance.
+- Every task is capped at 120 seconds by the app. The drive timeout must exceed the sum of model calls; use `--timeout 600`.
+- The Summary and Chat buttons are disabled while any task is active. Wait for `AgentService.State.active` to become null before clicking.
+- Citation offsets are rune offsets. Compare them with Python lists of characters, not UTF-16 code units.
+- The restart probe must be `running` before `restart` runs. A cancelled or settled task makes `restart` exit `2`.
+- Provider credentials never enter task rows or evidence. Do not add raw Pi frames or stderr to the evidence directory.
