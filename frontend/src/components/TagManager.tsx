@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState } from "react";
+import type { Tag, TagMerge } from "../mygo";
+
+type Props = {
+  tags: Tag[];
+  merges: TagMerge[];
+  busy: boolean;
+  onClose: () => void;
+  onCreate: (name: string) => void;
+  onRename: (tag: Tag, name: string) => void;
+  onPin: (tag: Tag, pinned: boolean) => void;
+  onMerge: (source: Tag, target: Tag) => void;
+  onUndo: (merge: TagMerge) => void;
+  onDelete: (tag: Tag) => void;
+};
+
+export function TagManager({
+  tags,
+  merges,
+  busy,
+  onClose,
+  onCreate,
+  onRename,
+  onPin,
+  onMerge,
+  onUndo,
+  onDelete,
+}: Props) {
+  const [newName, setNewName] = useState("");
+  const [renaming, setRenaming] = useState<Record<string, string>>({});
+  const [mergeSource, setMergeSource] = useState("");
+  const [mergeTarget, setMergeTarget] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState("");
+  const firstInput = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    firstInput.current?.focus();
+  }, []);
+  return (
+    <dialog
+      className="tag-manager"
+      open
+      aria-label="Manage tags"
+      data-testid="tag-manager"
+      onKeyDown={(event) => {
+        // The dialog renders with `open` rather than showModal, so it handles
+        // Escape itself instead of relying on the native cancel event.
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <header className="dialog-head">
+        <div>
+          <p className="eyebrow">Organize</p>
+          <h2>Tags</h2>
+        </div>
+        <button type="button" className="ghost" onClick={onClose}>
+          Close
+        </button>
+      </header>
+
+      <form
+        className="inline-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (newName.trim()) {
+            onCreate(newName);
+            setNewName("");
+          }
+        }}
+      >
+        <input
+          ref={firstInput}
+          aria-label="New tag name"
+          placeholder="New tag"
+          value={newName}
+          maxLength={64}
+          onChange={(event) => setNewName(event.target.value)}
+        />
+        <button type="submit" className="primary small" disabled={busy || !newName.trim()}>
+          Create tag
+        </button>
+      </form>
+
+      <ul className="tag-manager-list">
+        {tags.map((tag) => (
+          <li key={tag.id} data-tag-id={tag.id}>
+            <div className="tag-manager-row">
+              <button
+                type="button"
+                className={tag.pinned ? "pin-button active" : "pin-button"}
+                aria-pressed={tag.pinned}
+                aria-label={tag.pinned ? `Unpin ${tag.name}` : `Pin ${tag.name}`}
+                disabled={busy}
+                onClick={() => onPin(tag, !tag.pinned)}
+              >
+                {tag.pinned ? "★" : "☆"}
+              </button>
+              <input
+                className="tag-name-input"
+                aria-label={`Rename ${tag.name}`}
+                value={renaming[tag.id] ?? tag.name}
+                onChange={(event) =>
+                  setRenaming((current) => ({ ...current, [tag.id]: event.target.value }))
+                }
+              />
+              <span className="origin-label">{tag.origin}</span>
+              <button
+                type="button"
+                className="secondary small"
+                disabled={busy || (renaming[tag.id] ?? tag.name).trim() === tag.name}
+                onClick={() => onRename(tag, renaming[tag.id] ?? tag.name)}
+              >
+                Rename
+              </button>
+              {confirmDelete === tag.id ? (
+                <>
+                  <button
+                    type="button"
+                    className="danger small"
+                    disabled={busy}
+                    onClick={() => {
+                      onDelete(tag);
+                      setConfirmDelete("");
+                    }}
+                  >
+                    Confirm delete
+                  </button>
+                  <button type="button" className="ghost small" onClick={() => setConfirmDelete("")}>
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="ghost small"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(tag.id)}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+        {tags.length === 0 && <li className="muted-copy">Create the first tag to organize reading.</li>}
+      </ul>
+
+      <div className="merge-form">
+        <p className="eyebrow">Merge tags</p>
+        <div className="merge-row">
+          <select
+            aria-label="Merge source"
+            value={mergeSource}
+            onChange={(event) => setMergeSource(event.target.value)}
+          >
+            <option value="">Source tag</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+          <span aria-hidden="true">into</span>
+          <select
+            aria-label="Merge target"
+            value={mergeTarget}
+            onChange={(event) => setMergeTarget(event.target.value)}
+          >
+            <option value="">Target tag</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="secondary small"
+            disabled={busy || !mergeSource || !mergeTarget || mergeSource === mergeTarget}
+            onClick={() => {
+              const source = tags.find((tag) => tag.id === mergeSource);
+              const target = tags.find((tag) => tag.id === mergeTarget);
+              if (source && target) {
+                onMerge(source, target);
+                setMergeSource("");
+                setMergeTarget("");
+              }
+            }}
+          >
+            Merge
+          </button>
+        </div>
+      </div>
+
+      <div className="merge-history">
+        <p className="eyebrow">Merge history</p>
+        {merges.length === 0 && <p className="muted-copy">No merges yet.</p>}
+        <ul>
+          {merges.map((merge) => (
+            <li key={merge.id} data-merge-id={merge.id}>
+              <span>
+                {merge.sourceName} → {merge.targetName} · moved {merge.moved}, duplicate{" "}
+                {merge.duplicate}
+              </span>
+              {merge.undoneAt ? (
+                <span className="origin-label">Undone</span>
+              ) : merge.supersededAt ? (
+                <span className="origin-label">Superseded</span>
+              ) : (
+                <button
+                  type="button"
+                  className="secondary small"
+                  disabled={busy}
+                  onClick={() => onUndo(merge)}
+                >
+                  Undo
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </dialog>
+  );
+}

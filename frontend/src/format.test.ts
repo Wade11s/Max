@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  completionLabel,
   errorMessage,
   extractionLabel,
+  formatDay,
+  formatWeek,
   hostLabel,
+  noteExcerpt,
+  progressLabel,
   readingStateLabel,
   readingTime,
   relativeTime,
   startsWithFileURL,
+  totalReadingTime,
   typeLabel,
 } from "./format";
 
@@ -35,6 +41,26 @@ describe("format", () => {
     expect(readingTime(0)).toBe("Reading time pending");
     expect(readingTime(1)).toBe("1 min read");
     expect(readingTime(12.4)).toBe("12 min read");
+    expect(totalReadingTime(0)).toBe("No reading queued");
+    expect(totalReadingTime(42)).toBe("42 min total");
+    expect(totalReadingTime(90)).toBe("1 h 30 min total");
+    expect(totalReadingTime(120)).toBe("2 h total");
+  });
+
+  it("formats progress and completion", () => {
+    expect(progressLabel(0)).toBe("0%");
+    expect(progressLabel(5050)).toBe("51%");
+    expect(progressLabel(20000)).toBe("100%");
+    expect(completionLabel("skimmed")).toBe("Skimmed");
+    expect(completionLabel("read")).toBe("Read");
+  });
+
+  it("formats timeline days and weeks", () => {
+    expect(formatDay("2026-02-09T00:00:00Z")).not.toBe("Unknown day");
+    expect(formatWeek("2026-02-09T00:00:00Z")).not.toBe("Unknown week");
+    expect(formatDay("not a date")).toBe("Unknown day");
+    expect(noteExcerpt("a   b\nc", 20)).toBe("a b c");
+    expect(noteExcerpt("abcdefghij", 5)).toBe("abcd…");
   });
 
   it("labels sources", () => {

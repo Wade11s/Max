@@ -342,11 +342,22 @@ func (s *Store) LinkNote(ctx context.Context, noteID domain.NoteID, resource dom
 	return err
 }
 
+const noteLinkSelect = `SELECT l.note_id, l.resource_id, r.kind,
+	COALESCE(p.content_id, h.content_id, ''), COALESCE(p.version_id, h.version_id, ''),
+	COALESCE(p.block_id, h.block_id, ''), COALESCE(p.quote, h.quote, ''),
+	COALESCE(p.start_char, h.start_char, 0), COALESCE(p.end_char, h.end_char, 0),
+	COALESCE(p.page, h.page, 0), l.created_at_ms
+	FROM note_links l
+	JOIN resources r ON r.resource_id = l.resource_id
+	LEFT JOIN passages p ON p.resource_id = l.resource_id
+	LEFT JOIN highlights h ON h.resource_id = l.resource_id`
+
 type NoteLinkPage struct {
 	Links []domain.NoteLink
 	Page  PageInfo
 }
 
+// ListNoteLinks reads one note's typed links in resource order.
 func (s *Store) ListNoteLinks(ctx context.Context, noteID domain.NoteID, page Page) (NoteLinkPage, error) {
 	size, err := page.limit()
 	if err != nil {
@@ -358,15 +369,14 @@ func (s *Store) ListNoteLinks(ctx context.Context, noteID domain.NoteID, page Pa
 		if err != nil {
 			return err
 		}
-		where := []string{"note_id = ?"}
+		where := []string{"l.note_id = ?"}
 		args := []any{string(noteID)}
 		if page.Cursor != "" {
-			where = append(where, "resource_id > ?")
+			where = append(where, "l.resource_id > ?")
 			args = append(args, after)
 		}
-		rows, err := r.Many(ctx, size+1,
-			`SELECT note_id, resource_id, created_at_ms FROM note_links WHERE `+
-				strings.Join(where, " AND ")+` ORDER BY resource_id ASC`, args...)
+		rows, err := r.Many(ctx, size+1, noteLinkSelect+" WHERE "+strings.Join(where, " AND ")+
+			` ORDER BY l.resource_id ASC`, args...)
 		if err != nil {
 			return err
 		}
@@ -378,25 +388,146 @@ func (s *Store) ListNoteLinks(ctx context.Context, noteID domain.NoteID, page Pa
 			return err
 		}
 		result.Page = info
-		result.Links = make([]domain.NoteLink, 0, len(rows))
-		for _, row := range rows {
-			note, err := row.String(0)
-			if err != nil {
-				return err
-			}
-			resource, err := row.String(1)
-			if err != nil {
-				return err
-			}
-			created, err := row.Int(2)
-			if err != nil {
-				return err
-			}
-			result.Links = append(result.Links, domain.NoteLink{
-				NoteID: domain.NoteID(note), ResourceID: domain.ResourceID(resource), CreatedAt: fromMS(created),
-			})
-		}
-		return nil
+		result.Links, err = scanNoteLinks(rows)
+		return err
 	})
 	return result, err
+}
+
+// NoteLinksForNotes reads the typed links for one page of notes with a bounded
+// join per read instead of one query per note.
+func (s *Store) NoteLinksForNotes(ctx context.Context, noteIDs []domain.NoteID) (map[domain.NoteID][]domain.NoteLink, error) {
+	out := map[domain.NoteID][]domain.NoteLink{}
+	if len(noteIDs) == 0 {
+		return out, nil
+	}
+	if len(noteIDs) > MaxPageSize {
+		return nil, fmt.Errorf("%w: note link read names %d notes", domain.ErrInvalid, len(noteIDs))
+	}
+	placeholders := make([]string, len(noteIDs))
+	args := make([]any, len(noteIDs))
+	for i, id := range noteIDs {
+		placeholders[i] = "?"
+		args[i] = string(id)
+	}
+	cursorNote, cursorResource := "", ""
+	err := s.read(ctx, func(ctx context.Context, r Reader) error {
+		for {
+			where := []string{"l.note_id IN (" + strings.Join(placeholders, ",") + ")"}
+			queryArgs := append([]any{}, args...)
+			if cursorNote != "" {
+				where = append(where, "(l.note_id > ? OR (l.note_id = ? AND l.resource_id > ?))")
+				queryArgs = append(queryArgs, cursorNote, cursorNote, cursorResource)
+			}
+			rows, err := r.Many(ctx, MaxPageSize+1, noteLinkSelect+" WHERE "+strings.Join(where, " AND ")+
+				` ORDER BY l.note_id ASC, l.resource_id ASC`, queryArgs...)
+			if err != nil {
+				return err
+			}
+			links, err := scanNoteLinks(rows)
+			if err != nil {
+				return err
+			}
+			for _, link := range links {
+				out[link.NoteID] = append(out[link.NoteID], link)
+			}
+			if len(rows) <= MaxPageSize {
+				return nil
+			}
+			last := rows[len(rows)-1]
+			cursorNote, err = last.String(0)
+			if err != nil {
+				return err
+			}
+			cursorResource, err = last.String(1)
+			if err != nil {
+				return err
+			}
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func scanNoteLinks(rows []Row) ([]domain.NoteLink, error) {
+	links := make([]domain.NoteLink, 0, len(rows))
+	for _, row := range rows {
+		link, err := scanNoteLink(row)
+		if err != nil {
+			return nil, err
+		}
+		links = append(links, link)
+	}
+	return links, nil
+}
+
+func scanNoteLink(row Row) (domain.NoteLink, error) {
+	note, err := row.String(0)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	resource, err := row.String(1)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	kindRaw, err := row.String(2)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	kind, err := domain.ParseLinkKind(kindRaw)
+	if err != nil {
+		return domain.NoteLink{}, fmt.Errorf("%w: %v", ErrCorrupt, err)
+	}
+	content, err := row.String(3)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	version, err := row.String(4)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	block, err := row.String(5)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	quote, err := row.String(6)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	start, err := row.Int(7)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	end, err := row.Int(8)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	page, err := row.Int(9)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	created, err := row.Int(10)
+	if err != nil {
+		return domain.NoteLink{}, err
+	}
+	// A content link's resource id is the content id; passage and highlight
+	// links carry it on the citation row.
+	if kind == domain.LinkContent {
+		content = resource
+	}
+	return domain.NoteLink{
+		NoteID:     domain.NoteID(note),
+		ResourceID: domain.ResourceID(resource),
+		Kind:       kind,
+		ContentID:  domain.ContentID(content),
+		VersionID:  domain.VersionID(version),
+		BlockID:    domain.BlockID(block),
+		Quote:      quote,
+		StartChar:  int(start),
+		EndChar:    int(end),
+		Page:       int(page),
+		CreatedAt:  fromMS(created),
+	}, nil
 }

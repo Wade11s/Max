@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/Wade11s/Max/internal/domain"
 )
 
 func TestReaderRejectsUnboundedQueries(t *testing.T) {
@@ -83,5 +86,63 @@ func TestPagedListUsesAcquiredIndex(t *testing.T) {
 	t.Log(plan)
 	if !strings.Contains(plan, "content_items_acquired") {
 		t.Fatalf("paged list does not use the acquired index:\n%s", plan)
+	}
+}
+
+func TestNoteLinksForNotesReadsOnePage(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(ctx, filepath.Join(t.TempDir(), "reader.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	first, err := s.CreateContent(ctx, CreateContentInput{Type: domain.ContentBlog, Title: "First source",
+		AcquiredAt: time.UnixMilli(1), Now: time.UnixMilli(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.CreateContent(ctx, CreateContentInput{Type: domain.ContentBlog, Title: "Second source",
+		AcquiredAt: time.UnixMilli(1), Now: time.UnixMilli(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	notes := make([]domain.NoteID, 0, 20)
+	for i := 0; i < 20; i++ {
+		note, err := s.CreateNote(ctx, CreateNoteInput{
+			ContentID: first.ID,
+			Title:     "Note",
+			Markdown:  "body",
+			Origin:    domain.OriginHuman,
+			Now:       time.UnixMilli(int64(i + 1)),
+		})
+		if err != nil {
+			t.Fatalf("CreateNote: %v", err)
+		}
+		if err := s.LinkNote(ctx, note.ID, domain.ResourceID(first.ID), time.UnixMilli(int64(i+1))); err != nil {
+			t.Fatalf("LinkNote first: %v", err)
+		}
+		if err := s.LinkNote(ctx, note.ID, domain.ResourceID(second.ID), time.UnixMilli(int64(i+1))); err != nil {
+			t.Fatalf("LinkNote second: %v", err)
+		}
+		notes = append(notes, note.ID)
+	}
+	reads := 0
+	s.observe = func(string, int) { reads++ }
+	links, err := s.NoteLinksForNotes(ctx, notes)
+	if err != nil {
+		t.Fatalf("NoteLinksForNotes: %v", err)
+	}
+	if reads != 1 {
+		t.Fatalf("note link read used %d queries for 20 notes", reads)
+	}
+	for _, note := range notes {
+		if len(links[note]) != 2 {
+			t.Fatalf("note %s links = %d", note, len(links[note]))
+		}
+		for _, link := range links[note] {
+			if link.Kind != domain.LinkContent || link.ContentID == "" {
+				t.Fatalf("link = %+v", link)
+			}
+		}
 	}
 }

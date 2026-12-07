@@ -81,12 +81,16 @@ func (s *Store) GetContent(ctx context.Context, id domain.ContentID) (domain.Con
 }
 
 type ContentQuery struct {
-	Page        Page
-	State       *domain.ReadingState
-	Type        *domain.ContentType
-	Archived    *bool
-	Shortlisted *bool
-	Inbox       bool
+	Page         Page
+	State        *domain.ReadingState
+	Type         *domain.ContentType
+	Archived     *bool
+	Shortlisted  *bool
+	Inbox        bool
+	TagID        *domain.TagID
+	AcquiredFrom *time.Time
+	AcquiredTo   *time.Time
+	Sort         domain.ViewSort
 }
 
 type ContentPage struct {
@@ -94,56 +98,97 @@ type ContentPage struct {
 	Page  PageInfo
 }
 
-func (s *Store) ListContent(ctx context.Context, query ContentQuery) (ContentPage, error) {
-	if query.State != nil && !query.State.Valid() {
-		return ContentPage{}, fmt.Errorf("%w: reading state %q", domain.ErrInvalid, *query.State)
+func (q ContentQuery) sort() (domain.ViewSort, error) {
+	if q.Sort == "" {
+		return domain.SortNewest, nil
 	}
-	if query.Type != nil && !query.Type.Valid() {
-		return ContentPage{}, fmt.Errorf("%w: content type %q", domain.ErrInvalid, *query.Type)
+	if !q.Sort.Valid() {
+		return "", fmt.Errorf("%w: content sort %q", domain.ErrInvalid, q.Sort)
+	}
+	return q.Sort, nil
+}
+
+func (q ContentQuery) where() ([]string, []any, error) {
+	if q.State != nil && !q.State.Valid() {
+		return nil, nil, fmt.Errorf("%w: reading state %q", domain.ErrInvalid, *q.State)
+	}
+	if q.Type != nil && !q.Type.Valid() {
+		return nil, nil, fmt.Errorf("%w: content type %q", domain.ErrInvalid, *q.Type)
+	}
+	where := []string{"1=1"}
+	args := []any{}
+	if q.State != nil {
+		where = append(where, "reading_state = ?")
+		args = append(args, string(*q.State))
+	}
+	if q.Type != nil {
+		where = append(where, "content_type = ?")
+		args = append(args, string(*q.Type))
+	}
+	if q.Archived != nil {
+		if *q.Archived {
+			where = append(where, "archived_at_ms IS NOT NULL")
+		} else {
+			where = append(where, "archived_at_ms IS NULL")
+		}
+	}
+	if q.Shortlisted != nil {
+		if *q.Shortlisted {
+			where = append(where, "shortlisted_at_ms IS NOT NULL")
+		} else {
+			where = append(where, "shortlisted_at_ms IS NULL")
+		}
+	}
+	if q.Inbox {
+		where = append(where, "triaged_at_ms IS NULL")
+	}
+	if q.TagID != nil {
+		where = append(where, "EXISTS (SELECT 1 FROM tag_assignments ta WHERE ta.resource_id = content_items.content_id AND ta.tag_id = ?)")
+		args = append(args, string(*q.TagID))
+	}
+	if q.AcquiredFrom != nil {
+		where = append(where, "acquired_at_ms >= ?")
+		args = append(args, toMS(*q.AcquiredFrom))
+	}
+	if q.AcquiredTo != nil {
+		where = append(where, "acquired_at_ms < ?")
+		args = append(args, toMS(*q.AcquiredTo))
+	}
+	return where, args, nil
+}
+
+func (s *Store) ListContent(ctx context.Context, query ContentQuery) (ContentPage, error) {
+	sort, err := query.sort()
+	if err != nil {
+		return ContentPage{}, err
 	}
 	size, err := query.Page.limit()
 	if err != nil {
 		return ContentPage{}, err
 	}
+	where, args, err := query.where()
+	if err != nil {
+		return ContentPage{}, err
+	}
 	var result ContentPage
 	err = s.read(ctx, func(ctx context.Context, r Reader) error {
-		where := []string{"1=1"}
-		args := []any{}
-		if query.State != nil {
-			where = append(where, "reading_state = ?")
-			args = append(args, string(*query.State))
-		}
-		if query.Type != nil {
-			where = append(where, "content_type = ?")
-			args = append(args, string(*query.Type))
-		}
-		if query.Archived != nil {
-			if *query.Archived {
-				where = append(where, "archived_at_ms IS NOT NULL")
-			} else {
-				where = append(where, "archived_at_ms IS NULL")
-			}
-		}
-		if query.Shortlisted != nil {
-			if *query.Shortlisted {
-				where = append(where, "shortlisted_at_ms IS NOT NULL")
-			} else {
-				where = append(where, "shortlisted_at_ms IS NULL")
-			}
-		}
-		if query.Inbox {
-			where = append(where, "triaged_at_ms IS NULL")
-		}
 		n, id, err := decodeCursor(query.Page.Cursor)
 		if err != nil {
 			return err
 		}
+		order := " ORDER BY acquired_at_ms DESC, content_id DESC"
 		if query.Page.Cursor != "" {
-			where = append(where, "(acquired_at_ms < ? OR (acquired_at_ms = ? AND content_id < ?))")
+			if sort == domain.SortOldest {
+				where = append(where, "(acquired_at_ms > ? OR (acquired_at_ms = ? AND content_id > ?))")
+			} else {
+				where = append(where, "(acquired_at_ms < ? OR (acquired_at_ms = ? AND content_id < ?))")
+			}
 			args = append(args, n, n, id)
 		}
-		sql := `SELECT ` + contentColumns + ` FROM content_items WHERE ` + strings.Join(where, " AND ") +
-			` ORDER BY acquired_at_ms DESC, content_id DESC`
+		if sort == domain.SortOldest {
+			order = " ORDER BY acquired_at_ms ASC, content_id ASC"
+		}
+		sql := `SELECT ` + contentColumns + ` FROM content_items WHERE ` + strings.Join(where, " AND ") + order
 		rows, err := r.Many(ctx, size+1, sql, args...)
 		if err != nil {
 			return err
@@ -161,6 +206,27 @@ func (s *Store) ListContent(ctx context.Context, query ContentQuery) (ContentPag
 		return err
 	})
 	return result, err
+}
+
+func (s *Store) CountContent(ctx context.Context, query ContentQuery) (int, error) {
+	where, args, err := query.where()
+	if err != nil {
+		return 0, err
+	}
+	var total int
+	err = s.read(ctx, func(ctx context.Context, r Reader) error {
+		row, err := r.One(ctx, `SELECT COUNT(*) FROM content_items WHERE `+strings.Join(where, " AND "), args...)
+		if err != nil {
+			return err
+		}
+		n, err := row.Int(0)
+		if err != nil {
+			return err
+		}
+		total = int(n)
+		return nil
+	})
+	return total, err
 }
 
 func (s *Store) ListContinueReading(ctx context.Context, page Page) (ContentPage, error) {

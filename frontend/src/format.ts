@@ -56,6 +56,54 @@ export function readingTime(minutes: number): string {
   return `${Math.round(minutes)} min read`;
 }
 
+export function totalReadingTime(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes < 1) {
+    return "No reading queued";
+  }
+  const rounded = Math.round(minutes);
+  if (rounded < 60) {
+    return `${rounded} min total`;
+  }
+  const hours = Math.floor(rounded / 60);
+  const rest = rounded % 60;
+  return rest ? `${hours} h ${rest} min total` : `${hours} h total`;
+}
+
+export function progressLabel(bps: number): string {
+  const percent = Math.max(0, Math.min(100, Math.round(bps / 100)));
+  return `${percent}%`;
+}
+
+export function formatDay(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "Unknown day";
+  }
+  return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+export function formatWeek(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "Unknown week";
+  }
+  const end = new Date(date);
+  end.setDate(end.getDate() + 6);
+  return `${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${end.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+}
+
+export function completionLabel(completion: string): string {
+  return completion === "skimmed" ? "Skimmed" : "Read";
+}
+
+export function noteExcerpt(markdown: string, limit = 110): string {
+  const line = markdown.replace(/\s+/g, " ").trim();
+  if (line.length <= limit) {
+    return line;
+  }
+  return `${line.slice(0, limit - 1)}…`;
+}
+
 export function hostLabel(item: Pick<Item, "source" | "canonicalUrl">): string {
   if (item.canonicalUrl.startsWith("file://")) {
     return "Local PDF";

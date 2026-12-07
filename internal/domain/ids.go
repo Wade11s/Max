@@ -16,6 +16,7 @@ type (
 	TaskID           string
 	EventID          string
 	RecommendationID string
+	SavedViewID      string
 )
 
 func NewContentID() ContentID               { return ContentID("ci_" + rand.Text()) }
@@ -31,3 +32,4 @@ func NewNoteID() NoteID                     { return NoteID("nt_" + rand.Text())
 func NewTaskID() TaskID                     { return TaskID("tk_" + rand.Text()) }
 func NewEventID() EventID                   { return EventID("ev_" + rand.Text()) }
 func NewRecommendationID() RecommendationID { return RecommendationID("rc_" + rand.Text()) }
+func NewSavedViewID() SavedViewID           { return SavedViewID("sv_" + rand.Text()) }

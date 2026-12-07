@@ -1,4 +1,5 @@
-import type { Item } from "../mygo";
+import { useState } from "react";
+import type { Item, SavedView, Tag } from "../mygo";
 import { CONTENT_TYPES } from "../format";
 import { ItemCard } from "../components/ItemCard";
 
@@ -8,13 +9,25 @@ type Props = {
   loading: boolean;
   contentType: string;
   readingState: string;
+  tagID: string;
+  sort: string;
+  tags: Tag[];
+  savedViews: SavedView[];
+  busy: boolean;
   onType: (value: string) => void;
   onState: (value: string) => void;
+  onTag: (value: string) => void;
+  onSort: (value: string) => void;
   onLoadMore: () => void;
   onOpen: (id: string) => void;
   onSelect: (id: string) => void;
   selectedId: string | null;
   onCapture: () => void;
+  onSaveView: (name: string) => void;
+  onApplyView: (view: SavedView) => void;
+  onPinView: (view: SavedView, pinned: boolean) => void;
+  onDeleteView: (view: SavedView) => void;
+  onManageTags: () => void;
 };
 
 const STATE_FILTERS = [
@@ -30,17 +43,106 @@ export function LibraryView({
   loading,
   contentType,
   readingState,
+  tagID,
+  sort,
+  tags,
+  savedViews,
+  busy,
   onType,
   onState,
+  onTag,
+  onSort,
   onLoadMore,
   onOpen,
   onSelect,
   selectedId,
   onCapture,
+  onSaveView,
+  onApplyView,
+  onPinView,
+  onDeleteView,
+  onManageTags,
 }: Props) {
-  const filtered = Boolean(contentType || readingState);
+  const [viewName, setViewName] = useState("");
+  const filtered = Boolean(contentType || readingState || tagID);
+  const pinnedTags = tags.filter((tag) => tag.pinned);
   return (
     <div className="library-wrap">
+      <div className="saved-views" aria-label="Saved views">
+        {savedViews.map((view) => (
+          <span className="saved-view" key={view.id} data-view-id={view.id}>
+            <button
+              type="button"
+              className="saved-view-name"
+              onClick={() => onApplyView(view)}
+              title={`Apply ${view.name}`}
+            >
+              {view.name}
+            </button>
+            <button
+              type="button"
+              className={view.pinned ? "pin-button active" : "pin-button"}
+              aria-label={view.pinned ? `Unpin ${view.name}` : `Pin ${view.name}`}
+              aria-pressed={view.pinned}
+              disabled={busy}
+              onClick={() => onPinView(view, !view.pinned)}
+            >
+              {view.pinned ? "★" : "☆"}
+            </button>
+            <button
+              type="button"
+              className="tag-remove"
+              aria-label={`Delete saved view ${view.name}`}
+              disabled={busy}
+              onClick={() => onDeleteView(view)}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <form
+          className="save-view-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (viewName.trim()) {
+              onSaveView(viewName.trim());
+              setViewName("");
+            }
+          }}
+        >
+          <input
+            aria-label="Saved view name"
+            placeholder="Save current filters"
+            value={viewName}
+            maxLength={60}
+            onChange={(event) => setViewName(event.target.value)}
+          />
+          <button type="submit" className="secondary small" disabled={busy || !viewName.trim()}>
+            Save view
+          </button>
+        </form>
+        <button type="button" className="ghost small" onClick={onManageTags}>
+          Manage tags
+        </button>
+      </div>
+
+      {pinnedTags.length > 0 && (
+        <div className="pinned-tags" aria-label="Pinned tags">
+          <span className="eyebrow">Pinned tags</span>
+          {pinnedTags.map((tag) => (
+            <button
+              key={tag.id}
+              type="button"
+              className={tagID === tag.id ? "tag-chip active" : "tag-chip"}
+              aria-pressed={tagID === tag.id}
+              onClick={() => onTag(tagID === tag.id ? "" : tag.id)}
+            >
+              {tag.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="filter-bar" role="toolbar" aria-label="Library filters">
         <div className="segmented" role="group" aria-label="Content type">
           {CONTENT_TYPES.map((choice) => (
@@ -63,6 +165,24 @@ export function LibraryView({
                 {choice.label}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="state-filter">
+          <span className="visually-hidden">Tag</span>
+          <select value={tagID} onChange={(event) => onTag(event.target.value)}>
+            <option value="">All tags</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="state-filter">
+          <span className="visually-hidden">Sort</span>
+          <select value={sort || "newest"} onChange={(event) => onSort(event.target.value)}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
           </select>
         </label>
       </div>

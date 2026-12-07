@@ -1,29 +1,58 @@
-import type { Item } from "../mygo";
+import type { Assignment, Item, Tag } from "../mygo";
 import { hostLabel, readingTime, relativeTime, typeLabel } from "../format";
 import { ExtractionBadge } from "./ExtractionBadge";
+import { ReadingControls } from "./ReadingControls";
+import { TagChips } from "./TagChips";
 
 type Props = {
   item: Item | null;
+  tags: Tag[];
+  assignments: Assignment[];
+  busy: boolean;
   onOpen: (id: string) => void;
   onRetry: (id: string) => void;
   retrying: boolean;
+  onShortlist: (on: boolean) => void;
+  onArchive: (archived: boolean) => void;
+  onProgress: (bps: number) => void;
+  onFinish: (kind: "read" | "skimmed") => void;
+  onReopen: () => void;
+  onAssignTag: (tagID: string) => void;
+  onRemoveTag: (assignmentID: string) => void;
+  onManageTags: () => void;
 };
 
-export function DetailPanel({ item, onOpen, onRetry, retrying }: Props) {
+export function DetailPanel({
+  item,
+  tags,
+  assignments,
+  busy,
+  onOpen,
+  onRetry,
+  retrying,
+  onShortlist,
+  onArchive,
+  onProgress,
+  onFinish,
+  onReopen,
+  onAssignTag,
+  onRemoveTag,
+  onManageTags,
+}: Props) {
   if (!item) {
     return (
       <aside className="detail-panel" aria-label="Item details">
         <p className="eyebrow">Details</p>
         <h2 className="panel-title">Nothing selected</h2>
         <p className="panel-copy">
-          Select a capture to inspect its extraction state. Double-click a row or
-          press Read to open it.
+          Select a capture to inspect its extraction state. Double-click a row or press Read
+          to open it.
         </p>
         <div className="panel-note">
           <p className="eyebrow">Local by default</p>
           <p className="panel-copy">
-            Original files and normalized text stay in your reader data directory.
-            Captured pages are fetched once and never uploaded.
+            Original files and normalized text stay in your reader data directory. Captured
+            pages are fetched once and never uploaded.
           </p>
         </div>
         <div className="shortcut-list">
@@ -50,6 +79,16 @@ export function DetailPanel({ item, onOpen, onRetry, retrying }: Props) {
         {item.author && <span className="dot"> · </span>}
         <span>{hostLabel(item)}</span>
       </p>
+
+      <ReadingControls
+        item={item}
+        busy={busy}
+        onShortlist={onShortlist}
+        onArchive={onArchive}
+        onProgress={onProgress}
+        onFinish={onFinish}
+        onReopen={onReopen}
+      />
 
       <dl className="detail-list">
         <div>
@@ -98,6 +137,22 @@ export function DetailPanel({ item, onOpen, onRetry, retrying }: Props) {
       <div className="detail-url" title={item.canonicalUrl}>
         {item.canonicalUrl}
       </div>
+
+      <section className="detail-tags">
+        <div className="panel-heading compact">
+          <p className="eyebrow">Tags</p>
+          <button type="button" className="ghost small" onClick={onManageTags}>
+            Manage
+          </button>
+        </div>
+        <TagChips
+          tags={tags}
+          assignments={assignments}
+          busy={busy}
+          onAssign={onAssignTag}
+          onRemove={onRemoveTag}
+        />
+      </section>
 
       <button
         type="button"

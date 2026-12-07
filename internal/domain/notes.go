@@ -16,10 +16,56 @@ type Note struct {
 	UpdatedAt time.Time
 }
 
+// LinkKind is the resource a note links to.
+type LinkKind string
+
+const (
+	LinkContent   LinkKind = "content"
+	LinkPassage   LinkKind = "passage"
+	LinkHighlight LinkKind = "highlight"
+	LinkNote      LinkKind = "note"
+	LinkSummary   LinkKind = "summary"
+)
+
+func (k LinkKind) Valid() bool {
+	switch k {
+	case LinkContent, LinkPassage, LinkHighlight, LinkNote, LinkSummary:
+		return true
+	}
+	return false
+}
+
+// NoteLink joins a note to a resource. Passage and highlight links carry the
+// citation the reader needs to reopen the source passage.
 type NoteLink struct {
 	NoteID     NoteID
 	ResourceID ResourceID
+	Kind       LinkKind
+	ContentID  ContentID
+	VersionID  VersionID
+	BlockID    BlockID
+	Quote      string
+	StartChar  int
+	EndChar    int
+	Page       int
 	CreatedAt  time.Time
+}
+
+// ParseLinkKind maps a resource kind to the typed note link kind.
+func ParseLinkKind(raw string) (LinkKind, error) {
+	switch raw {
+	case "content_item", "content":
+		return LinkContent, nil
+	case "passage":
+		return LinkPassage, nil
+	case "highlight":
+		return LinkHighlight, nil
+	case "note":
+		return LinkNote, nil
+	case "summary":
+		return LinkSummary, nil
+	}
+	return "", invalidf("note link kind %q", raw)
 }
 
 type NoteRevision struct {
