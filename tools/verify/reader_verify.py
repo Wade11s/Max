@@ -58,6 +58,14 @@ class CliError(RuntimeError):
         self.detail = detail
 
 
+def cycle_error(err: Exception) -> CliError:
+    """Keep a CliError's exit code; anything else is an environment failure."""
+    if isinstance(err, CliError):
+        return err
+    code = EXIT_ENV if isinstance(err, (Failure, OSError)) else EXIT_CHECK
+    return CliError(str(err) or type(err).__name__, code)
+
+
 def load_harness():
     if not HARNESS_PATH.is_file():
         raise CliError(f"missing harness: {HARNESS_PATH}", EXIT_ENV)
@@ -139,6 +147,32 @@ def load_session(run_dir: Path) -> dict:
 
 def save_session(run_dir: Path, session: dict) -> None:
     write_json(session_path(run_dir), session)
+
+
+def expected_scratch(run_dir: Path) -> dict[str, Path]:
+    """The only scratch paths launch creates inside a run directory."""
+    return {
+        "dataDir": run_dir / "data",
+        "socket": run_dir / "automation.sock",
+        "log": run_dir / "automation.log",
+    }
+
+
+def verified_scratch(session: dict, run_dir: Path) -> dict[str, Path]:
+    """Bind the session's scratch paths to this run, or refuse before any delete."""
+    paths: dict[str, Path] = {}
+    for key, expected in expected_scratch(run_dir).items():
+        recorded = Path(session.get(key) or "").resolve()
+        if recorded != expected.resolve():
+            raise CliError(
+                f"session {key} {recorded} is not this run's {expected}; refusing cleanup",
+                EXIT_ENV,
+                sessionPath=key,
+                recorded=str(recorded),
+                expected=str(expected),
+            )
+        paths[key] = recorded
+    return paths
 
 
 def ps_field(pid: int, field: str) -> str:
@@ -602,31 +636,51 @@ def command_evidence(args) -> dict:
             path = report_path.parent / side
             if not path.is_file():
                 problems.append(f"missing {path}")
+    expected = expected_scratch(run_dir)
+    cleanup_problems: list[str] = []
     cleanup_path = evidence_dir / "cleanup.json"
     cleanup = None
-    if cleanup_path.is_file():
-        cleanup = read_json(cleanup_path)
+    if not cleanup_path.is_file():
+        cleanup_problems.append(f"missing cleanup record {cleanup_path}")
+    else:
+        try:
+            cleanup = read_json(cleanup_path)
+        except (OSError, ValueError) as err:
+            cleanup_problems.append(f"unreadable cleanup record {cleanup_path}: {err}")
+    if cleanup is not None:
         log = evidence_dir / "app.log"
-        if log.is_file():
-            if sha256_file(log) != cleanup.get("logSha256"):
-                problems.append(f"app log changed {log}")
-        else:
-            problems.append(f"missing app log {log}")
-        data_dir = Path(cleanup.get("dataDir", ""))
-        if data_dir == Path(""):
-            problems.append("cleanup record has no data directory")
-        elif data_dir.exists():
-            problems.append(f"data directory survived cleanup: {data_dir}")
-        socket_path = Path(cleanup.get("socket", ""))
-        if socket_path != Path("") and socket_path.exists():
-            problems.append(f"automation socket survived cleanup: {socket_path}")
+        if not log.is_file():
+            cleanup_problems.append(f"missing app log {log}")
+        elif sha256_file(log) != cleanup.get("logSha256"):
+            cleanup_problems.append(f"app log does not match the recorded logSha256 {log}")
+        recorded_checks = cleanup.get("checks")
+        if not isinstance(recorded_checks, list) or not recorded_checks:
+            cleanup_problems.append("cleanup record has no checks")
+        elif not all(isinstance(entry, dict) and entry.get("ok") for entry in recorded_checks):
+            failed = [entry.get("label") for entry in recorded_checks
+                      if not (isinstance(entry, dict) and entry.get("ok"))]
+            cleanup_problems.append(f"cleanup checks failed: {failed}")
+        for key in ("dataDir", "socket"):
+            recorded = cleanup.get(key)
+            if not isinstance(recorded, str) or not recorded:
+                cleanup_problems.append(f"cleanup record has no {key}")
+            elif Path(recorded).resolve() != expected[key].resolve():
+                cleanup_problems.append(
+                    f"cleanup record {key} {recorded} is not this run's {expected[key]}"
+                )
+    for key, label in (("dataDir", "data directory"), ("socket", "automation socket")):
+        if expected[key].exists():
+            cleanup_problems.append(f"{label} survived cleanup: {expected[key]}")
+    if session.get("state") != "cleaned":
+        cleanup_problems.append(f"session state is {session.get('state')!r}, not cleaned")
+    problems.extend(cleanup_problems)
     return {
         "ok": not problems,
         "runId": session.get("runId"),
         "runDir": str(run_dir),
         "evidenceDir": str(evidence_dir),
         "features": [path.parent.name for path in feature_reports],
-        "cleaned": cleanup is not None,
+        "cleaned": not cleanup_problems,
         "artifacts": artifacts,
         "files": evidence_files(evidence_dir) if evidence_dir.is_dir() else {},
         "problems": problems,
@@ -638,6 +692,10 @@ def command_evidence(args) -> dict:
 def command_cleanup(args) -> dict:
     run_dir = Path(args.run_dir).resolve()
     session = load_session(run_dir)
+    scratch = verified_scratch(session, run_dir)
+    data_dir = scratch["dataDir"]
+    socket_path = scratch["socket"]
+    log_path = scratch["log"]
     evidence_dir = Path(session["evidenceDir"])
     evidence_dir.mkdir(parents=True, exist_ok=True)
     checks: list[dict] = []
@@ -665,8 +723,6 @@ def command_cleanup(args) -> dict:
             "checks": checks,
         }
 
-    socket_path = Path(session["socket"])
-    data_dir = Path(session["dataDir"])
     pid = session.get("pid") if isinstance(session.get("pid"), int) else None
     started = time.perf_counter()
     owners = unix_socket_owners(str(socket_path)) if socket_path.exists() else set()
@@ -722,7 +778,6 @@ def command_cleanup(args) -> dict:
             )
         socket_path.unlink()
     check(not socket_path.exists(), "automation socket removed", str(socket_path))
-    log_path = Path(session["log"])
     log_sha = None
     if log_path.is_file():
         shutil.copyfile(log_path, evidence_dir / "app.log")
@@ -1465,6 +1520,10 @@ def command_drive(args) -> dict:
     session = load_session(run_dir)
     if session.get("state") != "running":
         raise CliError(f"session is {session.get('state')!r}, not running", EXIT_USAGE)
+    before = read_facts(Path(session["dataDir"]))
+    if before["counts"]["content_items"] != 0:
+        raise CliError("run is not fresh: content_items is not empty", EXIT_USAGE,
+                       counts=before["counts"])
     doctor = doctor_checks(session, min(args.timeout, 15))
     if not doctor["ok"]:
         failed = [entry["label"] for entry in doctor["checks"] if not entry["ok"]]
@@ -1484,10 +1543,6 @@ def command_drive(args) -> dict:
     error = None
     fixture_base = ""
     try:
-        before = read_facts(Path(session["dataDir"]))
-        if before["counts"]["content_items"] != 0:
-            raise CliError("run is not fresh: content_items is not empty", EXIT_USAGE,
-                           counts=before["counts"])
         with wall_clock(args.timeout, "drive"):
             server = H.FixtureServer()
             fixture_base = server.base
@@ -1506,7 +1561,9 @@ def command_drive(args) -> dict:
         error = str(err)
         if ctx is not None:
             ctx.check(False, "drive finished within the timeout", error)
-    except (CliError, Failure, OSError) as err:
+    except CliError:
+        raise
+    except (Failure, OSError) as err:
         error = str(err)
         if ctx is not None:
             ctx.check(False, "drive completed without an exception", error)
@@ -1578,7 +1635,7 @@ def command_cycle(args) -> dict:
     run_id = args.run_id or new_run_id()
     phases: dict[str, dict] = {}
     launch_result = None
-    error = None
+    failure: CliError | None = None
     candidate = root / "runs" / run_id
     existed_before = candidate.exists()
     try:
@@ -1610,11 +1667,11 @@ def command_cycle(args) -> dict:
                            "screenshots": len(drive["screenshots"])}
         if not drive["ok"]:
             raise CliError(drive.get("error", "drive failed"), EXIT_CHECK)
-    except BaseException as err:
-        error = str(err)
-        if not existed_before and session_path(candidate).is_file():
-            launch_result = {"runDir": str(candidate)}
+    except Exception as err:
+        failure = cycle_error(err)
     finally:
+        if launch_result is None and not existed_before and session_path(candidate).is_file():
+            launch_result = {"runDir": str(candidate)}
         if launch_result is not None:
             started = time.perf_counter()
             try:
@@ -1625,14 +1682,17 @@ def command_cycle(args) -> dict:
                     "ok": cleanup["ok"],
                     "seconds": round(time.perf_counter() - started, 3),
                 }
-            except BaseException as err:
+                if not cleanup["ok"]:
+                    failure = failure or CliError("cleanup failed", EXIT_CHECK,
+                                                  checks=cleanup.get("checks"))
+            except Exception as err:
                 phases["cleanup"] = {"ok": False, "seconds": round(time.perf_counter() - started, 3),
                                      "error": str(err)}
-                error = error or str(err)
+                failure = failure or cycle_error(err)
     checked = None
     if launch_result is not None:
         started = time.perf_counter()
-        with contextlib.suppress(BaseException):
+        with contextlib.suppress(Exception):
             checked = command_evidence(
                 argparse.Namespace(run_dir=launch_result["runDir"])
             )
@@ -1640,22 +1700,28 @@ def command_cycle(args) -> dict:
             "ok": bool(checked and checked["ok"]),
             "seconds": round(time.perf_counter() - started, 3),
         }
-    ok = (
-        error is None
+    result = {
+        "ok": failure is None
         and launch_result is not None
         and checked is not None
-        and checked["ok"]
-        and all(phase.get("ok") for name, phase in phases.items() if name != "evidence")
-    )
-    return {
-        "ok": ok,
+        and checked["ok"],
         "runId": run_id,
         "runDir": launch_result["runDir"] if launch_result else None,
         "feature": args.feature,
         "phases": phases,
         "evidence": checked,
-        "error": error,
     }
+    if failure is not None:
+        detail = {
+            "runId": run_id,
+            "runDir": result["runDir"],
+            "feature": args.feature,
+            "phases": phases,
+            "evidence": checked,
+        }
+        detail.update(failure.detail)
+        raise CliError(str(failure), failure.code, **detail)
+    return result
 
 
 

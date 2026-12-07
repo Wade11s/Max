@@ -54,7 +54,7 @@ Do not retry a drive on a failed doctor. Cleanup and launch a fresh run. A chang
 
 ## Drive
 
-One feature per fresh run. Each drive refuses unless `content_items` is empty, runs doctor first, and starts a local fixture server on `127.0.0.1` with an ephemeral port.
+One feature per fresh run. Each drive refuses unless `content_items` is empty, then runs doctor, then starts a local fixture server on `127.0.0.1` with an ephemeral port. The freshness refusal is a usage error: it exits `2` before any evidence is written, so the same run can be retried once its data directory is fresh. A drive that ran and failed a check writes its evidence and exits `1`. A drive that cannot reach the app at all exits with the environment code instead of a plain `1`.
 
 ```sh
 python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature reader-controls
@@ -98,7 +98,7 @@ Validate evidence after cleanup and require `ok: true`.
 python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"
 ```
 
-This checks that every recorded screenshot still matches its hash, that each feature has its report, that the copied app log matches the cleanup record, and that the data directory and socket are gone. A cleanup that eats the proof fails here. It validates artifacts, not behavior, so the drive's own `ok` must also be true.
+This checks that every recorded screenshot still matches its hash, that each feature has its report, that a cleanup record exists, that the copied app log matches it, that the record's own checks all passed, that the record names this run's own `data` directory and `automation.sock`, and that both are gone. A missing or unreadable `cleanup.json` is a problem, and so is a surviving data directory or socket. `ok` is never true without a valid cleanup record, and `cleaned` is false whenever any of these problems exists. A cleanup that eats the proof fails here. It validates artifacts, not behavior, so the drive's own `ok` must also be true.
 
 ## Cleanup
 
@@ -108,6 +108,7 @@ python3 tools/verify/reader_verify.py cleanup --run-dir "$RUN_DIR"
 
 Cleanup converges the run to a closed state:
 
+- It binds the session to this run before it touches anything. The recorded data directory, socket, and log must be exactly `<runDir>/data`, `<runDir>/automation.sock`, and `<runDir>/automation.log`. A session that names any other path is refused with exit `3`, and nothing is signalled, unlinked, or deleted. A sentinel directory outside the run always survives.
 - It verifies the socket has no owner other than the recorded pid before touching anything.
 - It verifies the pid is still the process launch recorded, using pid, `ps` start time, and `ps` command. A reused pid is never signalled.
 - It closes the window through the automation socket, waits for exit, then uses SIGTERM and SIGKILL only on that recorded pid.
@@ -132,7 +133,7 @@ The data directory is deliberately removed. Read any post-run database fact befo
 | `cleanup --run-dir DIR` | close the owned app and remove scratch, keep evidence |
 | `cycle --feature NAME` | launch, doctor, drive, cleanup, and evidence in one call |
 
-`cycle` is the fast proof for one feature and prints each phase with its seconds. `--timeout` bounds the drive; `cycle` caps launch at 45 seconds and uses 15 seconds for doctor and 30 seconds for cleanup. All commands print JSON on stdout. Exit codes are `0` pass, `1` check failed, `2` usage, `3` environment or ownership.
+`cycle` is the fast proof for one feature and prints each phase with its seconds. `--timeout` bounds the drive; `cycle` caps launch at 45 seconds and uses 15 seconds for doctor and 30 seconds for cleanup. It still cleans up after a failed phase, then exits with that phase's own code: a missing app path gives `2`, a launch environment or ownership failure gives `3`, and a completed run with a failed check gives `1`. All commands print JSON on stdout. Exit codes are `0` pass, `1` check failed, `2` usage, `3` environment or ownership.
 
 Check the helper contracts before trusting a failed run. `tools/verify/selftest.py` is executable and needs only a built app.
 
@@ -140,7 +141,7 @@ Check the helper contracts before trusting a failed run. `tools/verify/selftest.
 python3 tools/verify/selftest.py
 ```
 
-It checks argument rejection, the socket timeout, refusal to touch a foreign socket, refusal to signal a reused pid, cleanup after SIGKILL, cleanup idempotence, and that the crash log and cleanup record survive. Exit `0` means every contract held.
+It checks argument rejection, the socket timeout, refusal to touch a foreign socket, refusal to signal a reused pid, refusal to delete a data directory outside the run, cleanup after SIGKILL, cleanup idempotence, that the crash log and cleanup record survive, that evidence fails without a cleanup record or with scratch left behind, that a non-fresh drive exits `2` and writes nothing, that `cycle` keeps the `2` and `3` codes of a failed phase, and that `launch` honours `--app` and refuses a missing app with exit `2`. Exit `0` means every contract held.
 
 The deeper legacy harness still owns long scenario and restart proofs.
 
