@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Local reader extraction notes</title>
+<meta name="author" content="Reader Team"><meta property="og:site_name" content="Reader Notes">
+</head><body><header>Product docs</header><article><h1>Local reader extraction notes</h1>
+<p>Extraction notes for a local personal reader.</p>
+<p>The HTML parser selects the main article body and drops navigation, newsletter prompts, and repeated page chrome. The test fixture includes both so a regression is visible.</p>
+<p>A PDF is read page by page with PDFium on WebAssembly. The build uses CGO_ENABLED=0 and stores the original bytes before any parser runs.</p>
+<p>Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.</p>
+<p>Quality checks reject an empty body and text that lost word boundaries. A long run without whitespace is treated as a parser failure, not as an article.</p>
+<p>Blocks carry a version, a rune range, an optional page, and a stable anchor. Citations can later identify the same source slice.</p>
+<p>Search chunks split at a whitespace boundary near the middle of each maximum chunk. No text is dropped or reordered.</p>
+<p>Failed extraction records a stable code and a message. The item stays in Inbox and Library, exposes no blocks, and offers retry.</p>
+<p>Startup lists pending versions, starts one extraction worker, and requeues stored originals. A process that stopped mid-extraction converges on the next launch.</p>
+<p>Performance budgets are regression guards. A hundred-page PDF must finish under a minute on the target machine, with required phrases present.</p>
+<p>Captured content is untrusted data. The initial version does not send it to an Agent yet, and the UI does not treat page instructions as app commands.</p>
+<p>The Reader column keeps a comfortable measure between sixty-five and eighty characters for Latin text. Page markers separate PDF pages without a second scroll region.</p>
+</article></body></html>

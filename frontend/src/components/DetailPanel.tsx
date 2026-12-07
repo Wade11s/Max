@@ -1,0 +1,112 @@
+import type { Item } from "../mygo";
+import { hostLabel, readingTime, relativeTime, typeLabel } from "../format";
+import { ExtractionBadge } from "./ExtractionBadge";
+
+type Props = {
+  item: Item | null;
+  onOpen: (id: string) => void;
+  onRetry: (id: string) => void;
+  retrying: boolean;
+};
+
+export function DetailPanel({ item, onOpen, onRetry, retrying }: Props) {
+  if (!item) {
+    return (
+      <aside className="detail-panel" aria-label="Item details">
+        <p className="eyebrow">Details</p>
+        <h2 className="panel-title">Nothing selected</h2>
+        <p className="panel-copy">
+          Select a capture to inspect its extraction state. Double-click a row or
+          press Read to open it.
+        </p>
+        <div className="panel-note">
+          <p className="eyebrow">Local by default</p>
+          <p className="panel-copy">
+            Original files and normalized text stay in your reader data directory.
+            Captured pages are fetched once and never uploaded.
+          </p>
+        </div>
+        <div className="shortcut-list">
+          <span>
+            <kbd>⌘N</kbd> Capture
+          </span>
+          <span>
+            <kbd>Esc</kbd> Close dialog
+          </span>
+        </div>
+      </aside>
+    );
+  }
+  return (
+    <aside className="detail-panel" aria-label="Item details">
+      <p className="eyebrow">Details</p>
+      <div className="detail-type">
+        <span className="type-label">{typeLabel(item.type)}</span>
+        <span className="state-label">{item.readingState}</span>
+      </div>
+      <h2 className="panel-title">{item.title}</h2>
+      <p className="panel-copy">
+        {item.author && <span>{item.author}</span>}
+        {item.author && <span className="dot"> · </span>}
+        <span>{hostLabel(item)}</span>
+      </p>
+
+      <dl className="detail-list">
+        <div>
+          <dt>Captured</dt>
+          <dd>{relativeTime(item.acquiredAt)}</dd>
+        </div>
+        <div>
+          <dt>Reading time</dt>
+          <dd>{readingTime(item.readingMinutes)}</dd>
+        </div>
+        <div>
+          <dt>Version</dt>
+          <dd>{item.versionOrdinal || "None"}</dd>
+        </div>
+        <div>
+          <dt>Extraction</dt>
+          <dd>
+            <ExtractionBadge item={item} />
+          </dd>
+        </div>
+      </dl>
+
+      {item.extractionState === "failed" && (
+        <div className="extraction-failure" role="status">
+          <p className="failure-title">{item.failureCode || "extraction_failed"}</p>
+          <p className="panel-copy">{item.failureMessage || "Extraction did not finish."}</p>
+          {item.canRetry && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => onRetry(item.id)}
+              disabled={retrying}
+            >
+              {retrying ? "Retrying…" : "Retry extraction"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {item.extractionState === "pending" && (
+        <p className="panel-copy pending-copy" role="status">
+          Extracting the article body. Reader stays empty until extraction succeeds.
+        </p>
+      )}
+
+      <div className="detail-url" title={item.canonicalUrl}>
+        {item.canonicalUrl}
+      </div>
+
+      <button
+        type="button"
+        className="primary wide"
+        onClick={() => onOpen(item.id)}
+        disabled={!item.readable}
+      >
+        {item.readable ? "Open in Reader" : "Reader unavailable"}
+      </button>
+    </aside>
+  );
+}

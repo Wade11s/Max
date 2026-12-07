@@ -1,0 +1,76 @@
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+	"path/filepath"
+
+	"github.com/Wade11s/Max/frontend"
+	"github.com/Wade11s/Max/internal/app"
+	"github.com/Wade11s/Max/internal/ipc"
+	"github.com/egoist/mygo"
+)
+
+// DataDirEnv overrides the user data directory for an isolated run.
+const DataDirEnv = "MAX_READER_DATA_DIR"
+
+func main() {
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	mygo.SetFrontend(frontend.FS())
+	service := ipc.NewService()
+	mygo.BindAs("ReaderService", service)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	var reader *app.Reader
+
+	mygo.App.WhenReady(func() {
+		dir, err := dataDir()
+		if err != nil {
+			log.Printf("reader: data directory: %v", err)
+			ipc.Configure(service, nil, err)
+		} else if opened, err := app.Open(ctx, dir); err != nil {
+			log.Printf("reader: open: %v", err)
+			ipc.Configure(service, nil, err)
+		} else {
+			reader = opened
+			report, err := reader.Start(ctx)
+			if err != nil {
+				log.Printf("reader: start: %v", err)
+				ipc.Configure(service, nil, err)
+			} else {
+				log.Printf("reader: ready dir=%s interrupted_tasks=%d removed_blobs=%d removed_temps=%d requeued=%d",
+					dir, report.InterruptedTasks, report.RemovedBlobs, report.RemovedTemps, report.Requeued)
+				ipc.Configure(service, reader, nil)
+			}
+		}
+		mygo.NewWindow(mygo.WindowOptions{
+			Title:     "Reader",
+			URL:       "/",
+			Width:     1320,
+			Height:    880,
+			MinWidth:  960,
+			MinHeight: 640,
+		})
+	})
+
+	err := mygo.App.Run()
+	cancel()
+	if reader != nil {
+		if closeErr := reader.Close(); closeErr != nil {
+			log.Printf("reader: close: %v", closeErr)
+		}
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func dataDir() (string, error) {
+	if dir := os.Getenv(DataDirEnv); dir != "" {
+		return filepath.Abs(dir)
+	}
+	return mygo.App.Path(mygo.PathUserData)
+}
