@@ -67,6 +67,10 @@ type Item struct {
 	Source          string `json:"source"`
 	CanonicalURL    string `json:"canonicalUrl"`
 	ReadingState    string `json:"readingState"`
+	Completion      string `json:"completion"`
+	ProgressBPS     int    `json:"progressBps"`
+	Archived        bool   `json:"archived"`
+	Shortlisted     bool   `json:"shortlisted"`
 	ExtractionState string `json:"extractionState"`
 	FailureCode     string `json:"failureCode,omitempty"`
 	FailureMessage  string `json:"failureMessage,omitempty"`
@@ -85,10 +89,12 @@ type ItemPage struct {
 }
 
 type Block struct {
-	ID     string `json:"id"`
-	Anchor string `json:"anchor"`
-	Page   int    `json:"page,omitempty"`
-	Text   string `json:"text"`
+	ID        string `json:"id"`
+	Anchor    string `json:"anchor"`
+	Page      int    `json:"page,omitempty"`
+	StartChar int    `json:"startChar"`
+	EndChar   int    `json:"endChar"`
+	Text      string `json:"text"`
 }
 
 type ReaderPage struct {
@@ -178,7 +184,8 @@ func (s *Service) ReadItem(ctx context.Context, id, cursor string) (ReaderPage, 
 		if i < len(view.BlockText) {
 			text = view.BlockText[i]
 		}
-		out.Blocks[i] = Block{ID: string(block.ID), Anchor: block.Anchor, Page: block.Page, Text: text}
+		out.Blocks[i] = Block{ID: string(block.ID), Anchor: block.Anchor, Page: block.Page,
+			StartChar: block.StartChar, EndChar: block.EndChar, Text: text}
 	}
 	out.NextCursor = view.Page.NextCursor
 	out.HasMore = view.Page.HasMore
@@ -300,6 +307,10 @@ func item(view app.ItemView) Item {
 		Source:          view.Item.Source,
 		CanonicalURL:    view.Item.CanonicalURL,
 		ReadingState:    string(view.Item.ReadingState),
+		Completion:      string(view.Item.Completion),
+		ProgressBPS:     view.Item.ProgressBPS,
+		Archived:        view.Item.Archived(),
+		Shortlisted:     view.Item.Shortlisted(),
 		ExtractionState: string(version.State),
 		FailureCode:     version.FailureCode,
 		FailureMessage:  version.FailureMessage,
@@ -325,14 +336,7 @@ func item(view app.ItemView) Item {
 }
 
 func readingMinutes(version domain.ContentVersion) int {
-	if version.Normalized.Size <= 0 {
-		return 1
-	}
-	minutes := int((version.Normalized.Size + 1199) / 1200)
-	if minutes < 1 {
-		return 1
-	}
-	return minutes
+	return app.ReadingMinutes(version)
 }
 
 func contentKind(raw string) (domain.ContentType, error) {
@@ -375,6 +379,8 @@ func mapError(err error) error {
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		return codeError("not_found", "the item does not exist")
+	case errors.Is(err, domain.ErrConfirmationRequired):
+		return codeError("confirmation_required", "confirm this deletion before it runs")
 	case errors.Is(err, domain.ErrInvalid):
 		text := strings.TrimPrefix(err.Error(), "domain: invalid value: ")
 		return codeError("invalid_request", text)

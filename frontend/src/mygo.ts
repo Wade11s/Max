@@ -4,10 +4,21 @@ import { bind } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface Assignment {
+  id: string;
+  tagId: string;
+  resourceId: string;
+  origin: string;
+  reason?: string;
+  createdAt: string;
+}
+
 export interface Block {
   id: string;
   anchor: string;
   page?: number;
+  startChar: number;
+  endChar: number;
   text: string;
 }
 
@@ -15,6 +26,12 @@ export interface CaptureResult {
   canceled: boolean;
   duplicate: boolean;
   item: Item;
+}
+
+export interface CompletionEntry {
+  item: Item;
+  completion: string;
+  at: string;
 }
 
 /** Item is one canonical item as the page renders it. */
@@ -26,6 +43,10 @@ export interface Item {
   source: string;
   canonicalUrl: string;
   readingState: string;
+  completion: string;
+  progressBps: number;
+  archived: boolean;
+  shortlisted: boolean;
   extractionState: string;
   failureCode?: string;
   failureMessage?: string;
@@ -43,11 +64,190 @@ export interface ItemPage {
   hasMore: boolean;
 }
 
+export interface MergeResult {
+  merge: TagMerge;
+  changed: boolean;
+}
+
+export interface Note {
+  id: string;
+  resource: string;
+  contentId?: string;
+  title: string;
+  markdown: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NoteConflict {
+  expected: number;
+  current: number;
+  currentTitle: string;
+  currentMarkdown: string;
+}
+
+export interface NoteEditResult {
+  note?: Note;
+  conflict?: NoteConflict;
+}
+
+export interface NoteFromSelection {
+  note: Note;
+  selection: Selection;
+}
+
+export interface NotePage {
+  notes: Note[];
+  nextCursor?: string;
+  hasMore: boolean;
+}
+
+export interface NoteRevision {
+  noteId: string;
+  revision: number;
+  parentRevision: number;
+  title: string;
+  markdown: string;
+  origin: string;
+  createdAt: string;
+}
+
+export interface NoteRevisionPage {
+  revisions: NoteRevision[];
+  nextCursor?: string;
+  hasMore: boolean;
+}
+
 export interface ReaderPage {
   item: Item;
   blocks: Block[];
   nextCursor?: string;
   hasMore: boolean;
+}
+
+export interface Relation {
+  id: string;
+  type: string;
+  rationale: string;
+  evidence: string;
+  origin: string;
+  status: string;
+  fromId: string;
+  toId: string;
+  fromTitle?: string;
+  toTitle?: string;
+}
+
+export interface ReviewView {
+  from: string;
+  to: string;
+  saved: number;
+  finished: number;
+  skimmed: number;
+  archived: number;
+  stale: number;
+  staleDays: number;
+}
+
+export interface SavedView {
+  id: string;
+  name: string;
+  type?: string;
+  state?: string;
+  tagId?: string;
+  sort: string;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavedViewResult {
+  view: SavedView;
+  created: boolean;
+}
+
+export interface Selection {
+  resource: string;
+  kind: string;
+  contentId: string;
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startChar: number;
+  endChar: number;
+  page?: number;
+  createdAt: string;
+}
+
+export interface SelectionList {
+  passages: Selection[];
+  highlights: Selection[];
+  nextCursor?: string;
+  hasMore: boolean;
+}
+
+export interface Tag {
+  id: string;
+  name: string;
+  origin: string;
+  pinned: boolean;
+  createdAt: string;
+}
+
+export interface TagMerge {
+  id: string;
+  sourceTagId: string;
+  targetTagId: string;
+  sourceName: string;
+  targetName: string;
+  origin: string;
+  moved: number;
+  duplicate: number;
+  createdAt: string;
+  undoneAt?: string;
+  supersededAt?: string;
+}
+
+export interface TimelineDay {
+  day: string;
+  saved: number;
+  remaining: number;
+  entries: TimelineItem[];
+}
+
+export interface TimelineItem {
+  item: Item;
+  day: string;
+}
+
+export interface TimelineView {
+  mode: string;
+  from: string;
+  to: string;
+  weeks: TimelineWeek[];
+  completion: CompletionEntry[];
+  nextCursor?: string;
+  hasMore: boolean;
+}
+
+export interface TimelineWeek {
+  start: string;
+  saved: number;
+  remaining: number;
+  days: TimelineDay[];
+}
+
+export interface TodayItem {
+  item: Item;
+  source: string;
+}
+
+export interface TodayView {
+  entries: TodayItem[];
+  hidden: TodayItem[];
+  totalMinutes: number;
+  staleDays: number;
 }
 
 // ---- Services ----
@@ -63,4 +263,47 @@ export const ReaderService = {
   listLibrary: bind<[string, string, string], ItemPage>("ReaderService.ListLibrary", (cursor: string, contentType: string, readingState: string) => [cursor, contentType, readingState]),
   readItem: bind<[string, string], ReaderPage>("ReaderService.ReadItem", (id: string, cursor: string) => [id, cursor]),
   retryExtraction: bind<[string], Item>("ReaderService.RetryExtraction", (id: string) => [id]),
+} as const;
+
+/** ReadingService is bound to the page as ReadingService. */
+export const ReadingService = {
+  archiveItem: bind<[string, boolean], Item>("ReadingService.ArchiveItem", (id: string, archived: boolean) => [id, archived]),
+  assignTag: bind<[string, string], Assignment>("ReadingService.AssignTag", (tagID: string, resourceID: string) => [tagID, resourceID]),
+  createNote: bind<[string, string, string], Note>("ReadingService.CreateNote", (contentID: string, title: string, markdown: string) => [contentID, title, markdown]),
+  createNoteFromSelection: bind<[string, string, string, string, string, string, number, number], NoteFromSelection>("ReadingService.CreateNoteFromSelection", (contentID: string, versionID: string, blockID: string, quote: string, title: string, markdown: string, start: number, end: number) => [contentID, versionID, blockID, quote, title, markdown, start, end]),
+  createRelation: bind<[string, string, string, string, string], Relation>("ReadingService.CreateRelation", (fromID: string, toID: string, relationType: string, rationale: string, evidence: string) => [fromID, toID, relationType, rationale, evidence]),
+  createTag: bind<[string], Tag>("ReadingService.CreateTag", (name: string) => [name]),
+  deleteSavedView: bind<[string], boolean>("ReadingService.DeleteSavedView", (id: string) => [id]),
+  deleteTag: bind<[string, boolean], boolean>("ReadingService.DeleteTag", (id: string, confirmed: boolean) => [id, confirmed]),
+  editNote: bind<[string, number, string, string], NoteEditResult>("ReadingService.EditNote", (noteID: string, expected: number, title: string, markdown: string) => [noteID, expected, title, markdown]),
+  finishReading: bind<[string, string], Item>("ReadingService.FinishReading", (id: string, kind: string) => [id, kind]),
+  hideTodayItem: bind<[string], TodayView>("ReadingService.HideTodayItem", (id: string) => [id]),
+  listLibrary: bind<[string, string, string, string, string], ItemPage>("ReadingService.ListLibrary", (cursor: string, contentType: string, readingState: string, tagID: string, sort: string) => [cursor, contentType, readingState, tagID, sort]),
+  listNoteRevisions: bind<[string, string], NoteRevisionPage>("ReadingService.ListNoteRevisions", (noteID: string, cursor: string) => [noteID, cursor]),
+  listNotes: bind<[string, string], NotePage>("ReadingService.ListNotes", (contentID: string, cursor: string) => [contentID, cursor]),
+  listRelations: bind<[string], Relation[]>("ReadingService.ListRelations", (contentID: string) => [contentID]),
+  listSavedViews: bind<[], SavedView[]>("ReadingService.ListSavedViews", () => []),
+  listSelections: bind<[string], SelectionList>("ReadingService.ListSelections", (contentID: string) => [contentID]),
+  listTagAssignments: bind<[string], Assignment[]>("ReadingService.ListTagAssignments", (resourceID: string) => [resourceID]),
+  listTagMerges: bind<[], TagMerge[]>("ReadingService.ListTagMerges", () => []),
+  listTags: bind<[], Tag[]>("ReadingService.ListTags", () => []),
+  mergeTags: bind<[string, string], MergeResult>("ReadingService.MergeTags", (source: string, target: string) => [source, target]),
+  moveTodayItem: bind<[string, number], TodayView>("ReadingService.MoveTodayItem", (id: string, delta: number) => [id, delta]),
+  openItem: bind<[string], Item>("ReadingService.OpenItem", (id: string) => [id]),
+  pinSavedView: bind<[string, boolean], SavedView>("ReadingService.PinSavedView", (id: string, pinned: boolean) => [id, pinned]),
+  pinTag: bind<[string, boolean], Tag[]>("ReadingService.PinTag", (id: string, pinned: boolean) => [id, pinned]),
+  recordProgress: bind<[string, number], Item>("ReadingService.RecordProgress", (id: string, bps: number) => [id, bps]),
+  renameTag: bind<[string, string], Tag>("ReadingService.RenameTag", (id: string, name: string) => [id, name]),
+  reopenItem: bind<[string], Item>("ReadingService.ReopenItem", (id: string) => [id]),
+  review: bind<[], ReviewView>("ReadingService.Review", () => []),
+  saveHighlight: bind<[string, string, string, string, number, number], Selection>("ReadingService.SaveHighlight", (contentID: string, versionID: string, blockID: string, quote: string, start: number, end: number) => [contentID, versionID, blockID, quote, start, end]),
+  savePassage: bind<[string, string, string, string, number, number], Selection>("ReadingService.SavePassage", (contentID: string, versionID: string, blockID: string, quote: string, start: number, end: number) => [contentID, versionID, blockID, quote, start, end]),
+  saveSavedView: bind<[string, string, string, string, string, string], SavedViewResult>("ReadingService.SaveSavedView", (id: string, name: string, contentType: string, readingState: string, tagID: string, sortKey: string) => [id, name, contentType, readingState, tagID, sortKey]),
+  setStaleDays: bind<[number], ReviewView>("ReadingService.SetStaleDays", (days: number) => [days]),
+  shortlistItem: bind<[string, boolean], Item>("ReadingService.ShortlistItem", (id: string, shortlisted: boolean) => [id, shortlisted]),
+  timeline: bind<[string, number, string], TimelineView>("ReadingService.Timeline", (mode: string, weeks: number, cursor: string) => [mode, weeks, cursor]),
+  today: bind<[], TodayView>("ReadingService.Today", () => []),
+  unassignTag: bind<[string], boolean>("ReadingService.UnassignTag", (assignmentID: string) => [assignmentID]),
+  undoMerge: bind<[string], TagMerge>("ReadingService.UndoMerge", (mergeID: string) => [mergeID]),
+  unhideTodayItem: bind<[string], TodayView>("ReadingService.UnhideTodayItem", (id: string) => [id]),
 } as const;

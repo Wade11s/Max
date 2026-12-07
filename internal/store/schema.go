@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const schemaVersion = 1
+const schemaVersion = 2
 
 type migration struct {
 	version int
@@ -343,6 +343,33 @@ var migrations = []migration{
 				CHECK (start_char >= 0 AND end_char > start_char)
 			)`),
 			stmt(`CREATE INDEX highlights_content ON highlights(content_id, created_at_ms DESC)`),
+		},
+	},
+	{
+		version: 2,
+		stmts: []Stmt{
+			stmt(`CREATE TABLE settings (
+				key TEXT PRIMARY KEY,
+				value TEXT NOT NULL,
+				updated_at_ms INTEGER NOT NULL
+			)`),
+			stmt(`CREATE TABLE saved_views (
+				view_id TEXT PRIMARY KEY,
+				name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+				content_type TEXT NOT NULL DEFAULT '',
+				reading_state TEXT NOT NULL DEFAULT '',
+				tag_id TEXT NOT NULL DEFAULT '',
+				sort TEXT NOT NULL,
+				pinned_at_ms INTEGER,
+				created_at_ms INTEGER NOT NULL,
+				updated_at_ms INTEGER NOT NULL,
+				CHECK (sort IN ('newest','oldest'))
+			)`),
+			stmt(`CREATE INDEX saved_views_updated ON saved_views(updated_at_ms DESC, view_id DESC)`),
+			stmt(`CREATE TABLE tag_pins (
+				tag_id TEXT PRIMARY KEY REFERENCES tags(tag_id) ON DELETE CASCADE,
+				pinned_at_ms INTEGER NOT NULL
+			)`),
 		},
 	},
 }
