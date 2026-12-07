@@ -60,8 +60,6 @@ var (
 	}
 )
 
-// ExtractHTML parses an article body with readability. The page is fetched
-// first, so access controls are never bypassed.
 func ExtractHTML(body []byte, finalURL string, contentType domain.ContentType, now time.Time) (Document, error) {
 	if isRestricted(body) {
 		return Document{}, failf("restricted", "the source shows an access restriction")

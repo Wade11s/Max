@@ -11,9 +11,6 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-// buildPDF writes a one-page PDF with the given text and a deliberately
-// minimal object table. It exists so the PDF path is tested without a large
-// committed fixture.
 func buildPDF(text string) []byte {
 	escaped := strings.NewReplacer(`\`, `\\`, `(`, `\(`, `)`, `\)`).Replace(text)
 	content := "BT /F1 10 Tf 40 760 Td 14 TL (" + escaped + ") Tj ET"

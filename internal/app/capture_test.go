@@ -396,7 +396,6 @@ func TestDataDirectoriesAreIsolated(t *testing.T) {
 	}
 }
 
-// buildPDF writes a one-page PDF with the given text.
 func buildPDF(text string) []byte {
 	escaped := strings.NewReplacer(`\`, `\\`, `(`, `\(`, `)`, `\)`).Replace(text)
 	content := "BT /F1 10 Tf 40 760 Td 14 TL (" + escaped + ") Tj ET"

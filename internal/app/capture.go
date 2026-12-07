@@ -480,7 +480,7 @@ func (r *Reader) failedURLItem(ctx context.Context, canonical ingest.Canonical, 
 		return domain.ContentItem{}, err
 	}
 	code, message := failureDetail(failure)
-	failed, err := r.store.CreateFailedVersion(ctx, store.CreateFailedVersionInput{
+	if _, err := r.store.CreateFailedVersion(ctx, store.CreateFailedVersionInput{
 		ContentID:     item.ID,
 		Code:          code,
 		Message:       message,
@@ -489,11 +489,9 @@ func (r *Reader) failedURLItem(ctx context.Context, canonical ingest.Canonical, 
 		Retrieval:     retrievalJSON("url", canonical.URL, ""),
 		SourceAliases: canonical.Aliases,
 		Now:           r.now(),
-	})
-	if err != nil {
+	}); err != nil {
 		return domain.ContentItem{}, err
 	}
-	_ = failed
 	return item, nil
 }
 

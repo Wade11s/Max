@@ -58,10 +58,6 @@ export const ReaderService = {
   getItem: bind<[string], Item>("ReaderService.GetItem", (id: string) => [id]),
   /** ImportPDF opens the system file picker and reads the chosen file in Go. */
   importPDF: bind<[string], CaptureResult>("ReaderService.ImportPDF", (contentType: string) => [contentType]),
-  /**
-   * ImportPDFPath imports a local PDF without the picker. Drag and drop and the
-   * automation driver use the same Go-side reader.
-   */
   importPDFPath: bind<[string, string], CaptureResult>("ReaderService.ImportPDFPath", (path: string, contentType: string) => [path, contentType]),
   listInbox: bind<[string], ItemPage>("ReaderService.ListInbox", (cursor: string) => [cursor]),
   listLibrary: bind<[string, string, string], ItemPage>("ReaderService.ListLibrary", (cursor: string, contentType: string, readingState: string) => [cursor, contentType, readingState]),

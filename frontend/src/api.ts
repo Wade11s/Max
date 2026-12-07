@@ -17,9 +17,6 @@ export const api = {
   importPDF(contentType: string): Promise<CaptureResult> {
     return ReaderService.importPDF(contentType);
   },
-  importPDFPath(path: string, contentType: string): Promise<CaptureResult> {
-    return ReaderService.importPDFPath(path, contentType);
-  },
   retry(id: string) {
     return ReaderService.retryExtraction(id);
   },

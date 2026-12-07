@@ -46,7 +46,7 @@ func CheckQuality(text string, contentType domain.ContentType) *Failure {
 	words := len(strings.Fields(trimmed))
 	cjk := 0
 	for _, r := range trimmed {
-		if unicode.Is(unicode.Han, r) || unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r) || unicode.Is(unicode.Hangul, r) {
+		if isCJKRune(r) {
 			cjk++
 		}
 	}
@@ -69,16 +69,13 @@ func CheckQuality(text string, contentType domain.ContentType) *Failure {
 	return nil
 }
 
-// hasConcatenatedText catches extractors that join words, as ledongthuc/pdf
-// did on pdfTeX papers. CJK text has no spaces, so the check only applies when
-// Latin letters dominate.
 func hasConcatenatedText(text string) bool {
 	letters, spaces, cjk := 0, 0, 0
 	longestRun := 0
 	run := 0
 	for _, r := range text {
 		switch {
-		case unicode.Is(unicode.Han, r) || unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r) || unicode.Is(unicode.Hangul, r):
+		case isCJKRune(r):
 			cjk++
 			run = 0
 		case unicode.IsLetter(r):
@@ -94,11 +91,19 @@ func hasConcatenatedText(text string) bool {
 			run = 0
 		}
 	}
-	if letters == 0 || cjk*2 > letters+cjk {
+	if letters == 0 || cjkOutweighsLetters(cjk, letters) {
 		return false
 	}
 	if longestRun > 120 {
 		return true
 	}
 	return letters > 1000 && spaces*100 < letters*2
+}
+
+func isCJKRune(r rune) bool {
+	return unicode.Is(unicode.Han, r) || unicode.Is(unicode.Hiragana, r) || unicode.Is(unicode.Katakana, r) || unicode.Is(unicode.Hangul, r)
+}
+
+func cjkOutweighsLetters(cjk, letters int) bool {
+	return cjk*2 > letters+cjk
 }

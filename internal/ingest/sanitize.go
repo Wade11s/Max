@@ -11,14 +11,14 @@ import (
 // SanitizerID names the normalizer that every stored text passes through.
 const SanitizerID = "nfc-text/v1"
 
+// pdfiumHyphen is the U+0002 byte PDFium returns for a hyphen.
+const pdfiumHyphen = "\u0002"
+
 // Sanitize normalizes text without summarizing, translating, or reordering it.
-// It converts line endings, replaces the PDFium hyphen marker, runs NFC,
-// removes disallowed controls, and collapses whitespace while keeping
-// paragraph boundaries.
 func Sanitize(raw string) string {
 	raw = strings.ReplaceAll(raw, "\r\n", "\n")
 	raw = strings.ReplaceAll(raw, "\r", "\n")
-	raw = strings.ReplaceAll(raw, "\u0002", "-")
+	raw = strings.ReplaceAll(raw, pdfiumHyphen, "-")
 	raw = norm.NFC.String(raw)
 	raw = strings.Map(func(r rune) rune {
 		if r == '\n' || r == '\t' {

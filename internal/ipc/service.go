@@ -242,8 +242,6 @@ func (s *Service) ImportPDF(ctx context.Context, contentType string) (CaptureRes
 	return CaptureResult{Duplicate: outcome.Duplicate, Item: item(outcome.Item)}, nil
 }
 
-// ImportPDFPath imports a local PDF without the picker. Drag and drop and the
-// automation driver use the same Go-side reader.
 func (s *Service) ImportPDFPath(ctx context.Context, path, contentType string) (CaptureResult, error) {
 	backend, err := s.use()
 	if err != nil {
