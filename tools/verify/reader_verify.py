@@ -1897,6 +1897,31 @@ def submit_summary(ctx: DriveContext, app: H.AppRun, item_id: str, regenerate: b
     return {"state": state, "task": task, "wall": round(wall, 3), **timing}
 
 
+def ask_chat(ctx: DriveContext, app: H.AppRun, item_id: str, question: str) -> dict:
+    before = len(app.go("AgentService.State", item_id, timeout=30).get("tasks") or [])
+    app.set_textarea("[data-action='agent-chat-input']", question)
+    app.wait(
+        "(function(){"
+        " const button=document.querySelector(\"[data-action='agent-chat-send']\");"
+        " return !!button && !button.disabled;"
+        "})()",
+        lambda value: value is True,
+        20,
+        "Ask control enabled",
+    )
+    app.click("[data-action='agent-chat-send']")
+    state = wait_agent(
+        app,
+        item_id,
+        lambda value: len(value.get("tasks") or []) > before,
+        "Chat task submitted",
+        timeout=20,
+    )
+    task = state["tasks"][0]
+    ctx.check(task["kind"] == "chat", "the Ask control submits a Chat task", task.get("kind"))
+    return state
+
+
 def journey_agent(ctx: DriveContext) -> dict:
     app = ctx.app
     blog = capture_and_wait(app, f"{ctx.server.base}/blog.html", "blog")
@@ -1971,8 +1996,7 @@ def journey_agent(ctx: DriveContext) -> dict:
               "the selected text is visible in Agent Chat")
 
     before_chat = len((app.go("AgentService.State", item_id, timeout=30).get("chat") or []))
-    app.set_textarea("[data-action='agent-chat-input']", "When should capture be boring, and why?")
-    app.click("[data-action='agent-chat-send']")
+    ask_chat(ctx, app, item_id, "When should capture be boring, and why?")
     state = wait_agent(
         app,
         item_id,
@@ -2003,8 +2027,7 @@ def journey_agent(ctx: DriveContext) -> dict:
     app.click("[data-action='agent-selection-clear']")
     app.goto(f"#/item/{item_id}")
     app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20, "reader again")
-    app.set_textarea("[data-action='agent-chat-input']", "Which sentence says duplicates are a product decision?")
-    app.click("[data-action='agent-chat-send']")
+    ask_chat(ctx, app, item_id, "Which sentence says duplicates are a product decision?")
     state = wait_agent(
         app,
         item_id,
@@ -2046,11 +2069,12 @@ def journey_agent(ctx: DriveContext) -> dict:
 
     before_cancel_chat = len(app.go("AgentService.State", item_id, timeout=30)["chat"])
     before_cancel_summaries = db_rows(ctx.facts_now(), "summaries")
-    app.set_textarea(
-        "[data-action='agent-chat-input']",
+    ask_chat(
+        ctx,
+        app,
+        item_id,
         "List every sentence of this item as a separate numbered bullet, with a short comment for each.",
     )
-    app.click("[data-action='agent-chat-send']")
     wait_agent(
         app,
         item_id,
