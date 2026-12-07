@@ -311,6 +311,9 @@ type FinalizeVersionInput struct {
 	Normalized domain.BlobRef
 	Blocks     []domain.TextBlock
 	Chunks     []domain.TextChunk
+	Title      string
+	Author     string
+	Source     string
 	Now        time.Time
 }
 
@@ -369,8 +372,10 @@ func (s *Store) FinalizeVersion(ctx context.Context, input FinalizeVersionInput)
 		}
 		if useVersion {
 			stmts = append(stmts, Stmt{
-				SQL:   `UPDATE content_items SET current_version_id = ?, updated_at_ms = ? WHERE content_id = ?`,
-				Args:  []any{string(version.ID), toMS(input.Now), string(version.ContentID)},
+				SQL: `UPDATE content_items SET current_version_id = ?, title = ?, author = ?, source = ?, updated_at_ms = ?
+					WHERE content_id = ?`,
+				Args: []any{string(version.ID), input.Title, input.Author, input.Source,
+					toMS(input.Now), string(version.ContentID)},
 				Guard: true,
 			})
 		}

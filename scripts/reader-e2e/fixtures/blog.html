@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reading on a quiet machine</title>
+<meta name="author" content="Ada Reader"><meta property="og:site_name" content="Local Notes">
+</head><body><nav>Home Archive About</nav><main><article><h1>Reading on a quiet machine</h1>
+<p>Reading on a quiet machine is less about speed and more about returning to the same page with a clear question.</p>
+<p>A local reader keeps the original file, the normalized text, and the reading state in one place. The interface can change without moving the source.</p>
+<p>Capture should be boring. A URL goes in, the page is fetched once, the article body is extracted, and the item appears in Inbox with an honest extraction state.</p>
+<p>Duplicates are a product decision, not an error. The same canonical URL, a verified alias, or the same bytes must resolve to one item so notes and reading history never split.</p>
+<p>Extraction is allowed to fail. A restricted page, a missing body, or a malformed PDF leaves a manageable item with a retry action and no invented knowledge.</p>
+<p>Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote. Sanitization removes control characters and repairs a known PDF hyphen marker.</p>
+<p>Reader shows a bounded page of blocks. Long documents arrive in pages so a hundred-page report does not freeze the window or the database.</p>
+<p>Library and Inbox are views over the same canonical record. Moving between them never copies content or resets reading state.</p>
+<p>The shell owns the window and the page. Go owns storage, extraction, and the typed methods the page calls. React renders what Go returns and keeps only transient view state.</p>
+<p>An empty Library should be useful immediately. Capture is the first action, and the empty state explains what will appear without a tour.</p>
+<p>A quiet interface uses one accent, hairline borders, and compact type. Source text gets the reading measure; metadata stays secondary.</p>
+<p>Reading time is an estimate from normalized bytes, not a promise. It helps a decision about what to read next and never creates a deadline.</p>
+<p>The original source remains available beside the local text. Third-party embeds are not required to read, so the page stays fast and predictable.</p>
+<p>Failure detail is visible where the user can act on it. The detail panel names the failure code, explains the cause, and offers retry.</p>
+<p>Retry creates a new immutable attempt. A failed retry does not erase an earlier readable version, and citations remain bound to the version they quote.</p>
+<p>Search chunks are bounded separately from blocks. The reader page never asks SQLite for an unbounded body.</p>
+<p>Startup reconciles what the last run left behind. Interrupted tasks fail visibly, pending extraction is requeued from stored originals, and temporary blobs are removed.</p>
+<p>The app uses the system theme. Both themes keep readable contrast for long titles, code identifiers, and mixed-language text.</p>
+<p>Capture does not bypass paywalls, login walls, or access controls. When the source refuses, the item says so and stays retryable.</p>
+<p>One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.</p>
+</article></main><footer>Subscribe to the newsletter</footer></body></html>

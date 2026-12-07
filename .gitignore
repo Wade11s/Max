@@ -5,9 +5,14 @@
 .pstack/
 node_modules/
 dist/
+!frontend/dist/
+frontend/dist/*
+!frontend/dist/.gitkeep
 bin/
 *.sock
 __pycache__/
 *.pyc
 .DS_Store
 .agents/skills/pstack-*
+.mygo/
+build/

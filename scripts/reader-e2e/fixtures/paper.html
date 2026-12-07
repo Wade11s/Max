@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Canonical items for personal reading</title>
+<meta name="author" content="A. Researcher"><meta name="citation_title" content="Canonical items for personal reading">
+</head><body><article><h1>Canonical items for personal reading</h1>
+<p>Canonical items for personal reading: a local-first capture model.</p>
+<p>Abstract. A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.</p>
+<p>Captures arrive as URLs or local PDF files. The system records the original bytes, a content hash, and the aliases that resolve to the same work, such as an arXiv abstract and its PDF.</p>
+<p>Canonical URLs remove fragments and known tracking parameters. Redirects are followed, and the final address becomes an alias so an older shared link still finds the item.</p>
+<p>Deduplication uses the canonical URL, verified aliases, and the SHA-256 hash of the original bytes. Titles never merge two works. Duplicate capture preserves reading state, tags, notes, and relations.</p>
+<p>Extraction produces a normalized text blob and bounded text blocks. HTML blocks follow paragraphs. PDF blocks follow pages and carry a one-based page number.</p>
+<p>Extraction state is pending, succeeded, or failed. Pending and failed versions cannot produce summary text, citations, or relations. The user sees a retry action instead.</p>
+<p>An immutable version keeps earlier citations valid when a source changes. A retry creates another version instead of editing the previous one.</p>
+<p>Reader loads a bounded page of blocks and slices the normalized text by rune offset. A long report is readable without an unbounded query.</p>
+<p>Inbox contains untriaged items. Library contains every canonical item that is not archived. Both open the same Reader.</p>
+<p>The model is deliberately small. It supports capture and reading first, leaving notes, tags, relations, and Agent tasks to later phases without changing the canonical item.</p>
+<p>Conclusion. A local-first capture pipeline is mostly about honest state. Keep the bytes, name the failures, and make duplicates converge.</p>
+</article></body></html>

@@ -1,0 +1,29 @@
+{
+  "name": "max-reader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "mygo dev",
+    "build": "mygo build",
+    "generate": "mygo generate",
+    "dev:web": "vite",
+    "build:web": "tsc -p frontend/tsconfig.json --noEmit && vite build && touch frontend/dist/.gitkeep",
+    "typecheck": "tsc -p frontend/tsconfig.json --noEmit",
+    "test:web": "vitest run",
+    "test": "bun run test:web"
+  },
+  "dependencies": {
+    "mygo-runtime": "0.11.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "mygo-cli": "0.11.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
