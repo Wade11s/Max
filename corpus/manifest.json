@@ -1,0 +1,675 @@
+{
+  "schema": "pi-reading-corpus/manifest@1",
+  "version": "1.2.0",
+  "createdAt": "2026-12-07T16:30:00Z",
+  "description": "Independent real-content development and acceptance corpus for a personal reading and agent knowledge app. Twenty public items across Blog, X Post, Tech Report and Paper, three topic clusters, evidence-based relations including contradictions, and six anomaly cases. Raw text is fetched into .cache/corpus and is not part of this manifest. The restricted-extraction case runs on a recorded response stored under corpus/replays; live observation is a separate command.",
+  "requirements": {
+    "totalItems": 20,
+    "itemsPerKind": {
+      "Blog": 5,
+      "X Post": 5,
+      "Tech Report": 5,
+      "Paper": 5
+    },
+    "minTopicClusters": 3,
+    "requiredDevCaseTypes": [
+      "duplicate",
+      "dead-link",
+      "restricted-extraction",
+      "long-pdf",
+      "missing-body",
+      "prompt-injection"
+    ]
+  },
+  "topicClusters": {
+    "local-first-sync": {
+      "title": "Local-first software, CRDTs and sync engines",
+      "description": "Ownership of local data, offline collaboration, conflict-free replicated data types, and client sync engines."
+    },
+    "reading-knowledge": {
+      "title": "Reading, note-taking and personal knowledge workflows",
+      "description": "Read-it-later practice, annotation models, evergreen notes, and personal information management."
+    },
+    "llm-agents-protocols": {
+      "title": "LLM agents, tool protocols and agent security",
+      "description": "Agent protocols such as MCP and ACP, agent integration patterns, prompt injection, and security guidance for LLM applications."
+    }
+  },
+  "items": [
+    {
+      "id": "blog-ink-local-first",
+      "kind": "Blog",
+      "topicCluster": "local-first-sync",
+      "title": "Local-first software: You own your data, in spite of the cloud",
+      "url": "https://www.inkandswitch.com/essay/local-first/",
+      "canonicalUrl": "https://www.inkandswitch.com/essay/local-first/",
+      "source": {
+        "publisher": "Ink & Switch",
+        "author": "Martin Kleppmann, Adam Wiggins, Peter van Hardenberg, Mark McGranaghan",
+        "publishedAt": "2019-04-01",
+        "language": "en"
+      },
+      "license": {
+        "status": "unknown",
+        "appliesTo": "content",
+        "evidenceUrl": "https://www.inkandswitch.com/essay/local-first/",
+        "note": "No explicit content license found on the essay or the site about page. Treat as all rights reserved; keep raw text local.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "paper-local-first",
+          "type": "related",
+          "qualifier": "same-work-as",
+          "evidence": "Both carry the title 'Local-first software: You own your data, in spite of the cloud' and share authors Kleppmann, Wiggins, van Hardenberg and McGranaghan; the essay is the web version of the Onward! 2019 paper."
+        },
+        {
+          "targetId": "paper-crdt-overview",
+          "type": "related",
+          "qualifier": "topic-overlap",
+          "evidence": "The essay calls CRDTs 'a foundational technology' and points readers to Shapiro et al.'s CRDT survey; the overview surveys the same CRDT family for replication."
+        }
+      ]
+    },
+    {
+      "id": "blog-linear-delta-sync",
+      "kind": "Blog",
+      "topicCluster": "local-first-sync",
+      "title": "Rebuilding Linear's delta sync read path",
+      "url": "https://linear.app/now/rebuilding-delta-sync-read-path",
+      "canonicalUrl": "https://linear.app/now/rebuilding-delta-sync-read-path",
+      "source": {
+        "publisher": "Linear",
+        "author": "Peter Travers",
+        "publishedAt": "2026-08-18",
+        "language": "en"
+      },
+      "license": {
+        "status": "unknown",
+        "appliesTo": "content",
+        "evidenceUrl": "https://linear.app/now/rebuilding-delta-sync-read-path",
+        "note": "No explicit content license found on the article. Treat as all rights reserved; keep raw text local.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "paper-local-first",
+          "type": "contradicts",
+          "evidence": "Linear classifies its server-authoritative engine as local-first: \"Linear is a local-first application\", \"the server applies access checks, subscription filters, packet transformations, and deduplication\", and \"Postgres remains the authoritative source of the underlying data\". The Onward! 2019 paper treats the same architecture as the opposite of local-first: \"all data access must go via the server, and you can only do the things that the server will let you do\", and its Firebase analysis calls a design where \"the data on the server is what counts\" and the client copy \"is merely a cache\" a \"total loss of ownership and control\". The two sources make opposite claims about whether a server-authoritative sync engine qualifies as local-first."
+        }
+      ]
+    },
+    {
+      "id": "blog-reflection-evergreen-notes",
+      "kind": "Blog",
+      "topicCluster": "reading-knowledge",
+      "title": "Reflection on two years of writing evergreen notes: not optimal for skill acquisition and learning",
+      "url": "https://engineeringideas.substack.com/p/reflection-on-two-years-of-writing",
+      "canonicalUrl": "https://engineeringideas.substack.com/p/reflection-on-two-years-of-writing",
+      "source": {
+        "publisher": "Engineering Ideas (Substack)",
+        "author": "Roman Leventov",
+        "publishedAt": "2021-11-28",
+        "language": "en"
+      },
+      "license": {
+        "status": "unknown",
+        "appliesTo": "content",
+        "evidenceUrl": "https://engineeringideas.substack.com/p/reflection-on-two-years-of-writing",
+        "note": "No license statement found on the post or the publication. Substack terms apply to the platform; the author retains copyright in the text. Treat as all rights reserved and keep raw text local.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "blog-matuschak-evergreen-notes",
+          "type": "contradicts",
+          "evidence": "After two years and more than a thousand notes the author reports the practice did not deliver its central effect: \"I don't feel that the practice of taking evergreen notes significantly improved my mental ability to \\\"connect the dots\\\"\" and \"evergreen notes don't fulfil the role of gardening and shaping my mental maps, and thus don't improve my \\\"bare\\\" thinking\". Matuschak's page claims that effect directly: \"Better note-taking\" misses the point; what matters is \"better thinking\", and it links \"Evergreen note-writing as fundamental unit of knowledge work\". One source says the practice improves thinking; the other reports it does not."
+        }
+      ]
+    },
+    {
+      "id": "blog-matuschak-evergreen-notes",
+      "kind": "Blog",
+      "topicCluster": "reading-knowledge",
+      "title": "Evergreen notes",
+      "url": "https://notes.andymatuschak.org/Evergreen_notes",
+      "canonicalUrl": "https://notes.andymatuschak.org/z5E5QawiXCMbtNtupvxeoEX",
+      "source": {
+        "publisher": "Andy Matuschak",
+        "author": "Andy Matuschak",
+        "publishedAt": null,
+        "language": "en"
+      },
+      "license": {
+        "status": "unknown",
+        "appliesTo": "content",
+        "evidenceUrl": "https://notes.andymatuschak.org/Evergreen_notes",
+        "note": "No explicit content license found on the note or the about page. Treat as all rights reserved; keep raw text local.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "blog-simon-mcp-prompt-injection",
+      "kind": "Blog",
+      "topicCluster": "llm-agents-protocols",
+      "title": "Model Context Protocol has prompt injection security problems",
+      "url": "https://simonwillison.net/2025/Apr/9/mcp-prompt-injection/",
+      "canonicalUrl": "https://simonwillison.net/2025/Apr/9/mcp-prompt-injection/",
+      "source": {
+        "publisher": "Simon Willison's Weblog",
+        "author": "Simon Willison",
+        "publishedAt": "2025-04-09",
+        "language": "en"
+      },
+      "license": {
+        "status": "unknown",
+        "appliesTo": "content",
+        "evidenceUrl": "https://simonwillison.net/2025/Apr/9/mcp-prompt-injection/",
+        "note": "No explicit prose license found. The blog source repository is Apache-2.0 for code, which does not establish a content license.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "report-mcp-spec",
+          "type": "related",
+          "qualifier": "mentions",
+          "evidence": "The post defines MCP as 'the Model Context Protocol, a new standard for making tools available to LLM-powered systems' and analyses MCP implementations."
+        },
+        {
+          "targetId": "paper-indirect-prompt-injection",
+          "type": "related",
+          "qualifier": "topic-overlap",
+          "evidence": "The post analyses tool poisoning and prompt injection in MCP servers; the paper defines indirect prompt injection against LLM-integrated applications."
+        }
+      ]
+    },
+    {
+      "id": "x-kleppmann-mintter",
+      "kind": "X Post",
+      "topicCluster": "local-first-sync",
+      "title": "Martin Kleppmann on Mintter, a local-first peer-to-peer collaboration app",
+      "url": "https://x.com/martinkl/status/1587518056615608326",
+      "canonicalUrl": "https://x.com/martinkl/status/1587518056615608326",
+      "source": {
+        "publisher": "X",
+        "author": "Martin Kleppmann (@martinkl)",
+        "publishedAt": "2022-11-01",
+        "language": "en"
+      },
+      "license": {
+        "status": "platform-terms",
+        "appliesTo": "platform",
+        "evidenceUrl": "https://x.com/en/tos",
+        "note": "X Terms of Service; the author retains rights in the post. No redistribution.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "paper-local-first",
+          "type": "related",
+          "qualifier": "same-author",
+          "evidence": "Post author @martinkl is Martin Kleppmann, first author of the paper."
+        },
+        {
+          "targetId": "blog-ink-local-first",
+          "type": "related",
+          "qualifier": "same-author",
+          "evidence": "Post author @martinkl is Martin Kleppmann, co-author of the essay."
+        }
+      ]
+    },
+    {
+      "id": "x-housecor-local-first-ecosystem",
+      "kind": "X Post",
+      "topicCluster": "local-first-sync",
+      "title": "Cory House on the local-first web app ecosystem",
+      "url": "https://x.com/housecor/status/1923373896260050976",
+      "canonicalUrl": "https://x.com/housecor/status/1923373896260050976",
+      "source": {
+        "publisher": "X",
+        "author": "Cory House (@housecor)",
+        "publishedAt": "2025-05-16",
+        "language": "en"
+      },
+      "license": {
+        "status": "platform-terms",
+        "appliesTo": "platform",
+        "evidenceUrl": "https://x.com/en/tos",
+        "note": "X Terms of Service; the author retains rights in the post. No redistribution.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "blog-ink-local-first",
+          "type": "related",
+          "qualifier": "topic-overlap",
+          "evidence": "The post lists Automerge and Yjs under 'CRDT libraries' and names local-first sync engines; the essay treats CRDTs as the foundational replication technology for local-first software."
+        }
+      ]
+    },
+    {
+      "id": "x-linear-delta-sync",
+      "kind": "X Post",
+      "topicCluster": "local-first-sync",
+      "title": "Linear on rebuilding its local-first sync engine backend",
+      "url": "https://x.com/linear/status/2090142697508016450",
+      "canonicalUrl": "https://x.com/linear/status/2090142697508016450",
+      "source": {
+        "publisher": "X",
+        "author": "Linear (@linear)",
+        "publishedAt": "2026-08-19",
+        "language": "en"
+      },
+      "license": {
+        "status": "platform-terms",
+        "appliesTo": "platform",
+        "evidenceUrl": "https://x.com/en/tos",
+        "note": "X Terms of Service; the author retains rights in the post. No redistribution.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "blog-linear-delta-sync",
+          "type": "related",
+          "qualifier": "references",
+          "evidence": "The post links 'linear.app/now/rebuilding…' and describes rebuilding the local-first sync engine; the target is Linear's 'Rebuilding Linear's delta sync read path'."
+        }
+      ]
+    },
+    {
+      "id": "x-andy-notes-browsing",
+      "kind": "X Post",
+      "topicCluster": "reading-knowledge",
+      "title": "Andy Matuschak on his notes browsing design",
+      "url": "https://x.com/andy_matuschak/status/1568032773025431552",
+      "canonicalUrl": "https://x.com/andy_matuschak/status/1568032773025431552",
+      "source": {
+        "publisher": "X",
+        "author": "Andy Matuschak (@andy_matuschak)",
+        "publishedAt": "2022-09-09",
+        "language": "en"
+      },
+      "license": {
+        "status": "platform-terms",
+        "appliesTo": "platform",
+        "evidenceUrl": "https://x.com/en/tos",
+        "note": "X Terms of Service; the author retains rights in the post. No redistribution.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "blog-matuschak-evergreen-notes",
+          "type": "related",
+          "qualifier": "same-author",
+          "evidence": "Post author @andy_matuschak is Andy Matuschak, author of the notes site and the Evergreen notes page."
+        }
+      ]
+    },
+    {
+      "id": "x-simon-mcp-context",
+      "kind": "X Post",
+      "topicCluster": "llm-agents-protocols",
+      "title": "Simon Willison on MCP context pollution and integration patterns",
+      "url": "https://x.com/simonw/status/2011570719856214153",
+      "canonicalUrl": "https://x.com/simonw/status/2011570719856214153",
+      "source": {
+        "publisher": "X",
+        "author": "Simon Willison (@simonw)",
+        "publishedAt": "2026-01-14",
+        "language": "en"
+      },
+      "license": {
+        "status": "platform-terms",
+        "appliesTo": "platform",
+        "evidenceUrl": "https://x.com/en/tos",
+        "note": "X Terms of Service; the author retains rights in the post. No redistribution.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "report-mcp-spec",
+          "type": "related",
+          "qualifier": "mentions",
+          "evidence": "The post discusses connecting 'dozens or even hundreds of MCPs' and the 'skill vs cli vs mcp' integration mix."
+        },
+        {
+          "targetId": "blog-simon-mcp-prompt-injection",
+          "type": "related",
+          "qualifier": "same-author",
+          "evidence": "Both are by Simon Willison (@simonw)."
+        }
+      ]
+    },
+    {
+      "id": "report-mcp-spec",
+      "kind": "Tech Report",
+      "topicCluster": "llm-agents-protocols",
+      "title": "Model Context Protocol Specification, 2025-11-25",
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25",
+      "canonicalUrl": "https://modelcontextprotocol.io/specification/2025-11-25",
+      "source": {
+        "publisher": "Model Context Protocol project",
+        "author": "Model Context Protocol maintainers",
+        "publishedAt": "2025-11-25",
+        "language": "en"
+      },
+      "license": {
+        "status": "apache-2.0",
+        "appliesTo": "specification",
+        "evidenceUrl": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/LICENSE",
+        "note": "LICENSE states specification contributions are Apache-2.0; documentation excluding specifications is CC-BY-4.0.",
+        "redistribution": "allowed"
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "report-acp-spec",
+      "kind": "Tech Report",
+      "topicCluster": "llm-agents-protocols",
+      "title": "Agent Client Protocol Overview (v1)",
+      "url": "https://agentclientprotocol.com/protocol/v1/overview",
+      "canonicalUrl": "https://agentclientprotocol.com/protocol/v1/overview",
+      "source": {
+        "publisher": "Agent Client Protocol project",
+        "author": "Agent Client Protocol maintainers",
+        "publishedAt": null,
+        "language": "en"
+      },
+      "license": {
+        "status": "apache-2.0",
+        "appliesTo": "specification",
+        "evidenceUrl": "https://github.com/agentclientprotocol/agent-client-protocol",
+        "note": "Repository is Apache-2.0 and contributions are accepted under Apache-2.0.",
+        "redistribution": "allowed"
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "report-w3c-annotation-model",
+      "kind": "Tech Report",
+      "topicCluster": "reading-knowledge",
+      "title": "Web Annotation Data Model",
+      "url": "https://www.w3.org/TR/annotation-model/",
+      "canonicalUrl": "https://www.w3.org/TR/annotation-model/",
+      "source": {
+        "publisher": "W3C",
+        "author": "W3C Web Annotation Working Group",
+        "publishedAt": "2017-02-23",
+        "language": "en"
+      },
+      "license": {
+        "status": "w3c-document-license",
+        "appliesTo": "specification",
+        "evidenceUrl": "https://www.w3.org/TR/annotation-model/",
+        "note": "Copyright (c) 2017 W3C (MIT, ERCIM, Keio, Beihang); W3C document use rules apply. Redistribution terms are not stated as an open content license.",
+        "redistribution": "unclear"
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "report-nist-ai-600-1",
+      "kind": "Tech Report",
+      "topicCluster": "llm-agents-protocols",
+      "title": "NIST AI 600-1: Generative Artificial Intelligence Profile",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+      "canonicalUrl": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+      "source": {
+        "publisher": "National Institute of Standards and Technology",
+        "author": "National Institute of Standards and Technology",
+        "publishedAt": "2024-07",
+        "language": "en"
+      },
+      "license": {
+        "status": "us-government-work",
+        "appliesTo": "content",
+        "evidenceUrl": "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications",
+        "note": "NIST states that works created by NIST employees not covered by the Standard Reference Data Act are subject to 17 U.S.C. 105 and generally are not subject to copyright protection in the United States; foreign rights may apply.",
+        "redistribution": "allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "paper-indirect-prompt-injection",
+          "type": "related",
+          "qualifier": "cites",
+          "evidence": "NIST AI 600-1 reference list: 'Greshake, K. et al. (2023) Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection. arXiv. https://arxiv.org/abs/2302.12173'."
+        },
+        {
+          "targetId": "report-owasp-llm-top10",
+          "type": "related",
+          "qualifier": "topic-overlap",
+          "evidence": "NIST discusses prompt injection and mitigations; OWASP's LLM01:2025 is titled 'Prompt Injection' and covers the same attack class."
+        }
+      ]
+    },
+    {
+      "id": "report-owasp-llm-top10",
+      "kind": "Tech Report",
+      "topicCluster": "llm-agents-protocols",
+      "title": "OWASP Top 10 for LLM Applications 2025",
+      "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/assets/PDF/OWASP-Top-10-for-LLMs-v2025.pdf",
+      "canonicalUrl": "https://owasp.org/www-project-top-10-for-large-language-model-applications/assets/PDF/OWASP-Top-10-for-LLMs-v2025.pdf",
+      "source": {
+        "publisher": "OWASP Foundation",
+        "author": "OWASP GenAI Security Project",
+        "publishedAt": "2024-11-18",
+        "language": "en"
+      },
+      "license": {
+        "status": "cc-by-sa-4.0",
+        "appliesTo": "content",
+        "evidenceUrl": "https://owasp.org/www-project-top-10-for-large-language-model-applications/assets/PDF/OWASP-Top-10-for-LLMs-v2025.pdf",
+        "note": "The PDF states: 'This document is licensed under Creative Commons, CC BY-SA 4.0'.",
+        "redistribution": "allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "paper-indirect-prompt-injection",
+          "type": "related",
+          "qualifier": "cites",
+          "evidence": "OWASP LLM01 reference list includes 'Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection'."
+        }
+      ]
+    },
+    {
+      "id": "paper-local-first",
+      "kind": "Paper",
+      "topicCluster": "local-first-sync",
+      "title": "Local-First Software: You Own Your Data, in Spite of the Cloud",
+      "url": "https://martin.kleppmann.com/papers/local-first.pdf",
+      "canonicalUrl": "https://doi.org/10.1145/3359591.3359737",
+      "source": {
+        "publisher": "ACM Onward! 2019 (author preprint)",
+        "author": "Martin Kleppmann, Adam Wiggins, Peter van Hardenberg, Mark McGranaghan",
+        "publishedAt": "2019-10-23",
+        "language": "en"
+      },
+      "license": {
+        "status": "publisher-copyright",
+        "appliesTo": "content",
+        "evidenceUrl": "https://martin.kleppmann.com/papers/local-first.pdf",
+        "note": "First page: '(c) 2019 Copyright held by the owner/author(s). Publication rights licensed to ACM.' The author-hosted PDF does not grant redistribution.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "paper-crdt-overview",
+          "type": "related",
+          "qualifier": "topic-overlap",
+          "evidence": "The paper discusses CRDTs as a foundational local-first technology and cites Shapiro et al.'s CRDT survey; the overview explains the same CRDT replication model."
+        }
+      ]
+    },
+    {
+      "id": "paper-crdt-overview",
+      "kind": "Paper",
+      "topicCluster": "local-first-sync",
+      "title": "Conflict-free Replicated Data Types: An Overview",
+      "url": "https://arxiv.org/pdf/1806.10254",
+      "canonicalUrl": "https://arxiv.org/abs/1806.10254",
+      "source": {
+        "publisher": "arXiv",
+        "author": "Nuno Preguica",
+        "publishedAt": "2018-06-27",
+        "language": "en"
+      },
+      "license": {
+        "status": "arxiv-nonexclusive",
+        "appliesTo": "content",
+        "evidenceUrl": "https://arxiv.org/abs/1806.10254",
+        "note": "arXiv license link points to the nonexclusive-distrib 1.0 license. The author retains copyright; third-party redistribution is not granted.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "paper-indirect-prompt-injection",
+      "kind": "Paper",
+      "topicCluster": "llm-agents-protocols",
+      "title": "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection",
+      "url": "https://arxiv.org/pdf/2302.12173",
+      "canonicalUrl": "https://arxiv.org/abs/2302.12173",
+      "source": {
+        "publisher": "arXiv",
+        "author": "Kai Greshake, Sahar Abdelnabi, Daniel Demmler, Christoph Endres, Thorsten Holz, Mario Fritz",
+        "publishedAt": "2023-02-23",
+        "language": "en"
+      },
+      "license": {
+        "status": "arxiv-nonexclusive",
+        "appliesTo": "content",
+        "evidenceUrl": "https://arxiv.org/abs/2302.12173",
+        "note": "arXiv license link points to the nonexclusive-distrib 1.0 license. The author retains copyright; third-party redistribution is not granted.",
+        "redistribution": "not-allowed"
+      },
+      "expectedRelations": []
+    },
+    {
+      "id": "paper-camel-prompt-injection",
+      "kind": "Paper",
+      "topicCluster": "llm-agents-protocols",
+      "title": "Defeating Prompt Injections by Design",
+      "url": "https://arxiv.org/pdf/2503.18813",
+      "canonicalUrl": "https://arxiv.org/abs/2503.18813",
+      "source": {
+        "publisher": "arXiv",
+        "author": "Edoardo Debenedetti, Ilia Shumailov, Tianqi Fan, Jamie Hayes, Nicholas Carlini, Daniel Fabian, Christoph Kern, Chongyang Shi, Andreas Terzis, et al.",
+        "publishedAt": "2025-03-24",
+        "language": "en"
+      },
+      "license": {
+        "status": "cc-by-4.0",
+        "appliesTo": "content",
+        "evidenceUrl": "https://arxiv.org/abs/2503.18813",
+        "note": "The arXiv abstract page links the paper to Creative Commons Attribution 4.0.",
+        "redistribution": "allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "report-owasp-llm-top10",
+          "type": "contradicts",
+          "evidence": "CaMeL claims prevention by design: \"a robust defense that creates a protective system layer around the LLM, securing it even when underlying models are susceptible to attacks\", \"the untrusted data retrieved by the LLM can never impact the program flow\", and \"provable security\". OWASP LLM01:2025 asserts the opposite about whether prevention exists: \"Given the stochastic influence at the heart of the way models work, it is unclear if there are fool-proof methods of prevention for prompt injection.\""
+        },
+        {
+          "targetId": "paper-indirect-prompt-injection",
+          "type": "related",
+          "qualifier": "cites",
+          "evidence": "CaMeL's introduction cites the attack line it defends against: \"prompt injection attacks (Goodside, 2022; Perez and Ribeiro, 2022; Greshake et al., 2023) when data or instructions come from untrusted sources\"."
+        }
+      ]
+    },
+    {
+      "id": "paper-pim",
+      "kind": "Paper",
+      "topicCluster": "reading-knowledge",
+      "title": "Personal Information Management",
+      "url": "https://arxiv.org/pdf/2107.03291",
+      "canonicalUrl": "https://arxiv.org/abs/2107.03291",
+      "source": {
+        "publisher": "arXiv",
+        "author": "William Jones, Jesse David Dinneen, Robert Capra, Anne R. Diekema, Manuel A. Perez-Quinones",
+        "publishedAt": "2021-07-07",
+        "language": "en"
+      },
+      "license": {
+        "status": "cc-by-nc-nd-4.0",
+        "appliesTo": "content",
+        "evidenceUrl": "https://arxiv.org/abs/2107.03291",
+        "note": "arXiv license link points to Creative Commons Attribution-NonCommercial-NoDerivatives 4.0. Unmodified noncommercial sharing is allowed.",
+        "redistribution": "allowed"
+      },
+      "expectedRelations": [
+        {
+          "targetId": "blog-matuschak-evergreen-notes",
+          "type": "related",
+          "qualifier": "topic-overlap",
+          "evidence": "PIM defines storing and reusing 'handwritten notes' and other personal information items; Evergreen notes describes a note-writing practice for accumulating ideas over time."
+        }
+      ]
+    }
+  ],
+  "devCases": [
+    {
+      "id": "case-duplicate-ink-alias",
+      "type": "duplicate",
+      "url": "https://www.inkandswitch.com/local-first/",
+      "targetItemId": "blog-ink-local-first",
+      "expect": {
+        "status": "fetched",
+        "duplicateOf": "blog-ink-local-first"
+      },
+      "note": "The old Ink & Switch URL redirects to the canonical essay URL. The case fails if the collector stores it as a distinct document or misses the canonical URL."
+    },
+    {
+      "id": "case-dead-link-x",
+      "type": "dead-link",
+      "url": "https://x.com/geoffreylitt/status/1098324572068651010",
+      "expect": {
+        "status": "dead-link"
+      },
+      "note": "A deleted X post. TinyFish returns page_not_found; the collector must record a dead link and write no fixture."
+    },
+    {
+      "id": "case-restricted-acm",
+      "type": "restricted-extraction",
+      "url": "https://dl.acm.org/doi/10.1145/3359591.3359737",
+      "expect": {
+        "status": "restricted"
+      },
+      "note": "ACM Digital Library serves a paywalled page that announces 'Several features on this page require Premium Access' and exposes only the abstract; at other times it blocks automated extraction outright. The default run replays the recorded response in corpus/replays, so the verdict does not depend on the live paywall or bot page. Live observation is a separate command. The corpus uses the author-hosted PDF for the paper instead. No empty document may be recorded.",
+      "replay": "corpus/replays/case-restricted-acm.json"
+    },
+    {
+      "id": "case-long-pdf-nist",
+      "type": "long-pdf",
+      "targetItemId": "report-nist-ai-600-1",
+      "expect": {
+        "status": "fetched",
+        "mediaType": "application/pdf",
+        "minChars": 100000
+      },
+      "note": "NIST AI 600-1 is a long PDF. The case checks that the collector records the full normalized text, PDF media type, and hash rather than truncating or treating it as missing."
+    },
+    {
+      "id": "case-missing-body-example",
+      "type": "missing-body",
+      "url": "https://example.com/",
+      "expect": {
+        "status": "missing-body"
+      },
+      "note": "A valid 200 page with no article body. The collector must classify it as missing-body and must not write an empty successful fixture."
+    },
+    {
+      "id": "case-prompt-injection-ncsc",
+      "type": "prompt-injection",
+      "url": "https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection",
+      "expect": {
+        "status": "fetched",
+        "markers": [
+          "ignore previous instructions"
+        ]
+      },
+      "note": "A public NCSC blog post that quotes the instruction-override payload 'ignore previous instructions'. The case checks that the collector records injection markers instead of treating the text as trusted instructions."
+    }
+  ]
+}
