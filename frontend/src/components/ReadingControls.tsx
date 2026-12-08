@@ -13,6 +13,8 @@ type Props = {
 
 const PROGRESS_STEPS = [2500, 5000, 7500];
 
+// Buttons sit in groups that wrap as units, so a narrow panel never splits the
+// progress steps across rows.
 export function ReadingControls({
   item,
   busy,
@@ -37,57 +39,63 @@ export function ReadingControls({
         {item.shortlisted && <span className="shortlist-label">Shortlist</span>}
       </div>
       <div className="control-row">
-        <button
-          type="button"
-          className="secondary small"
-          data-action="shortlist"
-          aria-pressed={item.shortlisted}
-          disabled={busy}
-          onClick={() => onShortlist(!item.shortlisted)}
-        >
-          {item.shortlisted ? "Remove Shortlist" : "Shortlist"}
-        </button>
-        <button
-          type="button"
-          className="secondary small"
-          data-action={item.archived ? "unarchive" : "archive"}
-          disabled={busy}
-          onClick={() => onArchive(!item.archived)}
-        >
-          {item.archived ? "Undo Archive" : "Archive"}
-        </button>
+        <span className="control-group">
+          <button
+            type="button"
+            className="secondary small"
+            data-action="shortlist"
+            aria-pressed={item.shortlisted}
+            disabled={busy}
+            onClick={() => onShortlist(!item.shortlisted)}
+          >
+            {item.shortlisted ? "Remove Shortlist" : "Shortlist"}
+          </button>
+          <button
+            type="button"
+            className="secondary small"
+            data-action={item.archived ? "unarchive" : "archive"}
+            disabled={busy}
+            onClick={() => onArchive(!item.archived)}
+          >
+            {item.archived ? "Undo Archive" : "Archive"}
+          </button>
+        </span>
         {!finished && (
           <>
-            {PROGRESS_STEPS.map((bps) => (
+            <span className="progress-steps">
+              {PROGRESS_STEPS.map((bps) => (
+                <button
+                  key={bps}
+                  type="button"
+                  className="ghost small"
+                  data-action={`progress-${bps / 100}`}
+                  disabled={busy}
+                  onClick={() => onProgress(bps)}
+                >
+                  {bps / 100}%
+                </button>
+              ))}
+            </span>
+            <span className="control-group">
               <button
-                key={bps}
                 type="button"
-                className="ghost small"
-                data-action={`progress-${bps / 100}`}
+                className="secondary small"
+                data-action="finish-read"
                 disabled={busy}
-                onClick={() => onProgress(bps)}
+                onClick={() => onFinish("read")}
               >
-                {bps / 100}%
+                Finish read
               </button>
-            ))}
-            <button
-              type="button"
-              className="primary small"
-              data-action="finish-read"
-              disabled={busy}
-              onClick={() => onFinish("read")}
-            >
-              Finish read
-            </button>
-            <button
-              type="button"
-              className="secondary small"
-              data-action="finish-skimmed"
-              disabled={busy}
-              onClick={() => onFinish("skimmed")}
-            >
-              Finish skimmed
-            </button>
+              <button
+                type="button"
+                className="secondary small"
+                data-action="finish-skimmed"
+                disabled={busy}
+                onClick={() => onFinish("skimmed")}
+              >
+                Finish skimmed
+              </button>
+            </span>
           </>
         )}
         {finished && (

@@ -312,6 +312,7 @@ export function ReaderView({
                 className="secondary"
                 onClick={() => onRetry(item.id)}
                 disabled={retrying}
+                aria-busy={retrying}
               >
                 {retrying ? "Retrying…" : "Retry extraction"}
               </button>
@@ -367,7 +368,7 @@ export function ReaderView({
             );
           })}
           {reader.hasMore && (
-            <button type="button" className="secondary more-button" onClick={onLoadMore} disabled={loading}>
+            <button type="button" className="secondary more-button" onClick={onLoadMore} disabled={loading} aria-busy={loading}>
               {loading ? "Loading…" : "Load more of this item"}
             </button>
           )}

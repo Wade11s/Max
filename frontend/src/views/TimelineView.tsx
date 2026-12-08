@@ -194,7 +194,7 @@ export function TimelineView({
       )}
 
       {mode === "completion" && timeline?.hasMore && (
-        <button type="button" className="secondary more-button" onClick={onLoadMore} disabled={loading}>
+        <button type="button" className="secondary more-button" onClick={onLoadMore} disabled={loading} aria-busy={loading}>
           {loading ? "Loading…" : "Load more"}
         </button>
       )}

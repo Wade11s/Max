@@ -141,6 +141,7 @@ export function DetailPanel({
               className="secondary"
               onClick={() => onRetry(item.id)}
               disabled={retrying}
+              aria-busy={retrying}
             >
               {retrying ? "Retrying…" : "Retry extraction"}
             </button>
@@ -275,7 +276,7 @@ export function DetailPanel({
 
       <button
         type="button"
-        className="primary wide"
+        className="secondary wide"
         onClick={() => onOpen(item.id)}
         disabled={!item.readable}
       >

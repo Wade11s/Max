@@ -93,16 +93,7 @@ export function TodayView({
         </dl>
       </section>
 
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Queue</p>
-          <h2>Today</h2>
-        </div>
-        <p className="muted-copy">
-          Continue Reading and Shortlist, in your order. Removing an item here never clears
-          its Shortlist mark.
-        </p>
-      </div>
+      <p className="muted-copy">Removing an item here never clears its Shortlist mark.</p>
 
       {!loading && entries.length === 0 ? (
         <div className="empty-state">
@@ -211,7 +202,7 @@ export function TodayView({
                   </button>
                   <button
                     type="button"
-                    className="primary small"
+                    className="secondary small"
                     data-action="today-open"
                     onClick={(event) => {
                       event.stopPropagation();
@@ -268,7 +259,7 @@ export function TodayView({
                   </button>
                   <button
                     type="button"
-                    className="primary small"
+                    className="secondary small"
                     data-action="open-recommendation"
                     onClick={() => onOpen(entry.item.id)}
                   >

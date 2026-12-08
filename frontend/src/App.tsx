@@ -252,6 +252,14 @@ export function App() {
     }
   }, [route.view]);
 
+  // Every route opens at the top. A citation sets focusRange in the same update, and
+  // ReaderView scrolls that block into view once it renders.
+  useEffect(() => {
+    if (!focusRange) {
+      window.scrollTo(0, 0);
+    }
+  }, [key]);
+
   const pending =
     (page?.items.some((item) => item.extractionState === "pending") ?? false) ||
     reader?.item.extractionState === "pending";
@@ -1140,7 +1148,7 @@ export function App() {
         </div>
       </aside>
 
-      <main className={route.view === "reader" ? "main reader-main" : "main"}>
+      <main className={route.view === "reader" ? "main reader-main" : "main"} aria-busy={loading}>
         <header className="topbar">
           <div>
             <p className="eyebrow">Personal reader</p>

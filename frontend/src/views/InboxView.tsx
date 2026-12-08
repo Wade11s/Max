@@ -51,7 +51,7 @@ export function InboxView({
         ))}
       </ul>
       {hasMore && (
-        <button type="button" className="secondary more-button" onClick={onLoadMore} disabled={loading}>
+        <button type="button" className="secondary more-button" onClick={onLoadMore} disabled={loading} aria-busy={loading}>
           {loading ? "Loading…" : "Load more"}
         </button>
       )}

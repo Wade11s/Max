@@ -65,6 +65,14 @@ func main() {
 			Height:    880,
 			MinWidth:  960,
 			MinHeight: 640,
+			// The page draws its own title bar: the sidebar and page header are drag
+			// regions, and the body's translucent sidebar tint shows the vibrancy.
+			TitleBarStyle:        mygo.TitleBarHiddenInset,
+			TrafficLightPosition: &mygo.Point{X: 18, Y: 18},
+			Transparent:          true,
+			Vibrancy:             mygo.VibrancySidebar,
+			// The canvas token pair; node tools/design/tokens.mjs --hex prints it.
+			BackgroundColor: "light-dark(#ffffff, #07080a)",
 		})
 	})
 

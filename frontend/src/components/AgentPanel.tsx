@@ -118,6 +118,7 @@ export function AgentPanel({
             className="primary small"
             data-action="agent-enable"
             disabled={working}
+            aria-busy={working}
             onClick={() => run(async () => onEnable())}
           >
             I understand, enable the Agent

@@ -146,7 +146,7 @@ export function CaptureDialog({ onClose, onCaptured }: Props) {
           <button type="button" className="ghost" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="submit" className="primary" disabled={busy}>
+          <button type="submit" className="primary" disabled={busy} aria-busy={busy}>
             {busy ? "Capturing…" : "Capture"}
           </button>
         </div>
