@@ -8,7 +8,7 @@ built locally and is not published.
 
 | Component | Version | License | Bundled as | License text |
 | --- | --- | --- | --- | --- |
-| MyGo | 0.11.1 | MIT | desktop shell and SQLite plugin | `licenses/mygo.txt` |
+| MyGo | 0.11.1 | MIT | desktop shell, frontend runtime, and SQLite plugin | `licenses/mygo.txt` |
 | SQLite | 3.53.4 (MyGo sqlitecore module) | Public domain | `Contents/Resources/libSqlitecore.dylib` | `licenses/sqlite.txt` |
 | readeck readability (`codeberg.org/readeck/go-readability/v2`) | 2.1.3 | MIT | linked into the app binary | `licenses/readeck-readability.txt` |
 | PDFium | as shipped in go-pdfium 1.21.6 | BSD-3-Clause, plus Apache-2.0 for bundled third-party components | `Contents/Resources/pdfium.wasm`, and the identical module embedded by go-pdfium | `licenses/pdfium.txt` |

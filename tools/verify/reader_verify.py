@@ -2390,22 +2390,30 @@ def journey_corpus(ctx: DriveContext) -> dict:
 
     app.goto("#/library")
     app.wait("!!document.querySelector('.item-card')", lambda value: value is True, 20, "library")
-    light_background = app.eval("getComputedStyle(document.body).backgroundColor")
-    ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is False,
-              "the light check starts in the system light theme", light_background)
-    ctx.shot("10-theme-light.png")
-    with system_dark_mode(True):
+    initial_dark = app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is True
+    with system_dark_mode(False):
         app.wait("matchMedia('(prefers-color-scheme: dark)').matches",
-                 lambda value: value is True, 15, "system dark theme")
-        dark_background = app.eval("getComputedStyle(document.body).backgroundColor")
-        ctx.check(dark_background != light_background,
-                  "the dark theme changes the rendered surface",
-                  {"light": light_background, "dark": dark_background})
-        ctx.shot("11-theme-dark.png")
-    app.wait("matchMedia('(prefers-color-scheme: dark)').matches", lambda value: value is False,
-             15, "system light theme restored")
-    ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is False,
-              "the system theme is restored after the dark check")
+                 lambda value: value is False, 15, "system light theme")
+        light_background = app.eval("getComputedStyle(document.body).backgroundColor")
+        ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is False,
+                  "the light check starts in the system light theme", light_background)
+        ctx.shot("10-theme-light.png")
+        with system_dark_mode(True):
+            app.wait("matchMedia('(prefers-color-scheme: dark)').matches",
+                     lambda value: value is True, 15, "system dark theme")
+            dark_background = app.eval("getComputedStyle(document.body).backgroundColor")
+            ctx.check(dark_background != light_background,
+                      "the dark theme changes the rendered surface",
+                      {"light": light_background, "dark": dark_background})
+            ctx.shot("11-theme-dark.png")
+        app.wait("matchMedia('(prefers-color-scheme: dark)').matches", lambda value: value is False,
+                 15, "system light theme restored")
+        ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is False,
+                  "the light theme is restored after the dark check")
+    app.wait("matchMedia('(prefers-color-scheme: dark)').matches",
+             lambda value: value is initial_dark, 15, "original system theme restored")
+    ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is initial_dark,
+              "the original system theme is restored after both theme checks", initial_dark)
 
     app.eval("window.dispatchEvent(new KeyboardEvent('keydown',{key:'n',metaKey:true,bubbles:true})); true")
     app.wait("!!document.querySelector('.capture-dialog[open]')", lambda value: value is True, 10,
@@ -3564,6 +3572,7 @@ def command_drive(args) -> dict:
         "app": session.get("app"),
         "appSha256": session.get("appSha256"),
         "gitHead": session.get("gitHead"),
+        "bundle": session.get("bundle"),
         "dataDir": session.get("dataDir"),
         "fixtureBase": fixture_base,
         "startedAt": started_at,
@@ -3666,6 +3675,10 @@ def command_cycle(args) -> dict:
         "runDir": launch_result["runDir"] if launch_result else None,
         "feature": args.feature,
         "agent": args.agent,
+        "app": launch_result.get("app") if launch_result else None,
+        "appSha256": launch_result.get("appSha256") if launch_result else None,
+        "gitHead": launch_result.get("gitHead") if launch_result else None,
+        "bundle": launch_result.get("bundle") if launch_result else None,
         "phases": phases,
         "evidence": checked,
     }

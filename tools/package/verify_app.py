@@ -92,8 +92,8 @@ def main(argv: list[str] | None = None) -> int:
     ) / "internal" / "pdfium_wasm" / "pdfium.wasm"
     check(source.is_file() and sha256(source) == pdfium["sha256"],
           "PDFium module matches go-pdfium", sha256(source) if source.is_file() else None)
-    check(source.read_bytes()[:256] in executable.read_bytes(),
-          "PDFium module is linked into the executable")
+    check(source.read_bytes() in executable.read_bytes(),
+          "the full PDFium module is linked into the executable")
 
     mygo = Path(
         subprocess.run(

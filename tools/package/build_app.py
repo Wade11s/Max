@@ -4,7 +4,7 @@
 The package is a debug `MyGo` app whose executable is compiled with `-tags e2e`
 so the verification driver can open the automation socket. The SQLite native
 library comes from MyGo's build. The PDFium WebAssembly module is copied from
-go-pdfium and hash-checked against the source file. Its first 256 bytes must
+go-pdfium and hash-checked against the source file. The full module must
 appear in the app binary. Third-party notices ship in the bundle.
 
 This script publishes nothing, signs ad hoc for local launch, and skips the
@@ -48,10 +48,20 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def run(command: list[str], env: dict | None = None, label: str = "") -> str:
-    result = subprocess.run(
-        command, cwd=ROOT, env={**os.environ, **(env or {})}, capture_output=True, text=True
-    )
+def run(
+    command: list[str], env: dict | None = None, label: str = "", timeout: float | None = None
+) -> str:
+    try:
+        result = subprocess.run(
+            command,
+            cwd=ROOT,
+            env={**os.environ, **(env or {})},
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise PackageError(f"{label or command[0]} exceeded {error.timeout:g}s") from error
     if result.returncode != 0:
         message = result.stderr.strip() or result.stdout.strip()
         raise PackageError(f"{label or command[0]} failed: {message[-1200:]}")
@@ -130,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
             str(out),
         ],
         label="mygo build",
+        timeout=args.timeout,
     )
     candidates = [path for path in out.glob("darwin-*/*.app") if path.is_dir()]
     if len(candidates) != 1:
@@ -173,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         pdfium_sha,
     )
     check(
-        pdfium_source.read_bytes()[:256] in executable.read_bytes(),
+        pdfium_source.read_bytes() in executable.read_bytes(),
         "the same PDFium module is linked into the app binary",
         pdfium_sha[:16],
     )
