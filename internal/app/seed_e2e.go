@@ -240,6 +240,9 @@ func (r *Reader) SeedLaterVersion(ctx context.Context, id domain.ContentID) (Ite
 		Normalized: latest.Normalized,
 		Blocks:     blocks,
 		Chunks:     chunks,
+		Title:      item.Title,
+		Author:     item.Author,
+		Source:     item.Source,
 		Now:        r.now(),
 	}); err != nil {
 		return ItemView{}, err
