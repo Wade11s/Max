@@ -1,0 +1,1467 @@
+{
+  "schema": 1,
+  "ok": true,
+  "runId": "final-rel-pi",
+  "feature": "relations-tags",
+  "agent": "pi",
+  "command": "python3 tools/verify/reader_verify.py drive --run-dir /private/tmp/max-reader-verify/runs/final-rel-pi --feature relations-tags --agent pi",
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+  "appSha256": "25811322bcb0168064402796352352dea382652690a294688d3638749ee64787",
+  "gitHead": "df7e8dca5b1f43cd774e1405104c5e086a38ddfa",
+  "dataDir": "/private/tmp/max-reader-verify/runs/final-rel-pi/data",
+  "fixtureBase": "http://127.0.0.1:54482",
+  "startedAt": "2026-12-08T08:26:47Z",
+  "finishedAt": "2026-12-08T08:28:08Z",
+  "seconds": 80.939,
+  "checks": [
+    {
+      "ok": true,
+      "label": "Today starts without Agent recommendations",
+      "detail": 0
+    },
+    {
+      "ok": true,
+      "label": "the first relation task succeeds",
+      "detail": {
+        "state": "succeeded",
+        "error": null
+      }
+    },
+    {
+      "ok": true,
+      "label": "the relation task runs through pi",
+      "detail": "pi"
+    },
+    {
+      "ok": true,
+      "label": "the relation task selects the exact target model",
+      "detail": {
+        "agentId": "pi",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the relation task stays inside 240 seconds",
+      "detail": {
+        "firstResult": 30.559,
+        "total": 40.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "the Agent committed at least one relation",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "the relation carries Agent provenance and the task id",
+      "detail": {
+        "id": "rl_6WKHN7M6VMXEP33HNRTMFU6S6O",
+        "type": "related",
+        "rationale": "\u4e24\u7bc7\u90fd\u5f3a\u8c03\u672c\u5730\u63d0\u53d6\u4e0d\u603b\u7ed3\u4e5f\u4e0d\u7ffb\u8bd1\uff0c\u5e76\u4fdd\u6301\u987a\u5e8f\u4e0e\u8fb9\u754c\uff0c\u662f\u540c\u4e00\u5957\u672c\u5730\u9605\u8bfb\u5668\u7684\u4e92\u8865\u7ec6\u8282\u3002",
+        "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote.\nTo ci_F5GXNJKNUBPZPC7NEBGOKG7JDI: Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+        "origin": "agent",
+        "status": "suggested",
+        "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "toId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+        "fromTitle": "Reading on a quiet machine",
+        "toTitle": "Local reader extraction notes",
+        "fromContentId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "toContentId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+        "fromQuotes": [
+          {
+            "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+            "blockId": "tb_I7JMZRUR5UVM3FIW5MAJXHHWBO",
+            "quote": "Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote.",
+            "startChar": 760,
+            "endChar": 862,
+            "page": 0
+          },
+          {
+            "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+            "blockId": "tb_XY5EPXKJCRECNSK2WWY6QW3FUJ",
+            "quote": "Reader shows a bounded page of blocks. Long documents arrive in pages so a hundred-page report does not freeze the window or the database.",
+            "startChar": 943,
+            "endChar": 1081,
+            "page": 0
+          }
+        ],
+        "toQuotes": [
+          {
+            "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+            "blockId": "tb_KMFCPXUPDPL3CSOUEHSV42LHZF",
+            "quote": "Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+            "startChar": 360,
+            "endChar": 513,
+            "page": 0
+          },
+          {
+            "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+            "blockId": "tb_YKGNFXCBSOE6B6GVW3VTGD6UIR",
+            "quote": "Performance budgets are regression guards. A hundred-page PDF must finish under a minute on the target machine, with required phrases present.",
+            "startChar": 1209,
+            "endChar": 1351,
+            "page": 0
+          }
+        ],
+        "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+        "createdAt": "2026-12-08T08:27:28Z",
+        "updatedAt": "2026-12-08T08:27:28Z"
+      }
+    },
+    {
+      "ok": true,
+      "label": "a new relation stays visible as Suggested",
+      "detail": "suggested"
+    },
+    {
+      "ok": true,
+      "label": "both relation sides cite exact source passages",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "no answer envelope enters the relation rationale",
+      "detail": "\u4e24\u7bc7\u90fd\u5f3a\u8c03\u672c\u5730\u63d0\u53d6\u4e0d\u603b\u7ed3\u4e5f\u4e0d\u7ffb\u8bd1\uff0c\u5e76\u4fdd\u6301\u987a\u5e8f\u4e0e\u8fb9\u754c\uff0c\u662f\u540c\u4e00\u5957\u672c\u5730\u9605\u8bfb\u5668\u7684\u4e92\u8865\u7ec6\u8282\u3002"
+    },
+    {
+      "ok": true,
+      "label": "Related labels the Agent suggestion"
+    },
+    {
+      "ok": true,
+      "label": "the relation citation opens its exact source slice",
+      "detail": {
+        "marked": "Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote.",
+        "quote": "Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote."
+      }
+    },
+    {
+      "ok": true,
+      "label": "Pin prioritizes the relation"
+    },
+    {
+      "ok": true,
+      "label": "the card count reports a pinned relation",
+      "detail": {
+        "pinned": 1,
+        "suggested": 1
+      }
+    },
+    {
+      "ok": true,
+      "label": "a reading command returns the current relation counts",
+      "detail": {
+        "pinned": 1,
+        "suggested": 1
+      }
+    },
+    {
+      "ok": true,
+      "label": "a finished item keeps its relation counts",
+      "detail": {
+        "pinned": 1,
+        "suggested": 1
+      }
+    },
+    {
+      "ok": true,
+      "label": "a reopened item keeps its relation counts",
+      "detail": {
+        "pinned": 1,
+        "suggested": 1
+      }
+    },
+    {
+      "ok": true,
+      "label": "every assigned Tag renders its name, never its id"
+    },
+    {
+      "ok": true,
+      "label": "Agent output created and merged a Tag",
+      "detail": [
+        {
+          "id": "tm_73EV7QTZBU3LVPF7DMOPLCC3TL",
+          "sourceId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+          "targetId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+          "sourceName": "localfirst",
+          "targetName": "local first",
+          "origin": "agent",
+          "moved": 0,
+          "duplicate": 1,
+          "createdAtMs": 1796718448391,
+          "undoneAtMs": null,
+          "supersededAtMs": null
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "Agent Tag assignment is auditable",
+      "detail": [
+        {
+          "id": "au_QXHY5RGHND53OZWJ4UMXTEQBSB",
+          "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+          "mergeId": "",
+          "action": "create",
+          "origin": "human",
+          "before": "",
+          "after": "local first"
+        },
+        {
+          "id": "au_7BY43H2GJJDGRLUAFIRF5QFLR7",
+          "tagId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+          "mergeId": "",
+          "action": "create",
+          "origin": "human",
+          "before": "",
+          "after": "localfirst"
+        },
+        {
+          "id": "au_YUIXBSRZ6SDLUCE3BI56XUFFMG",
+          "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+          "mergeId": "",
+          "action": "create",
+          "origin": "human",
+          "before": "",
+          "after": "misc"
+        },
+        {
+          "id": "au_XO5QO7VJSXGT4XVQL3JKB4IK7Y",
+          "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+          "mergeId": "",
+          "action": "assign",
+          "origin": "human",
+          "before": "",
+          "after": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH"
+        },
+        {
+          "id": "au_WYXQXJCTU6RVFBHKKZ3UCO4B7C",
+          "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+          "mergeId": "",
+          "action": "assign",
+          "origin": "human",
+          "before": "",
+          "after": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI"
+        },
+        {
+          "id": "au_IAPD3XCSF7A535NJXS4YPHP4K4",
+          "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+          "mergeId": "",
+          "action": "assign",
+          "origin": "human",
+          "before": "",
+          "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+        },
+        {
+          "id": "au_DDC2ONVJMMIDYHXPVXBMO6I26G",
+          "tagId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+          "mergeId": "",
+          "action": "assign",
+          "origin": "human",
+          "before": "",
+          "after": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH"
+        },
+        {
+          "id": "au_WP2M66UNVAZZJWWKDE25WB6CFU",
+          "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+          "mergeId": "",
+          "action": "assign",
+          "origin": "human",
+          "before": "",
+          "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+        },
+        {
+          "id": "au_53DL3LJZ5TZEGJONRDN4MTWD2Z",
+          "tagId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+          "mergeId": "tm_73EV7QTZBU3LVPF7DMOPLCC3TL",
+          "action": "merge",
+          "origin": "agent",
+          "before": "localfirst",
+          "after": "local first"
+        },
+        {
+          "id": "au_5YFM766A7USUDHEZBLJPTRCGGK",
+          "tagId": "tg_SUAGXP2YBXIBW75CA2POKKYXCF",
+          "mergeId": "",
+          "action": "assign",
+          "origin": "agent",
+          "before": "",
+          "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+        },
+        {
+          "id": "au_WQDUP3DHFWFYCAO74RBWMIZXCH",
+          "tagId": "tg_SUAGXP2YBXIBW75CA2POKKYXCF",
+          "mergeId": "",
+          "action": "create",
+          "origin": "agent",
+          "before": "",
+          "after": "personal reader"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "Agent Tag deletion is only a proposal",
+      "detail": [
+        {
+          "id": "dp_6OCYZVXERYMIJ3CDKR3VZX2OGF",
+          "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+          "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+          "tagName": "misc",
+          "reason": "\u201cmisc\u201d\u542b\u4e49\u8fc7\u6cdb\uff0c\u65e0\u6cd5\u63cf\u8ff0\u672c\u6761\u76ee\u7684\u672c\u5730\u4f18\u5148\u9605\u8bfb\u4e3b\u9898\uff0c\u5efa\u8bae\u5220\u9664\u3002",
+          "createdAt": "2026-12-08T08:27:28Z"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "a new readable version exists before the later-version task",
+      "detail": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    {
+      "ok": true,
+      "label": "the later-version task is new and succeeds",
+      "detail": {
+        "before": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+        "after": "tk_I3KMQONIVISML77ZCZYVPBLQL2",
+        "error": null
+      }
+    },
+    {
+      "ok": true,
+      "label": "a later version can suggest a relation again",
+      "detail": [
+        {
+          "id": "rl_6WKHN7M6VMXEP33HNRTMFU6S6O",
+          "type": "related",
+          "rationale": "\u4e24\u7bc7\u90fd\u5f3a\u8c03\u672c\u5730\u63d0\u53d6\u4e0d\u603b\u7ed3\u4e5f\u4e0d\u7ffb\u8bd1\uff0c\u5e76\u4fdd\u6301\u987a\u5e8f\u4e0e\u8fb9\u754c\uff0c\u662f\u540c\u4e00\u5957\u672c\u5730\u9605\u8bfb\u5668\u7684\u4e92\u8865\u7ec6\u8282\u3002",
+          "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote.\nTo ci_F5GXNJKNUBPZPC7NEBGOKG7JDI: Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+          "origin": "agent",
+          "status": "pinned",
+          "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+          "fromTitle": "Reading on a quiet machine",
+          "toTitle": "Local reader extraction notes",
+          "fromContentId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toContentId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+          "fromQuotes": [
+            {
+              "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+              "blockId": "tb_I7JMZRUR5UVM3FIW5MAJXHHWBO",
+              "quote": "Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote.",
+              "startChar": 760,
+              "endChar": 862,
+              "page": 0
+            },
+            {
+              "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+              "blockId": "tb_XY5EPXKJCRECNSK2WWY6QW3FUJ",
+              "quote": "Reader shows a bounded page of blocks. Long documents arrive in pages so a hundred-page report does not freeze the window or the database.",
+              "startChar": 943,
+              "endChar": 1081,
+              "page": 0
+            }
+          ],
+          "toQuotes": [
+            {
+              "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+              "blockId": "tb_KMFCPXUPDPL3CSOUEHSV42LHZF",
+              "quote": "Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+              "startChar": 360,
+              "endChar": 513,
+              "page": 0
+            },
+            {
+              "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+              "blockId": "tb_YKGNFXCBSOE6B6GVW3VTGD6UIR",
+              "quote": "Performance budgets are regression guards. A hundred-page PDF must finish under a minute on the target machine, with required phrases present.",
+              "startChar": 1209,
+              "endChar": 1351,
+              "page": 0
+            }
+          ],
+          "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+          "createdAt": "2026-12-08T08:27:28Z",
+          "updatedAt": "2026-12-08T08:27:29Z"
+        },
+        {
+          "id": "rl_MYCUVKEI2K7U4YNKNQCSQYXW4W",
+          "type": "related",
+          "rationale": "\u4e24\u8005\u90fd\u628a\u672c\u5730\u6587\u672c\u89c6\u4e3a\u4fdd\u5e8f\u7684\u6765\u6e90\u5185\u5bb9\u800c\u975e\u6458\u8981\uff0c\u5e76\u90fd\u5904\u7406 PDF \u8fde\u5b57\u7b26\u6807\u8bb0\u4e0e\u89c4\u8303\u5316\u3002",
+          "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote. Sanitization removes control characters and repairs a known PDF hyphen marker.\nTo ci_F5GXNJKNUBPZPC7NEBGOKG7JDI: Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+          "origin": "agent",
+          "status": "suggested",
+          "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+          "fromTitle": "Reading on a quiet machine",
+          "toTitle": "Local reader extraction notes",
+          "fromContentId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toContentId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+          "fromQuotes": [
+            {
+              "versionId": "cv_KLGMHBBQPPYAE6UFLNMHQUJSE6",
+              "blockId": "tb_OUKDRODWIIM557WRS53CLXIZYS",
+              "quote": "Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote. Sanitization removes control characters and repairs a known PDF hyphen marker.",
+              "startChar": 760,
+              "endChar": 941,
+              "page": 0
+            }
+          ],
+          "toQuotes": [
+            {
+              "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+              "blockId": "tb_KMFCPXUPDPL3CSOUEHSV42LHZF",
+              "quote": "Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+              "startChar": 360,
+              "endChar": 513,
+              "page": 0
+            }
+          ],
+          "taskId": "tk_I3KMQONIVISML77ZCZYVPBLQL2",
+          "createdAt": "2026-12-08T08:28:05Z",
+          "updatedAt": "2026-12-08T08:28:05Z"
+        },
+        {
+          "id": "rl_KHXBVMSB7QF5CZQHSDSZQJIYKB",
+          "type": "extends",
+          "rationale": "\u4e24\u8005\u90fd\u56f4\u7ed5\u5355\u4e00\u6743\u5a01\u9605\u8bfb\u9879\uff1a\u539f\u6587\u5f3a\u8c03\u6240\u6709\u89c6\u56fe\u6253\u5f00\u540c\u4e00\u4efd\u8bb0\u5f55\uff0c\u5019\u9009\u9879\u8fdb\u4e00\u6b65\u5b9a\u4e49\u6301\u4e45\u9879\u3001\u4e0d\u53ef\u53d8\u7248\u672c\u4e0e\u53ef\u5b9a\u4f4d\u5f15\u6587\u3002",
+          "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.\nTo ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH: A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+          "origin": "agent",
+          "status": "suggested",
+          "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toId": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+          "fromTitle": "Reading on a quiet machine",
+          "toTitle": "Canonical items for personal reading",
+          "fromContentId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toContentId": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+          "fromQuotes": [
+            {
+              "versionId": "cv_KLGMHBBQPPYAE6UFLNMHQUJSE6",
+              "blockId": "tb_BKWYLK3I2AMCXGMLRYDVIASEF6",
+              "quote": "One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.",
+              "startChar": 2773,
+              "endChar": 2910,
+              "page": 0
+            }
+          ],
+          "toQuotes": [
+            {
+              "versionId": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+              "blockId": "tb_LMWEQIRJYT5HC3AWTRAFOGFOGS",
+              "quote": "A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+              "startChar": 78,
+              "endChar": 219,
+              "page": 0
+            }
+          ],
+          "taskId": "tk_I3KMQONIVISML77ZCZYVPBLQL2",
+          "createdAt": "2026-12-08T08:28:05Z",
+          "updatedAt": "2026-12-08T08:28:05Z"
+        },
+        {
+          "id": "rl_3IMFBWSA7GXENH7VLSBPVDU3ES",
+          "type": "related",
+          "rationale": "\u4e24\u7bc7\u90fd\u628a\u6838\u5fc3\u6a21\u578b\u653e\u5728\u4e00\u4e2a\u89c4\u8303\u5316\u6761\u76ee\u4e0a\uff0c\u5e76\u8bf4\u660e\u4e0d\u53ef\u53d8\u7248\u672c\u4e0e\u53bb\u91cd\u5982\u4f55\u4fdd\u8bc1\u9605\u8bfb\u72b6\u6001\u548c\u5f15\u7528\u4e0d\u5206\u88c2\u3002",
+          "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.\nTo ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH: Abstract. A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+          "origin": "agent",
+          "status": "suggested",
+          "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toId": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+          "fromTitle": "Reading on a quiet machine",
+          "toTitle": "Canonical items for personal reading",
+          "fromContentId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+          "toContentId": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+          "fromQuotes": [
+            {
+              "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+              "blockId": "tb_RTRGUNB3KYIKU4UGPBZAV3YKVG",
+              "quote": "One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.",
+              "startChar": 2773,
+              "endChar": 2910,
+              "page": 0
+            },
+            {
+              "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+              "blockId": "tb_JJWWVZ2DKKS6CAWXQKNYPLEE5Y",
+              "quote": "Retry creates a new immutable attempt. A failed retry does not erase an earlier readable version, and citations remain bound to the version they quote.",
+              "startChar": 2084,
+              "endChar": 2235,
+              "page": 0
+            }
+          ],
+          "toQuotes": [
+            {
+              "versionId": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+              "blockId": "tb_LMWEQIRJYT5HC3AWTRAFOGFOGS",
+              "quote": "Abstract. A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+              "startChar": 68,
+              "endChar": 219,
+              "page": 0
+            },
+            {
+              "versionId": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+              "blockId": "tb_2GXHNGUEAEBI35CJNP4MBS422E",
+              "quote": "An immutable version keeps earlier citations valid when a source changes. A retry creates another version instead of editing the previous one.",
+              "startChar": 1113,
+              "endChar": 1255,
+              "page": 0
+            }
+          ],
+          "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+          "createdAt": "2026-12-08T08:27:28Z",
+          "updatedAt": "2026-12-08T08:27:28Z"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "Dismiss remembers the exact directed version pair",
+      "detail": 1
+    },
+    {
+      "ok": true,
+      "label": "merge history shows Agent provenance",
+      "detail": "merge history\n\npersonal reader \u2192 local-first personal reader \u00b7 moved 0, duplicate 1 \u00b7 agent\nundo\nlocalfirst \u2192 local first \u00b7 moved 0, duplicate 1 \u00b7 agent\nundo"
+    },
+    {
+      "ok": true,
+      "label": "the Agent merge can be undone from the audit list"
+    },
+    {
+      "ok": true,
+      "label": "repeating an identical merge changes nothing",
+      "detail": {
+        "first": {
+          "merge": {
+            "id": "tm_4TR6LLEJGQUU3KG4LRONVOYAOP",
+            "sourceTagId": "tg_PBCJ4E7LRKESHFNDKJO6EU6P6R",
+            "targetTagId": "tg_OM5LRIWHCYIQREQ7DRMT5L4QAN",
+            "sourceName": "repeat source",
+            "targetName": "repeat target",
+            "origin": "human",
+            "moved": 1,
+            "duplicate": 0,
+            "createdAt": "2026-12-08T08:28:06Z"
+          },
+          "changed": true
+        },
+        "repeat": {
+          "merge": {
+            "id": "tm_4TR6LLEJGQUU3KG4LRONVOYAOP",
+            "sourceTagId": "tg_PBCJ4E7LRKESHFNDKJO6EU6P6R",
+            "targetTagId": "tg_OM5LRIWHCYIQREQ7DRMT5L4QAN",
+            "sourceName": "repeat source",
+            "targetName": "repeat target",
+            "origin": "human",
+            "moved": 1,
+            "duplicate": 0,
+            "createdAt": "2026-12-08T08:28:06Z"
+          },
+          "changed": false
+        }
+      }
+    },
+    {
+      "ok": true,
+      "label": "the user-confirmed deletion resolves the proposal"
+    },
+    {
+      "ok": true,
+      "label": "the confirmed tag is gone",
+      "detail": "misc"
+    },
+    {
+      "ok": true,
+      "label": "deleting a Tag never deletes content",
+      "detail": {
+        "before": 3,
+        "after": 3
+      }
+    },
+    {
+      "ok": true,
+      "label": "the confirmed deletion is audited with Agent provenance"
+    },
+    {
+      "ok": true,
+      "label": "relation tasks created ReadingRecommendations",
+      "detail": [
+        {
+          "item": {
+            "id": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+            "type": "tech_report",
+            "title": "Local reader extraction notes",
+            "author": "Reader Team",
+            "source": "Reader Notes",
+            "canonicalUrl": "http://127.0.0.1:54482/report.html",
+            "readingState": "unread",
+            "completion": "",
+            "progressBps": 0,
+            "archived": false,
+            "shortlisted": false,
+            "extractionState": "succeeded",
+            "readable": true,
+            "canRetry": false,
+            "readingMinutes": 2,
+            "relationPinned": 0,
+            "relationSuggested": 1,
+            "acquiredAt": "2026-12-08T08:26:47Z",
+            "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+            "versionOrdinal": 1
+          },
+          "source": "agent",
+          "reason": "\u5b83\u628a\u62bd\u53d6\u6d41\u7a0b\u3001\u8d28\u91cf\u68c0\u67e5\u3001\u7a33\u5b9a\u951a\u70b9\u4e0e\u91cd\u8bd5\u72b6\u6001\u8bb2\u5f97\u66f4\u5177\u4f53\uff0c\u8bfb\u4e4b\u540e\u80fd\u8865\u4e0a\u5f53\u524d\u7b14\u8bb0\u672a\u5c55\u5f00\u7684\u5b9e\u73b0\u7ec6\u8282\u3002",
+          "recommendationId": "rc_IDPFGP5ZMHWDFM2T2VVDWNCJV7"
+        },
+        {
+          "item": {
+            "id": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+            "type": "paper",
+            "title": "Canonical items for personal reading",
+            "author": "A. Researcher",
+            "source": "127.0.0.1:54482",
+            "canonicalUrl": "http://127.0.0.1:54482/paper.html",
+            "readingState": "unread",
+            "completion": "",
+            "progressBps": 0,
+            "archived": false,
+            "shortlisted": false,
+            "extractionState": "succeeded",
+            "readable": true,
+            "canRetry": false,
+            "readingMinutes": 2,
+            "relationPinned": 0,
+            "relationSuggested": 1,
+            "acquiredAt": "2026-12-08T08:26:47Z",
+            "versionId": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+            "versionOrdinal": 1
+          },
+          "source": "agent",
+          "reason": "\u5b83\u9996\u6b21\u5b8c\u6574\u5b9a\u4e49\u4e86\u89c4\u8303\u6761\u76ee\u3001\u4e0d\u53ef\u53d8\u7248\u672c\u4e0e\u6309\u7248\u672c\u5f15\u7528\u7684\u6a21\u578b\uff0c\u6b63\u597d\u662f\u672c\u6761\u76ee\u6240\u8ff0\u201ccanonical item\u201d\u4e00\u81f4\u6027\u7684\u5c55\u5f00\uff0c\u9002\u5408\u4e0b\u4e00\u6b65\u7ec6\u770b\u3002",
+          "recommendationId": "rc_4J2STNDTHGTRIMY2MKRSHIODJN"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "Today renders recommendations separately with a Dismiss control"
+    },
+    {
+      "ok": true,
+      "label": "the unreadable neighbor failed extraction",
+      "detail": "restricted"
+    },
+    {
+      "ok": true,
+      "label": "the isolated source is readable",
+      "detail": "succeeded"
+    },
+    {
+      "ok": true,
+      "label": "a relation task with no readable neighbor succeeds",
+      "detail": {
+        "state": "succeeded",
+        "errorCode": null,
+        "errorMessage": null
+      }
+    },
+    {
+      "ok": true,
+      "label": "a task with no readable neighbor writes no relation"
+    },
+    {
+      "ok": true,
+      "label": "SQLite stores the relations"
+    },
+    {
+      "ok": true,
+      "label": "SQLite stores evidence for both sides"
+    },
+    {
+      "ok": true,
+      "label": "every relation sample stays inside 240 seconds",
+      "detail": [
+        {
+          "firstResult": 30.559,
+          "total": 40.0
+        },
+        {
+          "firstResult": 28.063,
+          "total": 36.0
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "fixture server port is closed after drive"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/01-relation-suggested.png",
+      "bytes": 448264,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "ad2b7e055af20a38f7969135c4d94fbe60053401aabf4df8b7573f00c3ab4fa0"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/02-relation-citation.png",
+      "bytes": 622778,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "a429a9b995622e6ad43eb086c6b3e0964ee3a9ea38907e2d4109cf01b7ec58b0"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/03-relation-pinned.png",
+      "bytes": 393841,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "bb16c5e743a8af6402040def0f3457874d669eb3012c05fbdc28fd5358a26c08"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/04-relation-later-version.png",
+      "bytes": 389888,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "23185d3bf357d4be410a29b894eff715ee718f8b3d701c7087ce91a59cde4dc5"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/05-relation-dismissed.png",
+      "bytes": 375123,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "08315dbb29c389aa8cc6c43b80231b74b6b1405d56d3a9aed3fafecaae1d8a4f"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/06-tag-merge-audit.png",
+      "bytes": 460475,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "e9861f712cbbc26777e93c13844f1a4e892deb240072ce7c8a5ffd239d9d8f60"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/07-tag-delete-proposal.png",
+      "bytes": 463342,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "feadb7c14bcfb5077bf2e1f9562e2cd711b32603e1840a4fac07879c6c9cdf56"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/08-today-recommendations.png",
+      "bytes": 492056,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "932a4b50c0aff044282398ce5b16a1135f1a63ce8e70a8f8eac10a1463c989f7"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-rel-pi/evidence/relations-tags/09-relation-no-candidates.png",
+      "bytes": 428949,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "79cf87c13d495a44a060c6ea441446a8d1c7d9f398670820007f69a0e7ec0a37"
+    }
+  ],
+  "facts": {
+    "database": "/private/tmp/max-reader-verify/runs/final-rel-pi/data/reader.db",
+    "counts": {
+      "content_items": 5,
+      "content_versions": 6,
+      "notes": 0,
+      "note_links": 0,
+      "passages": 0,
+      "highlights": 0,
+      "saved_views": 0,
+      "today_overrides": 0,
+      "reading_events": 4,
+      "tags": 7,
+      "tag_assignments": 9,
+      "tag_aliases": 1,
+      "tag_merges": 3,
+      "tag_audit": 24,
+      "tag_delete_proposals": 2,
+      "relations": 4,
+      "relation_citations": 12,
+      "relation_dismissals": 1,
+      "reading_recommendations": 2,
+      "agent_tasks": 3,
+      "agent_task_inputs": 0,
+      "chat_messages": 0,
+      "chat_citations": 0,
+      "summaries": 0,
+      "summary_claims": 0,
+      "summary_citations": 0
+    },
+    "settings": {
+      "agent.provider.disclosure": "magpie"
+    },
+    "todayHidden": 0,
+    "content": [
+      {
+        "id": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+        "type": "tech_report",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "type": "blog",
+        "reading_state": "reading",
+        "completion_kind": "",
+        "progress_bps": 10000,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_FIXJGEXRPIAMKSZQUNPRBT5J67",
+        "type": "blog",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_AI5KFH7TKK3TTIFDEHEOLMBPDF",
+        "type": "blog",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      }
+    ],
+    "versions": [
+      {
+        "content_id": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 2910,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "ordinal": 2,
+        "state": "succeeded",
+        "norm_bytes": 2910,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 1828,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_AI5KFH7TKK3TTIFDEHEOLMBPDF",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 1165,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 1671,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_FIXJGEXRPIAMKSZQUNPRBT5J67",
+        "ordinal": 1,
+        "state": "failed",
+        "norm_bytes": 0,
+        "parser": "none"
+      }
+    ],
+    "agentTasks": [
+      {
+        "id": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+        "kind": "discover_relations",
+        "state": "succeeded",
+        "agent": "pi",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 30559,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "createdAtMs": 1796718408756,
+        "updatedAtMs": 1796718448391,
+        "startedAtMs": 1796718408758
+      },
+      {
+        "id": "tk_I3KMQONIVISML77ZCZYVPBLQL2",
+        "kind": "discover_relations",
+        "state": "succeeded",
+        "agent": "pi",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 28063,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "createdAtMs": 1796718449599,
+        "updatedAtMs": 1796718485988,
+        "startedAtMs": 1796718449602
+      },
+      {
+        "id": "tk_DY7ZZS4E3CKSM3HBNNIIASWAKT",
+        "kind": "discover_relations",
+        "state": "succeeded",
+        "agent": "pi",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "",
+        "runtimeModel": "",
+        "firstResultMs": 0,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_AI5KFH7TKK3TTIFDEHEOLMBPDF",
+        "createdAtMs": 1796718487990,
+        "updatedAtMs": 1796718487994,
+        "startedAtMs": 1796718487994
+      }
+    ],
+    "summaries": [],
+    "chatMessages": [],
+    "relations": [
+      {
+        "id": "rl_3IMFBWSA7GXENH7VLSBPVDU3ES",
+        "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "toId": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+        "type": "related",
+        "fromVersion": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+        "toVersion": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+        "rationale": "\u4e24\u7bc7\u90fd\u628a\u6838\u5fc3\u6a21\u578b\u653e\u5728\u4e00\u4e2a\u89c4\u8303\u5316\u6761\u76ee\u4e0a\uff0c\u5e76\u8bf4\u660e\u4e0d\u53ef\u53d8\u7248\u672c\u4e0e\u53bb\u91cd\u5982\u4f55\u4fdd\u8bc1\u9605\u8bfb\u72b6\u6001\u548c\u5f15\u7528\u4e0d\u5206\u88c2\u3002",
+        "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.\nTo ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH: Abstract. A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+        "origin": "agent",
+        "status": "dismissed",
+        "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M"
+      },
+      {
+        "id": "rl_6WKHN7M6VMXEP33HNRTMFU6S6O",
+        "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "toId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+        "type": "related",
+        "fromVersion": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+        "toVersion": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+        "rationale": "\u4e24\u7bc7\u90fd\u5f3a\u8c03\u672c\u5730\u63d0\u53d6\u4e0d\u603b\u7ed3\u4e5f\u4e0d\u7ffb\u8bd1\uff0c\u5e76\u4fdd\u6301\u987a\u5e8f\u4e0e\u8fb9\u754c\uff0c\u662f\u540c\u4e00\u5957\u672c\u5730\u9605\u8bfb\u5668\u7684\u4e92\u8865\u7ec6\u8282\u3002",
+        "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote.\nTo ci_F5GXNJKNUBPZPC7NEBGOKG7JDI: Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+        "origin": "agent",
+        "status": "pinned",
+        "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M"
+      },
+      {
+        "id": "rl_KHXBVMSB7QF5CZQHSDSZQJIYKB",
+        "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "toId": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+        "type": "extends",
+        "fromVersion": "cv_KLGMHBBQPPYAE6UFLNMHQUJSE6",
+        "toVersion": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+        "rationale": "\u4e24\u8005\u90fd\u56f4\u7ed5\u5355\u4e00\u6743\u5a01\u9605\u8bfb\u9879\uff1a\u539f\u6587\u5f3a\u8c03\u6240\u6709\u89c6\u56fe\u6253\u5f00\u540c\u4e00\u4efd\u8bb0\u5f55\uff0c\u5019\u9009\u9879\u8fdb\u4e00\u6b65\u5b9a\u4e49\u6301\u4e45\u9879\u3001\u4e0d\u53ef\u53d8\u7248\u672c\u4e0e\u53ef\u5b9a\u4f4d\u5f15\u6587\u3002",
+        "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.\nTo ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH: A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+        "origin": "agent",
+        "status": "suggested",
+        "taskId": "tk_I3KMQONIVISML77ZCZYVPBLQL2"
+      },
+      {
+        "id": "rl_MYCUVKEI2K7U4YNKNQCSQYXW4W",
+        "fromId": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG",
+        "toId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+        "type": "related",
+        "fromVersion": "cv_KLGMHBBQPPYAE6UFLNMHQUJSE6",
+        "toVersion": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+        "rationale": "\u4e24\u8005\u90fd\u628a\u672c\u5730\u6587\u672c\u89c6\u4e3a\u4fdd\u5e8f\u7684\u6765\u6e90\u5185\u5bb9\u800c\u975e\u6458\u8981\uff0c\u5e76\u90fd\u5904\u7406 PDF \u8fde\u5b57\u7b26\u6807\u8bb0\u4e0e\u89c4\u8303\u5316\u3002",
+        "evidence": "From ci_5UHEXN4XRMG5G2EBP25XZC2PSG: Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote. Sanitization removes control characters and repairs a known PDF hyphen marker.\nTo ci_F5GXNJKNUBPZPC7NEBGOKG7JDI: Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+        "origin": "agent",
+        "status": "suggested",
+        "taskId": "tk_I3KMQONIVISML77ZCZYVPBLQL2"
+      }
+    ],
+    "relationCitations": [
+      {
+        "relationId": "rl_3IMFBWSA7GXENH7VLSBPVDU3ES",
+        "side": "from",
+        "ordinal": 0,
+        "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+        "blockId": "tb_RTRGUNB3KYIKU4UGPBZAV3YKVG",
+        "quote": "One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.",
+        "startChar": 2773,
+        "endChar": 2910,
+        "page": null
+      },
+      {
+        "relationId": "rl_3IMFBWSA7GXENH7VLSBPVDU3ES",
+        "side": "from",
+        "ordinal": 1,
+        "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+        "blockId": "tb_JJWWVZ2DKKS6CAWXQKNYPLEE5Y",
+        "quote": "Retry creates a new immutable attempt. A failed retry does not erase an earlier readable version, and citations remain bound to the version they quote.",
+        "startChar": 2084,
+        "endChar": 2235,
+        "page": null
+      },
+      {
+        "relationId": "rl_3IMFBWSA7GXENH7VLSBPVDU3ES",
+        "side": "to",
+        "ordinal": 0,
+        "versionId": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+        "blockId": "tb_LMWEQIRJYT5HC3AWTRAFOGFOGS",
+        "quote": "Abstract. A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+        "startChar": 68,
+        "endChar": 219,
+        "page": null
+      },
+      {
+        "relationId": "rl_3IMFBWSA7GXENH7VLSBPVDU3ES",
+        "side": "to",
+        "ordinal": 1,
+        "versionId": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+        "blockId": "tb_2GXHNGUEAEBI35CJNP4MBS422E",
+        "quote": "An immutable version keeps earlier citations valid when a source changes. A retry creates another version instead of editing the previous one.",
+        "startChar": 1113,
+        "endChar": 1255,
+        "page": null
+      },
+      {
+        "relationId": "rl_6WKHN7M6VMXEP33HNRTMFU6S6O",
+        "side": "from",
+        "ordinal": 0,
+        "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+        "blockId": "tb_I7JMZRUR5UVM3FIW5MAJXHHWBO",
+        "quote": "Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote.",
+        "startChar": 760,
+        "endChar": 862,
+        "page": null
+      },
+      {
+        "relationId": "rl_6WKHN7M6VMXEP33HNRTMFU6S6O",
+        "side": "from",
+        "ordinal": 1,
+        "versionId": "cv_IBXPYKBT3UDP7SOHKHXQZLZD3M",
+        "blockId": "tb_XY5EPXKJCRECNSK2WWY6QW3FUJ",
+        "quote": "Reader shows a bounded page of blocks. Long documents arrive in pages so a hundred-page report does not freeze the window or the database.",
+        "startChar": 943,
+        "endChar": 1081,
+        "page": null
+      },
+      {
+        "relationId": "rl_6WKHN7M6VMXEP33HNRTMFU6S6O",
+        "side": "to",
+        "ordinal": 0,
+        "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+        "blockId": "tb_KMFCPXUPDPL3CSOUEHSV42LHZF",
+        "quote": "Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+        "startChar": 360,
+        "endChar": 513,
+        "page": null
+      },
+      {
+        "relationId": "rl_6WKHN7M6VMXEP33HNRTMFU6S6O",
+        "side": "to",
+        "ordinal": 1,
+        "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+        "blockId": "tb_YKGNFXCBSOE6B6GVW3VTGD6UIR",
+        "quote": "Performance budgets are regression guards. A hundred-page PDF must finish under a minute on the target machine, with required phrases present.",
+        "startChar": 1209,
+        "endChar": 1351,
+        "page": null
+      },
+      {
+        "relationId": "rl_KHXBVMSB7QF5CZQHSDSZQJIYKB",
+        "side": "from",
+        "ordinal": 0,
+        "versionId": "cv_KLGMHBBQPPYAE6UFLNMHQUJSE6",
+        "blockId": "tb_BKWYLK3I2AMCXGMLRYDVIASEF6",
+        "quote": "One canonical item is the whole point. Every view can open the same item, and the Reader always shows the version that produced its text.",
+        "startChar": 2773,
+        "endChar": 2910,
+        "page": null
+      },
+      {
+        "relationId": "rl_KHXBVMSB7QF5CZQHSDSZQJIYKB",
+        "side": "to",
+        "ordinal": 0,
+        "versionId": "cv_AY4CEG3ZYCFGBCCE4YT2YGCAK7",
+        "blockId": "tb_LMWEQIRJYT5HC3AWTRAFOGFOGS",
+        "quote": "A personal reading system needs one durable item per source, an immutable extraction version, and a reader that can locate a quotation later.",
+        "startChar": 78,
+        "endChar": 219,
+        "page": null
+      },
+      {
+        "relationId": "rl_MYCUVKEI2K7U4YNKNQCSQYXW4W",
+        "side": "from",
+        "ordinal": 0,
+        "versionId": "cv_KLGMHBBQPPYAE6UFLNMHQUJSE6",
+        "blockId": "tb_OUKDRODWIIM557WRS53CLXIZYS",
+        "quote": "Local text is not a summary. It preserves order, paragraph boundaries, and the words the author wrote. Sanitization removes control characters and repairs a known PDF hyphen marker.",
+        "startChar": 760,
+        "endChar": 941,
+        "page": null
+      },
+      {
+        "relationId": "rl_MYCUVKEI2K7U4YNKNQCSQYXW4W",
+        "side": "to",
+        "ordinal": 0,
+        "versionId": "cv_BO4EHXBQ3U2V2MXB77BVAYI7R7",
+        "blockId": "tb_KMFCPXUPDPL3CSOUEHSV42LHZF",
+        "quote": "Normalization converts line endings, applies NFC, removes disallowed controls, and replaces the PDFium hyphen marker. It does not summarize or translate.",
+        "startChar": 360,
+        "endChar": 513,
+        "page": null
+      }
+    ],
+    "recommendations": [
+      {
+        "id": "rc_4J2STNDTHGTRIMY2MKRSHIODJN",
+        "contentId": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH",
+        "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+        "reason": "\u5b83\u9996\u6b21\u5b8c\u6574\u5b9a\u4e49\u4e86\u89c4\u8303\u6761\u76ee\u3001\u4e0d\u53ef\u53d8\u7248\u672c\u4e0e\u6309\u7248\u672c\u5f15\u7528\u7684\u6a21\u578b\uff0c\u6b63\u597d\u662f\u672c\u6761\u76ee\u6240\u8ff0\u201ccanonical item\u201d\u4e00\u81f4\u6027\u7684\u5c55\u5f00\uff0c\u9002\u5408\u4e0b\u4e00\u6b65\u7ec6\u770b\u3002",
+        "status": "suggested"
+      },
+      {
+        "id": "rc_IDPFGP5ZMHWDFM2T2VVDWNCJV7",
+        "contentId": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI",
+        "taskId": "tk_I3KMQONIVISML77ZCZYVPBLQL2",
+        "reason": "\u5b83\u628a\u62bd\u53d6\u6d41\u7a0b\u3001\u8d28\u91cf\u68c0\u67e5\u3001\u7a33\u5b9a\u951a\u70b9\u4e0e\u91cd\u8bd5\u72b6\u6001\u8bb2\u5f97\u66f4\u5177\u4f53\uff0c\u8bfb\u4e4b\u540e\u80fd\u8865\u4e0a\u5f53\u524d\u7b14\u8bb0\u672a\u5c55\u5f00\u7684\u5b9e\u73b0\u7ec6\u8282\u3002",
+        "status": "dismissed"
+      }
+    ],
+    "tagMerges": [
+      {
+        "id": "tm_73EV7QTZBU3LVPF7DMOPLCC3TL",
+        "sourceId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+        "targetId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+        "sourceName": "localfirst",
+        "targetName": "local first",
+        "origin": "agent",
+        "moved": 0,
+        "duplicate": 1,
+        "createdAtMs": 1796718448391,
+        "undoneAtMs": null,
+        "supersededAtMs": null
+      },
+      {
+        "id": "tm_OM5QPNVLNDMXIEWYW2MXX5HAJR",
+        "sourceId": "tg_SUAGXP2YBXIBW75CA2POKKYXCF",
+        "targetId": "tg_5WIIWPBTE2D2P2KMEWNJCT6SSD",
+        "sourceName": "personal reader",
+        "targetName": "local-first personal reader",
+        "origin": "agent",
+        "moved": 0,
+        "duplicate": 1,
+        "createdAtMs": 1796718485988,
+        "undoneAtMs": 1796718486541,
+        "supersededAtMs": null
+      },
+      {
+        "id": "tm_4TR6LLEJGQUU3KG4LRONVOYAOP",
+        "sourceId": "tg_PBCJ4E7LRKESHFNDKJO6EU6P6R",
+        "targetId": "tg_OM5LRIWHCYIQREQ7DRMT5L4QAN",
+        "sourceName": "repeat source",
+        "targetName": "repeat target",
+        "origin": "human",
+        "moved": 1,
+        "duplicate": 0,
+        "createdAtMs": 1796718486843,
+        "undoneAtMs": 1796718486903,
+        "supersededAtMs": null
+      }
+    ],
+    "tagAudit": [
+      {
+        "id": "au_QXHY5RGHND53OZWJ4UMXTEQBSB",
+        "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "local first"
+      },
+      {
+        "id": "au_7BY43H2GJJDGRLUAFIRF5QFLR7",
+        "tagId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "localfirst"
+      },
+      {
+        "id": "au_YUIXBSRZ6SDLUCE3BI56XUFFMG",
+        "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "misc"
+      },
+      {
+        "id": "au_XO5QO7VJSXGT4XVQL3JKB4IK7Y",
+        "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH"
+      },
+      {
+        "id": "au_WYXQXJCTU6RVFBHKKZ3UCO4B7C",
+        "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_F5GXNJKNUBPZPC7NEBGOKG7JDI"
+      },
+      {
+        "id": "au_IAPD3XCSF7A535NJXS4YPHP4K4",
+        "tagId": "tg_UHR2SJOSJM7P2ROE6QS2SAPQLS",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+      },
+      {
+        "id": "au_DDC2ONVJMMIDYHXPVXBMO6I26G",
+        "tagId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_6K5B6HWBS3N2Z2OZTQTBTHGIAH"
+      },
+      {
+        "id": "au_WP2M66UNVAZZJWWKDE25WB6CFU",
+        "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+      },
+      {
+        "id": "au_53DL3LJZ5TZEGJONRDN4MTWD2Z",
+        "tagId": "tg_55N7Q6AG3CT2JU2XFLHJF74N4R",
+        "mergeId": "tm_73EV7QTZBU3LVPF7DMOPLCC3TL",
+        "action": "merge",
+        "origin": "agent",
+        "before": "localfirst",
+        "after": "local first"
+      },
+      {
+        "id": "au_5YFM766A7USUDHEZBLJPTRCGGK",
+        "tagId": "tg_SUAGXP2YBXIBW75CA2POKKYXCF",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "agent",
+        "before": "",
+        "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+      },
+      {
+        "id": "au_WQDUP3DHFWFYCAO74RBWMIZXCH",
+        "tagId": "tg_SUAGXP2YBXIBW75CA2POKKYXCF",
+        "mergeId": "",
+        "action": "create",
+        "origin": "agent",
+        "before": "",
+        "after": "personal reader"
+      },
+      {
+        "id": "au_572OKLZ6XYHQT26KR7B2PCZHN5",
+        "tagId": "tg_5WIIWPBTE2D2P2KMEWNJCT6SSD",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "agent",
+        "before": "",
+        "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+      },
+      {
+        "id": "au_F34OF3UK7ODMLHFFAPEV3B552H",
+        "tagId": "tg_5WIIWPBTE2D2P2KMEWNJCT6SSD",
+        "mergeId": "",
+        "action": "create",
+        "origin": "agent",
+        "before": "",
+        "after": "local-first personal reader"
+      },
+      {
+        "id": "au_W5DBP6LEYVK5PVIM6SAVNKORGM",
+        "tagId": "tg_SUAGXP2YBXIBW75CA2POKKYXCF",
+        "mergeId": "tm_OM5QPNVLNDMXIEWYW2MXX5HAJR",
+        "action": "merge",
+        "origin": "agent",
+        "before": "personal reader",
+        "after": "local-first personal reader"
+      },
+      {
+        "id": "au_PYNEVX4XXDNKWDCPI74I7GHU2B",
+        "tagId": "tg_SUAGXP2YBXIBW75CA2POKKYXCF",
+        "mergeId": "tm_OM5QPNVLNDMXIEWYW2MXX5HAJR",
+        "action": "undo_merge",
+        "origin": "agent",
+        "before": "local-first personal reader",
+        "after": "personal reader"
+      },
+      {
+        "id": "au_J5ZGLZ6LG56YMLJUDJT7A5Q7QN",
+        "tagId": "tg_PBCJ4E7LRKESHFNDKJO6EU6P6R",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "repeat source"
+      },
+      {
+        "id": "au_AAV2N6BOBSJYSVIHZT6DOXRWOM",
+        "tagId": "tg_OM5LRIWHCYIQREQ7DRMT5L4QAN",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "repeat target"
+      },
+      {
+        "id": "au_UXU262UPUA7TXVGRUNB3A2QVCG",
+        "tagId": "tg_PBCJ4E7LRKESHFNDKJO6EU6P6R",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_5UHEXN4XRMG5G2EBP25XZC2PSG"
+      },
+      {
+        "id": "au_2EGU7QXS64HKKDJOY2BFYATCYG",
+        "tagId": "tg_PBCJ4E7LRKESHFNDKJO6EU6P6R",
+        "mergeId": "tm_4TR6LLEJGQUU3KG4LRONVOYAOP",
+        "action": "merge",
+        "origin": "human",
+        "before": "repeat source",
+        "after": "repeat target"
+      },
+      {
+        "id": "au_PITELWE5ERYYJVX3TU4ELPJWHU",
+        "tagId": "tg_PBCJ4E7LRKESHFNDKJO6EU6P6R",
+        "mergeId": "tm_4TR6LLEJGQUU3KG4LRONVOYAOP",
+        "action": "undo_merge",
+        "origin": "human",
+        "before": "repeat target",
+        "after": "repeat source"
+      },
+      {
+        "id": "au_PZ5NLVJHZEHR7OOKADUF4UJ4NR",
+        "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+        "mergeId": "",
+        "action": "delete",
+        "origin": "agent",
+        "before": "misc assignments=1",
+        "after": ""
+      },
+      {
+        "id": "au_X3TXJMSLIAGPJHIGYLFKTQIXK6",
+        "tagId": "tg_PON7CVZ46IWHPT5MUA3M6QVY7U",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "unreadable only"
+      },
+      {
+        "id": "au_W3JBT7QZ5HS3MPYUALDDMNLNGJ",
+        "tagId": "tg_PON7CVZ46IWHPT5MUA3M6QVY7U",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_FIXJGEXRPIAMKSZQUNPRBT5J67"
+      },
+      {
+        "id": "au_F7OPQ5WLOIANIN34HRUK44H6KY",
+        "tagId": "tg_PON7CVZ46IWHPT5MUA3M6QVY7U",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_AI5KFH7TKK3TTIFDEHEOLMBPDF"
+      }
+    ],
+    "tagDeleteProposals": [
+      {
+        "id": "dp_6OCYZVXERYMIJ3CDKR3VZX2OGF",
+        "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+        "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+        "tagName": "misc",
+        "reason": "\u201cmisc\u201d\u542b\u4e49\u8fc7\u6cdb\uff0c\u65e0\u6cd5\u63cf\u8ff0\u672c\u6761\u76ee\u7684\u672c\u5730\u4f18\u5148\u9605\u8bfb\u4e3b\u9898\uff0c\u5efa\u8bae\u5220\u9664\u3002",
+        "resolvedAtMs": 1796718487066
+      },
+      {
+        "id": "dp_JNUTB7ZRRXFJDTU52VFZQU6GMK",
+        "taskId": "tk_I3KMQONIVISML77ZCZYVPBLQL2",
+        "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+        "tagName": "misc",
+        "reason": "\u4e0e\u5171\u4eab\u8bdd\u9898\u201clocal first\u201d\u548c\u5f53\u524d\u9605\u8bfb\u6765\u6e90\u4e3b\u9898\u5173\u7cfb\u4e0d\u660e\u786e\uff0c\u5c5e\u4e8e\u6cdb\u5316\u6807\u7b7e\u3002",
+        "resolvedAtMs": 1796718487066
+      }
+    ],
+    "relationSamples": [
+      {
+        "firstResult": 30.559,
+        "total": 40.0
+      },
+      {
+        "firstResult": 28.063,
+        "total": 36.0
+      }
+    ],
+    "agentTagProposals": [
+      {
+        "id": "dp_6OCYZVXERYMIJ3CDKR3VZX2OGF",
+        "taskId": "tk_3TJXHVF4LATRRVQAVKOXQ7UL6M",
+        "tagId": "tg_3OZ5RLAWLOD5BCZEX37FU4SJ7K",
+        "tagName": "misc",
+        "reason": "\u201cmisc\u201d\u542b\u4e49\u8fc7\u6cdb\uff0c\u65e0\u6cd5\u63cf\u8ff0\u672c\u6761\u76ee\u7684\u672c\u5730\u4f18\u5148\u9605\u8bfb\u4e3b\u9898\uff0c\u5efa\u8bae\u5220\u9664\u3002",
+        "createdAt": "2026-12-08T08:27:28Z"
+      }
+    ],
+    "noCandidateTask": {
+      "taskId": "tk_DY7ZZS4E3CKSM3HBNNIIASWAKT",
+      "state": "succeeded",
+      "active": null
+    },
+    "invalidProposals": []
+  }
+}

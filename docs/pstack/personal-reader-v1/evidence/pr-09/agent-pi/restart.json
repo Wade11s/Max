@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "ok": true,
+  "runId": "final-pi",
+  "feature": "restart",
+  "command": "tools/verify/reader_verify.py restart --run-dir /private/tmp/max-reader-verify/runs/final-pi",
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+  "appSha256": "25811322bcb0168064402796352352dea382652690a294688d3638749ee64787",
+  "gitHead": "df7e8dca5b1f43cd774e1405104c5e086a38ddfa",
+  "dataDir": "/private/tmp/max-reader-verify/runs/final-pi/data",
+  "agentModel": "magpie/dgx-spark/Inkling-2-Mini",
+  "startedAt": "2026-12-08T08:24:15Z",
+  "seconds": 3.024,
+  "checks": [
+    {
+      "ok": true,
+      "label": "doctor passed before restart"
+    },
+    {
+      "ok": true,
+      "label": "a task was running before restart",
+      "detail": "tk_GDDY6WDQ2PVDMRV7XVZTG4AZZM"
+    },
+    {
+      "ok": true,
+      "label": "the app stopped with the task still running",
+      "detail": 72114
+    },
+    {
+      "ok": true,
+      "label": "the app relaunched on the same data directory",
+      "detail": 60548
+    },
+    {
+      "ok": true,
+      "label": "the interrupted task row survived restart"
+    },
+    {
+      "ok": true,
+      "label": "restart marks the running task failed",
+      "detail": "failed"
+    },
+    {
+      "ok": true,
+      "label": "restart records the interrupted reason",
+      "detail": "interrupted"
+    },
+    {
+      "ok": true,
+      "label": "the interrupted task has no result resource",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "label": "restart keeps the observed target-model identity",
+      "detail": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the interrupted task wrote no Summary artifact",
+      "detail": 6
+    },
+    {
+      "ok": true,
+      "label": "the interrupted task wrote no Chat reply",
+      "detail": 5
+    },
+    {
+      "ok": true,
+      "label": "restart does not retry the interrupted task automatically",
+      "detail": 10
+    },
+    {
+      "ok": true,
+      "label": "the interrupted reason is visible in the panel",
+      "detail": "Failed\npi \u00b7 dgx-spark/Inkling-2-Mini\ninterrupted: the app stopped while the task was running\nDone\npi \u00b7 dgx-spark/Inkling-2-Mini\nfirst 11.0 s \u00b7 15.0 s\nDone\npi \u00b7 "
+    },
+    {
+      "ok": true,
+      "label": "no artifact appears after restart settles",
+      "detail": 6
+    },
+    {
+      "ok": true,
+      "label": "no task appears after restart settles",
+      "detail": 10
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-pi/evidence/restart/02-after-restart.png",
+      "bytes": 377131,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "36616848c33319a9eee05db79e5bf9c02dc926eae7094255209d01cc2c90aac2"
+    }
+  ],
+  "facts": {
+    "before": {
+      "tasks": 10,
+      "summaries": 6,
+      "chat": 5
+    },
+    "after": {
+      "tasks": 10,
+      "summaries": 6,
+      "chat": 5
+    },
+    "interruptedTask": {
+      "id": "tk_GDDY6WDQ2PVDMRV7XVZTG4AZZM",
+      "state": "failed",
+      "errorCode": "interrupted"
+    }
+  }
+}

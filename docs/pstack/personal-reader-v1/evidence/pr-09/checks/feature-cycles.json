@@ -1,0 +1,142 @@
+{
+  "capture-inbox": {
+    "ok": true,
+    "phases": {
+      "launch": {
+        "ok": true,
+        "seconds": 0.944,
+        "pid": 12725
+      },
+      "doctor": {
+        "ok": true,
+        "seconds": 0.107
+      },
+      "drive": {
+        "ok": true,
+        "seconds": 2.605,
+        "checks": 13,
+        "screenshots": 4
+      },
+      "cleanup": {
+        "ok": true,
+        "seconds": 0.321
+      },
+      "evidence": {
+        "ok": true,
+        "seconds": 0.02
+      }
+    }
+  },
+  "reader-controls": {
+    "ok": true,
+    "phases": {
+      "launch": {
+        "ok": true,
+        "seconds": 0.765,
+        "pid": 15271
+      },
+      "doctor": {
+        "ok": true,
+        "seconds": 0.13
+      },
+      "drive": {
+        "ok": true,
+        "seconds": 1.141,
+        "checks": 18,
+        "screenshots": 3
+      },
+      "cleanup": {
+        "ok": true,
+        "seconds": 0.336
+      },
+      "evidence": {
+        "ok": true,
+        "seconds": 0.009
+      }
+    }
+  },
+  "today-queue": {
+    "ok": true,
+    "phases": {
+      "launch": {
+        "ok": true,
+        "seconds": 0.723,
+        "pid": 16823
+      },
+      "doctor": {
+        "ok": true,
+        "seconds": 0.129
+      },
+      "drive": {
+        "ok": true,
+        "seconds": 1.263,
+        "checks": 14,
+        "screenshots": 2
+      },
+      "cleanup": {
+        "ok": true,
+        "seconds": 0.292
+      },
+      "evidence": {
+        "ok": true,
+        "seconds": 0.011
+      }
+    }
+  },
+  "library-views": {
+    "ok": true,
+    "phases": {
+      "launch": {
+        "ok": true,
+        "seconds": 0.733,
+        "pid": 18420
+      },
+      "doctor": {
+        "ok": true,
+        "seconds": 0.113
+      },
+      "drive": {
+        "ok": true,
+        "seconds": 1.319,
+        "checks": 10,
+        "screenshots": 2
+      },
+      "cleanup": {
+        "ok": true,
+        "seconds": 0.31
+      },
+      "evidence": {
+        "ok": true,
+        "seconds": 0.008
+      }
+    }
+  },
+  "notes-selections": {
+    "ok": true,
+    "phases": {
+      "launch": {
+        "ok": true,
+        "seconds": 0.669,
+        "pid": 20035
+      },
+      "doctor": {
+        "ok": true,
+        "seconds": 0.119
+      },
+      "drive": {
+        "ok": true,
+        "seconds": 1.132,
+        "checks": 14,
+        "screenshots": 2
+      },
+      "cleanup": {
+        "ok": true,
+        "seconds": 0.318
+      },
+      "evidence": {
+        "ok": true,
+        "seconds": 0.009
+      }
+    }
+  }
+}

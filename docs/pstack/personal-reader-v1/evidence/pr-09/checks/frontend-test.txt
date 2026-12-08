@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.2 /Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/frontend
+
+
+ Test Files  7 passed (7)
+      Tests  32 passed (32)
+   Start at  16:18:21
+   Duration  897ms (environment 44%, transform 26%, tests 16%, import 13%, worker 1%)
+

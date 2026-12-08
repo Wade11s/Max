@@ -1,0 +1,889 @@
+{
+  "schema": 1,
+  "ok": true,
+  "runId": "final-fx",
+  "feature": "agent-summary-chat",
+  "agent": "fx",
+  "command": "python3 tools/verify/reader_verify.py drive --run-dir /private/tmp/max-reader-verify/runs/final-fx --feature agent-summary-chat --agent fx",
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+  "appSha256": "25811322bcb0168064402796352352dea382652690a294688d3638749ee64787",
+  "gitHead": "df7e8dca5b1f43cd774e1405104c5e086a38ddfa",
+  "dataDir": "/private/tmp/max-reader-verify/runs/final-fx/data",
+  "fixtureBase": "http://127.0.0.1:53922",
+  "startedAt": "2026-12-08T08:24:22Z",
+  "finishedAt": "2026-12-08T08:26:38Z",
+  "seconds": 135.908,
+  "checks": [
+    {
+      "ok": true,
+      "label": "Agent fixture extracted"
+    },
+    {
+      "ok": true,
+      "label": "provider disclosure names the provider before first use",
+      "detail": "The Agent sends only the text that this task needs to provider magpie. Files, Tags, and the rest of your Library stay on this Mac. Summaries and Chat are genera"
+    },
+    {
+      "ok": true,
+      "label": "no Summary can start before disclosure"
+    },
+    {
+      "ok": true,
+      "label": "Pi is the default Agent for Summary and Chat",
+      "detail": {
+        "acknowledged": true,
+        "provider": "magpie",
+        "defaultSummarize": "pi",
+        "defaultChat": "pi",
+        "defaultRelations": "pi"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the fx executable is on PATH"
+    },
+    {
+      "ok": true,
+      "label": "the visible Agent settings select fx for Summary and Chat",
+      "detail": {
+        "acknowledged": true,
+        "provider": "magpie",
+        "defaultSummarize": "fx",
+        "defaultChat": "fx",
+        "defaultRelations": "pi"
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary task succeeded (first)"
+    },
+    {
+      "ok": true,
+      "label": "Summary records its first-result time",
+      "detail": {
+        "firstResult": 7.429,
+        "total": 13.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary finished within the 120-second acceptance budget",
+      "detail": 12.96
+    },
+    {
+      "ok": true,
+      "label": "the first Summary is version 1",
+      "detail": 1
+    },
+    {
+      "ok": true,
+      "label": "the Summary stores Agent and model identity",
+      "detail": {
+        "agent": "fx",
+        "model": "dgx-spark/Inkling-2-Mini"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the task stores the requested provider and model",
+      "detail": {
+        "id": "tk_UDIELDJQ3OCEYLQ3RPJ4WI7CE6",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agentId": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 7429,
+        "resultResource": "rs_DBCTNVZWPKMSD7WALP7NTMHWAS",
+        "startedAt": "2026-12-08T08:24:23Z",
+        "createdAt": "2026-12-08T08:24:23Z",
+        "updatedAt": "2026-12-08T08:24:36Z"
+      }
+    },
+    {
+      "ok": true,
+      "label": "fx reported the exact target model at runtime",
+      "detail": "magpie"
+    },
+    {
+      "ok": true,
+      "label": "the Summary is written in Chinese",
+      "detail": "\u5b89\u9759\u673a\u5668\u4e0a\u7684\u9605\u8bfb\u5176\u5b9e\u4e0d\u5728\u4e8e\u901f\u5ea6\uff0c\u800c\u5728\u4e8e\u80fd\u5e26\u7740\u4e00\u4e2a\u6e05\u6670\u95ee\u9898\u56de\u5230\u540c\u4e00\u9875\u3002 \u672c\u5730\u9605\u8bfb\u5668\u628a\u539f\u59cb\u6587\u4ef6\u3001\u89c4\u8303\u5316\u6587\u672c\u548c\u9605\u8bfb\u72b6\u6001\u653e\u5728\u4e00\u4e2a\u5730\u65b9\uff0c\u754c\u9762\u53ef\u4ee5\u53d8\u800c\u6e90\u6587\u4ef6\u4e0d\u52a8\u3002 \u91c7\u96c6\u5e94\u5f53\u663e\u5f97\u5e73\u5eb8\uff1aURL \u8fdb\u5165\u540e\u6293\u53d6\u4e00\u6b21\uff0c\u63d0\u53d6\u6b63\u6587\uff0c\u5e76\u5728\u6536\u4ef6\u7bb1\u4e2d\u4ee5\u8bda\u5b9e\u7684\u63d0\u53d6\u72b6\u6001\u51fa\u73b0\u3002 "
+    },
+    {
+      "ok": true,
+      "label": "every Summary claim has a citation"
+    },
+    {
+      "ok": true,
+      "label": "every Summary citation resolves to its exact source slice",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "citation 1 opens the exact source quote",
+      "detail": "Reading on a quiet machine is less about speed and more about returning to the s"
+    },
+    {
+      "ok": true,
+      "label": "citation 2 opens the exact source quote",
+      "detail": "A local reader keeps the original file, the normalized text, and the reading sta"
+    },
+    {
+      "ok": true,
+      "label": "citation 3 opens the exact source quote",
+      "detail": "Capture should be boring."
+    },
+    {
+      "ok": true,
+      "label": "citation 4 opens the exact source quote",
+      "detail": "The same canonical URL, a verified alias, or the same bytes must resolve to one "
+    },
+    {
+      "ok": true,
+      "label": "citation 5 opens the exact source quote",
+      "detail": "Extraction is allowed to fail."
+    },
+    {
+      "ok": true,
+      "label": "citation 6 opens the exact source quote",
+      "detail": "One canonical item is the whole point."
+    },
+    {
+      "ok": true,
+      "label": "Summary task succeeded (regenerate)"
+    },
+    {
+      "ok": true,
+      "label": "Summary records its first-result time",
+      "detail": {
+        "firstResult": 10.425,
+        "total": 15.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary finished within the 120-second acceptance budget",
+      "detail": 15.72
+    },
+    {
+      "ok": true,
+      "label": "Regenerate creates a new Summary version and resource",
+      "detail": {
+        "version": 2,
+        "resource": "rs_L4CR47HIWJKB2NLTEEQRCB6QTM"
+      }
+    },
+    {
+      "ok": true,
+      "label": "Regenerate creates a new task"
+    },
+    {
+      "ok": true,
+      "label": "SQLite stores both Summary versions",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "the selected text is visible in Agent Chat"
+    },
+    {
+      "ok": true,
+      "label": "the Ask control submits a Chat task",
+      "detail": "chat"
+    },
+    {
+      "ok": true,
+      "label": "Chat stores the visible question and reply",
+      "detail": [
+        "user",
+        "assistant"
+      ]
+    },
+    {
+      "ok": true,
+      "label": "the Chat reply is written in Chinese",
+      "detail": "\u539f\u6587\u6ca1\u6709\u4e3a\u201c\u4f55\u65f6\u201d\u8bbe\u5b9a\u7279\u5b9a\u6761\u4ef6\uff0c\u800c\u662f\u5bf9 capture \u8fd9\u4e00\u73af\u8282\u63d0\u51fa\u666e\u904d\u8981\u6c42\uff1a\u5e94\u5f53\u603b\u662f\u4fdd\u6301\u5e73\u51e1\u3002\u539f\u6587\u5199\u9053\uff1a\"Capture should be boring.\" \u5176\u5177\u4f53\u542b\u4e49\u662f\uff1a\"A URL goes in, the page is fetc"
+    },
+    {
+      "ok": true,
+      "label": "the assistant message stores Agent and model identity",
+      "detail": "dgx-spark/Inkling-2-Mini"
+    },
+    {
+      "ok": true,
+      "label": "the Chat reply carries citations"
+    },
+    {
+      "ok": true,
+      "label": "every Chat citation resolves to its exact source slice",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "no answer envelope enters a Summary or Chat artifact",
+      "detail": "\u672c\u5730\u9605\u8bfb\u5668\u628a\u539f\u59cb\u6587\u4ef6\u3001\u89c4\u8303\u5316\u6587\u672c\u548c\u9605\u8bfb\u72b6\u6001\u4fdd\u5b58\u5728\u540c\u4e00\u4e2a\u5730\u65b9\uff0c\u63a5\u53e3\u53ef\u4ee5\u53d8\u5316\uff0c\u4f46\u6e90\u6587\u4ef6\u4e0d\u4f1a\u79fb\u52a8\u3002 \u6355\u83b7\u5e94\u5f53\u6734\u7d20\u800c\u7a33\u5b9a\uff1aURL \u8fdb\u5165\u540e\u53ea\u6293\u53d6\u4e00\u6b21\uff0c\u63d0\u53d6\u6b63\u6587\uff0c\u5e76\u628a\u6761\u76ee\u4ee5\u8bda\u5b9e\u7684\u63d0\u53d6\u72b6\u6001\u653e\u5165\u6536\u4ef6\u7bb1\u3002 \u91cd\u590d\u9879\u662f\u4ea7\u54c1\u51b3\u7b56\u800c\u975e\u9519\u8bef\uff1a\u540c\u4e00\u89c4\u8303 URL\u3001\u5df2\u9a8c\u8bc1\u522b\u540d\u6216\u76f8\u540c\u5b57\u8282\u90fd\u5fc5\u987b\u89e3\u6790\u4e3a\u5355\u4e2a\u6761\u76ee\uff0c\u4f7f\u7b14\u8bb0\u548c\u9605\u8bfb\u5386\u53f2\u4e0d\u4f1a\u5206\u88c2\u3002 \u63d0\u53d6\u5141\u8bb8\u5931\u8d25\uff1a\u53d7\u9650"
+    },
+    {
+      "ok": true,
+      "label": "fx bootstrap notices never enter an artifact",
+      "detail": "\u672c\u5730\u9605\u8bfb\u5668\u628a\u539f\u59cb\u6587\u4ef6\u3001\u89c4\u8303\u5316\u6587\u672c\u548c\u9605\u8bfb\u72b6\u6001\u4fdd\u5b58\u5728\u540c\u4e00\u4e2a\u5730\u65b9\uff0c\u63a5\u53e3\u53ef\u4ee5\u53d8\u5316\uff0c\u4f46\u6e90\u6587\u4ef6\u4e0d\u4f1a\u79fb\u52a8\u3002 \u6355\u83b7\u5e94\u5f53\u6734\u7d20\u800c\u7a33\u5b9a\uff1aURL \u8fdb\u5165\u540e\u53ea\u6293\u53d6\u4e00\u6b21\uff0c\u63d0\u53d6\u6b63\u6587\uff0c\u5e76\u628a\u6761\u76ee\u4ee5\u8bda\u5b9e\u7684\u63d0\u53d6\u72b6\u6001\u653e\u5165\u6536\u4ef6\u7bb1\u3002 \u91cd\u590d\u9879\u662f\u4ea7\u54c1\u51b3\u7b56\u800c\u975e\u9519\u8bef\uff1a\u540c\u4e00\u89c4\u8303 URL\u3001\u5df2\u9a8c\u8bc1\u522b\u540d\u6216\u76f8\u540c\u5b57\u8282\u90fd\u5fc5\u987b\u89e3\u6790\u4e3a\u5355\u4e2a\u6761\u76ee\uff0c\u4f7f\u7b14\u8bb0\u548c\u9605\u8bfb\u5386\u53f2\u4e0d\u4f1a\u5206\u88c2\u3002 \u63d0\u53d6\u5141\u8bb8\u5931\u8d25\uff1a\u53d7\u9650"
+    },
+    {
+      "ok": true,
+      "label": "citation 1 opens the exact source quote",
+      "detail": "Capture should be boring."
+    },
+    {
+      "ok": true,
+      "label": "citation 2 opens the exact source quote",
+      "detail": "A URL goes in, the page is fetched once, the article body is extracted, and the "
+    },
+    {
+      "ok": true,
+      "label": "submitting the question consumes the selected passage",
+      "detail": 0
+    },
+    {
+      "ok": true,
+      "label": "the Ask control submits a Chat task",
+      "detail": "chat"
+    },
+    {
+      "ok": true,
+      "label": "a second Chat turn appends to the same visible history"
+    },
+    {
+      "ok": true,
+      "label": "the second Chat reply carries citations"
+    },
+    {
+      "ok": true,
+      "label": "every second-turn Chat citation resolves to its exact source slice",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "citation 1 opens the exact source quote",
+      "detail": "Duplicates are a product decision, not an error."
+    },
+    {
+      "ok": true,
+      "label": "the panel still shows the Summary while Chat grows"
+    },
+    {
+      "ok": true,
+      "label": "saving a Summary to a Note keeps claims and Agent identity",
+      "detail": "## Summary v2\n\n\u672c\u5730\u9605\u8bfb\u5668\u628a\u539f\u59cb\u6587\u4ef6\u3001\u89c4\u8303\u5316\u6587\u672c\u548c\u9605\u8bfb\u72b6\u6001\u4fdd\u5b58\u5728\u540c\u4e00\u4e2a\u5730\u65b9\uff0c\u63a5\u53e3\u53ef\u4ee5\u53d8\u5316\uff0c\u4f46\u6e90\u6587\u4ef6\u4e0d\u4f1a\u79fb\u52a8\u3002\n\n> A local reader keeps the original file, the normalized "
+    },
+    {
+      "ok": true,
+      "label": "saving a Chat reply to a Note keeps Agent identity"
+    },
+    {
+      "ok": true,
+      "label": "the Ask control submits a Chat task",
+      "detail": "chat"
+    },
+    {
+      "ok": true,
+      "label": "a cancelled task has no result resource"
+    },
+    {
+      "ok": true,
+      "label": "cancellation leaves only the question and writes no Chat reply",
+      "detail": {
+        "before": 4,
+        "after": 5
+      }
+    },
+    {
+      "ok": true,
+      "label": "cancellation writes no Summary"
+    },
+    {
+      "ok": true,
+      "label": "changing the default Agent starts no task"
+    },
+    {
+      "ok": true,
+      "label": "Summary task succeeded (regenerate)"
+    },
+    {
+      "ok": true,
+      "label": "Summary records its first-result time",
+      "detail": {
+        "firstResult": 16.581,
+        "total": 21.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary finished within the 120-second acceptance budget",
+      "detail": 20.62
+    },
+    {
+      "ok": true,
+      "label": "Summary sample 3 has valid citations",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "Summary task succeeded (regenerate)"
+    },
+    {
+      "ok": true,
+      "label": "Summary records its first-result time",
+      "detail": {
+        "firstResult": 13.246,
+        "total": 18.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary finished within the 120-second acceptance budget",
+      "detail": 19.18
+    },
+    {
+      "ok": true,
+      "label": "Summary sample 4 has valid citations",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "Summary task succeeded (regenerate)"
+    },
+    {
+      "ok": true,
+      "label": "Summary records its first-result time",
+      "detail": {
+        "firstResult": 14.687,
+        "total": 20.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary finished within the 120-second acceptance budget",
+      "detail": 20.59
+    },
+    {
+      "ok": true,
+      "label": "Summary sample 5 has valid citations",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "Summary task succeeded (regenerate)"
+    },
+    {
+      "ok": true,
+      "label": "Summary records its first-result time",
+      "detail": {
+        "firstResult": 13.378,
+        "total": 18.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary finished within the 120-second acceptance budget",
+      "detail": 18.78
+    },
+    {
+      "ok": true,
+      "label": "Summary sample 6 has valid citations",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "all six Summary requests created valid versions",
+      "detail": 6
+    },
+    {
+      "ok": true,
+      "label": "fixture server port is closed after drive"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/01-agent-disclosure.png",
+      "bytes": 354136,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "c5055dd1175b29c2b35f6be11185c82cd58c32eafaac9ba63cb8e786c56421b0"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/02-agent-enabled.png",
+      "bytes": 346316,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "23fdc972b25892cb37602860f2c1e3a06ac3bb101cbed675ff3ef6d56b082550"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/03-summary.png",
+      "bytes": 386969,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "6270294863f291a0ca37b1232f8cb55d32e8e0125a7efeee917f005b1610e3d2"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/04-citation-open.png",
+      "bytes": 391134,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "e747ab2a7c35ecc182d089f0c9fab25f88f39745ef9bf31d728f46284bf1f7f6"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/05-agent-chat.png",
+      "bytes": 539999,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "add0b02f4e28ccef47dd435e169fdeb72d622826b6d3472ad103594015347105"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/06-running.png",
+      "bytes": 356546,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "14d4bbb73018f80ac13d5b16b6fe83ee9200c1f43f1706913af59fc5b627e0a3"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/07-cancelled.png",
+      "bytes": 356563,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "0c2b96f77dffc831499344354f899b42dd8372ca2097852a86e30f343c8e3b3e"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/08-agent-switch.png",
+      "bytes": 376373,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "1a197e928247c9c71a4d35c1617f764e25795147a40b79bbde25d0fb91e553ff"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/final-fx/evidence/agent-summary-chat/09-restart-running.png",
+      "bytes": 363523,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "7621f18ab45e930f913adb775f91bae24c96c2a392defd60ae992fce7ef7e882"
+    }
+  ],
+  "facts": {
+    "database": "/private/tmp/max-reader-verify/runs/final-fx/data/reader.db",
+    "counts": {
+      "content_items": 1,
+      "content_versions": 1,
+      "notes": 2,
+      "note_links": 0,
+      "passages": 0,
+      "highlights": 0,
+      "saved_views": 0,
+      "today_overrides": 0,
+      "reading_events": 8,
+      "tags": 0,
+      "tag_assignments": 0,
+      "tag_aliases": 0,
+      "tag_merges": 0,
+      "tag_audit": 0,
+      "tag_delete_proposals": 0,
+      "relations": 0,
+      "relation_citations": 0,
+      "relation_dismissals": 0,
+      "reading_recommendations": 0,
+      "agent_tasks": 10,
+      "agent_task_inputs": 3,
+      "chat_messages": 5,
+      "chat_citations": 3,
+      "summaries": 6,
+      "summary_claims": 36,
+      "summary_citations": 37
+    },
+    "settings": {
+      "agent.provider.disclosure": "magpie",
+      "agent.default.summarize": "fx",
+      "agent.default.chat": "fx"
+    },
+    "todayHidden": 0,
+    "content": [
+      {
+        "id": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "type": "blog",
+        "reading_state": "reading",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      }
+    ],
+    "versions": [
+      {
+        "content_id": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 2910,
+        "parser": "readeck-go-readability/v2.1.3"
+      }
+    ],
+    "agentTasks": [
+      {
+        "id": "tk_UDIELDJQ3OCEYLQ3RPJ4WI7CE6",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 7429,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "rs_DBCTNVZWPKMSD7WALP7NTMHWAS",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718263427,
+        "updatedAtMs": 1796718276179,
+        "startedAtMs": 1796718263429
+      },
+      {
+        "id": "tk_M5VJGORCFQCR4IS3ZNVYGCYSPA",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 10425,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "rs_L4CR47HIWJKB2NLTEEQRCB6QTM",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718277005,
+        "updatedAtMs": 1796718292613,
+        "startedAtMs": 1796718277008
+      },
+      {
+        "id": "tk_64DOZECQDLZWTKV4I2VRI75VQB",
+        "kind": "chat",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 14426,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718293086,
+        "updatedAtMs": 1796718310085,
+        "startedAtMs": 1796718293089
+      },
+      {
+        "id": "tk_ON6A5PZHC5DMOPU4JFNX3QMZWC",
+        "kind": "chat",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 5499,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718311428,
+        "updatedAtMs": 1796718317432,
+        "startedAtMs": 1796718311430
+      },
+      {
+        "id": "tk_W57SOTGY2ZSWTPSBP364Y44PPD",
+        "kind": "chat",
+        "state": "cancelled",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 0,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718317886,
+        "updatedAtMs": 1796718318074,
+        "startedAtMs": 1796718317889
+      },
+      {
+        "id": "tk_SBEPL44MFL4PW6C2WP4KRCPKS5",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 16581,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "rs_GNSAUUL64RREKTSI5NWD4UDZ5C",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718318700,
+        "updatedAtMs": 1796718339219,
+        "startedAtMs": 1796718318703
+      },
+      {
+        "id": "tk_4CH2ZO3OHTACFYIURY7L6LJBWK",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 13246,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "rs_JQFETNQX3OFGYKKSS72NFUS2KK",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718340376,
+        "updatedAtMs": 1796718358452,
+        "startedAtMs": 1796718340379
+      },
+      {
+        "id": "tk_K5BMGOWBQT37YKGPDOG7AIO7YS",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 14687,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "rs_N7EU5WN32WTAKAKZ7B64YFATA7",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718359644,
+        "updatedAtMs": 1796718379112,
+        "startedAtMs": 1796718359649
+      },
+      {
+        "id": "tk_UFMZMZWWZVBX6PYCFOJGEHCXUG",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 13378,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "rs_M6J2SPUABCRI6MGDWBFXKSYZJ3",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718380160,
+        "updatedAtMs": 1796718398108,
+        "startedAtMs": 1796718380163
+      },
+      {
+        "id": "tk_PQU4A72Y6ECP2XQKQDIOCTNJEU",
+        "kind": "summarize",
+        "state": "running",
+        "agent": "fx",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 0,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "createdAtMs": 1796718398321,
+        "updatedAtMs": 1796718398324,
+        "startedAtMs": 1796718398324
+      }
+    ],
+    "summaries": [
+      {
+        "resource": "rs_DBCTNVZWPKMSD7WALP7NTMHWAS",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_UDIELDJQ3OCEYLQ3RPJ4WI7CE6",
+        "version": 1,
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "partial": 0,
+        "coverage": ""
+      },
+      {
+        "resource": "rs_L4CR47HIWJKB2NLTEEQRCB6QTM",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_M5VJGORCFQCR4IS3ZNVYGCYSPA",
+        "version": 2,
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "partial": 0,
+        "coverage": ""
+      },
+      {
+        "resource": "rs_GNSAUUL64RREKTSI5NWD4UDZ5C",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_SBEPL44MFL4PW6C2WP4KRCPKS5",
+        "version": 3,
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "partial": 0,
+        "coverage": ""
+      },
+      {
+        "resource": "rs_JQFETNQX3OFGYKKSS72NFUS2KK",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_4CH2ZO3OHTACFYIURY7L6LJBWK",
+        "version": 4,
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "partial": 0,
+        "coverage": ""
+      },
+      {
+        "resource": "rs_N7EU5WN32WTAKAKZ7B64YFATA7",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_K5BMGOWBQT37YKGPDOG7AIO7YS",
+        "version": 5,
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "partial": 0,
+        "coverage": ""
+      },
+      {
+        "resource": "rs_M6J2SPUABCRI6MGDWBFXKSYZJ3",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_UFMZMZWWZVBX6PYCFOJGEHCXUG",
+        "version": 6,
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "partial": 0,
+        "coverage": ""
+      }
+    ],
+    "chatMessages": [
+      {
+        "id": "msg_MP2CXB44AKUB6MKDOROU4C5TEZ",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_64DOZECQDLZWTKV4I2VRI75VQB",
+        "role": "user",
+        "agentId": "",
+        "modelId": "",
+        "language": ""
+      },
+      {
+        "id": "msg_P322TGUXHRUEP4TLASWH4VLI5E",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_64DOZECQDLZWTKV4I2VRI75VQB",
+        "role": "assistant",
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans"
+      },
+      {
+        "id": "msg_KXOMI4IB66EYYXELHOTBBH6OYP",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_ON6A5PZHC5DMOPU4JFNX3QMZWC",
+        "role": "user",
+        "agentId": "",
+        "modelId": "",
+        "language": ""
+      },
+      {
+        "id": "msg_KZWC2557KTYBAMUUQFHA56ZCSY",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_ON6A5PZHC5DMOPU4JFNX3QMZWC",
+        "role": "assistant",
+        "agentId": "fx",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans"
+      },
+      {
+        "id": "msg_EDOUF2LRSPDKYHZGADOX4XBCSW",
+        "contentId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+        "taskId": "tk_W57SOTGY2ZSWTPSBP364Y44PPD",
+        "role": "user",
+        "agentId": "",
+        "modelId": "",
+        "language": ""
+      }
+    ],
+    "relations": [],
+    "relationCitations": [],
+    "recommendations": [],
+    "tagMerges": [],
+    "tagAudit": [],
+    "tagDeleteProposals": [],
+    "agentPerf": [
+      {
+        "request": 2,
+        "kind": "summarize",
+        "firstResultSeconds": 10.425,
+        "totalSeconds": 15.0,
+        "wallSeconds": 15.725,
+        "taskId": "tk_M5VJGORCFQCR4IS3ZNVYGCYSPA"
+      },
+      {
+        "request": 3,
+        "kind": "summarize",
+        "firstResultSeconds": 16.581,
+        "totalSeconds": 21.0,
+        "wallSeconds": 20.624,
+        "taskId": "tk_SBEPL44MFL4PW6C2WP4KRCPKS5"
+      },
+      {
+        "request": 4,
+        "kind": "summarize",
+        "firstResultSeconds": 13.246,
+        "totalSeconds": 18.0,
+        "wallSeconds": 19.179,
+        "taskId": "tk_4CH2ZO3OHTACFYIURY7L6LJBWK"
+      },
+      {
+        "request": 5,
+        "kind": "summarize",
+        "firstResultSeconds": 14.687,
+        "totalSeconds": 20.0,
+        "wallSeconds": 20.587,
+        "taskId": "tk_K5BMGOWBQT37YKGPDOG7AIO7YS"
+      },
+      {
+        "request": 6,
+        "kind": "summarize",
+        "firstResultSeconds": 13.378,
+        "totalSeconds": 18.0,
+        "wallSeconds": 18.775,
+        "taskId": "tk_UFMZMZWWZVBX6PYCFOJGEHCXUG"
+      }
+    ],
+    "agentRestartProbe": {
+      "taskId": "tk_PQU4A72Y6ECP2XQKQDIOCTNJEU",
+      "itemId": "ci_JJXY5KXUYVCZH42Z2NYBXHIFZ2",
+      "state": "running"
+    }
+  }
+}
