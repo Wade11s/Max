@@ -19,7 +19,7 @@ import (
 
 const (
 	AcceptanceAgentModel = "magpie/dgx-spark/Inkling-2-Mini"
-	AcceptanceFxBinary   = "fx"
+	FxBinaryName         = "fx"
 	EnvAgentModel        = "MAX_READER_AGENT_MODEL"
 	EnvAgentBinary       = "MAX_READER_AGENT_BIN"
 	SettingDisclosure    = "agent.provider.disclosure"
@@ -55,7 +55,7 @@ func LoadAgentConfig() (AgentConfig, error) {
 	return AgentConfig{
 		Target:        agent.Target{Provider: parsed.Provider, Model: parsed.Model},
 		Binary:        binary,
-		FxBinary:      AcceptanceFxBinary,
+		FxBinary:      FxBinaryName,
 		Language:      domain.LanguageChinese,
 		FirstResponse: pi.DefaultFirstResponse,
 		ContextRunes:  AgentContextRunes,
