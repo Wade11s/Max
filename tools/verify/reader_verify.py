@@ -657,8 +657,18 @@ def read_facts(data_dir: Path) -> dict:
     except sqlite3.Error as err:
         raise CliError(f"cannot read {database} read-only: {err}", EXIT_CHECK)
     try:
+        existing = {
+            name
+            for (name,) in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
         counts = {
-            table: connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+            table: (
+                connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+                if table in existing
+                else 0
+            )
             for table in TABLES
         }
         settings = dict(connection.execute("SELECT key, value FROM settings").fetchall())
