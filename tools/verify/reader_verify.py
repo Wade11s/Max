@@ -620,6 +620,8 @@ def command_launch(args) -> dict:
             "app": str(app),
             "appBundle": str(bundle) if bundle else "",
             "bundle": session.get("bundle", {}).get("bytes"),
+            "bundleBytes": session.get("bundle", {}).get("bytes"),
+            "bundleDetails": session.get("bundle"),
             "appSha256": session["appSha256"],
             "gitHead": session["gitHead"],
             "seconds": session["launchSeconds"],
@@ -905,6 +907,11 @@ def command_evidence(args) -> dict:
         problems.append(f"no feature evidence under {evidence_dir}")
     for report_path in feature_reports:
         report = read_json(report_path)
+        if report.get("ok") is not True:
+            problems.append(
+                f"feature {report_path.parent.name} failed: "
+                + str(report.get("error") or "feature checks did not pass")
+            )
         for shot in report.get("screenshots", []):
             path = Path(shot["path"])
             if not path.is_file():
@@ -2672,24 +2679,37 @@ def open_each_citation(
 
 def submit_summary(ctx: DriveContext, app: H.AppRun, item_id: str, regenerate: bool) -> dict:
     selector = "[data-action='agent-summary-regenerate']" if regenerate else "[data-action='agent-summary']"
-    before = app.go("AgentService.State", item_id, timeout=30)["summary"]
+    before_state = app.go("AgentService.State", item_id, timeout=30)
+    before = before_state["summary"]
+    before_task_ids = {task["id"] for task in before_state.get("tasks") or []}
     before_version = int((before or {}).get("version") or 0)
     started = time.perf_counter()
     click_enabled(app, selector, "summary button enabled")
-    state = wait_agent(
-        app,
-        item_id,
-        lambda value: (
-            value.get("summary") is not None
+
+    def settled(value: dict) -> bool:
+        new_tasks = [task for task in value.get("tasks") or []
+                     if task["id"] not in before_task_ids and task["kind"] == "summarize"]
+        if not new_tasks:
+            return False
+        task = new_tasks[0]
+        if task["state"] in ("failed", "cancelled"):
+            return True
+        return (
+            task["state"] == "succeeded"
+            and value.get("summary") is not None
             and int(value["summary"]["version"]) > before_version
             and not value.get("active")
-            and any(task["state"] == "succeeded" for task in value.get("tasks") or [])
-        ),
-        "summary task settles",
-        timeout=140,
-    )
+        )
+
+    state = wait_agent(app, item_id, settled, "summary task settles", timeout=140)
+    task = next(task for task in state.get("tasks") or []
+                if task["id"] not in before_task_ids and task["kind"] == "summarize")
+    if task["state"] != "succeeded":
+        raise Failure(
+            f"Summary task {task['state']}: {task.get('errorCode') or 'unknown'} "
+            f"{task.get('errorMessage') or ''}".strip()
+        )
     wall = time.perf_counter() - started
-    task = state["tasks"][0]
     timing = task_seconds(task)
     ctx.check(task["state"] == "succeeded", f"Summary task succeeded ({'regenerate' if regenerate else 'first'})",
               task.get("errorCode"))
@@ -3691,7 +3711,8 @@ def command_cycle(args) -> dict:
         "app": launch_result.get("app") if launch_result else None,
         "appSha256": launch_result.get("appSha256") if launch_result else None,
         "gitHead": launch_result.get("gitHead") if launch_result else None,
-        "bundle": launch_result.get("bundle") if launch_result else None,
+        "bundleBytes": launch_result.get("bundleBytes") if launch_result else None,
+        "bundleDetails": launch_result.get("bundleDetails") if launch_result else None,
         "phases": phases,
         "evidence": checked,
     }

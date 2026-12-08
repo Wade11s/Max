@@ -47,7 +47,7 @@ Every run used a hash-pinned packaged executable and an isolated data directory.
 
 | Run | Feature | Agent | Checks | Seconds | Record |
 | --- | --- | --- | --- | --- | --- |
-| Corpus | `corpus-acceptance` | Pi | 116 | 72.6 | [`corpus/evidence.json`](pr-09/corpus/evidence.json) |
+| Corpus | `corpus-acceptance` | Pi | 116 | 72.5 | [`corpus/evidence.json`](pr-09/corpus/evidence.json) |
 | Agent | `agent-summary-chat` | Pi | 67 | 132.9 | [`agent-pi/evidence.json`](pr-09/agent-pi/evidence.json) |
 | Restart | `restart` after Pi drive | Pi | 15 | 3.0 | [`agent-pi/restart.json`](pr-09/agent-pi/restart.json) |
 | Agent | `agent-summary-chat` | fx | 71 | 135.9 | [`agent-fx/evidence.json`](pr-09/agent-fx/evidence.json) |
@@ -57,7 +57,7 @@ Every run used a hash-pinned packaged executable and an isolated data directory.
 
 The five earlier mapped features also pass against the final bundle: `capture-inbox` 13 checks, `reader-controls` 18, `today-queue` 14, `library-views` 10, `notes-selections` 14. Their full cycle records include executable SHA, bundle identity, and asset hashes in [`checks/feature-cycles.json`](pr-09/checks/feature-cycles.json).
 
-An independent Grok verifier separately rebuilt the package and passed all five UI journeys, Pi/fx Summary and Chat, both restart proofs, and Pi/fx Relations. Its initial-dark corpus failure led to the corrected theme precondition; the final parent rerun above passed all 116 checks from an initial dark system appearance.
+An independent Grok verifier separately rebuilt the package and passed all five UI journeys, Pi/fx Summary and Chat, both restart proofs, and Pi/fx Relations. Its initial-dark corpus failure led to the corrected theme precondition; the final parent rerun above passed all 116 checks from an initial dark system appearance. After the final driver failure-reporting changes, the parent also reran Pi `agent-summary-chat`: 67 checks passed in 113.3 seconds ([record](pr-09/checks/agent-pi-final-cycle.json)).
 
 ## Corpus and anomaly predicate
 
@@ -100,7 +100,7 @@ Both adapters used provider `magpie` and model `dgx-spark/Inkling-2-Mini` in the
 | `bun run generate` | no client drift |
 | `python3 tools/corpus/collect.py --check-only` | 20 items, 3 clusters, 20 relations, 6 cases |
 | `python3 tools/corpus/collect.py --offline` | replay case pass, 5 live cases not run offline |
-| `python3 tools/verify/selftest.py` | 32 contracts, exit 0 at the final driver head |
+| `python3 tools/verify/selftest.py` | 33 contracts, exit 0 |
 | `python3 tools/package/verify_app.py` | 31 checks, exit 0 |
 
 Logs: [`checks/`](pr-09/checks/).
@@ -122,6 +122,6 @@ File sizes, hashes, and the complete copied set are in [`pr-09/manifest.json`](p
 - The corpus is served from a local fixture host because raw fixtures are not redistributable and live collection is quota-limited. Fetch, parse, sanitize, dedup, and persistence are the production paths.
 - The PDFium check imports a generated one-page PDF because the PR-03 100-page fixture is outside this worktree. The bundle asset is hash-pinned to go-pdfium.
 - Relation output validation is stochastic. A model can quote a candidate passage outside the supplied blocks, or propose deleting an unknown Tag. The driver records every attempt, tries up to four distinct corpus pairs, and never weakens validation. The final corpus run succeeded on its first pair, and the final fx later-version run succeeded on its first attempt.
-- Intermediate verification exposed an initial-dark theme precondition and a Note-button readiness race in the driver. Both were fixed; the final 116-check run started with macOS Dark mode and restored it. One separate parent attempt clicked Summary without creating a task and another exhausted two Relation candidates; those attempts remain disclosed and were not counted as passes.
+- Intermediate verification exposed an initial-dark theme precondition and a Note-button readiness race in the driver. Both were fixed; the final 116-check run started with macOS Dark mode and restored it. Separate parent and independent runs hit Summary wait timeouts; their saved pre-Summary snapshots could not prove whether a task was created. Another parent attempt exhausted two Relation candidates. Those attempts are disclosed here and were not counted as passes. The independent final-head rerun passed all 116 checks on its one allowed retry.
 - One intermediate Pi agent drive timed out waiting for its fifth Summary sample and was rerun at the same app SHA; the recorded final Pi run passed 67 checks. One intermediate fx relations drive failed the later-version output validation and was rerun; the recorded final fx run passed 45 checks.
 - The fx auth-failure path is still replayed only, because this machine is already signed in.

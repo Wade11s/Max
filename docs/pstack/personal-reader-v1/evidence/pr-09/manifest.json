@@ -46,6 +46,10 @@
       "bytes": 3219,
       "sha256": "5dde626a2e2f7db2df16bb1d5925d1a2f216eb34f58b2d438e6b1f98721dd786"
     },
+    "checks/agent-pi-final-cycle.json": {
+      "bytes": 7429,
+      "sha256": "41dd9e0a136f0e225bf85aa7ef90e15b34a8f1644440293ebd0d63d40f359482"
+    },
     "checks/corpus-check.txt": {
       "bytes": 103,
       "sha256": "9a5fbc0158c39aa7edcd307ab23b91b2a10b5f3cc0bfc672933f3e69c9330712"
@@ -59,8 +63,8 @@
       "sha256": "717af7dc35dfdb0680043d070711fcc0ecc0fa7c11b2f5eab7f2ae7652df10a7"
     },
     "checks/feature-cycles.json": {
-      "bytes": 22624,
-      "sha256": "820a0d103f8539cbdad55433cd7578d585775e6d654251d152b1ebbfe8ecd873"
+      "bytes": 28526,
+      "sha256": "2ef42965d21d6d0163400c464e5d6fac59cc9f91195a25900d103a862e781c2d"
     },
     "checks/frontend-test.txt": {
       "bytes": 252,
@@ -79,8 +83,8 @@
       "sha256": "465718e6b10decdd2fd17ae03b9b5ac7bc819b52b61f6e6af2179588509d5e88"
     },
     "checks/selftest-final.txt": {
-      "bytes": 5589,
-      "sha256": "27d071ca8a73f6ef23a6b52ff3c60c87930bb4b231fbe0fec3a54cd030f5c7b9"
+      "bytes": 5801,
+      "sha256": "04b3ec1278575954b882d1898dee598b8bdb0743fd3bec1b5a0310fc0b79f54c"
     },
     "checks/selftest.json": {
       "bytes": 5602,

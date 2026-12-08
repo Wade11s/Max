@@ -61,7 +61,7 @@ The drive starts a local corpus server. `/item/<id>` serves the collected text a
 - **Timeline.** `ReadingService.Timeline("acquisition", 12, "")` saved totals equal the item count and remaining totals match current state. `Timeline("completion", ...)` keeps both `read` and `skimmed` for the reopened item.
 - **PDFium.** Import `MAX_READER_VERIFY_PDF` when set, otherwise a generated PDF. Expect succeeded extraction and more than 200 characters in Reader.
 - **Summary.** Enable the Agent on the injection item, run Summary, and check Chinese claims, exact citations, no envelope, and the item still `unread`.
-- **Relation.** Assign the `corpus relation pair` Tag to the X post and the MCP report. Run Find connections. Expect a directed, version-scoped Suggested relation with both-side citations and the exact target model. A model validation failure is recorded and retried on a second pair.
+- **Relation.** Assign the `corpus relation pair` Tag to the X post and the MCP report. Run Find connections. Expect a directed, version-scoped Suggested relation with both-side citations and the exact target model. A model validation failure is recorded and retried on up to three other tagged pairs.
 - **Themes.** In Library record the light background, switch macOS dark mode, wait for `prefers-color-scheme: dark`, record the dark background, and restore the previous setting.
 - **Keyboard.** Command-N opens Capture. Enter on a focused Library card opens Reader. Escape closes Manage tags.
 - **Mixed language.** Save a note titled `混合语言笔记 / Mixed-language note` and check Reader shows it and `scrollWidth - clientWidth` is at most 1.
@@ -73,5 +73,5 @@ The drive starts a local corpus server. `/item/<id>` serves the collected text a
 - The long corpus report is imported as text, not as a PDF. PDFium is proven separately with the PDF import.
 - The native Import PDF dialog cannot be driven from the automation socket. The journey calls the same `ReaderService.ImportPDFPath` method the dialog uses.
 - The system appearance is a real machine setting. The journey restores the previous value even when a check fails.
-- A relation task can fail output validation when the model quotes a candidate passage outside the supplied blocks, or proposes deleting an unknown Tag. The journey records each attempt and retries a second tagged pair. Do not weaken the validator to make this pass.
+- A relation task can fail output validation when the model quotes a candidate passage outside the supplied blocks, or proposes deleting an unknown Tag. The journey records each attempt and tries up to four tagged pairs. Do not weaken the validator to make this pass.
 - The PDF source defaults to the PR-03 100-page GPT-4 fixture under `.scratch`; without it the driver writes a generated one-page PDF into the evidence directory.

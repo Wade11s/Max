@@ -118,7 +118,7 @@ Validate evidence after cleanup and require `ok: true`.
 python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"
 ```
 
-This checks that every recorded screenshot still matches its hash, that each feature has its report, that a cleanup record exists, that the copied app log matches it, that the record's own checks all passed, that the record names this run's own `data` directory and `automation.sock`, and that both are gone. A missing or unreadable `cleanup.json` is a problem, and so is a surviving data directory or socket. `ok` is never true without a valid cleanup record, and `cleaned` is false whenever any of these problems exists. A cleanup that eats the proof fails here. It validates artifacts, not behavior, so the drive's own `ok` must also be true.
+This checks that every recorded screenshot still matches its hash, that each feature has its report, that a cleanup record exists, that the copied app log matches it, that the record's own checks all passed, that the record names this run's own `data` directory and `automation.sock`, and that both are gone. A missing or unreadable `cleanup.json` is a problem, and so is a surviving data directory or socket. `ok` is never true without a valid cleanup record, and `cleaned` is false whenever any of these problems exists. A cleanup that eats the proof fails here. It validates artifacts and each feature's recorded `ok`; the drive's own `ok` remains the primary behavior verdict.
 
 ## Restart
 

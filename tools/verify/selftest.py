@@ -114,7 +114,9 @@ class Selftest:
     def feature_record(self, run: Path, feature: str = "capture-inbox") -> Path:
         out = run / "evidence" / feature
         out.mkdir(parents=True, exist_ok=True)
-        (out / "evidence.json").write_text(json.dumps({"feature": feature, "screenshots": []}))
+        (out / "evidence.json").write_text(
+            json.dumps({"ok": True, "feature": feature, "screenshots": []})
+        )
         (out / "report.md").write_text(f"# {feature}\n")
         return out
 
@@ -236,6 +238,22 @@ class Selftest:
             "evidence passes on a cleaned run",
             payload.get("problems"),
         )
+        failed_feature = self.feature_record(run, "failed-feature")
+        failed_report = failed_feature / "evidence.json"
+        failed_report.write_text(json.dumps(
+            {"ok": False, "error": "injected feature failure", "feature": "failed-feature",
+             "screenshots": []}
+        ))
+        result = self.run("evidence", "--run-dir", run)
+        payload = self.payload(result)
+        self.check(
+            result.returncode == 1
+            and payload.get("ok") is False
+            and any("failed-feature failed" in problem for problem in payload.get("problems", [])),
+            "evidence fails when a feature verdict failed",
+            payload.get("problems"),
+        )
+        shutil.rmtree(failed_feature)
         (run / "data").mkdir()
         owner = self.spawn_socket_owner(run / "automation.sock")
         result = self.run("restart", "--run-dir", run)
