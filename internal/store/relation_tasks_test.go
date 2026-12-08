@@ -127,7 +127,6 @@ func TestCompleteRelationTaskStoresDirectedEvidenceRecommendationsAndCounts(t *t
 		t.Fatalf("pinned counts = %+v", counts)
 	}
 
-	// The same directed key in another task creates nothing new.
 	again := input
 	again.TaskID = startRelationTask(t, s, source.ID, "rel:2").ID
 	againResult, err := s.CompleteRelationTask(ctx, again)
@@ -138,7 +137,6 @@ func TestCompleteRelationTaskStoresDirectedEvidenceRecommendationsAndCounts(t *t
 		t.Fatalf("repeat result = %+v", againResult)
 	}
 
-	// The reverse direction and a contradiction are different keys.
 	reverse := input
 	reverse.TaskID = startRelationTask(t, s, prior.ID, "rel:3").ID
 	reverse.ContentID = prior.ID
@@ -234,7 +232,6 @@ func TestCompleteRelationTaskRejectsWrongVersionsAndRemembersDismissal(t *testin
 		t.Fatalf("dismissed result = %+v", again)
 	}
 
-	// A later version produces a new directed key and can suggest again.
 	newVersion, newBlock, _ := createVersion(t, s, source.ID, sourceText+" A later version repeats the claim.")
 	later := input
 	later.TaskID = startRelationTask(t, s, source.ID, "rel:later").ID
@@ -274,9 +271,9 @@ func TestAgentTagOperationsCommitWithProvenanceAndUndoPreservesRemoval(t *testin
 		ContentID:   source.ID,
 		FromVersion: sourceVersion.ID,
 		TagOperations: []domain.TagOperation{
-			{Kind: domain.TagOpCreate, Name: "ml"},
-			{Kind: domain.TagOpAssign, Name: "ml", ResourceID: domain.ResourceID(source.ID), Reason: "主题相同"},
-			{Kind: domain.TagOpMerge, Source: "ml", Target: "machine learning"},
+			domain.TagCreateOperation{Name: "ml"},
+			domain.TagAssignOperation{Name: "ml", ResourceID: domain.ResourceID(source.ID), Reason: "主题相同"},
+			domain.TagMergeOperation{Source: "ml", Target: "machine learning"},
 		},
 		Now: fixed(10),
 	}
@@ -316,7 +313,6 @@ func TestAgentTagOperationsCommitWithProvenanceAndUndoPreservesRemoval(t *testin
 		t.Fatalf("merge counts = %+v", merge)
 	}
 
-	// Repeating the same operations in a new task changes nothing.
 	repeat := input
 	repeat.TaskID = startRelationTask(t, s, source.ID, "rel:tags-repeat").ID
 	repeatResult, err := s.CompleteRelationTask(ctx, repeat)
@@ -334,7 +330,19 @@ func TestAgentTagOperationsCommitWithProvenanceAndUndoPreservesRemoval(t *testin
 		t.Fatalf("repeat wrote another merge: %+v", merges.Merges)
 	}
 
-	// A later user removal must survive an undo.
+	renamed := input
+	renamed.TaskID = startRelationTask(t, s, source.ID, "rel:tags-repeat-name").ID
+	renamed.TagOperations = []domain.TagOperation{
+		domain.TagMergeOperation{Source: " ML ", Target: "Machine Learning"},
+	}
+	renamedResult, err := s.CompleteRelationTask(ctx, renamed)
+	if err != nil {
+		t.Fatalf("repeat by another name: %v", err)
+	}
+	if renamedResult.TagOperations.Merged != 0 || renamedResult.TagOperations.Skipped != 1 {
+		t.Fatalf("repeat by another name = %+v", renamedResult.TagOperations)
+	}
+
 	if err := s.UnassignTag(ctx, assignment.ID, domain.OriginHuman, fixed(12)); err != nil {
 		t.Fatal(err)
 	}
@@ -362,11 +370,10 @@ func TestAgentTagOperationsCommitWithProvenanceAndUndoPreservesRemoval(t *testin
 		t.Fatalf("prior assignment = %+v", priorAssignments.Assignments)
 	}
 
-	// A delete operation is a proposal until the user confirms it.
 	proposalTask := startRelationTask(t, s, source.ID, "rel:delete")
 	deleteResult, err := s.CompleteRelationTask(ctx, store.CompleteRelationTaskInput{
 		TaskID: proposalTask.ID, ContentID: source.ID, FromVersion: sourceVersion.ID,
-		TagOperations: []domain.TagOperation{{Kind: domain.TagOpDelete, Name: "ml", Reason: "重复标签"}},
+		TagOperations: []domain.TagOperation{domain.TagDeleteRequest{Name: "ml", Reason: "重复标签"}},
 		Now:           fixed(14),
 	})
 	if err != nil {
@@ -381,7 +388,7 @@ func TestAgentTagOperationsCommitWithProvenanceAndUndoPreservesRemoval(t *testin
 	secondProposalTask := startRelationTask(t, s, source.ID, "rel:delete-again")
 	if _, err := s.CompleteRelationTask(ctx, store.CompleteRelationTaskInput{
 		TaskID: secondProposalTask.ID, ContentID: source.ID, FromVersion: sourceVersion.ID,
-		TagOperations: []domain.TagOperation{{Kind: domain.TagOpDelete, Name: "ml", Reason: "仍然是重复标签"}},
+		TagOperations: []domain.TagOperation{domain.TagDeleteRequest{Name: "ml", Reason: "仍然是重复标签"}},
 		Now:           fixed(15),
 	}); err != nil {
 		t.Fatalf("second delete proposal: %v", err)
@@ -393,10 +400,14 @@ func TestAgentTagOperationsCommitWithProvenanceAndUndoPreservesRemoval(t *testin
 	if len(proposals.Proposals) != 2 {
 		t.Fatalf("proposals = %+v", proposals.Proposals)
 	}
-	if _, err := s.ConfirmTagDeleteProposal(ctx, proposals.Proposals[0].ID, false, fixed(16)); !errors.Is(err, domain.ErrConfirmationRequired) {
-		t.Fatalf("unconfirmed delete err = %v", err)
+	if err := s.DeleteTag(ctx, store.DeleteTagInput{TagID: mustTagID(t, s, "ml"), Origin: domain.OriginAgent, Now: fixed(16)}); !errors.Is(err, domain.ErrConfirmationRequired) {
+		t.Fatalf("agent delete err = %v", err)
 	}
-	deleted, err := s.ConfirmTagDeleteProposal(ctx, proposals.Proposals[0].ID, true, fixed(17))
+	cmd, err := domain.NewUserTagDeleteCommand(proposals.Proposals[0].ID)
+	if err != nil {
+		t.Fatalf("NewUserTagDeleteCommand: %v", err)
+	}
+	deleted, err := s.ConfirmTagDeleteProposal(ctx, cmd, fixed(17))
 	if err != nil {
 		t.Fatalf("confirm delete: %v", err)
 	}

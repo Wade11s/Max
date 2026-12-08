@@ -8,8 +8,6 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-// ResourceKinds returns the kind of each bounded Resource id. Missing ids are
-// absent from the result.
 func (s *Store) ResourceKinds(ctx context.Context, ids []domain.ResourceID) (map[domain.ResourceID]string, error) {
 	out := make(map[domain.ResourceID]string, len(ids))
 	if len(ids) == 0 {
@@ -47,9 +45,6 @@ func (s *Store) ResourceKinds(ctx context.Context, ids []domain.ResourceID) (map
 	return out, err
 }
 
-// TagNamesForResources returns active tag names per Resource, capped per
-// resource so one heavily tagged item cannot grow an Agent prompt without
-// bound.
 func (s *Store) TagNamesForResources(ctx context.Context, ids []domain.ResourceID) (map[domain.ResourceID][]string, error) {
 	out := make(map[domain.ResourceID][]string, len(ids))
 	if len(ids) == 0 {

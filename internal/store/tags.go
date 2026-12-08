@@ -277,8 +277,6 @@ func (s *Store) MergeTags(ctx context.Context, input MergeTagsInput) (MergeOutco
 	return outcome, nil
 }
 
-// mergeStatements plans the fixed statements of one merge. Callers that run a
-// merge inside a larger Agent result commit reuse it unchanged.
 func mergeStatements(plan domain.TagMergePlan, source, target domain.Tag, origin domain.Origin, now time.Time) []Stmt {
 	mergeID := string(plan.Merge.ID)
 	return []Stmt{
@@ -382,10 +380,9 @@ func (s *Store) UndoMerge(ctx context.Context, id domain.TagMergeID, now time.Ti
 }
 
 type DeleteTagInput struct {
-	TagID     domain.TagID
-	Origin    domain.Origin
-	Confirmed bool
-	Now       time.Time
+	TagID  domain.TagID
+	Origin domain.Origin
+	Now    time.Time
 }
 
 func (s *Store) DeleteTag(ctx context.Context, input DeleteTagInput) error {
@@ -397,7 +394,7 @@ func (s *Store) DeleteTag(ctx context.Context, input DeleteTagInput) error {
 		if err != nil {
 			return nil, err
 		}
-		if err := tag.CanDelete(input.Origin, input.Confirmed); err != nil {
+		if err := tag.CanDelete(input.Origin); err != nil {
 			return nil, err
 		}
 		row, err := r.One(ctx, `SELECT COUNT(*) FROM tags WHERE merged_into_tag_id = ?`, string(tag.ID))

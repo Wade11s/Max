@@ -10,7 +10,6 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-// TagOperationResult reports what one Agent answer changed.
 type TagOperationResult struct {
 	Created         int
 	Assigned        int
@@ -31,10 +30,6 @@ type tagWorkspace struct {
 	merges  []domain.TagMergeID
 }
 
-// agentTagStatements applies validated Agent tag operations inside a larger
-// write plan. Every row carries Agent provenance and the task id. An unknown
-// tag, an assign target outside the Resources table, or an unsupported shape
-// rejects the whole answer before any statement commits.
 func agentTagStatements(ctx context.Context, r Reader, task domain.TaskID, ops []domain.TagOperation, now time.Time) ([]Stmt, TagOperationResult, error) {
 	if len(ops) == 0 {
 		return nil, TagOperationResult{}, nil
@@ -49,26 +44,29 @@ func agentTagStatements(ctx context.Context, r Reader, task domain.TaskID, ops [
 }
 
 func (w *tagWorkspace) apply(index int, op domain.TagOperation) error {
+	if op == nil {
+		return fmt.Errorf("%w: tag operation %d is empty", domain.ErrInvalid, index+1)
+	}
 	if err := op.Validate(); err != nil {
 		return fmt.Errorf("%w: tag operation %d: %s", domain.ErrInvalid, index+1, err)
 	}
 	if w.now.IsZero() {
 		return fmt.Errorf("%w: tag operation time is zero", domain.ErrInvalid)
 	}
-	switch op.Kind {
-	case domain.TagOpCreate:
+	switch op := op.(type) {
+	case domain.TagCreateOperation:
 		return w.create(op)
-	case domain.TagOpAssign:
+	case domain.TagAssignOperation:
 		return w.assign(op)
-	case domain.TagOpMerge:
+	case domain.TagMergeOperation:
 		return w.merge(op)
-	case domain.TagOpDelete:
+	case domain.TagDeleteRequest:
 		return w.proposeDelete(index, op)
 	}
-	return fmt.Errorf("%w: tag operation %q", domain.ErrInvalid, op.Kind)
+	return fmt.Errorf("%w: tag operation %d has no handler", domain.ErrInvalid, index+1)
 }
 
-func (w *tagWorkspace) create(op domain.TagOperation) error {
+func (w *tagWorkspace) create(op domain.TagCreateOperation) error {
 	name, err := domain.NormalizeTagName(op.Name)
 	if err != nil {
 		return err
@@ -103,7 +101,7 @@ func (w *tagWorkspace) create(op domain.TagOperation) error {
 	return nil
 }
 
-func (w *tagWorkspace) assign(op domain.TagOperation) error {
+func (w *tagWorkspace) assign(op domain.TagAssignOperation) error {
 	tag, found, err := w.activeTag(op.Name)
 	if err != nil {
 		return err
@@ -150,8 +148,8 @@ func (w *tagWorkspace) assign(op domain.TagOperation) error {
 	return nil
 }
 
-func (w *tagWorkspace) merge(op domain.TagOperation) error {
-	source, found, err := w.mergeTag(op.Source)
+func (w *tagWorkspace) merge(op domain.TagMergeOperation) error {
+	source, found, err := w.canonicalTag(op.Source)
 	if err != nil {
 		return err
 	}
@@ -165,21 +163,9 @@ func (w *tagWorkspace) merge(op domain.TagOperation) error {
 	if !found {
 		return fmt.Errorf("%w: tag %q does not exist", domain.ErrInvalid, op.Target)
 	}
-	var prior *domain.TagMerge
-	if source.MergedInto == target.ID {
-		row, err := w.r.One(w.ctx, `SELECT `+mergeColumns+` FROM tag_merges
-			WHERE source_tag_id = ? AND target_tag_id = ? AND undone_at_ms IS NULL
-			ORDER BY created_at_ms DESC, merge_id DESC`, string(source.ID), string(target.ID))
-		if err != nil && !errors.Is(err, ErrNotFound) {
-			return err
-		}
-		if err == nil {
-			merge, err := scanMerge(row)
-			if err != nil {
-				return err
-			}
-			prior = &merge
-		}
+	prior, err := w.openMergeInto(source, target)
+	if err != nil {
+		return err
 	}
 	sourceAssignments, err := w.assignments(source.ID)
 	if err != nil {
@@ -209,8 +195,28 @@ func (w *tagWorkspace) merge(op domain.TagOperation) error {
 	return nil
 }
 
-func (w *tagWorkspace) proposeDelete(index int, op domain.TagOperation) error {
-	tag, found, err := w.mergeTag(op.Name)
+func (w *tagWorkspace) openMergeInto(source, target domain.Tag) (*domain.TagMerge, error) {
+	if source.MergedInto != target.ID {
+		return nil, nil
+	}
+	row, err := w.r.One(w.ctx, `SELECT `+mergeColumns+` FROM tag_merges
+		WHERE source_tag_id = ? AND target_tag_id = ? AND undone_at_ms IS NULL
+		ORDER BY created_at_ms DESC, merge_id DESC`, string(source.ID), string(target.ID))
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	merge, err := scanMerge(row)
+	if err != nil {
+		return nil, err
+	}
+	return &merge, nil
+}
+
+func (w *tagWorkspace) proposeDelete(index int, op domain.TagDeleteRequest) error {
+	tag, found, err := w.canonicalTag(op.Name)
 	if err != nil {
 		return err
 	}
@@ -249,9 +255,7 @@ func (w *tagWorkspace) activeTag(name string) (domain.Tag, bool, error) {
 	return tag, true, nil
 }
 
-// mergeTag resolves a name that may already be merged so an identical repeat
-// becomes a no-op instead of a self-merge error.
-func (w *tagWorkspace) mergeTag(name string) (domain.Tag, bool, error) {
+func (w *tagWorkspace) canonicalTag(name string) (domain.Tag, bool, error) {
 	normalized, err := domain.NormalizeTagName(name)
 	if err != nil {
 		return domain.Tag{}, false, err
@@ -259,8 +263,6 @@ func (w *tagWorkspace) mergeTag(name string) (domain.Tag, bool, error) {
 	if tag, found := w.tags[normalized]; found {
 		return tag, true, nil
 	}
-	// Prefer the canonical row even after a merge, so repeating the same
-	// merge resolves the original source and becomes a no-op.
 	row, err := w.r.One(w.ctx, `SELECT `+tagColumns+` FROM tags WHERE canonical_name = ?`, normalized)
 	if err == nil {
 		tag, err := scanTag(row)
@@ -334,7 +336,6 @@ func (w *tagWorkspace) applyMergeToPending(plan domain.TagMergePlan, source, tar
 	w.pending = next
 }
 
-// TagDeleteProposalPage lists Agent deletion proposals awaiting confirmation.
 type TagDeleteProposalPage struct {
 	Proposals []domain.TagDeleteProposal
 	Page      PageInfo
@@ -389,12 +390,8 @@ func (s *Store) ListTagDeleteProposals(ctx context.Context, openOnly bool, page 
 	return result, err
 }
 
-// ConfirmTagDeleteProposal executes one Agent deletion proposal. It requires
-// the explicit confirmed flag, so no Agent path can call it.
-func (s *Store) ConfirmTagDeleteProposal(ctx context.Context, id string, confirmed bool, now time.Time) (domain.Tag, error) {
-	if !confirmed {
-		return domain.Tag{}, fmt.Errorf("%w: deleting an Agent tag needs user confirmation", domain.ErrConfirmationRequired)
-	}
+func (s *Store) ConfirmTagDeleteProposal(ctx context.Context, cmd domain.UserTagDeleteCommand, now time.Time) (domain.Tag, error) {
+	id := cmd.ProposalID
 	var tag domain.Tag
 	_, err := s.Write(ctx, "tag.confirm_delete", func(ctx context.Context, r Reader) ([]Stmt, error) {
 		if now.IsZero() {
@@ -416,7 +413,7 @@ func (s *Store) ConfirmTagDeleteProposal(ctx context.Context, id string, confirm
 		if err != nil {
 			return nil, err
 		}
-		if err := tag.CanDelete(domain.OriginAgent, true); err != nil {
+		if err := tag.CanDelete(domain.OriginHuman); err != nil {
 			return nil, err
 		}
 		row, err = r.One(ctx, `SELECT COUNT(*) FROM tags WHERE merged_into_tag_id = ?`, string(tag.ID))
@@ -443,7 +440,7 @@ func (s *Store) ConfirmTagDeleteProposal(ctx context.Context, id string, confirm
 			{SQL: `DELETE FROM tag_aliases WHERE tag_id = ?`, Args: []any{string(tag.ID)}},
 			{SQL: `DELETE FROM tags WHERE tag_id = ?`, Args: []any{string(tag.ID)}, Guard: true},
 			auditStmt(domain.TagAudit{ID: domain.NewAuditID(), TagID: tag.ID, Action: domain.AuditTagDelete,
-				Origin: domain.OriginAgent, Before: fmt.Sprintf("%s assignments=%d", tag.Name, assignments),
+				Origin: domain.OriginHuman, Before: fmt.Sprintf("%s assignments=%d", tag.Name, assignments),
 				CreatedAt: now}),
 			{
 				SQL:  `UPDATE tag_delete_proposals SET resolved_at_ms = ? WHERE tag_id = ? AND resolved_at_ms IS NULL`,

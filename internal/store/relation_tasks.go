@@ -9,8 +9,6 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-// ProposedRelation is one Agent relation after quote location. The store
-// re-checks both versions against the current versions before writing.
 type ProposedRelation struct {
 	To         domain.ContentID
 	ToVersion  domain.VersionID
@@ -20,7 +18,6 @@ type ProposedRelation struct {
 	ToQuotes   []domain.Citation
 }
 
-// ProposedRecommendation is one Agent suggestion to read a candidate next.
 type ProposedRecommendation struct {
 	ContentID domain.ContentID
 	Reason    string
@@ -36,7 +33,6 @@ type CompleteRelationTaskInput struct {
 	Now             time.Time
 }
 
-// RelationTaskResult reports what one relation commit changed.
 type RelationTaskResult struct {
 	Created         int
 	Existing        int
@@ -45,9 +41,6 @@ type RelationTaskResult struct {
 	TagOperations   TagOperationResult
 }
 
-// CompleteRelationTask writes relations, their evidence, recommendations, and
-// Agent tag operations in one commit with the terminal task state. A task that
-// is no longer running wins and writes nothing.
 func (s *Store) CompleteRelationTask(ctx context.Context, input CompleteRelationTaskInput) (RelationTaskResult, error) {
 	var result RelationTaskResult
 	_, err := s.Write(ctx, "relation.complete_task", func(ctx context.Context, r Reader) ([]Stmt, error) {
@@ -247,7 +240,6 @@ func relationDismissed(ctx context.Context, r Reader, key domain.RelationKey) (b
 	return false, err
 }
 
-// RelationEvidencePage is the quoted support stored for one relation.
 type RelationEvidencePage struct {
 	From []domain.Citation
 	To   []domain.Citation
@@ -284,9 +276,6 @@ func (s *Store) ListRelationEvidence(ctx context.Context, id domain.RelationID) 
 	return page, err
 }
 
-// RelationCounts counts the latest visible relation per directed triple for
-// each supplied Resource. A newer version replaces an older one and a
-// dismissed pair is invisible until a later version creates a new suggestion.
 func (s *Store) RelationCounts(ctx context.Context, resources []domain.ResourceID) (map[domain.ResourceID]domain.RelationCounts, error) {
 	out := make(map[domain.ResourceID]domain.RelationCounts, len(resources))
 	if len(resources) > MaxPageSize {
@@ -304,6 +293,24 @@ func (s *Store) RelationCounts(ctx context.Context, resources []domain.ResourceI
 	return out, nil
 }
 
+// latestVisibleRelationCountsSQL keeps the newest non-dismissed relation per
+// directed triple, so an older version and a dismissed pair stop counting.
+const latestVisibleRelationCountsSQL = `WITH ranked AS (
+	SELECT from_resource_id, to_resource_id, relation_type, status,
+		ROW_NUMBER() OVER (
+			PARTITION BY from_resource_id, to_resource_id, relation_type
+			ORDER BY updated_at_ms DESC, relation_id DESC
+		) AS rn
+	FROM relations
+	WHERE status <> 'dismissed'
+		AND (from_resource_id IN (%[1]s) OR to_resource_id IN (%[1]s))
+), endpoints AS (
+	SELECT from_resource_id AS resource_id, status FROM ranked WHERE rn = 1
+	UNION ALL
+	SELECT to_resource_id AS resource_id, status FROM ranked WHERE rn = 1
+)
+SELECT resource_id, status, COUNT(*) FROM endpoints GROUP BY resource_id, status`
+
 func (s *Store) relationCountChunk(ctx context.Context, resources []domain.ResourceID, out map[domain.ResourceID]domain.RelationCounts) error {
 	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(resources)), ",")
 	args := make([]any, 0, len(resources)*2)
@@ -314,23 +321,7 @@ func (s *Store) relationCountChunk(ctx context.Context, resources []domain.Resou
 		args = append(args, string(resource))
 	}
 	return s.read(ctx, func(ctx context.Context, r Reader) error {
-		rows, err := r.Many(ctx, MaxPageSize,
-			`WITH ranked AS (
-				SELECT from_resource_id, to_resource_id, relation_type, status,
-					ROW_NUMBER() OVER (
-						PARTITION BY from_resource_id, to_resource_id, relation_type
-						ORDER BY updated_at_ms DESC, relation_id DESC
-					) AS rn
-				FROM relations
-				WHERE status <> 'dismissed'
-					AND (from_resource_id IN (`+placeholders+`) OR to_resource_id IN (`+placeholders+`))
-			), endpoints AS (
-				SELECT from_resource_id AS resource_id, status FROM ranked WHERE rn = 1
-				UNION ALL
-				SELECT to_resource_id AS resource_id, status FROM ranked WHERE rn = 1
-			)
-			SELECT resource_id, status, COUNT(*) FROM endpoints GROUP BY resource_id, status`,
-			args...)
+		rows, err := r.Many(ctx, MaxPageSize, fmt.Sprintf(latestVisibleRelationCountsSQL, placeholders), args...)
 		if err != nil {
 			return err
 		}
