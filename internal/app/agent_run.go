@@ -10,12 +10,10 @@ import (
 	"github.com/Wade11s/Max/internal/store"
 )
 
-func (r *Reader) enqueueAgentTask(id domain.TaskID) bool {
+func (r *Reader) signalAgentWork() {
 	select {
-	case r.agentQueue <- id:
-		return true
+	case r.agentWake <- struct{}{}:
 	default:
-		return false
 	}
 }
 
@@ -25,10 +23,23 @@ func (r *Reader) agentWork(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case id := <-r.agentQueue:
-			r.runAgentTask(ctx, id)
+		case <-r.agentWake:
+		}
+		for _, task := range r.queuedAgentTasks(ctx) {
+			if ctx.Err() != nil {
+				return
+			}
+			r.runAgentTask(ctx, task.ID)
 		}
 	}
+}
+
+func (r *Reader) queuedAgentTasks(ctx context.Context) []domain.AgentTask {
+	queued, err := r.store.QueuedTasks(ctx)
+	if err != nil {
+		return nil
+	}
+	return queued
 }
 
 func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {

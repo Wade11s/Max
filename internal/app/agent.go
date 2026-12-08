@@ -368,7 +368,7 @@ func (r *Reader) SubmitSummary(ctx context.Context, contentID domain.ContentID, 
 		return TaskView{}, err
 	}
 	if !submission.Reused && submission.Task.State.Active() {
-		r.enqueueAgentTask(submission.Task.ID)
+		r.signalAgentWork()
 	}
 	return TaskFrom(submission.Task), nil
 }
@@ -452,7 +452,7 @@ func (r *Reader) SubmitChat(ctx context.Context, contentID domain.ContentID, inp
 		return TaskView{}, err
 	}
 	if !submission.Reused && submission.Task.State.Active() {
-		r.enqueueAgentTask(submission.Task.ID)
+		r.signalAgentWork()
 	}
 	return TaskFrom(submission.Task), nil
 }

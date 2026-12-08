@@ -44,7 +44,7 @@ type Reader struct {
 
 	agentCfg     AgentConfig
 	agentRunner  agent.Runner
-	agentQueue   chan domain.TaskID
+	agentWake    chan struct{}
 	agentCancel  context.CancelFunc
 	agentWorkers sync.WaitGroup
 	agentMu      sync.Mutex
@@ -93,7 +93,7 @@ func Open(ctx context.Context, dir string) (*Reader, error) {
 		queue:        make(chan domain.VersionID, 1024),
 		agentCfg:     agentCfg,
 		agentRunner:  runner,
-		agentQueue:   make(chan domain.TaskID, 64),
+		agentWake:    make(chan struct{}, 1),
 		agentCancels: map[domain.TaskID]context.CancelFunc{},
 	}, nil
 }
@@ -175,10 +175,8 @@ func (r *Reader) Start(ctx context.Context) (StartupReport, error) {
 	r.agentCancel = cancelAgent
 	r.agentWorkers.Add(1)
 	go r.agentWork(agentCtx)
-	for _, task := range queued {
-		r.enqueueAgentTask(task.ID)
-	}
 	report.ResumedTasks = len(queued)
+	r.signalAgentWork()
 	return report, nil
 }
 
