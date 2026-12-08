@@ -52,16 +52,18 @@ dd {
   background: var(--primary-tint);
 }
 
-/* Shared states: one rule set for every control. */
+/* Shared states: one rule set for every control.
+   Only hover-in animates. Selection, active and focus snap, so a frozen animation clock
+   (an occluded window) can never leave a highlight on the wrong item. */
 
-button,
-summary,
-select,
-input,
-textarea,
-[role="button"],
-.item-card,
-.note-item {
+button:hover,
+summary:hover,
+select:hover,
+input:hover,
+textarea:hover,
+[role="button"]:hover,
+.item-card:hover,
+.note-item:hover {
   transition-property: background-color, background-image, border-color, color, box-shadow, opacity;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out-quad);
@@ -1128,18 +1130,12 @@ textarea::placeholder {
   text-transform: uppercase;
 }
 
-/* Dialogs */
+/* Dialogs. Entry motion moves, it never starts from opacity 0: the first frame must
+   already show the content, because an occluded window pauses the animation clock. */
 
 @keyframes sheet-in {
   from {
-    opacity: 0;
     transform: translateY(var(--shift-enter)) scale(var(--scale-enter));
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
   }
 }
 
@@ -1160,7 +1156,6 @@ textarea::placeholder {
 .capture-dialog::backdrop,
 .tag-manager::backdrop {
   background: var(--backdrop);
-  animation: fade-in var(--dur-normal) var(--ease-out-quad);
 }
 
 .capture-dialog {
@@ -1258,7 +1253,6 @@ textarea::placeholder {
 
 @keyframes toast-in {
   from {
-    opacity: 0;
     transform: translate(-50%, var(--shift-enter));
   }
 }
@@ -1881,7 +1875,6 @@ textarea::placeholder {
   color: var(--ink-muted);
   font-size: var(--text-mini);
   box-shadow: var(--shadow-low);
-  animation: fade-in var(--dur-normal) var(--ease-out-quad);
 }
 
 .selection-toolbar {
@@ -1894,7 +1887,6 @@ textarea::placeholder {
   border-radius: var(--radius-md);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-medium), var(--shadow-ring);
-  animation: fade-in var(--dur-fast) var(--ease-out-quad);
 }
 
 .selection-actions {
