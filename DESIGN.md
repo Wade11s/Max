@@ -20,6 +20,8 @@ Roles: `canvas` (main), `surface-panel` (detail panel), `surface-raised` (lists,
 
 Keep the accent for the view's one primary action, focus, selection, and Agent provenance. Repeated row actions are secondary.
 
+Text roles and contrast. `ink` and `ink-secondary` carry content. `ink-muted` carries all metadata and small text, including 11 and 12px labels, and clears 4.5:1 on every surface and on the sidebar as rendered. `ink-subtle` is only for disabled controls, placeholders, and icon-only buttons, and clears 3:1 on every opaque surface. White text on `primary` clears 4.5:1 at rest, on hover, and when pressed, so in the dark theme hover and press darken the accent instead of lightening it as linear.app does. The sidebar is a translucent tint over the window's vibrancy material, so `tools/design/tokens.mjs` checks sidebar text against pixels measured on screen (`#252526` dark, `#ebecee` light) rather than against a token.
+
 Use semantic red only for destructive confirmation or a real failure. Do not use red counts for old unread content. Use green only for a verified ready or success state.
 
 ## Typography
