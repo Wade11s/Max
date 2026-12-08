@@ -10,10 +10,49 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-const taskColumns = `task_id, kind, state, agent_id, provider, model, language,
-	idempotency_key, content_id, parent_task_id, result_resource_id, attempts,
-	runtime_provider, runtime_model, runtime_response_model, first_result_ms,
-	error_code, error_message, started_at_ms, created_at_ms, updated_at_ms`
+var taskColumnNames = []string{
+	"task_id", "kind", "state", "agent_id", "provider", "model", "language",
+	"idempotency_key", "content_id", "parent_task_id", "result_resource_id", "attempts",
+	"runtime_provider", "runtime_model", "runtime_response_model", "first_result_ms",
+	"error_code", "error_message", "started_at_ms", "created_at_ms", "updated_at_ms",
+}
+
+var taskColumns = strings.Join(taskColumnNames, ", ")
+
+var taskValues = strings.TrimSuffix(strings.Repeat("?,", len(taskColumnNames)), ",")
+
+var (
+	taskColumnID           = taskColumn("task_id")
+	taskColumnKind         = taskColumn("kind")
+	taskColumnState        = taskColumn("state")
+	taskColumnAgentID      = taskColumn("agent_id")
+	taskColumnProvider     = taskColumn("provider")
+	taskColumnModel        = taskColumn("model")
+	taskColumnLanguage     = taskColumn("language")
+	taskColumnKey          = taskColumn("idempotency_key")
+	taskColumnContentID    = taskColumn("content_id")
+	taskColumnParentTaskID = taskColumn("parent_task_id")
+	taskColumnResult       = taskColumn("result_resource_id")
+	taskColumnAttempts     = taskColumn("attempts")
+	taskColumnRuntimeProv  = taskColumn("runtime_provider")
+	taskColumnRuntimeModel = taskColumn("runtime_model")
+	taskColumnRuntimeResp  = taskColumn("runtime_response_model")
+	taskColumnFirstResult  = taskColumn("first_result_ms")
+	taskColumnErrorCode    = taskColumn("error_code")
+	taskColumnErrorMessage = taskColumn("error_message")
+	taskColumnStartedAt    = taskColumn("started_at_ms")
+	taskColumnCreatedAt    = taskColumn("created_at_ms")
+	taskColumnUpdatedAt    = taskColumn("updated_at_ms")
+)
+
+func taskColumn(name string) int {
+	for index, column := range taskColumnNames {
+		if column == name {
+			return index
+		}
+	}
+	panic("store: unknown agent_tasks column " + name)
+}
 
 type taskPlanner func(active, latest *domain.AgentTask, req domain.TaskRequest, id domain.TaskID, now time.Time) (domain.TaskSubmission, error)
 
@@ -99,7 +138,7 @@ func (s *Store) planTask(ctx context.Context, name string, req domain.TaskReques
 		}
 		task := submission.Task
 		stmts := []Stmt{{
-			SQL: `INSERT INTO agent_tasks(` + taskColumns + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			SQL: `INSERT INTO agent_tasks(` + taskColumns + `) VALUES (` + taskValues + `)`,
 			Args: []any{
 				string(task.ID), string(task.Kind), string(task.State), task.AgentID, task.Provider,
 				task.Model, task.Language, task.IdempotencyKey, string(task.ContentID),
@@ -177,13 +216,20 @@ func (s *Store) ListTasks(ctx context.Context, query TaskQuery) (TaskPage, error
 		if err != nil {
 			return err
 		}
+		var cursorErr error
 		info, rows, err := pageInfo(size, rows, func(row Row) (int64, string) {
-			at, _ := row.Int(14)
-			id, _ := row.String(0)
+			if cursorErr != nil {
+				return 0, ""
+			}
+			at, id, err := taskPageCursor(row)
+			cursorErr = err
 			return at, id
 		})
 		if err != nil {
 			return err
+		}
+		if cursorErr != nil {
+			return cursorErr
 		}
 		result.Page = info
 		result.Tasks = make([]domain.AgentTask, 0, len(rows))
@@ -280,12 +326,24 @@ func (s *Store) Reconcile(ctx context.Context, now time.Time) (ReconcileReport, 
 	return report, nil
 }
 
+func taskPageCursor(row Row) (int64, string, error) {
+	at, err := row.Int(taskColumnCreatedAt)
+	if err != nil {
+		return 0, "", fmt.Errorf("%w: agent_tasks created_at_ms", err)
+	}
+	id, err := row.String(taskColumnID)
+	if err != nil {
+		return 0, "", fmt.Errorf("%w: agent_tasks task_id", err)
+	}
+	return at, id, nil
+}
+
 func scanTask(row Row) (domain.AgentTask, error) {
-	id, err := row.String(0)
+	id, err := row.String(taskColumnID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	kindRaw, err := row.String(1)
+	kindRaw, err := row.String(taskColumnKind)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
@@ -293,7 +351,7 @@ func scanTask(row Row) (domain.AgentTask, error) {
 	if !kind.Valid() {
 		return domain.AgentTask{}, fmt.Errorf("%w: task kind %q", ErrCorrupt, kindRaw)
 	}
-	stateRaw, err := row.String(2)
+	stateRaw, err := row.String(taskColumnState)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
@@ -301,75 +359,75 @@ func scanTask(row Row) (domain.AgentTask, error) {
 	if !state.Valid() {
 		return domain.AgentTask{}, fmt.Errorf("%w: task state %q", ErrCorrupt, stateRaw)
 	}
-	agent, err := row.String(3)
+	agent, err := row.String(taskColumnAgentID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	provider, err := row.String(4)
+	provider, err := row.String(taskColumnProvider)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	model, err := row.String(5)
+	model, err := row.String(taskColumnModel)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	language, err := row.String(6)
+	language, err := row.String(taskColumnLanguage)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	key, err := row.String(7)
+	key, err := row.String(taskColumnKey)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	content, err := row.String(8)
+	content, err := row.String(taskColumnContentID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	parent, err := row.String(9)
+	parent, err := row.String(taskColumnParentTaskID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	result, err := row.String(10)
+	result, err := row.String(taskColumnResult)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	attempts, err := row.Int(11)
+	attempts, err := row.Int(taskColumnAttempts)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	runtimeProvider, err := row.String(12)
+	runtimeProvider, err := row.String(taskColumnRuntimeProv)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	runtimeModel, err := row.String(13)
+	runtimeModel, err := row.String(taskColumnRuntimeModel)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	runtimeResponse, err := row.String(14)
+	runtimeResponse, err := row.String(taskColumnRuntimeResp)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	firstResult, err := row.Int(15)
+	firstResult, err := row.Int(taskColumnFirstResult)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	code, err := row.String(16)
+	code, err := row.String(taskColumnErrorCode)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	message, err := row.String(17)
+	message, err := row.String(taskColumnErrorMessage)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	started, err := row.TimePtr(18)
+	started, err := row.TimePtr(taskColumnStartedAt)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	created, err := row.Int(19)
+	created, err := row.Int(taskColumnCreatedAt)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	updated, err := row.Int(20)
+	updated, err := row.Int(taskColumnUpdatedAt)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
