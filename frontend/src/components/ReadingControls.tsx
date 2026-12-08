@@ -76,7 +76,7 @@ export function ReadingControls({
                 </button>
               ))}
             </span>
-            <span className="control-group">
+            <span className="control-group finish-group">
               <button
                 type="button"
                 className="secondary small"

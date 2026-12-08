@@ -20,7 +20,7 @@ const COLOR = [
 const CSS = [
   ...COLOR,
   [/(?<![\w-])(?:white|black|red|green|blue|gray|grey|silver)(?![\w-])/i, "named color"],
-  [/(?<![\w.-])-?\d*\.?\d+(?:px|rem|em|ch|ex|pt|ms|s)(?![\w-])/i, "length or time"],
+  [/(?<![\w.-])-?\d*\.?\d+(?:px|rem|em|ch|ex|pt|ms|s|vh|vw|dvh|svh|lvh|vmin|vmax)(?![\w-])/i, "length or time"],
   [/\b(?:cubic-bezier|steps)\(/i, "easing"],
 ];
 

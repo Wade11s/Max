@@ -52,18 +52,11 @@ dd {
   background: var(--primary-tint);
 }
 
-/* Shared states: one rule set for every control.
-   Only hover-in animates. Selection, active and focus snap, so a frozen animation clock
-   (an occluded window) can never leave a highlight on the wrong item. */
+/* Shared states: one rule set for every control. Every state change eases in and out;
+   reduced motion zeroes the duration tokens. */
 
-button:hover,
-summary:hover,
-select:hover,
-input:hover,
-textarea:hover,
-[role="button"]:hover,
-.item-card:hover,
-.note-item:hover {
+:where(button, summary, select, input, textarea, [role="button"], a[href], .item-card,
+  .note-item, .timeline-item, .citation, .relation-target, .segment, .tag-chip, .nav-item) {
   transition-property: background-color, background-image, border-color, color, box-shadow, opacity;
   transition-duration: var(--dur-fast);
   transition-timing-function: var(--ease-out-quad);
@@ -258,7 +251,7 @@ kbd {
 .app-shell {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--detail-width);
-  min-height: 100vh;
+  min-height: var(--viewport-height);
 }
 
 .sidebar {
@@ -268,7 +261,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  height: 100vh;
+  height: var(--viewport-height);
   overflow-y: auto;
   padding: var(--titlebar-height) var(--space-4) var(--space-5);
   border-right: var(--hairline-width) solid var(--hairline);
@@ -856,7 +849,7 @@ textarea::placeholder {
   top: 0;
   align-self: start;
   min-width: 0;
-  height: 100vh;
+  height: var(--viewport-height);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-7) var(--space-6) var(--space-8);
@@ -934,6 +927,12 @@ textarea::placeholder {
 
 .control-row {
   gap: var(--space-2);
+}
+
+/* In the 344px detail panel the finish actions take their own row, so the state and
+   progress groups never wrap mid-row (L5). The Reader column keeps one row. */
+.detail-panel .finish-group {
+  flex-basis: 100%;
 }
 
 .detail-list {
@@ -1130,12 +1129,18 @@ textarea::placeholder {
   text-transform: uppercase;
 }
 
-/* Dialogs. Entry motion moves, it never starts from opacity 0: the first frame must
-   already show the content, because an occluded window pauses the animation clock. */
+/* Dialogs */
 
 @keyframes sheet-in {
   from {
+    opacity: 0;
     transform: translateY(var(--shift-enter)) scale(var(--scale-enter));
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -1156,10 +1161,11 @@ textarea::placeholder {
 .capture-dialog::backdrop,
 .tag-manager::backdrop {
   background: var(--backdrop);
+  animation: fade-in var(--dur-normal) var(--ease-out-quad);
 }
 
 .capture-dialog {
-  width: min(var(--dialog-width), calc(100vw - var(--edge-gap)));
+  width: min(var(--dialog-width), calc(var(--viewport-width) - var(--edge-gap)));
   padding: 0;
 }
 
@@ -1253,6 +1259,7 @@ textarea::placeholder {
 
 @keyframes toast-in {
   from {
+    opacity: 0;
     transform: translate(-50%, var(--shift-enter));
   }
 }
@@ -1875,18 +1882,20 @@ textarea::placeholder {
   color: var(--ink-muted);
   font-size: var(--text-mini);
   box-shadow: var(--shadow-low);
+  animation: fade-in var(--dur-normal) var(--ease-out-quad);
 }
 
 .selection-toolbar {
   position: fixed;
   z-index: 40;
-  max-width: min(var(--toolbar-max), calc(100vw - var(--space-7)));
+  max-width: min(var(--toolbar-max), calc(var(--viewport-width) - var(--space-7)));
   padding: var(--space-3);
   transform: translate(-50%, -100%);
   border: var(--hairline-width) solid var(--hairline-strong);
   border-radius: var(--radius-md);
   background: var(--surface-overlay);
   box-shadow: var(--shadow-medium), var(--shadow-ring);
+  animation: fade-in var(--dur-fast) var(--ease-out-quad);
 }
 
 .selection-actions {
@@ -1897,7 +1906,7 @@ textarea::placeholder {
 }
 
 .selection-form {
-  width: min(var(--selection-form-width), calc(100vw - var(--space-10)));
+  width: min(var(--selection-form-width), calc(var(--viewport-width) - var(--space-10)));
 }
 
 .selection-form select,
@@ -1908,8 +1917,8 @@ textarea::placeholder {
 /* Tag manager */
 
 .tag-manager {
-  width: min(var(--tag-manager-width), calc(100vw - var(--space-9)));
-  max-height: 82vh;
+  width: min(var(--tag-manager-width), calc(var(--viewport-width) - var(--space-9)));
+  max-height: var(--tag-manager-max-height);
   overflow: auto;
   padding: var(--space-6);
 }
@@ -2271,6 +2280,13 @@ mark[data-cited-quote="true"] {
 
 /* Durations already drop to 0ms under reduced motion (tokens.css); loops stop here. */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1;
+    scroll-behavior: auto;
+  }
+
   .spinner,
   button[aria-busy="true"]::before,
   .status-chip[data-state="pending"]::before,

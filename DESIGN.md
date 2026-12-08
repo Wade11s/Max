@@ -43,7 +43,7 @@ Density is compact: 30px controls, 26px small controls, 13px UI type. Space toke
 
 ## Motion
 
-Hover-in uses 100ms `ease-out-quad`. Dialogs and the toast enter with a 160ms move and never start transparent. Selection, active, and focus change instantly. Reduced motion sets every duration to 0.
+Control state changes (hover, active, focus, selection) use 100ms `ease-out-quad`, the value measured on linear.app. Dialogs, their backdrop, the toast, and the selection toolbar fade and move in over 160ms. Reduced motion sets every duration to 0, runs any animation once, and makes scrolling instant.
 
 ## Layout
 

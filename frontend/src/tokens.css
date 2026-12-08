@@ -66,6 +66,9 @@
   --empty-max: 480px;
   --dialog-width: 520px;
   --tag-manager-width: 780px;
+  --tag-manager-max-height: 82vh;
+  --viewport-height: 100vh;
+  --viewport-width: 100vw;
   --toolbar-max: 560px;
   --selection-form-width: 420px;
   --edge-gap: 32px;
