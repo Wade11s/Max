@@ -81,7 +81,8 @@ type Props = {
   ) => Promise<Relation>;
   onOpenItem: (id: string) => void;
   onOpenSource: (contentID: string, blockID?: string) => void;
-  focusBlock: string | null;
+  onAskAgent: (selection: { blockId: string; quote: string; start: number; end: number }) => void;
+  focusRange: { blockId: string; start: number; end: number } | null;
 };
 
 export function ReaderView({
@@ -115,7 +116,8 @@ export function ReaderView({
   onCreateRelation,
   onOpenItem,
   onOpenSource,
-  focusBlock,
+  onAskAgent,
+  focusRange,
 }: Props) {
   const columnRef = useRef<HTMLDivElement | null>(null);
   const [citedBlock, setCitedBlock] = useState<string | null>(null);
@@ -148,7 +150,7 @@ export function ReaderView({
   }, [flash]);
 
   useEffect(() => {
-    if (!focusBlock || !reader?.item.readable) {
+    if (!focusRange || !reader?.item.readable) {
       setCitedBlock(null);
       return;
     }
@@ -157,14 +159,14 @@ export function ReaderView({
       return;
     }
     const target = [...column.querySelectorAll<HTMLElement>("[data-block-id]")].find(
-      (node) => node.dataset.blockId === focusBlock,
+      (node) => node.dataset.blockId === focusRange.blockId,
     );
     if (!target) {
       return;
     }
-    setCitedBlock(focusBlock);
+    setCitedBlock(focusRange.blockId);
     target.scrollIntoView({ block: "center" });
-  }, [focusBlock, reader?.item.readable, reader?.blocks]);
+  }, [focusRange, reader?.item.readable, reader?.blocks]);
 
   if (!reader) {
     return (
@@ -352,7 +354,7 @@ export function ReaderView({
                   data-block-end={block.endChar}
                   data-cited={citedBlock === block.id ? "true" : undefined}
                 >
-                  {block.text}
+                  {citedText(block.text, block.startChar, citedBlock === block.id ? focusRange : null)}
                 </p>
               </div>
             );
@@ -477,8 +479,19 @@ export function ReaderView({
               <button
                 type="button"
                 className="secondary small"
-                disabled
-                title="Agent tasks arrive in PR-06"
+                data-action="ask-agent"
+                disabled={working}
+                title="Add this selection to Agent Chat"
+                onClick={() => {
+                  onAskAgent({
+                    blockId: pending.blockId,
+                    quote: pending.quote,
+                    start: pending.start,
+                    end: pending.end,
+                  });
+                  finishSelection();
+                  setFlash("Selection added to Agent Chat");
+                }}
               >
                 Ask Agent
               </button>
@@ -643,5 +656,28 @@ export function ReaderView({
         </div>
       )}
     </article>
+  );
+}
+
+function citedText(
+  text: string,
+  blockStart: number,
+  focus: { blockId: string; start: number; end: number } | null,
+) {
+  if (!focus || focus.end <= focus.start) {
+    return text;
+  }
+  const runes = Array.from(text);
+  const start = focus.start - blockStart;
+  const end = focus.end - blockStart;
+  if (start < 0 || end > runes.length || end <= start) {
+    return text;
+  }
+  return (
+    <>
+      {runes.slice(0, start).join("")}
+      <mark data-cited-quote="true">{runes.slice(start, end).join("")}</mark>
+      {runes.slice(end).join("")}
+    </>
   );
 }

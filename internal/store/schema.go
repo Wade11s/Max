@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const schemaVersion = 2
+const schemaVersion = 3
 
 type migration struct {
 	version int
@@ -369,6 +369,53 @@ var migrations = []migration{
 			stmt(`CREATE TABLE tag_pins (
 				tag_id TEXT PRIMARY KEY REFERENCES tags(tag_id) ON DELETE CASCADE,
 				pinned_at_ms INTEGER NOT NULL
+			)`),
+		},
+	},
+	{
+		version: 3,
+		stmts: []Stmt{
+			stmt(`ALTER TABLE agent_tasks ADD COLUMN started_at_ms INTEGER`),
+			stmt(`ALTER TABLE agent_tasks ADD COLUMN first_result_ms INTEGER NOT NULL DEFAULT 0`),
+			stmt(`ALTER TABLE agent_tasks ADD COLUMN runtime_provider TEXT NOT NULL DEFAULT ''`),
+			stmt(`ALTER TABLE agent_tasks ADD COLUMN runtime_model TEXT NOT NULL DEFAULT ''`),
+			stmt(`ALTER TABLE agent_tasks ADD COLUMN runtime_response_model TEXT NOT NULL DEFAULT ''`),
+			stmt(`CREATE TABLE agent_task_inputs (
+				task_id TEXT PRIMARY KEY REFERENCES agent_tasks(task_id) ON DELETE CASCADE,
+				question TEXT NOT NULL DEFAULT '',
+				selection_block_id TEXT NOT NULL DEFAULT '',
+				selection_quote TEXT NOT NULL DEFAULT '',
+				selection_start INTEGER NOT NULL DEFAULT 0,
+				selection_end INTEGER NOT NULL DEFAULT 0,
+				CHECK (selection_start >= 0 AND selection_end >= 0),
+				CHECK (selection_block_id <> '' OR selection_quote = '')
+			)`),
+			stmt(`CREATE TABLE chat_messages (
+				message_id TEXT PRIMARY KEY,
+				content_id TEXT NOT NULL REFERENCES content_items(content_id) ON DELETE CASCADE,
+				task_id TEXT NOT NULL REFERENCES agent_tasks(task_id),
+				role TEXT NOT NULL,
+				text TEXT NOT NULL,
+				agent_id TEXT NOT NULL DEFAULT '',
+				model_id TEXT NOT NULL DEFAULT '',
+				language TEXT NOT NULL DEFAULT '',
+				created_at_ms INTEGER NOT NULL,
+				CHECK (role IN ('user','assistant')),
+				CHECK (role = 'user' OR (agent_id <> '' AND model_id <> '' AND language <> '')),
+				CHECK (length(trim(text)) > 0)
+			)`),
+			stmt(`CREATE INDEX chat_messages_content ON chat_messages(content_id, created_at_ms, message_id)`),
+			stmt(`CREATE TABLE chat_citations (
+				message_id TEXT NOT NULL REFERENCES chat_messages(message_id) ON DELETE CASCADE,
+				ordinal INTEGER NOT NULL,
+				version_id TEXT NOT NULL,
+				block_id TEXT NOT NULL,
+				quote TEXT NOT NULL,
+				start_char INTEGER NOT NULL,
+				end_char INTEGER NOT NULL,
+				page INTEGER,
+				PRIMARY KEY (message_id, ordinal),
+				CHECK (start_char >= 0 AND end_char > start_char)
 			)`),
 		},
 	},

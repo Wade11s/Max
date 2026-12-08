@@ -33,3 +33,5 @@ func NewTaskID() TaskID                     { return TaskID("tk_" + rand.Text())
 func NewEventID() EventID                   { return EventID("ev_" + rand.Text()) }
 func NewRecommendationID() RecommendationID { return RecommendationID("rc_" + rand.Text()) }
 func NewSavedViewID() SavedViewID           { return SavedViewID("sv_" + rand.Text()) }
+
+func NewMessageID() string { return "msg_" + rand.Text() }

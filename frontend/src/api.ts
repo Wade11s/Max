@@ -1,4 +1,7 @@
 import type {
+  AgentSettings,
+  AgentState,
+  AgentTask,
   Assignment,
   CaptureResult,
   Item,
@@ -21,7 +24,14 @@ import type {
   TimelineView,
   TodayView,
 } from "./mygo";
-import { ReadingService, ReaderService } from "./mygo";
+import { AgentService, ReadingService, ReaderService } from "./mygo";
+
+export type ChatSelection = {
+  blockId: string;
+  quote: string;
+  start: number;
+  end: number;
+};
 
 export const api = {
   inbox(cursor = ""): Promise<ItemPage> {
@@ -200,5 +210,42 @@ export const api = {
   },
   deleteSavedView(id: string): Promise<boolean> {
     return ReadingService.deleteSavedView(id);
+  },
+  agentState(id: string): Promise<AgentState> {
+    return AgentService.state(id);
+  },
+  acknowledgeAgent(confirmed = true): Promise<AgentSettings> {
+    return AgentService.acknowledgeProvider(confirmed);
+  },
+  setAgentDefault(kind: string, agentID: string): Promise<AgentSettings> {
+    return AgentService.setDefaultAgent(kind, agentID);
+  },
+  submitSummary(id: string, regenerate: boolean, language: string): Promise<AgentTask> {
+    return AgentService.submitSummary(id, regenerate, language);
+  },
+  submitChat(
+    id: string,
+    question: string,
+    selection: ChatSelection | null,
+    language: string,
+  ): Promise<AgentTask> {
+    return AgentService.submitChat(
+      id,
+      question,
+      selection?.blockId ?? "",
+      selection?.quote ?? "",
+      selection?.start ?? 0,
+      selection?.end ?? 0,
+      language,
+    );
+  },
+  cancelAgentTask(taskID: string): Promise<AgentTask> {
+    return AgentService.cancelTask(taskID);
+  },
+  saveSummaryNote(resource: string, confirmed = true) {
+    return AgentService.saveSummaryNote(resource, confirmed);
+  },
+  saveChatNote(messageID: string, confirmed = true) {
+    return AgentService.saveChatNote(messageID, confirmed);
   },
 };

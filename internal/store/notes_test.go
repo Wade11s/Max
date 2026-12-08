@@ -95,14 +95,14 @@ func TestSummarySaveRequiresConfirmation(t *testing.T) {
 
 	_, err := s.CreateNote(ctx, store.CreateNoteInput{
 		ContentID: item.ID, Title: "Summary", Markdown: "generated",
-		Origin: domain.OriginAgent, FromSummary: true, Now: fixed(1),
+		Origin: domain.OriginAgent, FromAgentOutput: true, Now: fixed(1),
 	})
 	if !errors.Is(err, domain.ErrConfirmationRequired) {
 		t.Fatalf("unconfirmed summary save err = %v", err)
 	}
 	note, err := s.CreateNote(ctx, store.CreateNoteInput{
 		ContentID: item.ID, Title: "Summary", Markdown: "generated",
-		Origin: domain.OriginAgent, FromSummary: true, Confirmed: true, Now: fixed(2),
+		Origin: domain.OriginAgent, FromAgentOutput: true, Confirmed: true, Now: fixed(2),
 	})
 	if err != nil {
 		t.Fatalf("confirmed summary save: %v", err)

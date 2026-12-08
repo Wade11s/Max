@@ -138,6 +138,8 @@ class Selftest:
         empty = (
             "content_versions", "notes", "note_links", "passages", "highlights",
             "saved_views", "reading_events", "tags", "tag_assignments", "relations",
+            "agent_tasks", "agent_task_inputs", "chat_messages", "chat_citations",
+            "summaries", "summary_claims", "summary_citations",
         )
         connection.executescript(
             "CREATE TABLE content_items (reading_state TEXT, completion_kind TEXT,"
@@ -202,6 +204,12 @@ class Selftest:
         self.session(run, 0, "gone", state="cleaned")
         shutil.rmtree(run / "data")
         self.feature_record(run)
+        result = self.run("restart", "--run-dir", run)
+        self.check(
+            result.returncode == 2,
+            "restart refuses a cleaned session with exit 2",
+            result.returncode,
+        )
         result = self.run("evidence", "--run-dir", run)
         payload = self.payload(result)
         self.check(
@@ -213,6 +221,12 @@ class Selftest:
             payload.get("problems"),
         )
         self.cleanup_record(run)
+        result = self.run("restart", "--run-dir", run)
+        self.check(
+            result.returncode == 2,
+            "restart refuses a cleaned session with exit 2",
+            result.returncode,
+        )
         result = self.run("evidence", "--run-dir", run)
         payload = self.payload(result)
         self.check(
@@ -224,6 +238,12 @@ class Selftest:
         )
         (run / "data").mkdir()
         owner = self.spawn_socket_owner(run / "automation.sock")
+        result = self.run("restart", "--run-dir", run)
+        self.check(
+            result.returncode == 2,
+            "restart refuses a cleaned session with exit 2",
+            result.returncode,
+        )
         result = self.run("evidence", "--run-dir", run)
         payload = self.payload(result)
         problems = " ".join(payload.get("problems", []))
@@ -241,6 +261,12 @@ class Selftest:
         record = json.loads((run / "evidence" / "cleanup.json").read_text())
         record["checks"] = [{"ok": False, "label": "launched process exited"}]
         (run / "evidence" / "cleanup.json").write_text(json.dumps(record))
+        result = self.run("restart", "--run-dir", run)
+        self.check(
+            result.returncode == 2,
+            "restart refuses a cleaned session with exit 2",
+            result.returncode,
+        )
         result = self.run("evidence", "--run-dir", run)
         payload = self.payload(result)
         self.check(

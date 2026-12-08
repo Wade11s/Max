@@ -52,6 +52,7 @@ Each feature file starts with an H1 and one paragraph, then uses exactly these f
 - [Today queue](./today-queue.md) covers Continue and Shortlist sources, manual order, hide and restore, and the weekly review.
 - [Library views](./library-views.md) covers filters, saved views, pinning, applying, and deleting a view.
 - [Notes and selections](./notes-selections.md) covers notes, passages, highlights, notes from a selection, and source links.
+- [Agent Summary and Chat](./agent-summary-chat.md) covers provider disclosure, Chinese Summary and Chat with citations, regeneration, cancellation, fail-closed Agent defaults, and restart recovery.
 
 ## Deeper coverage
 

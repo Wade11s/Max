@@ -10,21 +10,99 @@ import (
 	"github.com/Wade11s/Max/internal/domain"
 )
 
-const taskColumns = `task_id, kind, state, agent_id, provider, model, language,
-	idempotency_key, content_id, parent_task_id, result_resource_id, attempts,
-	error_code, error_message, created_at_ms, updated_at_ms`
+var taskColumnNames = []string{
+	"task_id", "kind", "state", "agent_id", "provider", "model", "language",
+	"idempotency_key", "content_id", "parent_task_id", "result_resource_id", "attempts",
+	"runtime_provider", "runtime_model", "runtime_response_model", "first_result_ms",
+	"error_code", "error_message", "started_at_ms", "created_at_ms", "updated_at_ms",
+}
+
+var taskColumns = strings.Join(taskColumnNames, ", ")
+
+var taskValues = strings.TrimSuffix(strings.Repeat("?,", len(taskColumnNames)), ",")
+
+var (
+	taskColumnID           = taskColumn("task_id")
+	taskColumnKind         = taskColumn("kind")
+	taskColumnState        = taskColumn("state")
+	taskColumnAgentID      = taskColumn("agent_id")
+	taskColumnProvider     = taskColumn("provider")
+	taskColumnModel        = taskColumn("model")
+	taskColumnLanguage     = taskColumn("language")
+	taskColumnKey          = taskColumn("idempotency_key")
+	taskColumnContentID    = taskColumn("content_id")
+	taskColumnParentTaskID = taskColumn("parent_task_id")
+	taskColumnResult       = taskColumn("result_resource_id")
+	taskColumnAttempts     = taskColumn("attempts")
+	taskColumnRuntimeProv  = taskColumn("runtime_provider")
+	taskColumnRuntimeModel = taskColumn("runtime_model")
+	taskColumnRuntimeResp  = taskColumn("runtime_response_model")
+	taskColumnFirstResult  = taskColumn("first_result_ms")
+	taskColumnErrorCode    = taskColumn("error_code")
+	taskColumnErrorMessage = taskColumn("error_message")
+	taskColumnStartedAt    = taskColumn("started_at_ms")
+	taskColumnCreatedAt    = taskColumn("created_at_ms")
+	taskColumnUpdatedAt    = taskColumn("updated_at_ms")
+)
+
+func taskColumn(name string) int {
+	for index, column := range taskColumnNames {
+		if column == name {
+			return index
+		}
+	}
+	panic("store: unknown agent_tasks column " + name)
+}
 
 type taskPlanner func(active, latest *domain.AgentTask, req domain.TaskRequest, id domain.TaskID, now time.Time) (domain.TaskSubmission, error)
 
+type taskExtra func(domain.AgentTask) ([]Stmt, error)
+
 func (s *Store) SubmitTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
-	return s.planTask(ctx, "task.submit", req, now, domain.SubmitTask)
+	return s.planTask(ctx, "task.submit", req, now, domain.SubmitTask, nil)
 }
 
 func (s *Store) RegenerateTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
-	return s.planTask(ctx, "task.regenerate", req, now, domain.RegenerateTask)
+	return s.planTask(ctx, "task.regenerate", req, now, domain.RegenerateTask, nil)
 }
 
-func (s *Store) planTask(ctx context.Context, name string, req domain.TaskRequest, now time.Time, plan taskPlanner) (domain.TaskSubmission, error) {
+// SubmitChatTask creates or reuses a Chat task and stores its question, its
+// selection, and the visible user turn in the same commit.
+func (s *Store) SubmitChatTask(ctx context.Context, req domain.TaskRequest, input domain.TaskInput, messageID string, now time.Time) (domain.TaskSubmission, error) {
+	return s.planTask(ctx, "task.submit_chat", req, now, domain.SubmitTask, func(task domain.AgentTask) ([]Stmt, error) {
+		input.TaskID = task.ID
+		if err := input.Validate(); err != nil {
+			return nil, err
+		}
+		message := domain.ChatMessage{
+			ID:        messageID,
+			ContentID: task.ContentID,
+			TaskID:    task.ID,
+			Role:      domain.ChatUser,
+			Text:      input.Question,
+			CreatedAt: now,
+		}
+		if err := message.Validate(); err != nil {
+			return nil, err
+		}
+		return []Stmt{
+			{
+				SQL: `INSERT INTO agent_task_inputs(task_id, question, selection_block_id,
+					selection_quote, selection_start, selection_end) VALUES (?,?,?,?,?,?)`,
+				Args: []any{string(task.ID), input.Question, string(input.SelectionBlockID),
+					input.SelectionQuote, int64(input.SelectionStart), int64(input.SelectionEnd)},
+			},
+			{
+				SQL: `INSERT INTO chat_messages(message_id, content_id, task_id, role, text,
+					agent_id, model_id, language, created_at_ms) VALUES (?,?,?,'user',?,'','','',?)`,
+				Args: []any{message.ID, string(message.ContentID), string(message.TaskID),
+					message.Text, toMS(message.CreatedAt)},
+			},
+		}, nil
+	})
+}
+
+func (s *Store) planTask(ctx context.Context, name string, req domain.TaskRequest, now time.Time, plan taskPlanner, extra taskExtra) (domain.TaskSubmission, error) {
 	var submission domain.TaskSubmission
 	_, err := s.Write(ctx, name, func(ctx context.Context, r Reader) ([]Stmt, error) {
 		active, err := r.One(ctx, `SELECT `+taskColumns+` FROM agent_tasks
@@ -59,15 +137,25 @@ func (s *Store) planTask(ctx context.Context, name string, req domain.TaskReques
 			return nil, nil
 		}
 		task := submission.Task
-		return []Stmt{{
-			SQL: `INSERT INTO agent_tasks(` + taskColumns + `) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		stmts := []Stmt{{
+			SQL: `INSERT INTO agent_tasks(` + taskColumns + `) VALUES (` + taskValues + `)`,
 			Args: []any{
 				string(task.ID), string(task.Kind), string(task.State), task.AgentID, task.Provider,
 				task.Model, task.Language, task.IdempotencyKey, string(task.ContentID),
 				string(task.ParentTaskID), string(task.ResultResource), int64(task.Attempts),
-				task.ErrorCode, task.ErrorMessage, toMS(task.CreatedAt), toMS(task.UpdatedAt),
+				task.Runtime.Provider, task.Runtime.Model, task.Runtime.ResponseModel,
+				int64(task.FirstResultMS), task.ErrorCode, task.ErrorMessage,
+				nullMS(task.StartedAt), toMS(task.CreatedAt), toMS(task.UpdatedAt),
 			},
-		}}, nil
+		}}
+		if extra != nil {
+			more, err := extra(task)
+			if err != nil {
+				return nil, err
+			}
+			stmts = append(stmts, more...)
+		}
+		return stmts, nil
 	})
 	if err != nil {
 		return domain.TaskSubmission{}, err
@@ -128,13 +216,20 @@ func (s *Store) ListTasks(ctx context.Context, query TaskQuery) (TaskPage, error
 		if err != nil {
 			return err
 		}
+		var cursorErr error
 		info, rows, err := pageInfo(size, rows, func(row Row) (int64, string) {
-			at, _ := row.Int(14)
-			id, _ := row.String(0)
+			if cursorErr != nil {
+				return 0, ""
+			}
+			at, id, err := taskPageCursor(row)
+			cursorErr = err
 			return at, id
 		})
 		if err != nil {
 			return err
+		}
+		if cursorErr != nil {
+			return cursorErr
 		}
 		result.Page = info
 		result.Tasks = make([]domain.AgentTask, 0, len(rows))
@@ -191,10 +286,13 @@ func (s *Store) transitionTask(ctx context.Context, name string, id domain.TaskI
 		}
 		result = task
 		return []Stmt{{
-			SQL: `UPDATE agent_tasks SET state = ?, result_resource_id = ?, error_code = ?, error_message = ?, updated_at_ms = ?
+			SQL: `UPDATE agent_tasks SET state = ?, result_resource_id = ?, error_code = ?, error_message = ?,
+				runtime_provider = ?, runtime_model = ?, runtime_response_model = ?, first_result_ms = ?,
+				started_at_ms = ?, updated_at_ms = ?
 				WHERE task_id = ? AND state = ?`,
 			Args: []any{string(task.State), string(task.ResultResource), task.ErrorCode, task.ErrorMessage,
-				toMS(task.UpdatedAt), string(task.ID), string(before)},
+				task.Runtime.Provider, task.Runtime.Model, task.Runtime.ResponseModel, task.FirstResultMS,
+				nullMS(task.StartedAt), toMS(task.UpdatedAt), string(task.ID), string(before)},
 			Guard: true,
 		}}, nil
 	})
@@ -228,12 +326,24 @@ func (s *Store) Reconcile(ctx context.Context, now time.Time) (ReconcileReport, 
 	return report, nil
 }
 
+func taskPageCursor(row Row) (int64, string, error) {
+	at, err := row.Int(taskColumnCreatedAt)
+	if err != nil {
+		return 0, "", fmt.Errorf("%w: agent_tasks created_at_ms", err)
+	}
+	id, err := row.String(taskColumnID)
+	if err != nil {
+		return 0, "", fmt.Errorf("%w: agent_tasks task_id", err)
+	}
+	return at, id, nil
+}
+
 func scanTask(row Row) (domain.AgentTask, error) {
-	id, err := row.String(0)
+	id, err := row.String(taskColumnID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	kindRaw, err := row.String(1)
+	kindRaw, err := row.String(taskColumnKind)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
@@ -241,7 +351,7 @@ func scanTask(row Row) (domain.AgentTask, error) {
 	if !kind.Valid() {
 		return domain.AgentTask{}, fmt.Errorf("%w: task kind %q", ErrCorrupt, kindRaw)
 	}
-	stateRaw, err := row.String(2)
+	stateRaw, err := row.String(taskColumnState)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
@@ -249,55 +359,75 @@ func scanTask(row Row) (domain.AgentTask, error) {
 	if !state.Valid() {
 		return domain.AgentTask{}, fmt.Errorf("%w: task state %q", ErrCorrupt, stateRaw)
 	}
-	agent, err := row.String(3)
+	agent, err := row.String(taskColumnAgentID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	provider, err := row.String(4)
+	provider, err := row.String(taskColumnProvider)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	model, err := row.String(5)
+	model, err := row.String(taskColumnModel)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	language, err := row.String(6)
+	language, err := row.String(taskColumnLanguage)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	key, err := row.String(7)
+	key, err := row.String(taskColumnKey)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	content, err := row.String(8)
+	content, err := row.String(taskColumnContentID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	parent, err := row.String(9)
+	parent, err := row.String(taskColumnParentTaskID)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	result, err := row.String(10)
+	result, err := row.String(taskColumnResult)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	attempts, err := row.Int(11)
+	attempts, err := row.Int(taskColumnAttempts)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	code, err := row.String(12)
+	runtimeProvider, err := row.String(taskColumnRuntimeProv)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	message, err := row.String(13)
+	runtimeModel, err := row.String(taskColumnRuntimeModel)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	created, err := row.Int(14)
+	runtimeResponse, err := row.String(taskColumnRuntimeResp)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
-	updated, err := row.Int(15)
+	firstResult, err := row.Int(taskColumnFirstResult)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	code, err := row.String(taskColumnErrorCode)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	message, err := row.String(taskColumnErrorMessage)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	started, err := row.TimePtr(taskColumnStartedAt)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	created, err := row.Int(taskColumnCreatedAt)
+	if err != nil {
+		return domain.AgentTask{}, err
+	}
+	updated, err := row.Int(taskColumnUpdatedAt)
 	if err != nil {
 		return domain.AgentTask{}, err
 	}
@@ -314,9 +444,16 @@ func scanTask(row Row) (domain.AgentTask, error) {
 		ParentTaskID:   domain.TaskID(parent),
 		ResultResource: domain.ResourceID(result),
 		Attempts:       int(attempts),
-		ErrorCode:      code,
-		ErrorMessage:   message,
-		CreatedAt:      fromMS(created),
-		UpdatedAt:      fromMS(updated),
+		Runtime: domain.RuntimeIdentity{
+			Provider:      runtimeProvider,
+			Model:         runtimeModel,
+			ResponseModel: runtimeResponse,
+		},
+		FirstResultMS: firstResult,
+		ErrorCode:     code,
+		ErrorMessage:  message,
+		StartedAt:     started,
+		CreatedAt:     fromMS(created),
+		UpdatedAt:     fromMS(updated),
 	}, nil
 }

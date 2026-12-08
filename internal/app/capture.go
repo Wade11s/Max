@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Wade11s/Max/internal/agent"
 	"github.com/Wade11s/Max/internal/blob"
 	"github.com/Wade11s/Max/internal/domain"
 	"github.com/Wade11s/Max/internal/ingest"
@@ -26,7 +27,8 @@ const (
 	ReaderPage   = 30
 )
 
-// Reader owns the local database, blobs, and extraction workers.
+// Reader owns the local database, blobs, extraction workers, and the Agent
+// supervisor.
 type Reader struct {
 	dir      string
 	store    *store.Store
@@ -39,6 +41,14 @@ type Reader struct {
 	workers  sync.WaitGroup
 	startOne sync.Once
 	closeOne sync.Once
+
+	agentCfg     AgentConfig
+	agentRunner  agent.Runner
+	agentWake    chan struct{}
+	agentCancel  context.CancelFunc
+	agentWorkers sync.WaitGroup
+	agentMu      sync.Mutex
+	agentCancels map[domain.TaskID]context.CancelFunc
 }
 
 // CaptureOutcome is one capture result and whether it matched an existing item.
@@ -64,13 +74,27 @@ func Open(ctx context.Context, dir string) (*Reader, error) {
 		opened.Close()
 		return nil, fmt.Errorf("reader: open blobs: %w", err)
 	}
+	agentCfg, err := LoadAgentConfig()
+	if err != nil {
+		opened.Close()
+		return nil, fmt.Errorf("reader: agent config: %w", err)
+	}
+	runner, err := agentCfg.Runner(filepath.Join(dir, AgentWorkDirName))
+	if err != nil {
+		opened.Close()
+		return nil, fmt.Errorf("reader: agent runner: %w", err)
+	}
 	return &Reader{
-		dir:     dir,
-		store:   opened,
-		blobs:   blobs,
-		fetcher: ingest.NewFetcher(),
-		now:     func() time.Time { return time.Now().UTC() },
-		queue:   make(chan domain.VersionID, 1024),
+		dir:          dir,
+		store:        opened,
+		blobs:        blobs,
+		fetcher:      ingest.NewFetcher(),
+		now:          func() time.Time { return time.Now().UTC() },
+		queue:        make(chan domain.VersionID, 1024),
+		agentCfg:     agentCfg,
+		agentRunner:  runner,
+		agentWake:    make(chan struct{}, 1),
+		agentCancels: map[domain.TaskID]context.CancelFunc{},
 	}, nil
 }
 
@@ -82,6 +106,7 @@ type StartupReport struct {
 	RemovedBlobs     int
 	RemovedTemps     int
 	Requeued         int
+	ResumedTasks     int
 }
 
 // Start reconciles state, starts the extraction worker, and requeues pending
@@ -141,6 +166,17 @@ func (r *Reader) Start(ctx context.Context) (StartupReport, error) {
 			report.Requeued++
 		}
 	}
+
+	queued, err := r.store.QueuedTasks(ctx)
+	if err != nil {
+		return report, fmt.Errorf("reader: list queued Agent tasks: %w", err)
+	}
+	agentCtx, cancelAgent := context.WithCancel(ctx)
+	r.agentCancel = cancelAgent
+	r.agentWorkers.Add(1)
+	go r.agentWork(agentCtx)
+	report.ResumedTasks = len(queued)
+	r.signalAgentWork()
 	return report, nil
 }
 
@@ -168,7 +204,11 @@ func (r *Reader) Close() error {
 		if r.cancel != nil {
 			r.cancel()
 		}
+		if r.agentCancel != nil {
+			r.agentCancel()
+		}
 		r.workers.Wait()
+		r.agentWorkers.Wait()
 		if r.store != nil {
 			err = r.store.Close()
 			r.store = nil

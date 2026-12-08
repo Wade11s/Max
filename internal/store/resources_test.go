@@ -39,7 +39,7 @@ func TestAllResourceKindsAreTaggable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	task := submitTask(t, s, item.ID, "resource-task")
+	task := submitTaskKind(t, s, domain.TaskSummarize, item.ID, "resource-task")
 	summary, err := s.SaveSummary(ctx, store.SaveSummaryInput{
 		ContentID: item.ID, TaskID: task.ID,
 		Claims: []domain.Claim{{

@@ -1,0 +1,13 @@
+{"command":"prompt","data":{"disposition":"started"},"id":"p2","success":true,"type":"response"}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"Write the integers from 1 to 400, one per line, with no other text. Do not stop early."}]}}
+{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"Write the integers from 1 to 400, one per line, with no other text. Do not stop early."}]}}
+{"type":"message_start","message":{"role":"assistant","content":[]}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"1\n2\n3\n4"}}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"1\n2\n3\n4"}],"provider":"magpie","model":"dgx-spark/Inkling-2-Mini","responseModel":"","stopReason":"aborted"}}
+{"type":"turn_end"}
+{"type":"agent_end","willRetry":false}
+{"type":"response","command":"abort","success":true,"id":"req-abort"}
+{"aborted":true,"type":"agent_settled"}
+{"command":"abort","id":"a1","success":true,"type":"response"}

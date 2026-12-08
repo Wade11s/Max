@@ -372,8 +372,13 @@ func TestTodayOverridesAndRecommendations(t *testing.T) {
 
 func submitTask(t *testing.T, s *store.Store, contentID domain.ContentID, key string) domain.AgentTask {
 	t.Helper()
+	return submitTaskKind(t, s, domain.TaskDiscoverRelations, contentID, key)
+}
+
+func submitTaskKind(t *testing.T, s *store.Store, kind domain.TaskKind, contentID domain.ContentID, key string) domain.AgentTask {
+	t.Helper()
 	sub, err := s.SubmitTask(context.Background(), domain.TaskRequest{
-		Kind:           domain.TaskDiscoverRelations,
+		Kind:           kind,
 		AgentID:        "pi",
 		Provider:       "magpie",
 		Model:          "dgx-spark/Inkling-2-Mini",

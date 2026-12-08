@@ -51,6 +51,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
+  Element.prototype.scrollIntoView = () => {};
 });
 
 afterEach(() => {
@@ -264,7 +265,8 @@ describe("real DOM regressions", () => {
         onCreateRelation={async () => relation}
         onOpenItem={onOpenItem}
         onOpenSource={() => {}}
-        focusBlock={null}
+        onAskAgent={() => {}}
+        focusRange={null}
       />,
     );
     const target = container.querySelector("[data-action='open-relation-target']");
@@ -275,6 +277,90 @@ describe("real DOM regressions", () => {
     // behavior, so this asserts the semantic element and the click path.
     act(() => (target as HTMLButtonElement).click());
     expect(onOpenItem).toHaveBeenCalledWith("ci_2");
+  });
+
+  it("marks the exact cited quote inside its block", () => {
+    render(
+      <ReaderView
+        reader={{ item, blocks: [{ id: "tb_1", anchor: "html-0000", startChar: 0, endChar: 49, text: "The harbor opened at dawn. The ferry left at six." }], hasMore: false }}
+        loading={false}
+        busy={false}
+        onBack={() => {}}
+        onRetry={() => {}}
+        onLoadMore={() => {}}
+        retrying={false}
+        onShortlist={() => {}}
+        onArchive={() => {}}
+        onProgress={() => {}}
+        onFinish={() => {}}
+        onReopen={() => {}}
+        tags={[]}
+        assignments={[]}
+        onAssignTag={() => {}}
+        onRemoveTag={() => {}}
+        onManageTags={() => {}}
+        notes={[]}
+        onCreateNote={async () => {}}
+        onUpdateNote={async () => ({})}
+        onNoteRevisions={async () => []}
+        selections={[]}
+        onSaveSelection={async () => ({
+          resource: "rs_1",
+          kind: "passage",
+          contentId: "ci_1",
+          versionId: "cv_1",
+          blockId: "tb_1",
+          quote: "text",
+          startChar: 0,
+          endChar: 4,
+          createdAt: "2026-02-03T04:05:06Z",
+        })}
+        onAssignSelectionTag={async () => {}}
+        onNoteFromSelection={async () => ({
+          note: {
+            id: "nt_1",
+            resource: "rs_1",
+            title: "Note",
+            markdown: "Note",
+            revision: 1,
+            createdAt: "2026-02-03T04:05:06Z",
+            updatedAt: "2026-02-03T04:05:06Z",
+            sources: [],
+          },
+          selection: {
+            resource: "rs_1",
+            kind: "passage",
+            contentId: "ci_1",
+            versionId: "cv_1",
+            blockId: "tb_1",
+            quote: "text",
+            startChar: 0,
+            endChar: 4,
+            createdAt: "2026-02-03T04:05:06Z",
+          },
+        })}
+        relations={[]}
+        relationTargets={[]}
+        onCreateRelation={async () => ({
+          id: "rl_1",
+          type: "related",
+          rationale: "",
+          evidence: "",
+          origin: "human",
+          status: "suggested",
+          fromId: "ci_1",
+          toId: "ci_2",
+        })}
+        onOpenItem={() => {}}
+        onOpenSource={() => {}}
+        onAskAgent={() => {}}
+        focusRange={{ blockId: "tb_1", start: 27, end: 49 }}
+      />,
+    );
+    const mark = container.querySelector("mark[data-cited-quote='true']");
+    if (!mark) throw new Error("cited quote is not marked");
+    expect(mark.textContent).toBe("The ferry left at six.");
+    expect(container.querySelector("[data-cited='true']")).not.toBeNull();
   });
 
   it("renders every acquisition entry and no acquisition Load more", () => {
