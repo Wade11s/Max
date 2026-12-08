@@ -2231,16 +2231,23 @@ def journey_agent(ctx: DriveContext) -> dict:
     wait_agent(app, item_id, lambda value: value["settings"]["defaultSummarize"] == ctx.agent,
                f"{ctx.agent} default restored", timeout=20)
 
-    samples = []
+    samples = [{
+        "request": 2,
+        "kind": "summarize",
+        "firstResultSeconds": regenerated["firstResult"],
+        "totalSeconds": regenerated["total"],
+        "wallSeconds": regenerated["wall"],
+        "taskId": regenerated["task"]["id"],
+    }]
     for index in range(4):
         sample = submit_summary(ctx, app, item_id, regenerate=True)
         problems = verify_citations(
             citation_list({"summary": sample["state"]["summary"], "chat": []}),
             read_blocks(app, item_id),
         )
-        ctx.check(not problems, f"Summary sample {index + 2} has valid citations", problems[:4])
+        ctx.check(not problems, f"Summary sample {index + 3} has valid citations", problems[:4])
         samples.append({
-            "request": index + 2,
+            "request": index + 3,
             "kind": "summarize",
             "firstResultSeconds": sample["firstResult"],
             "totalSeconds": sample["total"],
@@ -2262,7 +2269,7 @@ def journey_agent(ctx: DriveContext) -> dict:
         "itemId": item_id,
         "state": running["state"],
     }
-    ctx.check(db_rows(facts, "summaries") == 6, "five Summary requests created valid versions",
+    ctx.check(db_rows(facts, "summaries") == 6, "all six Summary requests created valid versions",
               db_rows(facts, "summaries"))
     return facts
 
@@ -2587,7 +2594,8 @@ def journey_relations(ctx: DriveContext) -> dict:
     ctx.check(app.count("[data-action='dismiss-recommendation']") == len(recommendations),
               "Today renders recommendations separately with a Dismiss control")
     if recommendations:
-        app.click("[data-action='dismiss-recommendation']")
+        click_enabled(app, "[data-action='dismiss-recommendation']",
+                      "Dismiss recommendation enabled", timeout=10)
         app.wait("document.querySelectorAll('[data-action=\"dismiss-recommendation\"]').length",
                  lambda value: value == len(recommendations) - 1, 15, "recommendation dismissed")
     ctx.shot("08-today-recommendations.png")

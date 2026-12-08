@@ -44,7 +44,8 @@ func BuildPrompt(spec RunSpec) (string, error) {
 	if spec.Language == domain.LanguageChinese {
 		b.WriteString("Write every answer sentence in Simplified Chinese. ")
 	}
-	b.WriteString("Quotes keep the source language and must be copied character for character.\n\n")
+	b.WriteString("Quotes keep the source language and must be copied character for character. ")
+	b.WriteString("Use no tools, read no files, and run no commands. The answer comes from the supplied text alone.\n\n")
 
 	b.WriteString("Output contract: your entire reply is one JSON object wrapped in the literal tags ")
 	b.WriteString(envelopeOpen + " and " + envelopeEnd + ". ")

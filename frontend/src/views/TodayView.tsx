@@ -246,7 +246,7 @@ export function TodayView({
         ) : (
           <ul className="recommendation-list">
             {recommendations.map((entry) => (
-              <li key={entry.item.id} data-recommendation-id={entry.item.id}>
+              <li key={entry.recommendationId || entry.item.id} data-recommendation-id={entry.item.id}>
                 <div>
                   <h3 className="row-title">{entry.item.title}</h3>
                   <p className="row-sub">{entry.reason || "Suggested by a relation task"}</p>
