@@ -45,8 +45,10 @@ const COLORS = [
   ["ink-muted", neutral(0.65), neutral(0.52)],
   ["ink-subtle", neutral(0.5), neutral(0.66)],
   ["primary", accent(0.567), accent(0.567)],
-  ["primary-hover", accent(0.62), accent(0.52)],
-  ["primary-active", accent(0.53), accent(0.48)],
+  // White text must clear 4.5:1 on hover and press too, so the dark ramp darkens on
+  // interaction instead of lightening as Linear's #828fff does (white on it is ~3.3:1).
+  ["primary-hover", accent(0.53), accent(0.52)],
+  ["primary-active", accent(0.49), accent(0.48)],
   // Lighter accent text needs less chroma to stay inside sRGB (the check below).
   ["primary-ink", accent(0.72, 1, 0.12), accent(0.5)],
   ["primary-tint", accent(0.567, 0.16), accent(0.567, 0.1)],
@@ -73,6 +75,8 @@ const CONTRAST = [
   ["primary-ink", "canvas", 4.5],
   ["primary-ink", "surface-panel", 4.5],
   ["on-primary", "primary", 4.5],
+  ["on-primary", "primary-hover", 4.5],
+  ["on-primary", "primary-active", 4.5],
   ["danger", "canvas", 4.5],
   ["danger", "surface-panel", 4.5],
 ];
