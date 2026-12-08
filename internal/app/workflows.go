@@ -20,15 +20,18 @@ const (
 )
 
 type TodayEntry struct {
-	Item   ItemView
-	Source string
+	Item             ItemView
+	Source           string
+	Reason           string
+	RecommendationID domain.RecommendationID
 }
 
 type TodayView struct {
-	Entries      []TodayEntry
-	Hidden       []TodayEntry
-	TotalMinutes int
-	StaleDays    int
+	Entries         []TodayEntry
+	Hidden          []TodayEntry
+	Recommendations []TodayEntry
+	TotalMinutes    int
+	StaleDays       int
 }
 
 func ReadingMinutes(version domain.ContentVersion) int {
@@ -275,6 +278,18 @@ func (r *Reader) Today(ctx context.Context) (TodayView, error) {
 		return TodayView{}, err
 	}
 	view := TodayView{StaleDays: r.StaleDays(ctx)}
+	recommended, err := r.ReadingRecommendations(ctx)
+	if err != nil {
+		return TodayView{}, err
+	}
+	for _, recommendation := range recommended {
+		view.Recommendations = append(view.Recommendations, TodayEntry{
+			Item:             recommendation.Item,
+			Source:           "agent",
+			Reason:           recommendation.Recommendation.Reason,
+			RecommendationID: recommendation.Recommendation.ID,
+		})
+	}
 	for _, slot := range slots {
 		item, err := r.view(ctx, slot.candidate.content.ID)
 		if err != nil {

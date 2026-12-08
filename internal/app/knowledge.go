@@ -348,31 +348,6 @@ func (r *Reader) ListTagMerges(ctx context.Context) (store.MergePage, error) {
 	return r.store.ListTagMerges(ctx, store.Page{Size: store.MaxPageSize})
 }
 
-type RelationView struct {
-	Relation  domain.Relation
-	FromTitle string
-	ToTitle   string
-}
-
-func (r *Reader) ListRelations(ctx context.Context, id domain.ContentID) ([]RelationView, error) {
-	page, err := r.store.ListRelations(ctx, domain.ResourceID(id), store.Page{Size: store.MaxPageSize})
-	if err != nil {
-		return nil, err
-	}
-	out := make([]RelationView, 0, len(page.Relations))
-	for _, relation := range page.Relations {
-		view := RelationView{Relation: relation}
-		if item, err := r.store.GetContent(ctx, domain.ContentID(relation.From)); err == nil {
-			view.FromTitle = item.Title
-		}
-		if item, err := r.store.GetContent(ctx, domain.ContentID(relation.To)); err == nil {
-			view.ToTitle = item.Title
-		}
-		out = append(out, view)
-	}
-	return out, nil
-}
-
 func (r *Reader) CreateRelation(ctx context.Context, from, to domain.ContentID, relationType, rationale, evidence string) (domain.Relation, error) {
 	if from == to {
 		return domain.Relation{}, fmt.Errorf("%w: choose a different item", domain.ErrInvalid)
@@ -404,4 +379,17 @@ func (r *Reader) CreateRelation(ctx context.Context, from, to domain.ContentID, 
 		Now:         r.now(),
 	})
 	return relation, err
+}
+
+func (r *Reader) ListTagDeleteProposals(ctx context.Context, openOnly bool) (store.TagDeleteProposalPage, error) {
+	return r.store.ListTagDeleteProposals(ctx, openOnly, store.Page{Size: store.MaxPageSize})
+}
+
+// ConfirmTagDeleteProposal executes an Agent deletion proposal only after the
+// user confirms it. No Agent task path can reach this method.
+func (r *Reader) ConfirmTagDeleteProposal(ctx context.Context, id string, confirmed bool) (domain.Tag, error) {
+	if !confirmed {
+		return domain.Tag{}, fmt.Errorf("%w: confirm this deletion before it runs", domain.ErrConfirmationRequired)
+	}
+	return r.store.ConfirmTagDeleteProposal(ctx, id, confirmed, r.now())
 }

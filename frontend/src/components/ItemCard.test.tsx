@@ -20,6 +20,8 @@ const item: Item = {
   readable: true,
   canRetry: false,
   readingMinutes: 42,
+  relationPinned: 0,
+  relationSuggested: 0,
   acquiredAt: "2026-02-03T04:05:06Z",
   versionId: "cv_1",
   versionOrdinal: 1,
@@ -34,6 +36,8 @@ const failed: Item = {
   readable: false,
   canRetry: true,
   readingMinutes: 0,
+  relationPinned: 0,
+  relationSuggested: 0,
 };
 
 describe("item presentation", () => {

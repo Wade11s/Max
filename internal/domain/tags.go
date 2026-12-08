@@ -237,3 +237,114 @@ type TagAudit struct {
 	After     string
 	CreatedAt time.Time
 }
+
+// TagOperationKind is one structured Agent tag action. Delete is only a
+// proposal; it never executes inside a task commit.
+type TagOperationKind string
+
+const (
+	TagOpCreate TagOperationKind = "create"
+	TagOpAssign TagOperationKind = "assign"
+	TagOpMerge  TagOperationKind = "merge"
+	TagOpDelete TagOperationKind = "delete"
+)
+
+func (k TagOperationKind) Valid() bool {
+	return k == TagOpCreate || k == TagOpAssign || k == TagOpMerge || k == TagOpDelete
+}
+
+const (
+	// MaxAgentTagOperations bounds the operations one Agent answer may carry.
+	MaxAgentTagOperations = 8
+	// MaxTagOperationReasonRunes bounds the stored reason.
+	MaxTagOperationReasonRunes = 300
+)
+
+// TagOperation is one validated Agent tag action. Assign always names a
+// Resource supplied in the context pack; nothing outside it can be targeted.
+type TagOperation struct {
+	Kind       TagOperationKind
+	Name       string // create, assign, and delete tag name
+	Source     string // merge source tag name
+	Target     string // merge target tag name
+	ResourceID ResourceID
+	Reason     string
+}
+
+func (o TagOperation) Validate() error {
+	if !o.Kind.Valid() {
+		return invalidf("tag operation %q", o.Kind)
+	}
+	if len([]rune(o.Reason)) > MaxTagOperationReasonRunes {
+		return invalidf("tag operation reason exceeds %d runes", MaxTagOperationReasonRunes)
+	}
+	switch o.Kind {
+	case TagOpCreate:
+		if _, err := NormalizeTagName(o.Name); err != nil {
+			return err
+		}
+	case TagOpAssign:
+		if _, err := NormalizeTagName(o.Name); err != nil {
+			return err
+		}
+		if o.ResourceID == "" {
+			return invalidf("tag assignment has no resource")
+		}
+	case TagOpMerge:
+		source, err := NormalizeTagName(o.Source)
+		if err != nil {
+			return err
+		}
+		target, err := NormalizeTagName(o.Target)
+		if err != nil {
+			return err
+		}
+		if source == target {
+			return invalidf("cannot merge tag %q into itself", source)
+		}
+	case TagOpDelete:
+		if _, err := NormalizeTagName(o.Name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ValidateTagOperations rejects an unexpected operation, a duplicate merge, or
+// an assign target outside the supplied Resources.
+func ValidateTagOperations(ops []TagOperation, allowed map[ResourceID]bool) error {
+	if len(ops) > MaxAgentTagOperations {
+		return invalidf("an Agent answer allows at most %d tag operations", MaxAgentTagOperations)
+	}
+	merged := map[string]bool{}
+	for index, op := range ops {
+		if err := op.Validate(); err != nil {
+			return invalidf("tag operation %d: %s", index+1, err)
+		}
+		if op.Kind == TagOpAssign && !allowed[op.ResourceID] {
+			return invalidf("tag operation %d targets a resource outside the context pack", index+1)
+		}
+		if op.Kind == TagOpMerge {
+			pair := op.Source + "\x00" + op.Target
+			if merged[pair] {
+				return invalidf("tag operation %d repeats a merge", index+1)
+			}
+			merged[pair] = true
+		}
+	}
+	return nil
+}
+
+// TagDeleteProposal records an Agent deletion request. Only a later confirmed
+// user command may execute it.
+type TagDeleteProposal struct {
+	ID         string
+	TaskID     TaskID
+	TagID      TagID
+	TagName    string
+	Reason     string
+	CreatedAt  time.Time
+	ResolvedAt *time.Time
+}
+
+func (p TagDeleteProposal) Open() bool { return p.ResolvedAt == nil }

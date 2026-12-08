@@ -20,6 +20,7 @@ import type {
   Selection,
   SelectionList,
   Tag,
+  TagDeleteProposal,
   TagMerge,
   TimelineView,
   TodayView,
@@ -159,6 +160,15 @@ export const api = {
   ): Promise<Relation> {
     return ReadingService.createRelation(fromID, toID, type, rationale, evidence);
   },
+  pinRelation(id: string): Promise<boolean> {
+    return ReadingService.pinRelation(id);
+  },
+  dismissRelation(id: string): Promise<boolean> {
+    return ReadingService.dismissRelation(id);
+  },
+  dismissRecommendation(id: string): Promise<boolean> {
+    return ReadingService.dismissRecommendation(id);
+  },
   tags(): Promise<Tag[]> {
     return ReadingService.listTags();
   },
@@ -192,6 +202,12 @@ export const api = {
   tagMerges(): Promise<TagMerge[]> {
     return ReadingService.listTagMerges();
   },
+  tagDeleteProposals(): Promise<TagDeleteProposal[]> {
+    return ReadingService.listTagDeleteProposals(false);
+  },
+  confirmTagDelete(proposalID: string, confirmed = true): Promise<boolean> {
+    return ReadingService.confirmTagDelete(proposalID, confirmed);
+  },
   savedViews(): Promise<SavedView[]> {
     return ReadingService.listSavedViews();
   },
@@ -222,6 +238,9 @@ export const api = {
   },
   submitSummary(id: string, regenerate: boolean, language: string): Promise<AgentTask> {
     return AgentService.submitSummary(id, regenerate, language);
+  },
+  submitRelations(id: string, language: string): Promise<AgentTask> {
+    return AgentService.submitRelations(id, language);
   },
   submitChat(
     id: string,

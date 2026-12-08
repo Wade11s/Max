@@ -14,6 +14,7 @@ type AgentBackend interface {
 	AgentState(context.Context, domain.ContentID) (app.AgentState, error)
 	SubmitSummary(context.Context, domain.ContentID, bool, string) (app.TaskView, error)
 	SubmitChat(context.Context, domain.ContentID, app.ChatInput, string) (app.TaskView, error)
+	SubmitRelationTask(context.Context, domain.ContentID, string) (app.TaskView, error)
 	CancelAgentTask(context.Context, domain.TaskID) (app.TaskView, error)
 	AcknowledgeProvider(context.Context, bool) (app.AgentSettings, error)
 	SetDefaultAgent(context.Context, string, string) (app.AgentSettings, error)
@@ -176,6 +177,23 @@ func (s *AgentService) SubmitChat(ctx context.Context, contentID, question, bloc
 		input.BlockID = domain.BlockID(blockID)
 	}
 	task, err := backend.SubmitChat(ctx, id, input, language)
+	if err != nil {
+		return AgentTask{}, mapAgentError(err)
+	}
+	return agentTaskDTO(task), nil
+}
+
+// SubmitRelations queues one explicit relation task. Nothing else starts one.
+func (s *AgentService) SubmitRelations(ctx context.Context, contentID, language string) (AgentTask, error) {
+	backend, err := s.use()
+	if err != nil {
+		return AgentTask{}, err
+	}
+	id, err := validateID(contentID)
+	if err != nil {
+		return AgentTask{}, err
+	}
+	task, err := backend.SubmitRelationTask(ctx, id, language)
 	if err != nil {
 		return AgentTask{}, mapAgentError(err)
 	}

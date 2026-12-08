@@ -35,3 +35,5 @@ func NewRecommendationID() RecommendationID { return RecommendationID("rc_" + ra
 func NewSavedViewID() SavedViewID           { return SavedViewID("sv_" + rand.Text()) }
 
 func NewMessageID() string { return "msg_" + rand.Text() }
+
+func NewProposalID() string { return "dp_" + rand.Text() }

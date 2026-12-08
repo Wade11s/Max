@@ -12,6 +12,7 @@ type Props = {
   onLanguage: (language: string) => void;
   onEnable: () => void;
   onSummary: (regenerate: boolean) => void;
+  onRelations: () => void;
   onChat: (question: string) => void;
   onCancel: (taskID: string) => void;
   onSaveSummary: () => void;
@@ -62,6 +63,7 @@ export function AgentPanel({
   onLanguage,
   onEnable,
   onSummary,
+  onRelations,
   onChat,
   onCancel,
   onSaveSummary,
@@ -152,6 +154,15 @@ export function AgentPanel({
             >
               Generate Summary
             </button>
+            <button
+              type="button"
+              className="secondary small"
+              data-action="agent-relations"
+              disabled={disabled || !readable}
+              onClick={() => run(async () => onRelations())}
+            >
+              Find connections
+            </button>
             {summary && (
               <button
                 type="button"
@@ -171,7 +182,12 @@ export function AgentPanel({
                 <span className="agent-state">{stateLabel(active.state)}</span>
                 <span className="muted-copy">
                   {" "}
-                  {active.kind === "chat" ? "Chat" : "Summary"} · {active.agentId} ·{" "}
+                  {active.kind === "chat"
+                    ? "Chat"
+                    : active.kind === "discover_relations"
+                      ? "Relations"
+                      : "Summary"}{" "}
+                  · {active.agentId} ·{" "}
                   {active.model}
                 </span>
               </div>

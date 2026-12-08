@@ -35,6 +35,9 @@ type ReadingBackend interface {
 	ListSelections(context.Context, domain.ContentID) (store.SelectionPage, error)
 	ListRelations(context.Context, domain.ContentID) ([]app.RelationView, error)
 	CreateRelation(context.Context, domain.ContentID, domain.ContentID, string, string, string) (domain.Relation, error)
+	PinRelation(context.Context, domain.RelationID) (domain.Relation, error)
+	DismissRelation(context.Context, domain.RelationID) (domain.RelationDismissal, error)
+	DismissRecommendation(context.Context, domain.RecommendationID) (domain.ReadingRecommendation, error)
 	ListTags(context.Context) ([]app.TagView, error)
 	CreateTag(context.Context, string) (app.TagView, bool, error)
 	RenameTag(context.Context, domain.TagID, string) (app.TagView, error)
@@ -46,6 +49,8 @@ type ReadingBackend interface {
 	PinTag(context.Context, domain.TagID, bool) error
 	ListTagAssignments(context.Context, domain.ResourceID) (store.AssignmentPage, error)
 	ListTagMerges(context.Context) (store.MergePage, error)
+	ListTagDeleteProposals(context.Context, bool) (store.TagDeleteProposalPage, error)
+	ConfirmTagDeleteProposal(context.Context, string, bool) (domain.Tag, error)
 	ListSavedViews(context.Context) ([]domain.SavedView, error)
 	SaveSavedView(context.Context, domain.SavedViewID, string, string, string, string, string) (domain.SavedView, bool, error)
 	PinSavedView(context.Context, domain.SavedViewID, bool) (domain.SavedView, error)
@@ -81,15 +86,18 @@ func (s *ReadingService) use() (ReadingBackend, error) {
 }
 
 type TodayItem struct {
-	Item   Item   `json:"item"`
-	Source string `json:"source"`
+	Item             Item   `json:"item"`
+	Source           string `json:"source"`
+	Reason           string `json:"reason,omitempty"`
+	RecommendationID string `json:"recommendationId,omitempty"`
 }
 
 type TodayView struct {
-	Entries      []TodayItem `json:"entries"`
-	Hidden       []TodayItem `json:"hidden"`
-	TotalMinutes int         `json:"totalMinutes"`
-	StaleDays    int         `json:"staleDays"`
+	Entries         []TodayItem `json:"entries"`
+	Hidden          []TodayItem `json:"hidden"`
+	Recommendations []TodayItem `json:"recommendations"`
+	TotalMinutes    int         `json:"totalMinutes"`
+	StaleDays       int         `json:"staleDays"`
 }
 
 type ReviewView struct {
@@ -260,16 +268,32 @@ type MergeResult struct {
 }
 
 type Relation struct {
+	ID          string          `json:"id"`
+	Type        string          `json:"type"`
+	Rationale   string          `json:"rationale"`
+	Evidence    string          `json:"evidence"`
+	Origin      string          `json:"origin"`
+	Status      string          `json:"status"`
+	FromID      string          `json:"fromId"`
+	ToID        string          `json:"toId"`
+	FromTitle   string          `json:"fromTitle,omitempty"`
+	ToTitle     string          `json:"toTitle,omitempty"`
+	FromContent string          `json:"fromContentId,omitempty"`
+	ToContent   string          `json:"toContentId,omitempty"`
+	FromQuotes  []AgentCitation `json:"fromQuotes"`
+	ToQuotes    []AgentCitation `json:"toQuotes"`
+	TaskID      string          `json:"taskId,omitempty"`
+	CreatedAt   string          `json:"createdAt"`
+	UpdatedAt   string          `json:"updatedAt"`
+}
+
+type TagDeleteProposal struct {
 	ID        string `json:"id"`
-	Type      string `json:"type"`
-	Rationale string `json:"rationale"`
-	Evidence  string `json:"evidence"`
-	Origin    string `json:"origin"`
-	Status    string `json:"status"`
-	FromID    string `json:"fromId"`
-	ToID      string `json:"toId"`
-	FromTitle string `json:"fromTitle,omitempty"`
-	ToTitle   string `json:"toTitle,omitempty"`
+	TaskID    string `json:"taskId"`
+	TagID     string `json:"tagId"`
+	TagName   string `json:"tagName"`
+	Reason    string `json:"reason,omitempty"`
+	CreatedAt string `json:"createdAt"`
 }
 
 type SavedView struct {
@@ -649,6 +673,51 @@ func (s *ReadingService) ListRelations(ctx context.Context, contentID string) ([
 	return out, nil
 }
 
+func (s *ReadingService) PinRelation(ctx context.Context, relationID string) (bool, error) {
+	backend, err := s.use()
+	if err != nil {
+		return false, err
+	}
+	id, err := requiredID(relationID, "relation")
+	if err != nil {
+		return false, err
+	}
+	if _, err := backend.PinRelation(ctx, domain.RelationID(id)); err != nil {
+		return false, mapError(err)
+	}
+	return true, nil
+}
+
+func (s *ReadingService) DismissRelation(ctx context.Context, relationID string) (bool, error) {
+	backend, err := s.use()
+	if err != nil {
+		return false, err
+	}
+	id, err := requiredID(relationID, "relation")
+	if err != nil {
+		return false, err
+	}
+	if _, err := backend.DismissRelation(ctx, domain.RelationID(id)); err != nil {
+		return false, mapError(err)
+	}
+	return true, nil
+}
+
+func (s *ReadingService) DismissRecommendation(ctx context.Context, recommendationID string) (bool, error) {
+	backend, err := s.use()
+	if err != nil {
+		return false, err
+	}
+	id := strings.TrimSpace(recommendationID)
+	if id == "" || len(id) > 64 || strings.ContainsAny(id, " \t\n\r") {
+		return false, codeError("invalid_request", "a recommendation id is required")
+	}
+	if _, err := backend.DismissRecommendation(ctx, domain.RecommendationID(id)); err != nil {
+		return false, mapError(err)
+	}
+	return true, nil
+}
+
 func (s *ReadingService) CreateRelation(ctx context.Context, fromID, toID, relationType, rationale, evidence string) (Relation, error) {
 	backend, err := s.use()
 	if err != nil {
@@ -676,6 +745,44 @@ func (s *ReadingService) CreateRelation(ctx context.Context, fromID, toID, relat
 		}
 	}
 	return relationDTO(app.RelationView{Relation: relation}), nil
+}
+
+func (s *ReadingService) ListTagDeleteProposals(ctx context.Context, includeResolved bool) ([]TagDeleteProposal, error) {
+	backend, err := s.use()
+	if err != nil {
+		return nil, err
+	}
+	page, err := backend.ListTagDeleteProposals(ctx, !includeResolved)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	out := make([]TagDeleteProposal, 0, len(page.Proposals))
+	for _, proposal := range page.Proposals {
+		out = append(out, TagDeleteProposal{
+			ID: proposal.ID, TaskID: string(proposal.TaskID), TagID: string(proposal.TagID),
+			TagName: proposal.TagName, Reason: proposal.Reason, CreatedAt: formatTime(proposal.CreatedAt),
+		})
+	}
+	return out, nil
+}
+
+// ConfirmTagDelete executes one Agent deletion proposal after user confirmation.
+func (s *ReadingService) ConfirmTagDelete(ctx context.Context, proposalID string, confirmed bool) (bool, error) {
+	backend, err := s.use()
+	if err != nil {
+		return false, err
+	}
+	id := strings.TrimSpace(proposalID)
+	if id == "" || len(id) > 64 || strings.ContainsAny(id, " \t\n\r") {
+		return false, codeError("invalid_request", "a deletion proposal id is required")
+	}
+	if !confirmed {
+		return false, codeError("confirmation_required", "confirm this deletion before it runs")
+	}
+	if _, err := backend.ConfirmTagDeleteProposal(ctx, id, confirmed); err != nil {
+		return false, mapError(err)
+	}
+	return true, nil
 }
 
 func (s *ReadingService) ListTags(ctx context.Context) ([]Tag, error) {
@@ -921,13 +1028,18 @@ func (s *ReadingService) DeleteSavedView(ctx context.Context, id string) (bool, 
 func todayView(view app.TodayView) TodayView {
 	out := TodayView{
 		Entries: make([]TodayItem, len(view.Entries)), Hidden: make([]TodayItem, len(view.Hidden)),
-		TotalMinutes: view.TotalMinutes, StaleDays: view.StaleDays,
+		Recommendations: make([]TodayItem, len(view.Recommendations)),
+		TotalMinutes:    view.TotalMinutes, StaleDays: view.StaleDays,
 	}
 	for i, entry := range view.Entries {
-		out.Entries[i] = TodayItem{Item: item(entry.Item), Source: entry.Source}
+		out.Entries[i] = TodayItem{Item: item(entry.Item), Source: entry.Source, Reason: entry.Reason}
 	}
 	for i, entry := range view.Hidden {
 		out.Hidden[i] = TodayItem{Item: item(entry.Item), Source: entry.Source}
+	}
+	for i, entry := range view.Recommendations {
+		out.Recommendations[i] = TodayItem{Item: item(entry.Item), Source: entry.Source, Reason: entry.Reason,
+			RecommendationID: string(entry.RecommendationID)}
 	}
 	return out
 }
@@ -1054,12 +1166,23 @@ func mergeDTO(merge domain.TagMerge) TagMerge {
 }
 
 func relationDTO(view app.RelationView) Relation {
-	return Relation{
+	out := Relation{
 		ID: string(view.Relation.ID), Type: string(view.Relation.Type), Rationale: view.Relation.Rationale,
 		Evidence: view.Relation.Evidence, Origin: string(view.Relation.Origin), Status: string(view.Relation.Status),
 		FromID: string(view.Relation.From), ToID: string(view.Relation.To),
 		FromTitle: view.FromTitle, ToTitle: view.ToTitle,
+		FromContent: string(view.FromContent), ToContent: string(view.ToContent),
+		TaskID: string(view.Relation.TaskID), FromQuotes: make([]AgentCitation, 0, len(view.FromQuotes)),
+		ToQuotes:  make([]AgentCitation, 0, len(view.ToQuotes)),
+		CreatedAt: formatTime(view.Relation.CreatedAt), UpdatedAt: formatTime(view.Relation.UpdatedAt),
 	}
+	for _, citation := range view.FromQuotes {
+		out.FromQuotes = append(out.FromQuotes, agentCitationDTO(citation))
+	}
+	for _, citation := range view.ToQuotes {
+		out.ToQuotes = append(out.ToQuotes, agentCitationDTO(citation))
+	}
+	return out
 }
 
 func savedViewDTO(view domain.SavedView) SavedView {

@@ -1,6 +1,10 @@
 package domain
 
-import "time"
+import (
+	"fmt"
+	"sort"
+	"time"
+)
 
 type RelationType string
 
@@ -151,3 +155,143 @@ type RelationDismissal struct {
 func (d RelationDismissal) Key() RelationKey {
 	return RelationKey{d.From, d.To, d.Type, d.FromVersion, d.ToVersion}
 }
+
+const (
+	// MaxRelationCandidates bounds the prior reading a relation task may see.
+	MaxRelationCandidates = 6
+	// MaxRelationProposals bounds the relations one task may write.
+	MaxRelationProposals = 5
+	// MaxRelationEvidenceQuotes bounds the quotes per side of one relation.
+	MaxRelationEvidenceQuotes = 2
+)
+
+// RelationCandidate is one prior item offered to a relation task. A candidate
+// needs a search hit or a shared tag, so a task never reviews the whole Library.
+// Candidate membership is not a relation: none is stored without quotes from
+// both sides and a rationale from the Agent.
+type RelationCandidate struct {
+	ContentID  ContentID
+	VersionID  VersionID
+	Title      string
+	SharedTags int
+	SearchHits int
+}
+
+func (c RelationCandidate) HasSignal() bool { return c.SharedTags > 0 || c.SearchHits > 0 }
+
+// SelectRelationCandidates drops the source item and weaker duplicates, orders
+// shared tags before search hits, and hard-limits the set.
+func SelectRelationCandidates(self ContentID, candidates []RelationCandidate, limit int) ([]RelationCandidate, error) {
+	if limit < 1 || limit > MaxRelationCandidates {
+		return nil, invalidf("relation candidate limit %d outside 1..%d", limit, MaxRelationCandidates)
+	}
+	best := make(map[ContentID]RelationCandidate, len(candidates))
+	for _, candidate := range candidates {
+		if candidate.ContentID == "" || candidate.ContentID == self {
+			continue
+		}
+		if !candidate.HasSignal() {
+			continue
+		}
+		previous, found := best[candidate.ContentID]
+		if found {
+			if !strongerCandidate(candidate, previous) {
+				continue
+			}
+		}
+		best[candidate.ContentID] = candidate
+	}
+	out := make([]RelationCandidate, 0, len(best))
+	for _, candidate := range best {
+		out = append(out, candidate)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return strongerCandidate(out[i], out[j]) })
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+// strongerCandidate orders by shared tags, then search hits, then item id so the
+// same Library always produces the same prompt.
+func strongerCandidate(a, b RelationCandidate) bool {
+	if a.SharedTags != b.SharedTags {
+		return a.SharedTags > b.SharedTags
+	}
+	if a.SearchHits != b.SearchHits {
+		return a.SearchHits > b.SearchHits
+	}
+	return a.ContentID < b.ContentID
+}
+
+// RelationEvidence is one side of the quoted support for a relation.
+type RelationEvidence struct {
+	Side      string
+	Citations []Citation
+}
+
+func (e RelationEvidence) Valid() bool {
+	if e.Side != "from" && e.Side != "to" {
+		return false
+	}
+	if len(e.Citations) == 0 || len(e.Citations) > MaxRelationEvidenceQuotes {
+		return false
+	}
+	for _, citation := range e.Citations {
+		if err := citation.Validate(); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+// RelationProposal is one Agent proposal before the store resolves versions.
+type RelationProposal struct {
+	From       ContentID
+	To         ContentID
+	Type       RelationType
+	Rationale  string
+	FromQuotes []Citation
+	ToQuotes   []Citation
+}
+
+func (p RelationProposal) Validate() error {
+	if p.From == "" || p.To == "" {
+		return invalidf("relation proposal has an empty endpoint")
+	}
+	if p.From == p.To {
+		return invalidf("relation proposal connects %s to itself", p.From)
+	}
+	if !p.Type.Valid() {
+		return invalidf("relation proposal type %q", p.Type)
+	}
+	if p.Rationale == "" {
+		return invalidf("relation proposal %s/%s has no rationale", p.From, p.To)
+	}
+	if len(p.FromQuotes) == 0 || len(p.FromQuotes) > MaxRelationEvidenceQuotes {
+		return invalidf("relation proposal needs 1 to %d source quotes", MaxRelationEvidenceQuotes)
+	}
+	if len(p.ToQuotes) == 0 || len(p.ToQuotes) > MaxRelationEvidenceQuotes {
+		return invalidf("relation proposal needs 1 to %d target quotes", MaxRelationEvidenceQuotes)
+	}
+	for _, citation := range append(append([]Citation{}, p.FromQuotes...), p.ToQuotes...) {
+		if err := citation.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// EvidenceText renders the directed support a relation row stores.
+func (p RelationProposal) EvidenceText() string {
+	return fmt.Sprintf("From %s: %s\nTo %s: %s", p.From, p.FromQuotes[0].Quote, p.To, p.ToQuotes[0].Quote)
+}
+
+// RelationCounts is what a card shows: confirmed connections and suggestions
+// are separate numbers.
+type RelationCounts struct {
+	Pinned    int
+	Suggested int
+}
+
+func (c RelationCounts) Visible() bool { return c.Pinned+c.Suggested > 0 }

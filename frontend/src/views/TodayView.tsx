@@ -16,6 +16,7 @@ type Props = {
   onShortlist: (item: TodayItem, on: boolean) => void;
   onStaleDays: (days: number) => void;
   onCapture: () => void;
+  onDismissRecommendation: (recommendationID: string) => void;
 };
 
 export function TodayView({
@@ -32,6 +33,7 @@ export function TodayView({
   onShortlist,
   onStaleDays,
   onCapture,
+  onDismissRecommendation,
 }: Props) {
   const [staleDays, setStaleDays] = useState("30");
   useEffect(() => {
@@ -40,6 +42,7 @@ export function TodayView({
     }
   }, [review?.staleDays]);
   const entries = today?.entries ?? [];
+  const recommendations = today?.recommendations ?? [];
   return (
     <div className="today-wrap">
       <section className="review-strip" aria-label="Weekly review">
@@ -223,6 +226,60 @@ export function TodayView({
           ))}
         </ul>
       )}
+
+      <section className="today-recommendations" aria-label="Agent recommendations" data-today-recommendations>
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">Agent recommendations</p>
+            <h2>Suggested next reading</h2>
+          </div>
+          <p className="muted-copy">
+            Only relation tasks create these. They stay separate from Continue Reading and
+            never change Shortlist.
+          </p>
+        </div>
+        {recommendations.length === 0 ? (
+          <p className="muted-copy" data-empty-recommendations="true">
+            No Agent recommendations yet. Run Find connections on an item to ask for prior
+            reading.
+          </p>
+        ) : (
+          <ul className="recommendation-list">
+            {recommendations.map((entry) => (
+              <li key={entry.item.id} data-recommendation-id={entry.item.id}>
+                <div>
+                  <h3 className="row-title">{entry.item.title}</h3>
+                  <p className="row-sub">{entry.reason || "Suggested by a relation task"}</p>
+                  <div className="row-meta">
+                    <span className="type-label">{typeLabel(entry.item.type)}</span>
+                    <span>{readingTime(entry.item.readingMinutes)}</span>
+                    <span>{readingStateLabel(entry.item.readingState)}</span>
+                  </div>
+                </div>
+                <div className="today-actions">
+                  <button
+                    type="button"
+                    className="secondary small"
+                    data-action="dismiss-recommendation"
+                    disabled={busy}
+                    onClick={() => onDismissRecommendation(entry.recommendationId ?? "")}
+                  >
+                    Dismiss
+                  </button>
+                  <button
+                    type="button"
+                    className="primary small"
+                    data-action="open-recommendation"
+                    onClick={() => onOpen(entry.item.id)}
+                  >
+                    Read
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {today && today.hidden.length > 0 && (
         <details className="hidden-today">

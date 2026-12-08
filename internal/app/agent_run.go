@@ -84,7 +84,11 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		r.agentMu.Unlock()
 	}()
 
-	runCtx, cancelRun := context.WithTimeout(taskCtx, r.agentCfg.Timeout)
+	taskTimeout := r.agentCfg.Timeout
+	if task.Kind == domain.TaskDiscoverRelations {
+		taskTimeout = RelationTaskTimeout
+	}
+	runCtx, cancelRun := context.WithTimeout(taskCtx, taskTimeout)
 	defer cancelRun()
 
 	language := domain.Language(task.Language)
@@ -98,7 +102,7 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		Context:              pack,
 		IdempotencyKey:       task.IdempotencyKey,
 		FirstResponseTimeout: r.agentCfg.FirstResponse,
-		Timeout:              r.agentCfg.Timeout,
+		Timeout:              taskTimeout,
 	}
 	sink := agent.SinkFunc(func(event agent.Event) {
 		switch event.Kind {
@@ -128,6 +132,10 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 	identity := domain.RuntimeIdentity{Provider: raw.Provider, Model: raw.Model}
 	if !identity.Matches(task.Provider, task.Model) {
 		r.failAgentTask(task.ID, agent.CodeModelMismatch, "the agent answered with another model")
+		return
+	}
+	if task.Kind == domain.TaskDiscoverRelations {
+		r.completeRelationTask(parent, task, view, pack, raw.Text, language)
 		return
 	}
 	result, err := agent.ParseResult(task.Kind, language, raw.Text, pack.Blocks)
@@ -213,4 +221,54 @@ func fillCitationVersion(result *agent.Result, version domain.VersionID) error {
 		}
 	}
 	return nil
+}
+
+// completeRelationTask validates and commits one relation answer. The task and
+// every artifact share one store commit, so a conflict writes nothing.
+func (r *Reader) completeRelationTask(ctx context.Context, task domain.AgentTask, view ItemView, pack agent.ContextPack, text string, language domain.Language) {
+	result, err := agent.ParseRelationResult(language, text, pack)
+	if err != nil {
+		r.failAgentTask(task.ID, agent.CodeOf(err), agent.UserMessage(err))
+		return
+	}
+	versions := make(map[domain.ContentID]domain.VersionID, len(pack.Candidates))
+	for _, candidate := range pack.Candidates {
+		versions[candidate.ContentID] = candidate.VersionID
+	}
+	input := store.CompleteRelationTaskInput{
+		TaskID:        task.ID,
+		ContentID:     task.ContentID,
+		FromVersion:   view.Readable.ID,
+		TagOperations: result.TagOperations,
+		Now:           r.now(),
+	}
+	for _, proposal := range result.Relations {
+		toVersion, ok := versions[proposal.To]
+		if !ok {
+			r.failAgentTask(task.ID, agent.CodeInvalidOutput, "a relation names a target that is not in the context pack")
+			return
+		}
+		input.Relations = append(input.Relations, store.ProposedRelation{
+			To:         proposal.To,
+			ToVersion:  toVersion,
+			Type:       proposal.Type,
+			Rationale:  proposal.Rationale,
+			FromQuotes: proposal.FromQuotes,
+			ToQuotes:   proposal.ToQuotes,
+		})
+	}
+	for _, recommendation := range result.Recommendations {
+		input.Recommendations = append(input.Recommendations, store.ProposedRecommendation{
+			ContentID: recommendation.Target,
+			Reason:    recommendation.Reason,
+		})
+	}
+	_, err = r.store.CompleteRelationTask(ctx, input)
+	if err == nil {
+		return
+	}
+	if errors.Is(err, store.ErrConflict) || errors.Is(err, domain.ErrState) {
+		return
+	}
+	r.failAgentTask(task.ID, "commit_failed", "the relation result could not be stored")
 }

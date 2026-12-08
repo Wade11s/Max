@@ -60,26 +60,28 @@ func (s *Service) use() (Backend, error) {
 
 // Item is one canonical item as the page renders it.
 type Item struct {
-	ID              string `json:"id"`
-	Type            string `json:"type"`
-	Title           string `json:"title"`
-	Author          string `json:"author"`
-	Source          string `json:"source"`
-	CanonicalURL    string `json:"canonicalUrl"`
-	ReadingState    string `json:"readingState"`
-	Completion      string `json:"completion"`
-	ProgressBPS     int    `json:"progressBps"`
-	Archived        bool   `json:"archived"`
-	Shortlisted     bool   `json:"shortlisted"`
-	ExtractionState string `json:"extractionState"`
-	FailureCode     string `json:"failureCode,omitempty"`
-	FailureMessage  string `json:"failureMessage,omitempty"`
-	Readable        bool   `json:"readable"`
-	CanRetry        bool   `json:"canRetry"`
-	ReadingMinutes  int    `json:"readingMinutes"`
-	AcquiredAt      string `json:"acquiredAt"`
-	VersionID       string `json:"versionId"`
-	VersionOrdinal  int    `json:"versionOrdinal"`
+	ID                string `json:"id"`
+	Type              string `json:"type"`
+	Title             string `json:"title"`
+	Author            string `json:"author"`
+	Source            string `json:"source"`
+	CanonicalURL      string `json:"canonicalUrl"`
+	ReadingState      string `json:"readingState"`
+	Completion        string `json:"completion"`
+	ProgressBPS       int    `json:"progressBps"`
+	Archived          bool   `json:"archived"`
+	Shortlisted       bool   `json:"shortlisted"`
+	ExtractionState   string `json:"extractionState"`
+	FailureCode       string `json:"failureCode,omitempty"`
+	FailureMessage    string `json:"failureMessage,omitempty"`
+	Readable          bool   `json:"readable"`
+	CanRetry          bool   `json:"canRetry"`
+	ReadingMinutes    int    `json:"readingMinutes"`
+	RelationPinned    int    `json:"relationPinned"`
+	RelationSuggested int    `json:"relationSuggested"`
+	AcquiredAt        string `json:"acquiredAt"`
+	VersionID         string `json:"versionId"`
+	VersionOrdinal    int    `json:"versionOrdinal"`
 }
 
 type ItemPage struct {
@@ -300,26 +302,28 @@ func itemPage(page app.ItemPage) ItemPage {
 func item(view app.ItemView) Item {
 	version := view.Version
 	out := Item{
-		ID:              string(view.Item.ID),
-		Type:            string(view.Item.Type),
-		Title:           view.Item.Title,
-		Author:          view.Item.Author,
-		Source:          view.Item.Source,
-		CanonicalURL:    view.Item.CanonicalURL,
-		ReadingState:    string(view.Item.ReadingState),
-		Completion:      string(view.Item.Completion),
-		ProgressBPS:     view.Item.ProgressBPS,
-		Archived:        view.Item.Archived(),
-		Shortlisted:     view.Item.Shortlisted(),
-		ExtractionState: string(version.State),
-		FailureCode:     version.FailureCode,
-		FailureMessage:  version.FailureMessage,
-		Readable:        view.Readable != nil,
-		CanRetry:        version.State == domain.ExtractionFailed,
-		ReadingMinutes:  0,
-		AcquiredAt:      view.Item.AcquiredAt.UTC().Format(time.RFC3339),
-		VersionID:       string(version.ID),
-		VersionOrdinal:  version.Ordinal,
+		ID:                string(view.Item.ID),
+		Type:              string(view.Item.Type),
+		Title:             view.Item.Title,
+		Author:            view.Item.Author,
+		Source:            view.Item.Source,
+		CanonicalURL:      view.Item.CanonicalURL,
+		ReadingState:      string(view.Item.ReadingState),
+		Completion:        string(view.Item.Completion),
+		ProgressBPS:       view.Item.ProgressBPS,
+		Archived:          view.Item.Archived(),
+		Shortlisted:       view.Item.Shortlisted(),
+		ExtractionState:   string(version.State),
+		FailureCode:       version.FailureCode,
+		FailureMessage:    version.FailureMessage,
+		Readable:          view.Readable != nil,
+		CanRetry:          version.State == domain.ExtractionFailed,
+		ReadingMinutes:    0,
+		RelationPinned:    view.Relations.Pinned,
+		RelationSuggested: view.Relations.Suggested,
+		AcquiredAt:        view.Item.AcquiredAt.UTC().Format(time.RFC3339),
+		VersionID:         string(version.ID),
+		VersionOrdinal:    version.Ordinal,
 	}
 	if version.State == "" {
 		out.ExtractionState = string(domain.ExtractionFailed)

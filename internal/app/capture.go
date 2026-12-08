@@ -241,9 +241,10 @@ func (r *Reader) work(ctx context.Context) {
 // ItemView joins the canonical item with its latest attempt and the version
 // that Reader can display.
 type ItemView struct {
-	Item     domain.ContentItem
-	Version  domain.ContentVersion
-	Readable *domain.ContentVersion
+	Item      domain.ContentItem
+	Version   domain.ContentVersion
+	Readable  *domain.ContentVersion
+	Relations domain.RelationCounts
 }
 
 type ItemPage struct {
@@ -294,18 +295,36 @@ func (r *Reader) listItems(ctx context.Context, query store.ContentQuery) (ItemP
 		return ItemPage{}, err
 	}
 	out := ItemPage{Items: make([]ItemView, 0, len(page.Items)), Page: page.Page}
+	resources := make([]domain.ResourceID, 0, len(page.Items))
+	for _, item := range page.Items {
+		resources = append(resources, domain.ResourceID(item.ID))
+	}
+	counts, err := r.store.RelationCounts(ctx, resources)
+	if err != nil {
+		return ItemPage{}, err
+	}
 	for _, item := range page.Items {
 		view, err := r.view(ctx, item.ID)
 		if err != nil {
 			return ItemPage{}, err
 		}
+		view.Relations = counts[domain.ResourceID(item.ID)]
 		out.Items = append(out.Items, view)
 	}
 	return out, nil
 }
 
 func (r *Reader) GetItem(ctx context.Context, id domain.ContentID) (ItemView, error) {
-	return r.view(ctx, id)
+	view, err := r.view(ctx, id)
+	if err != nil {
+		return ItemView{}, err
+	}
+	counts, err := r.store.RelationCounts(ctx, []domain.ResourceID{domain.ResourceID(id)})
+	if err != nil {
+		return ItemView{}, err
+	}
+	view.Relations = counts[domain.ResourceID(id)]
+	return view, nil
 }
 
 // view reads the version before the item so a succeeded version never pairs

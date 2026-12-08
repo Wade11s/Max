@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
+  AgentCitation,
   Assignment,
   Note,
   NoteEditResult,
@@ -80,6 +81,9 @@ type Props = {
     evidence: string,
   ) => Promise<Relation>;
   onOpenItem: (id: string) => void;
+  onPinRelation: (id: string) => void;
+  onDismissRelation: (id: string) => void;
+  onOpenRelationCitation: (contentID: string, citation: AgentCitation) => void;
   onOpenSource: (contentID: string, blockID?: string) => void;
   onAskAgent: (selection: { blockId: string; quote: string; start: number; end: number }) => void;
   focusRange: { blockId: string; start: number; end: number } | null;
@@ -115,6 +119,9 @@ export function ReaderView({
   relationTargets,
   onCreateRelation,
   onOpenItem,
+  onPinRelation,
+  onDismissRelation,
+  onOpenRelationCitation,
   onOpenSource,
   onAskAgent,
   focusRange,
@@ -411,23 +418,90 @@ export function ReaderView({
                 const targetID = relation.fromId === item.id ? relation.toId : relation.fromId;
                 const targetTitle =
                   relation.fromId === item.id ? relation.toTitle : relation.fromTitle;
+                const quotes =
+                  relation.fromId === item.id
+                    ? [
+                        ...relation.fromQuotes.map((citation) => ({ citation, contentID: relation.fromContentId ?? item.id, side: "from" })),
+                        ...relation.toQuotes.map((citation) => ({ citation, contentID: relation.toContentId ?? targetID, side: "to" })),
+                      ]
+                    : [
+                        ...relation.fromQuotes.map((citation) => ({ citation, contentID: relation.fromContentId ?? targetID, side: "from" })),
+                        ...relation.toQuotes.map((citation) => ({ citation, contentID: relation.toContentId ?? item.id, side: "to" })),
+                      ];
+                const pinnable = relation.status === "suggested";
                 return (
-                <li key={relation.id} data-relation-id={relation.id}>
-                  <span className="relation-type">{relation.type}</span>
-                  <button
-                    type="button"
-                    className="relation-target"
-                    data-action="open-relation-target"
-                    data-target-id={targetID}
-                    onClick={() => onOpenItem(targetID)}
-                  >
-                    {targetTitle}
-                  </button>
+                <li key={relation.id} data-relation-id={relation.id} data-relation-status={relation.status} data-relation-origin={relation.origin}>
+                  <div className="relation-head">
+                    <span className="relation-type">{relation.type}</span>
+                    <button
+                      type="button"
+                      className="relation-target"
+                      data-action="open-relation-target"
+                      data-target-id={targetID}
+                      onClick={() => onOpenItem(targetID)}
+                    >
+                      {targetTitle}
+                    </button>
+                    <span className="status-chip" data-relation-status={relation.status}>
+                      {relation.status === "pinned"
+                        ? "Pinned"
+                        : relation.status === "dismissed"
+                          ? "Dismissed"
+                          : "Suggested"}
+                    </span>
+                  </div>
                   <p>{relation.rationale}</p>
-                  <blockquote>{relation.evidence}</blockquote>
-                  <span className="origin-label">
-                    {relation.origin} · {relation.status}
-                  </span>
+                  {quotes.length > 0 ? (
+                    <ul className="relation-evidence">
+                      {quotes.map(({ citation, contentID, side }) => (
+                        <li key={`${relation.id}-${side}-${citation.blockId}-${citation.startChar}`}>
+                          <button
+                            type="button"
+                            className="citation"
+                            data-action="open-relation-citation"
+                            data-relation-side={side}
+                            data-citation-content={contentID}
+                            data-citation-block={citation.blockId}
+                            data-citation-quote={citation.quote}
+                            title={citation.quote}
+                            onClick={() => onOpenRelationCitation(contentID, citation)}
+                          >
+                            “{citation.quote}”
+                            {citation.page ? <span className="muted-copy"> p.{citation.page}</span> : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <blockquote>{relation.evidence}</blockquote>
+                  )}
+                  <div className="relation-actions">
+                    <span className="origin-label" data-relation-provenance={relation.origin}>
+                      {relation.origin === "agent" ? "Agent" : "Human"} · {relation.taskId ? "task" : "manual"}
+                    </span>
+                    {pinnable && (
+                      <>
+                        <button
+                          type="button"
+                          className="secondary small"
+                          data-action="relation-pin"
+                          disabled={busy}
+                          onClick={() => onPinRelation(relation.id)}
+                        >
+                          Pin
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost small"
+                          data-action="relation-dismiss"
+                          disabled={busy}
+                          onClick={() => onDismissRelation(relation.id)}
+                        >
+                          Dismiss
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </li>
                 );
               })}

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const schemaVersion = 3
+const schemaVersion = 4
 
 type migration struct {
 	version int
@@ -417,6 +417,37 @@ var migrations = []migration{
 				PRIMARY KEY (message_id, ordinal),
 				CHECK (start_char >= 0 AND end_char > start_char)
 			)`),
+		},
+	},
+	{
+		version: 4,
+		stmts: []Stmt{
+			stmt(`CREATE TABLE relation_citations (
+				relation_id TEXT NOT NULL REFERENCES relations(relation_id) ON DELETE CASCADE,
+				side TEXT NOT NULL,
+				ordinal INTEGER NOT NULL,
+				version_id TEXT NOT NULL,
+				block_id TEXT NOT NULL,
+				quote TEXT NOT NULL,
+				start_char INTEGER NOT NULL,
+				end_char INTEGER NOT NULL,
+				page INTEGER,
+				PRIMARY KEY (relation_id, side, ordinal),
+				CHECK (side IN ('from','to')),
+				CHECK (start_char >= 0 AND end_char > start_char)
+			)`),
+			stmt(`CREATE INDEX relation_citations_relation ON relation_citations(relation_id, side, ordinal)`),
+			stmt(`CREATE TABLE tag_delete_proposals (
+				proposal_id TEXT PRIMARY KEY,
+				task_id TEXT NOT NULL,
+				tag_id TEXT NOT NULL,
+				tag_name TEXT NOT NULL,
+				reason TEXT NOT NULL DEFAULT '',
+				created_at_ms INTEGER NOT NULL,
+				resolved_at_ms INTEGER,
+				UNIQUE (task_id, tag_id)
+			)`),
+			stmt(`CREATE INDEX tag_delete_proposals_open ON tag_delete_proposals(resolved_at_ms, created_at_ms DESC)`),
 		},
 	},
 }

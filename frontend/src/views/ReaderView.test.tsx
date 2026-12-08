@@ -19,6 +19,8 @@ const item: Item = {
   readable: true,
   canRetry: false,
   readingMinutes: 2,
+  relationPinned: 0,
+  relationSuggested: 0,
   acquiredAt: "2026-02-03T04:05:06Z",
   versionId: "cv_1",
   versionOrdinal: 1,
@@ -99,8 +101,15 @@ function render(reader: ReaderPage) {
         status: "suggested",
         fromId: "ci_1",
         toId: "ci_2",
+        fromQuotes: [],
+        toQuotes: [],
+        createdAt: "2026-02-03T04:05:06Z",
+        updatedAt: "2026-02-03T04:05:06Z",
       })}
       onOpenItem={() => {}}
+      onPinRelation={() => {}}
+      onDismissRelation={() => {}}
+      onOpenRelationCitation={() => {}}
       onOpenSource={() => {}}
       onAskAgent={() => {}}
       focusRange={null}

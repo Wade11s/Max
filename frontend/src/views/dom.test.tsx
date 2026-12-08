@@ -27,6 +27,8 @@ const item: Item = {
   readable: true,
   canRetry: false,
   readingMinutes: 42,
+  relationPinned: 0,
+  relationSuggested: 0,
   acquiredAt: "2026-02-09T09:00:00Z",
   versionId: "cv_1",
   versionOrdinal: 1,
@@ -35,6 +37,7 @@ const item: Item = {
 const second: Item = { ...item, id: "ci_2", title: "Shortlisted paper" };
 
 const today: TodayData = {
+  recommendations: [],
   entries: [
     { item, source: "continue" },
     { item: second, source: "shortlist" },
@@ -87,6 +90,7 @@ describe("real DOM regressions", () => {
         onUnhide={() => {}}
         onShortlist={() => {}}
         onStaleDays={() => {}}
+        onDismissRecommendation={() => {}}
         onCapture={() => {}}
       />,
     );
@@ -108,6 +112,7 @@ describe("real DOM regressions", () => {
       <TagManager
         tags={[]}
         merges={[]}
+        proposals={[]}
         busy={false}
         onClose={onClose}
         onCreate={() => {}}
@@ -116,6 +121,7 @@ describe("real DOM regressions", () => {
         onMerge={() => {}}
         onUndo={() => {}}
         onDelete={() => {}}
+        onConfirmProposal={() => {}}
       />,
     );
     const input = container.querySelector("[aria-label='New tag name']");
@@ -200,6 +206,10 @@ describe("real DOM regressions", () => {
       toId: "ci_2",
       fromTitle: "Local-first software",
       toTitle: "Shortlisted paper",
+      fromQuotes: [],
+      toQuotes: [],
+      createdAt: "2026-02-03T04:05:06Z",
+      updatedAt: "2026-02-03T04:05:06Z",
     };
     render(
       <ReaderView
@@ -264,6 +274,9 @@ describe("real DOM regressions", () => {
         relationTargets={[]}
         onCreateRelation={async () => relation}
         onOpenItem={onOpenItem}
+        onPinRelation={() => {}}
+        onDismissRelation={() => {}}
+        onOpenRelationCitation={() => {}}
         onOpenSource={() => {}}
         onAskAgent={() => {}}
         focusRange={null}
@@ -350,8 +363,15 @@ describe("real DOM regressions", () => {
           status: "suggested",
           fromId: "ci_1",
           toId: "ci_2",
+          fromQuotes: [],
+          toQuotes: [],
+          createdAt: "2026-02-03T04:05:06Z",
+          updatedAt: "2026-02-03T04:05:06Z",
         })}
         onOpenItem={() => {}}
+        onPinRelation={() => {}}
+        onDismissRelation={() => {}}
+        onOpenRelationCitation={() => {}}
         onOpenSource={() => {}}
         onAskAgent={() => {}}
         focusRange={{ blockId: "tb_1", start: 27, end: 49 }}
