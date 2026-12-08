@@ -30,8 +30,6 @@ func (s RelationStatus) Valid() bool {
 	return s == RelationSuggested || s == RelationPinned || s == RelationDismissed
 }
 
-// RelationKey is the directed uniqueness key. From and To are never sorted.
-// An empty version ID means the relation is not version-scoped.
 type RelationKey struct {
 	From        ResourceID
 	To          ResourceID
@@ -117,7 +115,6 @@ func (r *Relation) Pin(now time.Time) error {
 	return nil
 }
 
-// Dismiss records the exact directed version pair.
 func (r *Relation) Dismiss(now time.Time) (RelationDismissal, bool, error) {
 	if r == nil {
 		return RelationDismissal{}, false, invalidf("relation is nil")
@@ -141,8 +138,6 @@ func (r *Relation) Dismiss(now time.Time) (RelationDismissal, bool, error) {
 	return dismissal, true, nil
 }
 
-// RelationDismissal remembers that a directed, version-scoped suggestion was
-// hidden. A new version pair can still produce a new suggestion.
 type RelationDismissal struct {
 	From        ResourceID
 	To          ResourceID
@@ -157,18 +152,11 @@ func (d RelationDismissal) Key() RelationKey {
 }
 
 const (
-	// MaxRelationCandidates bounds the prior reading a relation task may see.
-	MaxRelationCandidates = 6
-	// MaxRelationProposals bounds the relations one task may write.
-	MaxRelationProposals = 5
-	// MaxRelationEvidenceQuotes bounds the quotes per side of one relation.
+	MaxRelationCandidates     = 6
+	MaxRelationProposals      = 5
 	MaxRelationEvidenceQuotes = 2
 )
 
-// RelationCandidate is one prior item offered to a relation task. A candidate
-// needs a search hit or a shared tag, so a task never reviews the whole Library.
-// Candidate membership is not a relation: none is stored without quotes from
-// both sides and a rationale from the Agent.
 type RelationCandidate struct {
 	ContentID  ContentID
 	VersionID  VersionID
@@ -179,8 +167,6 @@ type RelationCandidate struct {
 
 func (c RelationCandidate) HasSignal() bool { return c.SharedTags > 0 || c.SearchHits > 0 }
 
-// SelectRelationCandidates drops the source item and weaker duplicates, orders
-// shared tags before search hits, and hard-limits the set.
 func SelectRelationCandidates(self ContentID, candidates []RelationCandidate, limit int) ([]RelationCandidate, error) {
 	if limit < 1 || limit > MaxRelationCandidates {
 		return nil, invalidf("relation candidate limit %d outside 1..%d", limit, MaxRelationCandidates)
@@ -212,8 +198,6 @@ func SelectRelationCandidates(self ContentID, candidates []RelationCandidate, li
 	return out, nil
 }
 
-// strongerCandidate orders by shared tags, then search hits, then item id so the
-// same Library always produces the same prompt.
 func strongerCandidate(a, b RelationCandidate) bool {
 	if a.SharedTags != b.SharedTags {
 		return a.SharedTags > b.SharedTags
@@ -224,7 +208,6 @@ func strongerCandidate(a, b RelationCandidate) bool {
 	return a.ContentID < b.ContentID
 }
 
-// RelationEvidence is one side of the quoted support for a relation.
 type RelationEvidence struct {
 	Side      string
 	Citations []Citation
@@ -245,7 +228,6 @@ func (e RelationEvidence) Valid() bool {
 	return true
 }
 
-// RelationProposal is one Agent proposal before the store resolves versions.
 type RelationProposal struct {
 	From       ContentID
 	To         ContentID
@@ -282,13 +264,10 @@ func (p RelationProposal) Validate() error {
 	return nil
 }
 
-// EvidenceText renders the directed support a relation row stores.
 func (p RelationProposal) EvidenceText() string {
 	return fmt.Sprintf("From %s: %s\nTo %s: %s", p.From, p.FromQuotes[0].Quote, p.To, p.ToQuotes[0].Quote)
 }
 
-// RelationCounts is what a card shows: confirmed connections and suggestions
-// are separate numbers.
 type RelationCounts struct {
 	Pinned    int
 	Suggested int

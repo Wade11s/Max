@@ -14,6 +14,25 @@ func (k TaskKind) Valid() bool {
 	return k == TaskSummarize || k == TaskChat || k == TaskDiscoverRelations
 }
 
+const (
+	TaskStandardBudget = 120 * time.Second
+	TaskRelationBudget = 240 * time.Second
+)
+
+func (k TaskKind) Budget() time.Duration {
+	switch k {
+	case TaskSummarize, TaskChat:
+		return TaskStandardBudget
+	case TaskDiscoverRelations:
+		return TaskRelationBudget
+	}
+	return 0
+}
+
+func MaxTaskBudget() time.Duration {
+	return max(TaskStandardBudget, TaskRelationBudget)
+}
+
 type TaskState string
 
 const (
