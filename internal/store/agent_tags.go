@@ -440,7 +440,7 @@ func (s *Store) ConfirmTagDeleteProposal(ctx context.Context, cmd domain.UserTag
 			{SQL: `DELETE FROM tag_aliases WHERE tag_id = ?`, Args: []any{string(tag.ID)}},
 			{SQL: `DELETE FROM tags WHERE tag_id = ?`, Args: []any{string(tag.ID)}, Guard: true},
 			auditStmt(domain.TagAudit{ID: domain.NewAuditID(), TagID: tag.ID, Action: domain.AuditTagDelete,
-				Origin: domain.OriginHuman, Before: fmt.Sprintf("%s assignments=%d", tag.Name, assignments),
+				Origin: domain.OriginAgent, Before: fmt.Sprintf("%s assignments=%d", tag.Name, assignments),
 				CreatedAt: now}),
 			{
 				SQL:  `UPDATE tag_delete_proposals SET resolved_at_ms = ? WHERE tag_id = ? AND resolved_at_ms IS NULL`,
