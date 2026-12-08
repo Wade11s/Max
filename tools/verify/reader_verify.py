@@ -2277,7 +2277,21 @@ def wait_relation_task(app: H.AppRun, item_id: str, known: set[str], timeout: fl
 def submit_relations(app: H.AppRun, item_id: str, timeout: float = 260):
     known = {task["id"] for task in app.go("AgentService.State", item_id, timeout=30).get("tasks") or []}
     click_enabled(app, "[data-action='agent-relations']", "Find connections enabled", timeout=20)
-    return wait_relation_task(app, item_id, known, timeout)
+    try:
+        return wait_relation_task(app, item_id, known, timeout)
+    except Failure as err:
+        state = app.go("AgentService.State", item_id, timeout=30)
+        tasks = [
+            {name: task.get(name) for name in ("id", "kind", "state", "errorMessage")}
+            for task in state.get("tasks") or []
+        ]
+        banner = app.eval(
+            "document.querySelector('.banner.error-banner')?.textContent ?? null"
+        )
+        raise Failure(
+            f"{err}; known={sorted(known)}; tasks={tasks!r}; "
+            f"active={state.get('active')!r}; banner={banner!r}"
+        ) from err
 
 
 def relation_models(task: dict) -> dict:
