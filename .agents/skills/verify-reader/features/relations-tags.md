@@ -29,6 +29,8 @@ Pi proposes evidence-backed connections between an unread item and prior reading
 
 ## Driving it with reader_verify.py
 
+Add `--agent fx` to the drive to select `fx` in `Agent settings` for Relations before the first Discover. The same controls then run the relation task through ACP v1; the task must record `agentId: fx`, the target provider and model, and the same explained relations.
+
 Preconditions:
 
 - A fresh run from the baseline in [the map index](./README.md).

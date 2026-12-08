@@ -47,6 +47,10 @@ type EnvelopeClaim struct {
 	Quotes []string `json:"quotes"`
 }
 
+// HasEnvelope reports whether streamed text has reached the answer envelope.
+// Adapters use it to time the first answer text instead of provider preamble.
+func HasEnvelope(text string) bool { return strings.Contains(text, envelopeOpen) }
+
 // ExtractEnvelope returns the last complete <final_json> block. Text outside it
 // is diagnostics, never answer text.
 func ExtractEnvelope(text string) (string, int, error) {

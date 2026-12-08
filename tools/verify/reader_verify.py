@@ -1174,10 +1174,12 @@ def command_restart(args) -> dict:
 
 
 class DriveContext:
-    def __init__(self, app: H.AppRun, session: dict, feature: str, server, evidence_dir: Path):
+    def __init__(self, app: H.AppRun, session: dict, feature: str, server, evidence_dir: Path,
+                 agent: str = "pi"):
         self.app = app
         self.session = session
         self.feature = feature
+        self.agent = agent
         self.server = server
         self.out = evidence_dir / feature
         self.out.mkdir(parents=True, exist_ok=True)
@@ -2020,6 +2022,22 @@ def journey_agent(ctx: DriveContext) -> dict:
                        "provider disclosure recorded", timeout=20)
     ctx.check(state["settings"]["defaultSummarize"] == "pi" and state["settings"]["defaultChat"] == "pi",
               "Pi is the default Agent for Summary and Chat", state["settings"])
+    if ctx.agent != "pi":
+        ctx.require(shutil.which("fx") is not None, "the fx executable is on PATH")
+        app.set_select("[data-action='agent-default-summarize']", ctx.agent)
+        app.set_select("[data-action='agent-default-chat']", ctx.agent)
+        state = wait_agent(
+            app,
+            item_id,
+            lambda value: value["settings"]["defaultSummarize"] == ctx.agent
+            and value["settings"]["defaultChat"] == ctx.agent,
+            f"{ctx.agent} selected for Summary and Chat",
+            timeout=20,
+        )
+        ctx.check(state["settings"]["defaultSummarize"] == ctx.agent
+                  and state["settings"]["defaultChat"] == ctx.agent,
+                  f"the visible Agent settings select {ctx.agent} for Summary and Chat",
+                  state["settings"])
     app.wait("!!document.querySelector('[data-action=\"agent-summary\"]')", lambda value: value is True,
              20, "summary control")
     ctx.shot("02-agent-enabled.png")
@@ -2029,13 +2047,13 @@ def journey_agent(ctx: DriveContext) -> dict:
     task = first["task"]
     summary = state["summary"]
     ctx.check(summary["version"] == 1, "the first Summary is version 1", summary["version"])
-    ctx.check(summary["agentId"] == "pi" and summary["modelId"] == AGENT_MODEL_ID,
+    ctx.check(summary["agentId"] == ctx.agent and summary["modelId"] == AGENT_MODEL_ID,
               "the Summary stores Agent and model identity",
               {"agent": summary["agentId"], "model": summary["modelId"]})
     ctx.check(task["provider"] == AGENT_PROVIDER and task["model"] == AGENT_MODEL_ID,
               "the task stores the requested provider and model", task)
     ctx.check(task["runtimeProvider"] == AGENT_PROVIDER and task["runtimeModel"] == AGENT_MODEL_ID,
-              "Pi reported the exact target model at runtime", task.get("runtimeProvider"))
+              f"{ctx.agent} reported the exact target model at runtime", task.get("runtimeProvider"))
     claim_text = " ".join(claim["text"] for claim in summary["claims"])
     ctx.check(has_han(claim_text), "the Summary is written in Chinese", claim_text[:120])
     ctx.check(all(claim["citations"] for claim in summary["claims"]),
@@ -2088,7 +2106,7 @@ def journey_agent(ctx: DriveContext) -> dict:
               [message["role"] for message in chat])
     ctx.check(has_han(assistant[-1]["text"]), "the Chat reply is written in Chinese",
               assistant[-1]["text"][:120])
-    ctx.check(assistant[-1]["agentId"] == "pi" and assistant[-1]["modelId"] == AGENT_MODEL_ID,
+    ctx.check(assistant[-1]["agentId"] == ctx.agent and assistant[-1]["modelId"] == AGENT_MODEL_ID,
               "the assistant message stores Agent and model identity", assistant[-1].get("modelId"))
     ctx.check(bool(assistant[-1]["citations"]), "the Chat reply carries citations")
     problems = verify_citations(assistant[-1]["citations"], blocks)
@@ -2096,6 +2114,16 @@ def journey_agent(ctx: DriveContext) -> dict:
     app.wait("!!document.querySelector('.agent-message.assistant')", lambda value: value is True, 15,
              "chat rendered")
     ctx.shot("05-agent-chat.png")
+
+    artifacts = " ".join(
+        [claim["text"] for claim in (state.get("summary") or {"claims": []})["claims"]]
+        + [message["text"] for message in state["chat"] if message["role"] == "assistant"]
+    )
+    ctx.check("<final_json>" not in artifacts,
+              "no answer envelope enters a Summary or Chat artifact", artifacts[:160])
+    if ctx.agent == "fx":
+        ctx.check("[context]" not in artifacts and "skill descriptions shortened" not in artifacts,
+                  "fx bootstrap notices never enter an artifact", artifacts[:160])
 
     chat_quotes = [citation["quote"] for citation in assistant[-1]["citations"]]
     open_each_citation(ctx, app, item_id, chat_quotes, action="agent-chat-citation")
@@ -2191,35 +2219,35 @@ def journey_agent(ctx: DriveContext) -> dict:
               "cancellation writes no Summary")
     ctx.shot("07-cancelled.png")
 
-    app.set_select("[data-action='agent-default-summarize']", "fx")
-    wait_agent(app, item_id, lambda value: value["settings"]["defaultSummarize"] == "fx",
-               "fx default recorded", timeout=20)
+    other = "pi" if ctx.agent == "fx" else "fx"
     task_count = len(app.go("AgentService.State", item_id, timeout=30)["tasks"])
-    app.click("[data-action='agent-summary']")
-    banner = app.wait(
-        "document.querySelector('.error-banner')?document.querySelector('.error-banner').innerText:''",
-        lambda value: "not available" in value,
-        20,
-        "unsupported Agent error",
-    )
-    ctx.check("not available" in banner, "an unavailable default Agent fails closed", banner[:160])
+    app.set_select("[data-action='agent-default-summarize']", other)
+    wait_agent(app, item_id, lambda value: value["settings"]["defaultSummarize"] == other,
+               f"{other} default recorded", timeout=20)
     ctx.check(len(app.go("AgentService.State", item_id, timeout=30)["tasks"]) == task_count,
-              "a failed Agent starts no fallback task")
-    ctx.shot("08-fail-closed.png")
-    app.set_select("[data-action='agent-default-summarize']", "pi")
-    wait_agent(app, item_id, lambda value: value["settings"]["defaultSummarize"] == "pi",
-               "Pi default restored", timeout=20)
+              "changing the default Agent starts no task")
+    ctx.shot("08-agent-switch.png")
+    app.set_select("[data-action='agent-default-summarize']", ctx.agent)
+    wait_agent(app, item_id, lambda value: value["settings"]["defaultSummarize"] == ctx.agent,
+               f"{ctx.agent} default restored", timeout=20)
 
-    samples = []
+    samples = [{
+        "request": 2,
+        "kind": "summarize",
+        "firstResultSeconds": regenerated["firstResult"],
+        "totalSeconds": regenerated["total"],
+        "wallSeconds": regenerated["wall"],
+        "taskId": regenerated["task"]["id"],
+    }]
     for index in range(4):
         sample = submit_summary(ctx, app, item_id, regenerate=True)
         problems = verify_citations(
             citation_list({"summary": sample["state"]["summary"], "chat": []}),
             read_blocks(app, item_id),
         )
-        ctx.check(not problems, f"Summary sample {index + 2} has valid citations", problems[:4])
+        ctx.check(not problems, f"Summary sample {index + 3} has valid citations", problems[:4])
         samples.append({
-            "request": index + 2,
+            "request": index + 3,
             "kind": "summarize",
             "firstResultSeconds": sample["firstResult"],
             "totalSeconds": sample["total"],
@@ -2241,7 +2269,7 @@ def journey_agent(ctx: DriveContext) -> dict:
         "itemId": item_id,
         "state": running["state"],
     }
-    ctx.check(db_rows(facts, "summaries") == 6, "five Summary requests created valid versions",
+    ctx.check(db_rows(facts, "summaries") == 6, "all six Summary requests created valid versions",
               db_rows(facts, "summaries"))
     return facts
 
@@ -2300,6 +2328,7 @@ def submit_relations(app: H.AppRun, item_id: str, timeout: float = 260):
 
 def relation_models(task: dict) -> dict:
     return {
+        "agentId": task.get("agentId"),
         "provider": task.get("provider"),
         "model": task.get("model"),
         "runtimeProvider": task.get("runtimeProvider"),
@@ -2355,11 +2384,23 @@ def journey_relations(ctx: DriveContext) -> dict:
     app.click("[data-action='agent-enable']")
     wait_agent(app, item_id, lambda value: value["settings"]["acknowledged"] is True,
                "relation disclosure recorded", timeout=20)
+    if ctx.agent != "pi":
+        ctx.require(shutil.which("fx") is not None, "the fx executable is on PATH")
+        app.set_select("[data-action='agent-default-relations']", ctx.agent)
+        state = wait_agent(
+            app, item_id,
+            lambda value: value["settings"]["defaultRelations"] == ctx.agent,
+            f"{ctx.agent} selected for Relations", timeout=20,
+        )
+        ctx.check(state["settings"]["defaultRelations"] == ctx.agent,
+                  f"the visible Agent settings select {ctx.agent} for Relations", state["settings"])
 
     task, state = submit_relations(app, item_id, timeout=270)
     ctx.check(task["state"] == "succeeded", "the first relation task succeeds",
               {"state": task["state"], "error": task.get("errorMessage")})
     models = relation_models(task)
+    ctx.check(models["agentId"] == ctx.agent,
+              f"the relation task runs through {ctx.agent}", models["agentId"])
     ctx.check(models["provider"] == AGENT_PROVIDER and models["model"] == AGENT_MODEL_ID
               and models["runtimeProvider"] == AGENT_PROVIDER and models["runtimeModel"] == AGENT_MODEL_ID,
               "the relation task selects the exact target model", models)
@@ -2378,6 +2419,12 @@ def journey_relations(ctx: DriveContext) -> dict:
     ctx.check(relation["status"] == "suggested", "a new relation stays visible as Suggested", relation["status"])
     problems = relation_citation_problems(app, relation)
     ctx.check(not problems, "both relation sides cite exact source passages", problems[:6])
+    ctx.check("<final_json>" not in (relation.get("rationale") or ""),
+              "no answer envelope enters the relation rationale", relation.get("rationale", "")[:160])
+    if ctx.agent == "fx":
+        ctx.check("[context]" not in (relation.get("rationale") or "")
+                  and "skill descriptions shortened" not in (relation.get("rationale") or ""),
+                  "fx bootstrap notices never enter a relation", relation.get("rationale", "")[:160])
     app.wait("!!document.querySelector('[data-detail-relation-id]')", lambda value: value is True, 20,
              "relation rendered")
     ctx.check(app.count("[data-relation-status='suggested']") >= 1,
@@ -2547,7 +2594,8 @@ def journey_relations(ctx: DriveContext) -> dict:
     ctx.check(app.count("[data-action='dismiss-recommendation']") == len(recommendations),
               "Today renders recommendations separately with a Dismiss control")
     if recommendations:
-        app.click("[data-action='dismiss-recommendation']")
+        click_enabled(app, "[data-action='dismiss-recommendation']",
+                      "Dismiss recommendation enabled", timeout=10)
         app.wait("document.querySelectorAll('[data-action=\"dismiss-recommendation\"]').length",
                  lambda value: value == len(recommendations) - 1, 15, "recommendation dismissed")
     ctx.shot("08-today-recommendations.png")
@@ -2747,7 +2795,8 @@ def command_drive(args) -> dict:
             )
             if ready != "true":
                 raise CliError("app did not report ready", EXIT_CHECK)
-            ctx = DriveContext(app_view, session, args.feature, server, evidence_dir)
+            ctx = DriveContext(app_view, session, args.feature, server, evidence_dir,
+                               agent=getattr(args, "agent", "pi"))
             facts = FEATURES[args.feature](ctx)
     except TimeoutError as err:
         error = str(err)
@@ -2788,14 +2837,16 @@ def command_drive(args) -> dict:
         with contextlib.suppress(CliError):
             ctx.facts = read_facts(Path(session["dataDir"]))
     seconds = round(time.perf_counter() - started, 3)
+    agent = getattr(args, "agent", "pi")
     result = {
         "schema": SCHEMA,
         "ok": error is None and bool(ctx.checks) and all(entry["ok"] for entry in ctx.checks),
         "runId": session.get("runId"),
         "feature": args.feature,
+        "agent": agent,
         "command": " ".join(
             ["python3", "tools/verify/reader_verify.py", "drive", "--run-dir", str(run_dir),
-             "--feature", args.feature]
+             "--feature", args.feature, "--agent", agent]
         ),
         "app": session.get("app"),
         "appSha256": session.get("appSha256"),
@@ -2851,7 +2902,8 @@ def command_cycle(args) -> dict:
         started = time.perf_counter()
         drive = command_drive(
             argparse.Namespace(
-                run_dir=str(run_dir), feature=args.feature, timeout=args.timeout
+                run_dir=str(run_dir), feature=args.feature, timeout=args.timeout,
+                agent=args.agent,
             )
         )
         phases["drive"] = {"ok": drive["ok"], "seconds": round(time.perf_counter() - started, 3),
@@ -2900,6 +2952,7 @@ def command_cycle(args) -> dict:
         "runId": run_id,
         "runDir": launch_result["runDir"] if launch_result else None,
         "feature": args.feature,
+        "agent": args.agent,
         "phases": phases,
         "evidence": checked,
     }
@@ -2908,6 +2961,7 @@ def command_cycle(args) -> dict:
             "runId": run_id,
             "runDir": result["runDir"],
             "feature": args.feature,
+            "agent": args.agent,
             "phases": phases,
             "evidence": checked,
         }
@@ -2960,6 +3014,8 @@ def parser() -> argparse.ArgumentParser:
     drive = commands.add_parser("drive", help="drive one mapped feature and capture evidence")
     drive.add_argument("--run-dir", required=True)
     drive.add_argument("--feature", required=True, type=feature)
+    drive.add_argument("--agent", choices=("pi", "fx"), default="pi",
+                       help="default Agent selected through the visible Agent settings")
     drive.add_argument("--timeout", type=seconds, default=180)
     drive.set_defaults(func=command_drive)
 
@@ -2980,6 +3036,7 @@ def parser() -> argparse.ArgumentParser:
 
     cycle = commands.add_parser("cycle", help="launch, doctor, drive, cleanup, check evidence")
     cycle.add_argument("--feature", required=True, type=feature)
+    cycle.add_argument("--agent", choices=("pi", "fx"), default="pi")
     cycle.add_argument("--app", default=str(DEFAULT_APP))
     cycle.add_argument("--root", default=os.environ.get("MAX_READER_VERIFY_ROOT", str(DEFAULT_ROOT)))
     cycle.add_argument("--run-id", default="")

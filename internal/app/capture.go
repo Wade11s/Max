@@ -43,7 +43,7 @@ type Reader struct {
 	closeOne sync.Once
 
 	agentCfg     AgentConfig
-	agentRunner  agent.Runner
+	agentRunners map[domain.AgentID]agent.Runner
 	agentWake    chan struct{}
 	agentCancel  context.CancelFunc
 	agentWorkers sync.WaitGroup
@@ -79,7 +79,7 @@ func Open(ctx context.Context, dir string) (*Reader, error) {
 		opened.Close()
 		return nil, fmt.Errorf("reader: agent config: %w", err)
 	}
-	runner, err := agentCfg.Runner(filepath.Join(dir, AgentWorkDirName))
+	runners, err := agentCfg.Runners(filepath.Join(dir, AgentWorkDirName))
 	if err != nil {
 		opened.Close()
 		return nil, fmt.Errorf("reader: agent runner: %w", err)
@@ -92,7 +92,7 @@ func Open(ctx context.Context, dir string) (*Reader, error) {
 		now:          func() time.Time { return time.Now().UTC() },
 		queue:        make(chan domain.VersionID, 1024),
 		agentCfg:     agentCfg,
-		agentRunner:  runner,
+		agentRunners: runners,
 		agentWake:    make(chan struct{}, 1),
 		agentCancels: map[domain.TaskID]context.CancelFunc{},
 	}, nil

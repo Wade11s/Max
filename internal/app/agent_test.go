@@ -65,7 +65,7 @@ func agentReader(t *testing.T, dir string, runner agent.Runner) *Reader {
 		t.Fatal(err)
 	}
 	if runner != nil {
-		r.agentRunner = runner
+		r.agentRunners[domain.AgentPi] = runner
 	}
 	t.Cleanup(func() { r.Close() })
 	return r
@@ -593,28 +593,88 @@ func TestAgentRestartInterruptsRunningAndResumesQueued(t *testing.T) {
 	})
 }
 
-func TestAgentDefaultAgentFailsClosed(t *testing.T) {
-	dir := t.TempDir()
-	r := agentReader(t, dir, okAgent(summaryEnvelope("The ferry left at six.")))
-	view := seedReadable(t, r, "Defaults", "The ferry left at six.")
-	startReader(t, r)
+func TestAgentDefaultAgentRoutesWithoutFallback(t *testing.T) {
 	ctx := context.Background()
-	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
-		t.Fatal(err)
-	}
-	settings, err := r.SetDefaultAgent(ctx, string(domain.TaskChat), string(domain.AgentFx))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if settings.Defaults.Chat != domain.AgentFx || settings.Defaults.Summarize != domain.AgentPi {
-		t.Fatalf("settings = %+v", settings)
-	}
-	if _, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: "Who?"}, ""); agent.CodeOf(err) != agent.CodeUnsupportedAgent {
-		t.Fatalf("unsupported default err = %v", err)
-	}
-	if _, err := r.SetDefaultAgent(ctx, "synthesize", "pi"); !errors.Is(err, domain.ErrInvalid) {
-		t.Fatalf("unknown kind err = %v", err)
-	}
+	t.Run("the selected agent runs the task", func(t *testing.T) {
+		dir := t.TempDir()
+		piRunner := okAgent(summaryEnvelope("The ferry left at six."))
+		r := agentReader(t, dir, piRunner)
+		fxRunner := okAgent(summaryEnvelope("The ferry left at six."))
+		r.agentRunners[domain.AgentFx] = fxRunner
+		view := seedReadable(t, r, "Defaults", "The ferry left at six.")
+		startReader(t, r)
+		if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+			t.Fatal(err)
+		}
+		settings, err := r.SetDefaultAgent(ctx, string(domain.TaskSummarize), string(domain.AgentFx))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if settings.Defaults.Summarize != domain.AgentFx || settings.Defaults.Chat != domain.AgentPi {
+			t.Fatalf("settings = %+v", settings)
+		}
+		task, err := r.SubmitSummary(ctx, view.Item.ID, false, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := waitTask(t, r, task.ID, domain.TaskSucceeded)
+		if done.AgentID != string(domain.AgentFx) {
+			t.Fatalf("task agent = %q", done.AgentID)
+		}
+		if fxRunner.count() != 1 || piRunner.count() != 0 {
+			t.Fatalf("fx runs = %d, pi runs = %d", fxRunner.count(), piRunner.count())
+		}
+		if fxRunner.lastSpec().Kind != domain.TaskSummarize {
+			t.Fatalf("fx spec = %+v", fxRunner.lastSpec())
+		}
+	})
+	t.Run("a failed agent never falls back", func(t *testing.T) {
+		dir := t.TempDir()
+		piRunner := okAgent(summaryEnvelope("The ferry left at six."))
+		r := agentReader(t, dir, piRunner)
+		fxRunner := &fakeAgent{run: func(context.Context, agent.RunSpec, agent.Sink) (agent.RawResult, error) {
+			return agent.RawResult{}, agent.Errorf(agent.CodeProviderFailed, "the provider failed")
+		}}
+		r.agentRunners[domain.AgentFx] = fxRunner
+		view := seedReadable(t, r, "Fallback", "The ferry left at six.")
+		startReader(t, r)
+		if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.SetDefaultAgent(ctx, string(domain.TaskChat), string(domain.AgentFx)); err != nil {
+			t.Fatal(err)
+		}
+		task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: "Who?"}, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := waitTask(t, r, task.ID, domain.TaskFailed)
+		if done.ErrorCode != string(agent.CodeProviderFailed) {
+			t.Fatalf("failure = %+v", done)
+		}
+		if fxRunner.count() != 1 || piRunner.count() != 0 {
+			t.Fatalf("fx runs = %d, pi runs = %d", fxRunner.count(), piRunner.count())
+		}
+		if _, err := r.SetDefaultAgent(ctx, "synthesize", "pi"); !errors.Is(err, domain.ErrInvalid) {
+			t.Fatalf("unknown kind err = %v", err)
+		}
+	})
+	t.Run("an agent without a runner is refused", func(t *testing.T) {
+		dir := t.TempDir()
+		r := agentReader(t, dir, okAgent(summaryEnvelope("The ferry left at six.")))
+		delete(r.agentRunners, domain.AgentFx)
+		view := seedReadable(t, r, "Unavailable", "The ferry left at six.")
+		startReader(t, r)
+		if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.SetDefaultAgent(ctx, string(domain.TaskChat), string(domain.AgentFx)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: "Who?"}, ""); agent.CodeOf(err) != agent.CodeUnsupportedAgent {
+			t.Fatalf("unsupported default err = %v", err)
+		}
+	})
 }
 
 func TestAgentPartialCoverageIsVisible(t *testing.T) {

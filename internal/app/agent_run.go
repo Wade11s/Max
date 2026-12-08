@@ -117,7 +117,12 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 			_, _ = r.store.SetFirstResult(runCtx, task.ID, event.Elapsed, r.now())
 		}
 	})
-	raw, runErr := r.agentRunner.Run(runCtx, spec, sink)
+	runner, ok := r.agentRunners[domain.AgentID(task.AgentID)]
+	if !ok {
+		r.failAgentTask(task.ID, agent.CodeUnsupportedAgent, "the task names an agent this build cannot run")
+		return
+	}
+	raw, runErr := runner.Run(runCtx, spec, sink)
 
 	switch attemptOutcomeOf(parent, taskCtx) {
 	case attemptShutdown:

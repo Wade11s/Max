@@ -231,6 +231,7 @@ const (
 	CodeProtocol                 Code = "protocol"
 	CodeUnsupportedDisposition   Code = "unsupported_disposition"
 	CodeProviderFailed           Code = "provider_failed"
+	CodeAuthRequired             Code = "auth_required"
 	CodeNoSettlement             Code = "no_settlement"
 	CodeInvalidOutput            Code = "invalid_output"
 	CodeContextUnavailable       Code = "context_unavailable"

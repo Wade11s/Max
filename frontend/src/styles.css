@@ -1761,14 +1761,6 @@ kbd {
   gap: 10px;
 }
 
-.agent-badge {
-  border: 1px solid var(--hairline-strong);
-  border-radius: 999px;
-  padding: 1px 8px;
-  color: var(--ink-muted);
-  font-size: 11px;
-}
-
 .agent-disclosure {
   display: grid;
   gap: 8px;
