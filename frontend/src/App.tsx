@@ -656,11 +656,11 @@ export function App() {
       return;
     }
     let cancelled = false;
-    api
-      .assignments(selected.id)
-      .then((next) => {
+    Promise.all([api.assignments(selected.id), api.relations(selected.id)])
+      .then(([nextAssignments, nextRelations]) => {
         if (!cancelled) {
-          setAssignments(next);
+          setAssignments(nextAssignments);
+          setRelations(nextRelations);
         }
       })
       .catch((err) => {
@@ -1301,6 +1301,11 @@ export function App() {
         onAssignTag={assignTag}
         onRemoveTag={removeTag}
         onManageTags={() => setTagManagerOpen(true)}
+        relations={relations}
+        onOpenRelation={openItem}
+        onPinRelation={pinRelation}
+        onDismissRelation={dismissRelation}
+        onOpenRelationCitation={openRelationCitation}
         agentPanel={
           selected ? (
             <AgentPanel

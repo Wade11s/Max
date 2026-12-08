@@ -61,7 +61,7 @@ One feature per fresh run. Each drive refuses unless `content_items` is empty, t
 python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature reader-controls
 ```
 
-The six mapped features are below. Read the matching file in `features/` before driving it, and extend that file when a new user path appears.
+The mapped features are below. Read the matching file in `features/` before driving it, and extend that file when a new user path appears.
 
 | Feature | File | Covers |
 | --- | --- | --- |
@@ -71,6 +71,8 @@ The six mapped features are below. Read the matching file in `features/` before 
 | `library-views` | `features/library-views.md` | type filter, saved view save/apply/pin/delete |
 | `notes-selections` | `features/notes-selections.md` | note creation, passages, highlights, note from selection, open cited passage |
 | `agent-summary-chat` | `features/agent-summary-chat.md` | provider disclosure, Chinese Summary and Chat, exact citations, regenerate, save to Note, cancel, fail-closed defaults |
+| `relations-tags` | `features/relations-tags.md` | relation discovery with the target model, both-side citations, Pin and Dismiss, later-version suggestions, recommendation separation, Agent Tag create/merge/undo, confirmed deletion |
+| `relations-tags-perf` | `features/relations-tags.md` | 1,000 Tag assignments, five merge and undo samples, median under 2 seconds |
 
 Each drive writes JSON to stdout and prints `PASS`/`FAIL` lines to stderr. Use the JSON for the verdict. The `checks` array is the record, and `screenshots` lists the PNGs with sizes and hashes.
 

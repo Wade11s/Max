@@ -82,7 +82,7 @@ func (w *tagWorkspace) create(op domain.TagOperation) error {
 		return err
 	}
 	if found {
-		w.tags[name] = existing
+		w.tags[existing.Name] = existing
 		w.out.Skipped++
 		return nil
 	}
@@ -210,12 +210,15 @@ func (w *tagWorkspace) merge(op domain.TagOperation) error {
 }
 
 func (w *tagWorkspace) proposeDelete(index int, op domain.TagOperation) error {
-	tag, found, err := w.activeTag(op.Name)
+	tag, found, err := w.mergeTag(op.Name)
 	if err != nil {
 		return err
 	}
 	if !found {
 		return fmt.Errorf("%w: tag operation %d proposes deleting an unknown tag", domain.ErrInvalid, index+1)
+	}
+	if tag.MergedInto != "" {
+		return fmt.Errorf("%w: tag operation %d proposes deleting a merged tag", domain.ErrInvalid, index+1)
 	}
 	w.stmts = append(w.stmts, Stmt{
 		SQL: `INSERT INTO tag_delete_proposals(proposal_id, task_id, tag_id, tag_name, reason,
@@ -242,7 +245,7 @@ func (w *tagWorkspace) activeTag(name string) (domain.Tag, bool, error) {
 	if err != nil || !found {
 		return domain.Tag{}, false, err
 	}
-	w.tags[normalized] = tag
+	w.tags[tag.Name] = tag
 	return tag, true, nil
 }
 
@@ -256,26 +259,25 @@ func (w *tagWorkspace) mergeTag(name string) (domain.Tag, bool, error) {
 	if tag, found := w.tags[normalized]; found {
 		return tag, true, nil
 	}
-	tag, found, err := tagByName(w.ctx, w.r, normalized)
-	if err != nil {
-		return domain.Tag{}, false, err
-	}
-	if found {
+	// Prefer the canonical row even after a merge, so repeating the same
+	// merge resolves the original source and becomes a no-op.
+	row, err := w.r.One(w.ctx, `SELECT `+tagColumns+` FROM tags WHERE canonical_name = ?`, normalized)
+	if err == nil {
+		tag, err := scanTag(row)
+		if err != nil {
+			return domain.Tag{}, false, err
+		}
 		w.tags[normalized] = tag
 		return tag, true, nil
 	}
-	row, err := w.r.One(w.ctx, `SELECT `+tagColumns+` FROM tags WHERE canonical_name = ?`, normalized)
-	if errors.Is(err, ErrNotFound) {
-		return domain.Tag{}, false, nil
-	}
-	if err != nil {
+	if !errors.Is(err, ErrNotFound) {
 		return domain.Tag{}, false, err
 	}
-	tag, err = scanTag(row)
-	if err != nil {
+	tag, found, err := tagByName(w.ctx, w.r, normalized)
+	if err != nil || !found {
 		return domain.Tag{}, false, err
 	}
-	w.tags[normalized] = tag
+	w.tags[tag.Name] = tag
 	return tag, true, nil
 }
 
@@ -444,9 +446,8 @@ func (s *Store) ConfirmTagDeleteProposal(ctx context.Context, id string, confirm
 				Origin: domain.OriginAgent, Before: fmt.Sprintf("%s assignments=%d", tag.Name, assignments),
 				CreatedAt: now}),
 			{
-				SQL:   `UPDATE tag_delete_proposals SET resolved_at_ms = ? WHERE proposal_id = ? AND resolved_at_ms IS NULL`,
-				Args:  []any{toMS(now), id},
-				Guard: true,
+				SQL:  `UPDATE tag_delete_proposals SET resolved_at_ms = ? WHERE tag_id = ? AND resolved_at_ms IS NULL`,
+				Args: []any{toMS(now), string(tag.ID)},
 			},
 		}, nil
 	})

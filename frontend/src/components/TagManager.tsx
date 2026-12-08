@@ -217,6 +217,7 @@ export function TagManager({
                 <button
                   type="button"
                   className="secondary small"
+                  data-action="undo-merge"
                   disabled={busy}
                   onClick={() => onUndo(merge)}
                 >

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/Wade11s/Max/internal/agent"
 	"github.com/Wade11s/Max/internal/domain"
@@ -84,10 +85,7 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		r.agentMu.Unlock()
 	}()
 
-	taskTimeout := r.agentCfg.Timeout
-	if task.Kind == domain.TaskDiscoverRelations {
-		taskTimeout = RelationTaskTimeout
-	}
+	taskTimeout := r.taskTimeout(task.Kind)
 	runCtx, cancelRun := context.WithTimeout(taskCtx, taskTimeout)
 	defer cancelRun()
 
@@ -248,13 +246,23 @@ func (r *Reader) completeRelationTask(ctx context.Context, task domain.AgentTask
 			r.failAgentTask(task.ID, agent.CodeInvalidOutput, "a relation names a target that is not in the context pack")
 			return
 		}
+		fromQuotes := make([]domain.Citation, len(proposal.FromQuotes))
+		for index, citation := range proposal.FromQuotes {
+			citation.VersionID = view.Readable.ID
+			fromQuotes[index] = citation
+		}
+		toQuotes := make([]domain.Citation, len(proposal.ToQuotes))
+		for index, citation := range proposal.ToQuotes {
+			citation.VersionID = toVersion
+			toQuotes[index] = citation
+		}
 		input.Relations = append(input.Relations, store.ProposedRelation{
 			To:         proposal.To,
 			ToVersion:  toVersion,
 			Type:       proposal.Type,
 			Rationale:  proposal.Rationale,
-			FromQuotes: proposal.FromQuotes,
-			ToQuotes:   proposal.ToQuotes,
+			FromQuotes: fromQuotes,
+			ToQuotes:   toQuotes,
 		})
 	}
 	for _, recommendation := range result.Recommendations {
@@ -270,5 +278,14 @@ func (r *Reader) completeRelationTask(ctx context.Context, task domain.AgentTask
 	if errors.Is(err, store.ErrConflict) || errors.Is(err, domain.ErrState) {
 		return
 	}
-	r.failAgentTask(task.ID, "commit_failed", "the relation result could not be stored")
+	r.failAgentTask(task.ID, "commit_failed", "the relation result could not be stored: "+err.Error())
+}
+
+// taskTimeout keeps Summary and Chat on their 120 second budget while relation
+// discovery gets the documented 240 seconds.
+func (r *Reader) taskTimeout(kind domain.TaskKind) time.Duration {
+	if kind == domain.TaskDiscoverRelations {
+		return RelationTaskTimeout
+	}
+	return r.agentCfg.Timeout
 }

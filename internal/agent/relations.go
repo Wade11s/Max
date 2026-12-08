@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/Wade11s/Max/internal/domain"
@@ -40,14 +41,15 @@ type EnvelopeRecommendation struct {
 	Reason string `json:"reason"`
 }
 
-// EnvelopeTagOperation is one structured tag action. Fields are shared across
-// operations; the validator rejects what the operation does not allow.
+// EnvelopeTagOperation is one structured tag action. Each operation uses only
+// its own fields, and the parser rejects fields that belong to another shape.
 type EnvelopeTagOperation struct {
-	Op     string `json:"op"`
-	Name   string `json:"name"`
-	Source string `json:"source"`
-	Target string `json:"target"`
-	Reason string `json:"reason"`
+	Op       string `json:"op"`
+	Tag      string `json:"tag"`
+	Resource string `json:"resource"`
+	From     string `json:"from"`
+	Into     string `json:"into"`
+	Reason   string `json:"reason"`
 }
 
 // ParseRelationResult validates one discover_relations envelope against the
@@ -96,6 +98,12 @@ func ParseRelationResult(language domain.Language, text string, pack ContextPack
 		if err != nil {
 			return RelationResult{}, Errorf(CodeInvalidOutput, "relation %d rationale: %s", index+1, err)
 		}
+		if len(raw.FromQuotes) == 0 || len(raw.FromQuotes) > domain.MaxRelationEvidenceQuotes {
+			return RelationResult{}, Errorf(CodeInvalidOutput, "relation %d needs 1 to %d item quotes", index+1, domain.MaxRelationEvidenceQuotes)
+		}
+		if len(raw.ToQuotes) == 0 || len(raw.ToQuotes) > domain.MaxRelationEvidenceQuotes {
+			return RelationResult{}, Errorf(CodeInvalidOutput, "relation %d needs 1 to %d target quotes", index+1, domain.MaxRelationEvidenceQuotes)
+		}
 		fromQuotes, err := ResolveQuotes(pack.Blocks, raw.FromQuotes)
 		if err != nil {
 			return RelationResult{}, Errorf(CodeInvalidOutput, "relation %d item evidence: %s", index+1, err)
@@ -111,9 +119,6 @@ func ParseRelationResult(language domain.Language, text string, pack ContextPack
 			Rationale:  rationale,
 			FromQuotes: fromQuotes,
 			ToQuotes:   toQuotes,
-		}
-		if err := proposal.Validate(); err != nil {
-			return RelationResult{}, Errorf(CodeInvalidOutput, "relation %d: %s", index+1, err)
 		}
 		key := string(target) + "\x00" + string(kind)
 		if seen[key] {
@@ -146,16 +151,9 @@ func ParseRelationResult(language domain.Language, text string, pack ContextPack
 		allowed[target.ResourceID] = true
 	}
 	for index, raw := range envelope.TagOperations {
-		op := domain.TagOperation{
-			Kind:   domain.TagOperationKind(strings.TrimSpace(raw.Op)),
-			Name:   strings.TrimSpace(raw.Name),
-			Source: strings.TrimSpace(raw.Source),
-			Target: strings.TrimSpace(raw.Target),
-			Reason: strings.TrimSpace(raw.Reason),
-		}
-		if op.Kind == domain.TagOpAssign {
-			op.ResourceID = domain.ResourceID(op.Target)
-			op.Target = ""
+		op := domain.TagOperation{Kind: domain.TagOperationKind(strings.TrimSpace(raw.Op))}
+		if err := mapTagOperation(raw, &op); err != nil {
+			return RelationResult{}, Errorf(CodeInvalidOutput, "tag operation %d: %s", index+1, err)
 		}
 		if err := op.Validate(); err != nil {
 			return RelationResult{}, Errorf(CodeInvalidOutput, "tag operation %d: %s", index+1, err)
@@ -173,4 +171,41 @@ func ParseRelationResult(language domain.Language, text string, pack ContextPack
 
 func (r RelationResult) HasArtifacts() bool {
 	return len(r.Relations) > 0 || len(r.Recommendations) > 0 || len(r.TagOperations) > 0
+}
+
+// mapTagOperation reads only the fields the operation defines. A field from
+// another shape rejects the answer instead of being silently ignored.
+func mapTagOperation(raw EnvelopeTagOperation, op *domain.TagOperation) error {
+	tag := strings.TrimSpace(raw.Tag)
+	resource := strings.TrimSpace(raw.Resource)
+	from := strings.TrimSpace(raw.From)
+	into := strings.TrimSpace(raw.Into)
+	op.Reason = strings.TrimSpace(raw.Reason)
+	switch op.Kind {
+	case domain.TagOpCreate:
+		if resource != "" || from != "" || into != "" {
+			return fmt.Errorf("a create operation takes only a tag")
+		}
+		op.Name = tag
+	case domain.TagOpAssign:
+		if from != "" || into != "" || tag == "" || resource == "" {
+			return fmt.Errorf("an assign operation needs a tag and a resource")
+		}
+		op.Name = tag
+		op.ResourceID = domain.ResourceID(resource)
+	case domain.TagOpMerge:
+		if resource != "" || tag != "" || from == "" || into == "" {
+			return fmt.Errorf("a merge operation needs from and into")
+		}
+		op.Source = from
+		op.Target = into
+	case domain.TagOpDelete:
+		if resource != "" || from != "" || into != "" || tag == "" {
+			return fmt.Errorf("a delete operation takes only a tag")
+		}
+		op.Name = tag
+	default:
+		return fmt.Errorf("unknown operation %q", raw.Op)
+	}
+	return nil
 }

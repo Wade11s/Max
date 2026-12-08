@@ -126,20 +126,20 @@ func (s *Store) CompleteRelationTask(ctx context.Context, input CompleteRelation
 				FromVersion: input.FromVersion,
 				ToVersion:   proposal.ToVersion,
 			}
-			found, err := relationExists(ctx, r, key)
-			if err != nil {
-				return nil, err
-			}
-			if found {
-				result.Existing++
-				continue
-			}
 			dismissed, err := relationDismissed(ctx, r, key)
 			if err != nil {
 				return nil, err
 			}
 			if dismissed {
 				result.Dismissed++
+				continue
+			}
+			found, err := relationExists(ctx, r, key)
+			if err != nil {
+				return nil, err
+			}
+			if found {
+				result.Existing++
 				continue
 			}
 			relation, err := domain.NewRelation(domain.NewRelationID(),
