@@ -10,18 +10,21 @@ import (
 	"github.com/Wade11s/Max/internal/store"
 )
 
+// The reading commands below answer with a complete item. They go through
+// GetItem so the card badge keeps its current relation counts; view() alone
+// would clear them until the next list reload.
 func (r *Reader) OpenItem(ctx context.Context, id domain.ContentID) (ItemView, error) {
 	if _, err := r.store.OpenContent(ctx, id, r.now()); err != nil {
 		return ItemView{}, err
 	}
-	return r.view(ctx, id)
+	return r.GetItem(ctx, id)
 }
 
 func (r *Reader) RecordProgress(ctx context.Context, id domain.ContentID, bps int) (ItemView, error) {
 	if _, err := r.store.RecordProgress(ctx, id, bps, r.now()); err != nil {
 		return ItemView{}, err
 	}
-	return r.view(ctx, id)
+	return r.GetItem(ctx, id)
 }
 
 func (r *Reader) FinishReading(ctx context.Context, id domain.ContentID, kind string) (ItemView, error) {
@@ -32,28 +35,28 @@ func (r *Reader) FinishReading(ctx context.Context, id domain.ContentID, kind st
 	if _, err := r.store.FinishContent(ctx, id, completion, r.now()); err != nil {
 		return ItemView{}, err
 	}
-	return r.view(ctx, id)
+	return r.GetItem(ctx, id)
 }
 
 func (r *Reader) ReopenItem(ctx context.Context, id domain.ContentID) (ItemView, error) {
 	if _, err := r.store.ReopenContent(ctx, id, r.now()); err != nil {
 		return ItemView{}, err
 	}
-	return r.view(ctx, id)
+	return r.GetItem(ctx, id)
 }
 
 func (r *Reader) ArchiveItem(ctx context.Context, id domain.ContentID, archived bool) (ItemView, error) {
 	if _, err := r.store.ArchiveContent(ctx, id, archived, r.now()); err != nil {
 		return ItemView{}, err
 	}
-	return r.view(ctx, id)
+	return r.GetItem(ctx, id)
 }
 
 func (r *Reader) ShortlistItem(ctx context.Context, id domain.ContentID, shortlisted bool) (ItemView, error) {
 	if _, err := r.store.ShortlistContent(ctx, id, shortlisted, r.now()); err != nil {
 		return ItemView{}, err
 	}
-	return r.view(ctx, id)
+	return r.GetItem(ctx, id)
 }
 
 func (r *Reader) CreateNote(ctx context.Context, contentID domain.ContentID, title, markdown string) (domain.Note, error) {
