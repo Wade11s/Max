@@ -2058,6 +2058,13 @@ def journey_agent(ctx: DriveContext) -> dict:
     )
     ctx.check(len([message for message in state["chat"] if message["role"] == "assistant"]) == 2,
               "a second Chat turn appends to the same visible history")
+    second_reply = [message for message in state["chat"] if message["role"] == "assistant"][-1]
+    ctx.check(bool(second_reply["citations"]), "the second Chat reply carries citations")
+    problems = verify_citations(second_reply["citations"], blocks)
+    ctx.check(not problems, "every second-turn Chat citation resolves to its exact source slice", problems[:4])
+    open_each_citation(ctx, app, item_id,
+                       [citation["quote"] for citation in second_reply["citations"]],
+                       action="agent-chat-citation")
 
     return_to_panel(app, item_id)
     summary_claims = state["summary"]["claims"]
