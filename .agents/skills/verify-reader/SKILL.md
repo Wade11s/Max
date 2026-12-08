@@ -59,7 +59,10 @@ One feature per fresh run. Each drive refuses unless `content_items` is empty, t
 
 ```sh
 python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature reader-controls
+python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature agent-summary-chat --agent fx
 ```
+
+`--agent fx` changes the visible Agent settings before the first Summary or relation task, so the same controls run through `fx` over ACP v1. The default is `pi`.
 
 The mapped features are below. Read the matching file in `features/` before driving it, and extend that file when a new user path appears.
 

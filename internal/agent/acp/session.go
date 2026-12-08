@@ -255,6 +255,9 @@ func (s *session) prompt(ctx context.Context, sid acp.SessionId, deadline time.T
 		case <-totalDone:
 			stop(true)
 		case <-graceDone:
+			if failure := s.client.failureOf(); failure != nil {
+				return agent.RawResult{}, failure
+			}
 			if timedOut {
 				return agent.RawResult{}, agent.Errorf(agent.CodeTimeout, "fx did not answer the cancellation")
 			}
