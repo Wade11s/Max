@@ -1,6 +1,6 @@
 # PR-08 fx ACP v1 evidence
 
-Tested head `8252847ccfbb2dc855346812bcf7c7647c553ef9` on `pr-08-fx-acp`. macOS arm64, Go 1.27.4, fx `0.0.19-5194869 (dev)`, `github.com/coder/acp-go-sdk v0.20.0`.
+The real-app runs used head `8252847ccfbb2dc855346812bcf7c7647c553ef9` on `pr-08-fx-acp`. Later commits change the evidence text, an internal constant name, and one failure-message branch. macOS arm64, Go 1.27.4, fx `0.0.19-5194869 (dev)`, `github.com/coder/acp-go-sdk v0.20.0`.
 
 ## Target model
 
