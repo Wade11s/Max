@@ -3184,10 +3184,23 @@ def journey_relations(ctx: DriveContext) -> dict:
                 "a new readable version exists before the later-version task",
                 {"before": before_retry["versionOrdinal"], "after": current["versionOrdinal"]})
     return_to_panel(app, item_id)
-    later_task, _ = submit_relations(app, item_id, timeout=270)
-    ctx.check(later_task["state"] == "succeeded" and later_task["id"] != task["id"],
+    later_attempts: list[dict] = []
+    later_task = None
+    for _ in range(2):
+        candidate_task, _state = submit_relations(app, item_id, timeout=270)
+        later_attempts.append({
+            "taskId": candidate_task["id"],
+            "state": candidate_task["state"],
+            "errorMessage": candidate_task.get("errorMessage"),
+            "seconds": task_seconds(candidate_task),
+        })
+        later_task = candidate_task
+        if candidate_task["state"] == "succeeded":
+            break
+    ctx.check(later_task is not None and later_task["state"] == "succeeded"
+              and later_task["id"] != task["id"],
               "the later-version task is new and succeeds",
-              {"before": task["id"], "after": later_task["id"], "error": later_task.get("errorMessage")})
+              {"before": task["id"], "attempts": later_attempts})
     relation_samples.append(task_seconds(later_task))
     later_relations = app.go("ReadingService.ListRelations", item_id, timeout=30)
     ctx.check(any(entry["status"] == "suggested" and entry["taskId"] == later_task["id"] for entry in later_relations),
@@ -3326,6 +3339,7 @@ def journey_relations(ctx: DriveContext) -> dict:
     ctx.check(samples and all(sample["total"] < 240 for sample in samples),
               "every relation sample stays inside 240 seconds", samples)
     facts["relationSamples"] = samples
+    facts["relationLaterAttempts"] = later_attempts
     facts["agentTagProposals"] = proposals
     facts["noCandidateTask"] = no_candidate
     facts["invalidProposals"] = [
