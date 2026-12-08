@@ -591,6 +591,24 @@ func TestDeadlines(t *testing.T) {
 			t.Fatalf("err = %v, want %s", err, agent.CodeTimeout)
 		}
 	})
+	t.Run("parent deadline earlier than the spec timeout", func(t *testing.T) {
+		fake := newFakeAgent()
+		fake.prompt = func(ctx context.Context, _ acp.PromptRequest) (acp.PromptResponse, error) {
+			<-ctx.Done()
+			return acp.PromptResponse{StopReason: acp.StopReasonCancelled}, nil
+		}
+		spec := replaySpec()
+		spec.FirstResponseTimeout = 50 * time.Millisecond
+		spec.Timeout = 100 * time.Millisecond
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+		defer cancel()
+		_, err := runPair(t, ctx, spec, fake, nil, func(sess *session) {
+			sess.grace = 2 * time.Second
+		})
+		if agent.CodeOf(err) != agent.CodeTimeout {
+			t.Fatalf("err = %v, want %s", err, agent.CodeTimeout)
+		}
+	})
 	t.Run("no response after cancel", func(t *testing.T) {
 		fake := newFakeAgent()
 		fake.prompt = func(context.Context, acp.PromptRequest) (acp.PromptResponse, error) {
