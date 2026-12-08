@@ -57,3 +57,32 @@ Branch `pr-07-relations-tags`, PR #8, based on main `44ffd6e`. All checks below 
 ## Known limit
 
 The real app has no source-update command in this PR. `ReadingService.SeedLaterVersion` exists only in the e2e build and creates a real version and blocks through the store so the later-version relation behavior is proven in the real app. A production source-update path remains outside PR-07.
+
+## Head `afea587` follow-up fixes
+
+Three defects found in review are fixed at head `afea587`, binary SHA-256 `80d2562fcd1f3fb1`.
+
+1. **Counts on reading commands.** `OpenItem`, `RecordProgress`, `FinishReading`, `ReopenItem`, `ArchiveItem`, and `ShortlistItem` returned `view()`, which never read `RelationCounts`, so a card patched from that answer lost its badge. All six now answer through `GetItem`.
+2. **No readable candidates.** Candidate selection accepts shared-Tag and search hits, but packing drops items without a succeeded version. When every hit was dropped the run spec failed validation and the task died as `protocol: the agent run failed`. The worker now records the attempt and completes with no relations and no recommendations, without a provider call.
+3. **Agent Tag refresh and Related overflow.** The completion effect reloaded relations only, so a new Agent Tag rendered as a raw id until an unrelated refresh, and a stale count badge waited for the next list load. It now reloads relations, assignments, Tags, and the item together. `TagChips` never prints an internal id, and Related keeps the first four rows plus a `View all` control (`data-action='detail-relations-more'`) so a pinned relation cannot disappear.
+
+### Regressions
+
+- `internal/app/knowledge_test.go`: `TestItemMutationsReturnCurrentRelationCounts` failed with `OpenItem returned relations {Pinned:0 Suggested:0}, want {Pinned:1 Suggested:1}`.
+- `internal/ipc/reading_test.go`: `TestReadingServiceMutationsSerialiseRelationCounts` covers the six mutation DTOs.
+- `internal/app/relations_test.go`: `TestRelationTaskWithoutReadableCandidatesCompletes` failed with `task ended failed while waiting for succeeded (protocol: the agent run failed)`; it now asserts zero runner calls, zero relations, zero recommendations.
+- `frontend/src/App.test.tsx`: the Agent Tag chip rendered `tg_agent✦×` instead of `machine learning` before the refresh fix.
+- `frontend/src/views/dom.test.tsx`: `DetailPanel` regressions for `View all` past the fourth row and for the chip label, resolved and unresolved.
+
+### Real app at `afea587`
+
+- `relations-tags`, run `run-051206-0e71`: 40 of 40 checks, 9 screenshots, evidence validated and cleaned. New checks pass: three reading commands carry the pinned count, every assigned Tag renders its name, a task whose only tagged neighbor failed extraction settles `succeeded` with no relation.
+- Samples: first task 19 s (first text 12.6 s), later-version task 60 s (first text 52.3 s). The no-candidate task made no provider call.
+- `relations-tags-perf`, run `run-051343-fdec`: 4 of 4 checks, 1,000 assignments, 200 moved per sample. Samples 0.118, 0.127, 0.168, 0.119, 0.111 s, median 0.119 s, limit 2 s. `tag_assignments` stayed at 1000 after every undo.
+- `solo.html` is a new fixture: its title shares no vocabulary with the other fixtures, so the failing neighbor is the only candidate for the no-candidate check.
+
+### Repo checks at `afea587`
+
+- `gofmt -l internal cmd tools`: empty. `go vet ./...`: pass. `go test ./...`: pass. `go test -race ./internal/app ./internal/store ./internal/ipc`: pass.
+- `bun run generate`: no drift. `bun run typecheck`, `bun run test:web` (31 tests), `bun run build:web`: pass.
+- `python3 tools/verify/selftest.py`: 32 of 32 checks.
