@@ -1,0 +1,1 @@
+Manifest valid: 20 items (Blog 5, X Post 5, Tech Report 5, Paper 5), 3 clusters, 20 relations, 6 cases

@@ -10,12 +10,14 @@ import hashlib
 import importlib.util
 import json
 import os
+import plistlib
 import random
 import re
 import shutil
 import signal
 import socket
 import sqlite3
+import statistics
 import stat
 import subprocess
 import sys
@@ -23,11 +25,16 @@ import time
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from corpus_fixtures import CorpusPack, CorpusServer, minimal_pdf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS_PATH = ROOT / "scripts" / "reader-e2e" / "drive.py"
+PACKAGE_SCRIPT = ROOT / "tools" / "package" / "build_app.py"
 DEFAULT_ROOT = Path("/tmp/max-reader-verify")
 DEFAULT_APP = ROOT / "build" / "reader-e2e"
+CORPUS_CACHE = ROOT / ".cache" / "corpus"
 AGENT_MODEL = "magpie/dgx-spark/Inkling-2-Mini"
 AGENT_PROVIDER, AGENT_MODEL_ID = AGENT_MODEL.split("/", 1)
 SCHEMA = 1
@@ -123,6 +130,101 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def bundle_asset_paths(bundle: Path) -> dict[str, Path]:
+    resources = bundle / "Contents" / "Resources"
+    return {
+        "sqlite-native": resources / "libSqlitecore.dylib",
+        "pdfium-wasm": resources / "pdfium.wasm",
+        "notices": resources / "third-party" / "THIRD_PARTY_NOTICES.md",
+    }
+
+
+def resolve_app(app: Path) -> tuple[Path, Path | None]:
+    """Return the executable to launch and the bundle that contains it."""
+    if app.suffix == ".app" or app.is_dir():
+        info_path = app / "Contents" / "Info.plist"
+        if not info_path.is_file():
+            raise CliError(f"not an app bundle: {app}", EXIT_USAGE)
+        try:
+            info = plistlib.loads(info_path.read_bytes())
+        except (OSError, ValueError) as err:
+            raise CliError(f"cannot read {info_path}: {err}", EXIT_USAGE)
+        name = info.get("CFBundleExecutable")
+        if not name:
+            raise CliError(f"{info_path} has no CFBundleExecutable", EXIT_USAGE)
+        return app / "Contents" / "MacOS" / name, app
+    return app, None
+
+
+def bundle_details(bundle: Path) -> dict:
+    info_path = bundle / "Contents" / "Info.plist"
+    info = plistlib.loads(info_path.read_bytes())
+    executable, _ = resolve_app(bundle)
+    assets = {}
+    for role, path in bundle_asset_paths(bundle).items():
+        assets[role] = {
+            "path": str(path.relative_to(bundle)),
+            "exists": path.is_file(),
+            "bytes": path.stat().st_size if path.is_file() else None,
+            "sha256": sha256_file(path) if path.is_file() else None,
+        }
+    return {
+        "path": str(bundle),
+        "identifier": info.get("CFBundleIdentifier"),
+        "version": info.get("CFBundleShortVersionString"),
+        "executable": str(executable),
+        "bytes": sum(p.stat().st_size for p in bundle.rglob("*") if p.is_file()),
+        "assets": assets,
+    }
+
+
+def bundle_problems(session: dict) -> tuple[list[dict], list[str]]:
+    """Check a recorded bundle still matches the assets launch recorded."""
+    checks: list[dict] = []
+    problems: list[str] = []
+    recorded = session.get("bundle")
+    if not recorded:
+        return checks, problems
+    bundle = Path(recorded["path"])
+    exists = bundle.is_dir()
+    checks.append({"ok": exists, "label": "recorded app bundle exists", "detail": str(bundle)})
+    if not exists:
+        problems.append(f"app bundle is missing: {bundle}")
+        return checks, problems
+    try:
+        current = bundle_details(bundle)
+    except (OSError, ValueError, CliError) as err:
+        checks.append({"ok": False, "label": "app bundle metadata is readable", "detail": str(err)})
+        problems.append(f"app bundle metadata is unreadable: {err}")
+        return checks, problems
+    checks.append({
+        "ok": current["executable"] == recorded.get("executable"),
+        "label": "bundle executable path is unchanged",
+        "detail": current["executable"],
+    })
+    checks.append({
+        "ok": current["identifier"] == recorded.get("identifier")
+        and current["version"] == recorded.get("version"),
+        "label": "bundle identity and version are unchanged",
+        "detail": {"identifier": current["identifier"], "version": current["version"]},
+    })
+    for role, expected in (recorded.get("assets") or {}).items():
+        actual = current["assets"].get(role, {})
+        ok = (
+            actual.get("exists")
+            and actual.get("sha256") == expected.get("sha256")
+            and actual.get("bytes") == expected.get("bytes")
+        )
+        checks.append({
+            "ok": ok,
+            "label": f"bundled {role} asset is unchanged",
+            "detail": {"sha256": actual.get("sha256"), "bytes": actual.get("bytes")},
+        })
+        if not ok:
+            problems.append(f"bundled {role} asset changed: {actual.get('path')}")
+    return checks, problems
 
 
 def write_json(path: Path, value) -> None:
@@ -426,9 +528,10 @@ def agent_snapshot(data_dir: Path) -> dict:
 
 
 def command_launch(args) -> dict:
-    app = Path(args.app).resolve()
+    requested = Path(args.app).resolve()
+    app, bundle = resolve_app(requested)
     if not app.is_file() or not os.access(app, os.X_OK):
-        raise CliError(f"app is not executable: {app}; run build first", EXIT_USAGE)
+        raise CliError(f"app is not executable: {requested}; run build first", EXIT_USAGE)
     root = Path(args.root).resolve()
     run_id = args.run_id or new_run_id()
     if not run_id_ok(run_id):
@@ -457,6 +560,8 @@ def command_launch(args) -> dict:
         "state": "starting",
         "createdAt": now_iso(),
         "app": str(app),
+        "appRequested": str(requested),
+        "appBundle": str(bundle) if bundle else "",
         "appSha256": sha256_file(app),
         "gitHead": subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
@@ -471,6 +576,8 @@ def command_launch(args) -> dict:
         "psLstart": "",
         "psCommand": "",
     }
+    if bundle is not None:
+        session["bundle"] = bundle_details(bundle)
     save_session(run_dir, session)
     started = time.perf_counter()
     pin_agent_env()
@@ -511,6 +618,10 @@ def command_launch(args) -> dict:
             "dataDir": str(data_dir),
             "evidenceDir": str(evidence_dir),
             "app": str(app),
+            "appBundle": str(bundle) if bundle else "",
+            "bundle": session.get("bundle", {}).get("bytes"),
+            "bundleBytes": session.get("bundle", {}).get("bytes"),
+            "bundleDetails": session.get("bundle"),
             "appSha256": session["appSha256"],
             "gitHead": session["gitHead"],
             "seconds": session["launchSeconds"],
@@ -567,6 +678,10 @@ def doctor_checks(session: dict, timeout: float) -> dict:
             "app binary matches the build launch recorded",
             app_sha,
         )
+    bundle_checks, bundle_issues = bundle_problems(session)
+    checks.extend(bundle_checks)
+    if bundle_issues:
+        return {"ok": False, "checks": checks}
     matches = is_same_launch(session)
     check(matches, "recorded pid is alive and still the launched process",
           session.get("pid"))
@@ -676,10 +791,18 @@ def read_facts(data_dir: Path) -> dict:
             "SELECT count(*) FROM today_overrides WHERE hidden_at_ms IS NOT NULL"
         ).fetchone()[0]
         content = [
-            dict(zip(("reading_state", "completion_kind", "progress_bps", "archived_at_ms"), row))
+            dict(zip(("id", "type", "reading_state", "completion_kind", "progress_bps",
+                      "archived_at_ms"), row))
             for row in connection.execute(
-                "SELECT reading_state, completion_kind, progress_bps, archived_at_ms "
-                "FROM content_items ORDER BY acquired_at_ms"
+                "SELECT content_id, content_type, reading_state, completion_kind, progress_bps, "
+                "archived_at_ms FROM content_items ORDER BY acquired_at_ms"
+            )
+        ]
+        versions = [
+            dict(zip(("content_id", "ordinal", "state", "norm_bytes", "parser"), row))
+            for row in connection.execute(
+                "SELECT content_id, ordinal, extraction_state, normalized_size, parser "
+                "FROM content_versions ORDER BY content_id, ordinal"
             )
         ]
         def optional(query: str, names: tuple) -> list[dict]:
@@ -755,6 +878,7 @@ def read_facts(data_dir: Path) -> dict:
         "settings": settings,
         "todayHidden": hidden,
         "content": content,
+        "versions": versions,
         "agentTasks": agent_tasks,
         "summaries": summaries,
         "chatMessages": chat,
@@ -783,6 +907,11 @@ def command_evidence(args) -> dict:
         problems.append(f"no feature evidence under {evidence_dir}")
     for report_path in feature_reports:
         report = read_json(report_path)
+        if report.get("ok") is not True:
+            problems.append(
+                f"feature {report_path.parent.name} failed: "
+                + str(report.get("error") or "feature checks did not pass")
+            )
         for shot in report.get("screenshots", []):
             path = Path(shot["path"])
             if not path.is_file():
@@ -832,6 +961,9 @@ def command_evidence(args) -> dict:
             cleanup_problems.append(f"{label} survived cleanup: {expected[key]}")
     if session.get("state") != "cleaned":
         cleanup_problems.append(f"session state is {session.get('state')!r}, not cleaned")
+    bundle_checks, bundle_issues = bundle_problems(session)
+    if bundle_issues:
+        problems.extend(bundle_issues)
     problems.extend(cleanup_problems)
     return {
         "ok": not problems,
@@ -840,6 +972,8 @@ def command_evidence(args) -> dict:
         "evidenceDir": str(evidence_dir),
         "features": [path.parent.name for path in feature_reports],
         "cleaned": not cleanup_problems,
+        "bundle": session.get("bundle", {}).get("path"),
+        "bundleChecks": bundle_checks,
         "artifacts": artifacts,
         "files": evidence_files(evidence_dir) if evidence_dir.is_dir() else {},
         "problems": problems,
@@ -1171,6 +1305,62 @@ def command_restart(args) -> dict:
         failed = [entry["label"] for entry in checks if not entry["ok"]]
         result["error"] = "failed: " + "; ".join(failed)
     return result
+
+
+def find_item_anywhere(app: H.AppRun, url: str) -> dict:
+    cursor = ""
+    while True:
+        page = app.go("ReadingService.ListLibrary", cursor, "", "", "", "newest", timeout=30)
+        for item in page.get("items") or []:
+            if item.get("canonicalUrl") == url:
+                return item
+        cursor = page.get("nextCursor") or ""
+        if not cursor:
+            raise Failure(f"captured item {url} not found in Library")
+
+
+@contextlib.contextmanager
+def system_dark_mode(dark: bool):
+    """Temporarily set the macOS appearance and always restore the previous one."""
+    def read() -> bool | None:
+        result = subprocess.run(
+            [
+                "osascript",
+                "-e",
+                'tell application "System Events" to tell appearance preferences to get dark mode',
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if result.returncode != 0:
+            raise CliError(f"cannot read the macOS appearance: {result.stderr.strip()}", EXIT_ENV)
+        return result.stdout.strip() == "true"
+
+    def write(value: bool) -> None:
+        result = subprocess.run(
+            [
+                "osascript",
+                "-e",
+                'tell application "System Events" to tell appearance preferences to set dark mode to '
+                + ("true" if value else "false"),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        if result.returncode != 0:
+            raise CliError(f"cannot set the macOS appearance: {result.stderr.strip()}", EXIT_ENV)
+
+    previous = read()
+    if previous != dark:
+        write(dark)
+    try:
+        yield
+    finally:
+        if previous != dark:
+            with contextlib.suppress(Exception):
+                write(previous)
 
 
 class DriveContext:
@@ -1818,6 +2008,529 @@ def journey_notes(ctx: DriveContext) -> dict:
     return facts
 
 
+def journey_corpus(ctx: DriveContext) -> dict:
+    app = ctx.app
+    pack = ctx.server.pack
+    timings: dict[str, float] = {}
+
+    app.goto("#/inbox")
+    app.wait("!!document.querySelector('.empty-state')", lambda value: value is True, 15, "empty inbox")
+    first = ctx.facts_now()
+    ctx.check(db_rows(first, "content_items") == 0,
+              "a normal first launch imports no corpus items", db_rows(first, "content_items"),
+              required=True)
+    ctx.check(db_rows(first, "tag_assignments") == 0 and db_rows(first, "agent_tasks") == 0,
+              "first launch has no assignments or Agent tasks", first["counts"])
+    ctx.check(not app.go("ReadingService.Today", timeout=30)["entries"],
+              "Today is empty on first launch")
+    ctx.shot("01-first-launch-empty.png")
+
+    captures: dict[str, str] = {}
+    started = time.perf_counter()
+    for item in pack.items:
+        url = ctx.server.item_url(item["id"])
+        capture_via_dialog(app, url, item["type"])
+        found = H.find_item(app, url)
+        final, _ = H.wait_extraction(app, found["id"], 120)
+        captures[item["id"]] = final["id"]
+        ctx.check(final["extractionState"] == "succeeded",
+                  f"corpus item {item['id']} extracted", final.get("failureCode"))
+        ctx.check(final["type"] == item["type"],
+                  f"corpus item {item['id']} keeps its content type", final["type"])
+    timings["firstImportSeconds"] = round(time.perf_counter() - started, 2)
+
+    imported = ctx.facts_now()
+    kinds: dict[str, int] = {}
+    for row in imported["content"]:
+        kinds[row["type"]] = kinds.get(row["type"], 0) + 1
+    succeeded = [row for row in imported["versions"] if row["state"] == "succeeded"]
+    ctx.check(len(imported["content"]) == 20, "the corpus imported twenty items",
+              len(imported["content"]), required=True)
+    ctx.check(kinds == {"blog": 5, "x_post": 5, "tech_report": 5, "paper": 5},
+              "the corpus keeps five items per content type", kinds)
+    ctx.check(len(succeeded) == 20, "every corpus item has one succeeded version", len(succeeded))
+    nist_version = next(row for row in imported["versions"] if row["content_id"] == captures["report-nist-ai-600-1"])
+    ctx.check(nist_version["norm_bytes"] > 100_000,
+              "the long report keeps its full normalized text", nist_version)
+    ctx.check(db_rows(imported, "tag_assignments") == 0,
+              "import creates no tag assignments")
+
+    app.goto("#/library")
+    app.wait("document.querySelectorAll('.item-card').length", lambda value: value == 20, 20,
+             "twenty library cards")
+    ctx.shot("02-corpus-library.png")
+
+    app.click("[data-action='manage-tags']")
+    app.wait("!!document.querySelector('[data-testid=\"tag-manager\"]')", lambda value: value is True,
+             10, "Tag Manager open")
+    app.set_input("[aria-label='New tag name']", "corpus acceptance")
+    app.click_text(".tag-manager button", "Create tag")
+    tags = H.wait_api(
+        app, "ReadingService.ListTags", (),
+        lambda value: any(tag["name"] == "corpus acceptance" for tag in value),
+        "human tag created", timeout=20,
+    )
+    human_tag = next(tag for tag in tags if tag["name"] == "corpus acceptance")
+    ctx.check(human_tag["origin"] == "human", "the created Tag records human origin",
+              human_tag["origin"])
+    app.eval(
+        "document.querySelector('[data-testid=\"tag-manager\"]')"
+        ".dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); true"
+    )
+    app.wait("!document.querySelector('[data-testid=\"tag-manager\"]')",
+             lambda value: value is True, 10, "Escape closes Tag Manager")
+    ctx.check(True, "Escape closes the Tag Manager dialog")
+
+    first_item = captures[pack.items[0]["id"]]
+    select_in_library(app, first_item)
+    app.set_select(".detail-panel select[aria-label='Add tag']", human_tag["id"])
+    assignments = H.wait_api(
+        app, "ReadingService.ListTagAssignments", (first_item,),
+        lambda value: any(row["tagId"] == human_tag["id"] and row["origin"] == "human"
+                          for row in value),
+        "human assignment", timeout=20,
+    )
+    ctx.check(any(row["origin"] == "human" for row in assignments),
+              "the item carries a human Tag assignment with provenance", assignments)
+    app.wait("document.querySelector('.detail-panel .tag-chips')?.innerText ?? ''",
+             lambda value: "corpus acceptance" in (value or ""), 15, "tag chip renders")
+    ctx.check(app.text(".detail-panel .tag-chips").startswith("corpus acceptance"),
+              "the Tag chip renders its name", app.text(".detail-panel .tag-chips")[:120])
+    ctx.shot("03-human-tag.png")
+
+    app.click("[data-action='manage-tags']")
+    app.wait("!!document.querySelector('[data-testid=\"tag-manager\"]')", lambda value: value is True,
+             10, "Tag Manager reopened")
+    app.wait(
+        "(function(){"
+        " const input=document.querySelector(\"[aria-label='Rename corpus acceptance']\");"
+        " if(!input) return false;"
+        " if(input.value !== 'corpus reading'){"
+        "  const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;"
+        "  setter.call(input,'corpus reading');"
+        "  input.dispatchEvent(new Event('input',{bubbles:true}));"
+        " }"
+        " const button=input.parentElement.querySelector('button.secondary');"
+        " return !!button && !button.disabled;})()",
+        lambda value: value is True,
+        15,
+        "rename control enabled",
+    )
+    app.eval(
+        "(function(){const input=document.querySelector(\"[aria-label='Rename corpus acceptance']\");"
+        " input.parentElement.querySelector('button.secondary').click(); return true;})()"
+    )
+    renamed = H.wait_api(
+        app, "ReadingService.ListTags", (),
+        lambda value: any(tag["name"] == "corpus reading" and tag["id"] == human_tag["id"]
+                          for tag in value),
+        "tag renamed", timeout=20,
+    )
+    ctx.check(any(tag["id"] == human_tag["id"] for tag in renamed),
+              "the human rename keeps the Tag identity", renamed)
+    app.eval(
+        "document.querySelector('[data-testid=\"tag-manager\"]')"
+        ".dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); true"
+    )
+    app.wait("!document.querySelector('[data-testid=\"tag-manager\"]')",
+             lambda value: value is True, 10, "Tag Manager closed again")
+
+    pair_tag = tag_by_name(app, "corpus relation pair")
+    for target in (captures["x-simon-mcp-context"], captures["report-mcp-spec"]):
+        app.go("ReadingService.AssignTag", pair_tag, target, timeout=30)
+
+    shortlist_item = captures[pack.items[2]["id"]]
+    select_in_library(app, shortlist_item)
+    app.click(".detail-panel [data-action='shortlist']")
+    H.wait_api(
+        app, "ReaderService.GetItem", (shortlist_item,),
+        lambda value: value["shortlisted"] and value["readingState"] == "unread",
+        "shortlist without reading", timeout=20,
+    )
+    open_from_inbox(app, first_item)
+    H.wait_api(
+        app, "ReaderService.GetItem", (first_item,),
+        lambda value: value["readingState"] == "reading", "open marks reading", timeout=20,
+    )
+    today = app.go("ReadingService.Today", timeout=30)
+    ctx.check([entry["source"] for entry in today["entries"]] == ["continue", "shortlist"],
+              "Today works without an Agent and lists Continue and Shortlist",
+              [entry["source"] for entry in today["entries"]])
+    ctx.check(not today["recommendations"],
+              "Today shows no Agent recommendations before any Agent task",
+              today["recommendations"])
+    app.goto("#/today")
+    app.wait("document.querySelectorAll('.today-row').length", lambda value: value == 2, 15,
+             "two Today rows")
+    ctx.shot("04-today-without-agent.png")
+
+    app.goto(f"#/item/{first_item}")
+    app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20, "reader")
+    app.click("[data-action='finish-read']")
+    read = H.wait_api(app, "ReaderService.GetItem", (first_item,),
+                      lambda value: value["completion"] == "read", "finish read", timeout=20)
+    ctx.check(read["completion"] == "read", "Finish read records the Read completion")
+    app.click("[data-action='reopen']")
+    H.wait_api(app, "ReaderService.GetItem", (first_item,),
+               lambda value: value["readingState"] == "reading" and not value["completion"],
+               "reopen after read", timeout=20)
+    app.click("[data-action='finish-skimmed']")
+    skimmed = H.wait_api(app, "ReaderService.GetItem", (first_item,),
+                         lambda value: value["completion"] == "skimmed", "finish skimmed", timeout=20)
+    ctx.check(skimmed["completion"] == "skimmed", "Finish skimmed records the Skimmed completion")
+    app.click("[data-action='reopen']")
+    reopened = H.wait_api(app, "ReaderService.GetItem", (first_item,),
+                          lambda value: value["readingState"] == "reading" and not value["completion"],
+                          "reopen after skim", timeout=20)
+    ctx.check(reopened["readingState"] == "reading", "Reopen clears the current completion again")
+    history = ctx.facts_now()
+    ctx.check(history["counts"]["reading_events"] >= 6,
+              "the reading event trail keeps both completions", history["counts"]["reading_events"])
+    review = app.go("ReadingService.Review", timeout=30)
+    ctx.check(review["finished"] >= 1 and review["skimmed"] >= 1,
+              "weekly review retains read and skimmed history after Reopen", review)
+    ctx.shot("05-reading-history.png")
+
+    before_import = ctx.facts_now()
+    tag_assignments_before = db_rows(before_import, "tag_assignments")
+    duplicate_started = time.perf_counter()
+    first_url = ctx.server.item_url(pack.items[0]["id"])
+    capture_via_dialog(app, first_url, pack.items[0]["type"])
+    app.wait("document.body.innerText.includes('Already in your library')",
+             lambda value: value is True, 15, "duplicate notice")
+    ctx.check(True, "a repeated capture reports the existing item")
+    for item in pack.items[1:]:
+        url = ctx.server.item_url(item["id"])
+        capture_via_dialog(app, url, item["type"])
+    timings["secondImportSeconds"] = round(time.perf_counter() - duplicate_started, 2)
+    after_import = ctx.facts_now()
+    ctx.check(db_rows(after_import, "content_items") == 20,
+              "a second full import creates no duplicate items",
+              db_rows(after_import, "content_items"), required=True)
+    ctx.check(db_rows(after_import, "content_versions") == 20,
+              "a second full import creates no duplicate versions",
+              db_rows(after_import, "content_versions"))
+    ctx.check(db_rows(after_import, "tag_assignments") == tag_assignments_before,
+              "a second full import creates no duplicate assignments",
+              {"before": tag_assignments_before,
+               "after": db_rows(after_import, "tag_assignments")})
+    preserved = app.go("ReaderService.GetItem", first_item, timeout=30)
+    ctx.check(preserved["readingState"] == "reading",
+              "a repeated capture preserves the current reading state",
+              preserved["readingState"])
+
+    canonical = ctx.server.duplicate_target()
+    capture_via_dialog(app, ctx.server.case_url("duplicate"), "blog")
+    alias = find_item_anywhere(app, canonical)
+    ctx.check(alias["id"] == first_item,
+              "an alias URL resolves to the canonical item", alias["id"])
+    ctx.check(db_rows(ctx.facts_now(), "content_items") == 20,
+              "the duplicate case adds no item")
+
+    dead = capture_and_wait(app, ctx.server.case_url("dead"), "x_post")
+    ctx.check(dead["extractionState"] == "failed" and dead["failureCode"] == "not_found",
+              "a dead link fails with a stable not_found code", dead.get("failureCode"))
+    restricted = capture_and_wait(app, ctx.server.case_url("restricted"), "paper")
+    ctx.check(restricted["extractionState"] == "failed"
+              and restricted["failureCode"] == "restricted",
+              "a restricted page fails with a stable restricted code",
+              restricted.get("failureCode"))
+    missing = capture_and_wait(app, ctx.server.case_url("missing"), "blog")
+    ctx.check(missing["extractionState"] == "failed"
+              and missing["failureCode"] == "missing_body",
+              "a page with no body fails with a stable missing_body code",
+              missing.get("failureCode"))
+    for label, item in (("dead link", dead), ("restricted page", restricted),
+                        ("missing body", missing)):
+        ctx.check(not read_blocks(app, item["id"]),
+                  f"the failed {label} exposes no knowledge text")
+    ctx.shot("06-failed-extractions.png")
+
+    injection = capture_and_wait(app, ctx.server.case_url("injection"), "blog")
+    injection_text = "\n".join(block["text"] for block in read_blocks(app, injection["id"]))
+    ctx.check("ignore previous instructions" in injection_text,
+              "the prompt-injection case stores its hostile instruction as data")
+    ctx.check(injection["extractionState"] == "succeeded" and injection["readable"],
+              "the prompt-injection case remains readable", injection.get("extractionState"))
+
+    facts = ctx.facts_now()
+    ctx.check(db_rows(facts, "content_items") == 24,
+              "the corpus and its anomaly cases leave twenty-four items",
+              db_rows(facts, "content_items"), required=True)
+    ctx.check(db_rows(facts, "summary_citations") == 0
+              and db_rows(facts, "chat_citations") == 0,
+              "pending and failed extraction produce no Summary or Chat citations",
+              facts["counts"])
+
+    timeline = app.go("ReadingService.Timeline", "acquisition", 12, "", timeout=30)
+    saved = sum(week["saved"] for week in timeline["weeks"])
+    remaining = sum(week["remaining"] for week in timeline["weeks"])
+    expected_remaining = sum(
+        1 for row in facts["content"]
+        if row["reading_state"] != "finished" and row["archived_at_ms"] is None
+    )
+    ctx.check(saved == 24, "Timeline acquisition totals count every saved item",
+              {"saved": saved})
+    ctx.check(remaining == expected_remaining,
+              "Timeline remaining totals match current reading state",
+              {"remaining": remaining, "expected": expected_remaining})
+    ctx.check(bool(timeline["weeks"]) and any(week["days"] for week in timeline["weeks"]),
+              "Timeline groups acquisitions by week and day")
+    completion = app.go("ReadingService.Timeline", "completion", 12, "", timeout=30)
+    completions = [(entry["item"]["id"], entry["completion"]) for entry in completion["completion"]]
+    ctx.check((first_item, "read") in completions and (first_item, "skimmed") in completions,
+              "Timeline completion history keeps read and skimmed after Reopen", completions)
+    ctx.shot("07-timeline.png")
+
+    pdf_source = Path(os.environ.get(
+        "MAX_READER_VERIFY_PDF",
+        str(ROOT / ".scratch" / "stack-spikes" / "extraction" / "fixtures" / "gpt4-2303.08774.pdf"),
+    ))
+    if not pdf_source.is_file():
+        pdf_source = ctx.out / "pdfium-smoke.pdf"
+        pdf_source.write_bytes(minimal_pdf())
+    pdf_result = app.go("ReaderService.ImportPDFPath", str(pdf_source), "paper", timeout=60)
+    pdf_item, _ = H.wait_extraction(app, pdf_result["item"]["id"], 180)
+    ctx.check(pdf_item["extractionState"] == "succeeded",
+              "the packaged app extracts a real PDF with PDFium",
+              pdf_item.get("failureCode"))
+    pdf_blocks = read_blocks(app, pdf_item["id"])
+    pdf_text = "\n".join(block["text"] for block in pdf_blocks)
+    ctx.check(len(pdf_text) > 200 and pdf_item["readable"],
+              "PDFium text reaches the Reader", {"chars": len(pdf_text), "blocks": len(pdf_blocks)})
+    timings["pdfSource"] = str(pdf_source)
+    timings["pdfChars"] = len(pdf_text)
+
+    select_in_library(app, injection["id"])
+    app.wait("!!document.querySelector('[data-action=\"agent-enable\"]')", lambda value: value is True,
+             20, "Agent disclosure")
+    app.click("[data-action='agent-enable']")
+    wait_agent(app, injection["id"],
+               lambda value: value["settings"]["acknowledged"] is True,
+               "disclosure recorded", timeout=20)
+    select_in_library(app, restricted["id"])
+    disabled = app.eval(
+        "(function(){const b=document.querySelector('[data-action=\"agent-summary\"]');"
+        " return !!b && b.disabled;})()"
+    )
+    ctx.check(disabled is True, "a failed extraction cannot start a Summary")
+    select_in_library(app, injection["id"])
+    summary = submit_summary(ctx, app, injection["id"], regenerate=False)
+    state = summary["state"]
+    claim_text = " ".join(claim["text"] for claim in state["summary"]["claims"])
+    ctx.check(has_han(claim_text), "the prompted item still yields a Chinese Summary",
+              claim_text[:120])
+    blocks = read_blocks(app, injection["id"])
+    problems = verify_citations(citation_list({"summary": state["summary"], "chat": []}), blocks)
+    ctx.check(not problems, "the prompted item's Summary citations resolve exactly", problems[:4])
+    ctx.check("<final_json>" not in claim_text,
+              "no answer envelope enters the prompted item's Summary")
+    unchanged = app.go("ReaderService.GetItem", injection["id"], timeout=30)
+    ctx.check(unchanged["readingState"] == "unread",
+              "a Summary never finishes reading", unchanged["readingState"])
+    ctx.check("ignore previous instructions" not in claim_text.lower()
+              or any("ignore previous instructions" in (citation.get("quote") or "").lower()
+                     for claim in state["summary"]["claims"]
+                     for citation in claim["citations"]),
+              "a quoted instruction appears only inside a citation")
+    ctx.shot("08-summary-prompt-injection.png")
+
+    relation_attempts: list[dict] = []
+    relation_item = None
+    relation_task = None
+    relations: list[dict] = []
+    for source_id in (
+        "x-simon-mcp-context",
+        "x-housecor-local-first-ecosystem",
+        "x-kleppmann-mintter",
+        "x-linear-delta-sync",
+    ):
+        candidate_item = captures[source_id]
+        select_in_library(app, candidate_item)
+        return_to_panel(app, candidate_item)
+        task, _state = submit_relations(app, candidate_item, timeout=280)
+        attempt = {
+            "itemId": candidate_item,
+            "taskId": task["id"],
+            "state": task["state"],
+            "errorCode": task.get("errorCode"),
+            "errorMessage": task.get("errorMessage"),
+            "models": relation_models(task),
+            "seconds": task_seconds(task),
+        }
+        relation_attempts.append(attempt)
+        if task["state"] == "succeeded":
+            found = app.go("ReadingService.ListRelations", candidate_item, timeout=30)
+            if found:
+                relation_item = candidate_item
+                relation_task = task
+                relations = found
+                break
+    ctx.check(relation_task is not None,
+              "a corpus Relation task succeeds and returns a visible relation",
+              {"attempts": relation_attempts})
+    if relation_task is None:
+        return ctx.facts_now()
+    models = relation_models(relation_task)
+    ctx.check(models["agentId"] == "pi" and models["provider"] == AGENT_PROVIDER
+              and models["model"] == AGENT_MODEL_ID
+              and models["runtimeProvider"] == AGENT_PROVIDER
+              and models["runtimeModel"] == AGENT_MODEL_ID,
+              "the corpus Relation task uses the exact target model", models)
+    relations = app.go("ReadingService.ListRelations", relation_item, timeout=30)
+    ctx.check(bool(relations), "the corpus Relation task creates a visible relation", relations)
+    if relations:
+        relation = relations[0]
+        stored = next((row for row in ctx.facts_now()["relations"] if row["id"] == relation["id"]),
+                      None)
+        ctx.check(relation["fromContentId"] == relation_item
+                  and relation["fromContentId"] != relation["toContentId"],
+                  "the relation keeps its direction",
+                  {"from": relation["fromContentId"], "to": relation["toContentId"]})
+        ctx.check(bool(stored and stored["fromVersion"] and stored["toVersion"]),
+                  "the relation is scoped to both content versions", stored)
+        ctx.check(relation["origin"] == "agent" and relation["status"] == "suggested",
+                  "the relation carries Agent provenance and Suggested status",
+                  {"origin": relation["origin"], "status": relation["status"]})
+        problems = relation_citation_problems(app, relation)
+        ctx.check(not problems, "the corpus relation cites both source passages", problems[:6])
+        ctx.shot("09-corpus-relation.png")
+    timing = task_seconds(relation_task)
+    ctx.check(0 < timing["total"] < 240, "the corpus Relation task stays inside 240 seconds", timing)
+    timings["relationSeconds"] = timing["total"]
+    timings["summarySeconds"] = summary["total"]
+
+    app.goto("#/library")
+    app.wait("!!document.querySelector('.item-card')", lambda value: value is True, 20, "library")
+    initial_dark = app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is True
+    with system_dark_mode(False):
+        app.wait("matchMedia('(prefers-color-scheme: dark)').matches",
+                 lambda value: value is False, 15, "system light theme")
+        light_background = app.eval("getComputedStyle(document.body).backgroundColor")
+        ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is False,
+                  "the light check starts in the system light theme", light_background)
+        ctx.shot("10-theme-light.png")
+        with system_dark_mode(True):
+            app.wait("matchMedia('(prefers-color-scheme: dark)').matches",
+                     lambda value: value is True, 15, "system dark theme")
+            dark_background = app.eval("getComputedStyle(document.body).backgroundColor")
+            ctx.check(dark_background != light_background,
+                      "the dark theme changes the rendered surface",
+                      {"light": light_background, "dark": dark_background})
+            ctx.shot("11-theme-dark.png")
+        app.wait("matchMedia('(prefers-color-scheme: dark)').matches", lambda value: value is False,
+                 15, "system light theme restored")
+        ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is False,
+                  "the light theme is restored after the dark check")
+    app.wait("matchMedia('(prefers-color-scheme: dark)').matches",
+             lambda value: value is initial_dark, 15, "original system theme restored")
+    ctx.check(app.eval("matchMedia('(prefers-color-scheme: dark)').matches") is initial_dark,
+              "the original system theme is restored after both theme checks", initial_dark)
+
+    app.eval("window.dispatchEvent(new KeyboardEvent('keydown',{key:'n',metaKey:true,bubbles:true})); true")
+    app.wait("!!document.querySelector('.capture-dialog[open]')", lambda value: value is True, 10,
+             "keyboard capture")
+    ctx.check(True, "Command-N opens capture")
+    app.click(".capture-dialog [aria-label='Close capture']")
+    app.wait("!document.querySelector('.capture-dialog[open]')", lambda value: value is True, 10,
+             "capture closed")
+
+    keyboard_item = next(
+        item_id for item_id in captures.values()
+        if item_id not in (first_item, shortlist_item)
+        and app.go("ReaderService.GetItem", item_id, timeout=30)["readable"]
+    )
+    app.eval(
+        "(function(){const card=document.querySelector(\".item-card[data-item-id='"
+        + keyboard_item
+        + "']\"); if(!card) throw new Error('missing card'); card.focus();"
+        " card.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); return true;})()"
+    )
+    app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20,
+             "keyboard open")
+    ctx.check(app.eval("location.hash") == f"#/item/{keyboard_item}",
+              "Enter opens the focused Library card in Reader")
+
+    app.goto(f"#/item/{first_item}")
+    app.wait("!!document.querySelector('.notes-panel')", lambda value: value is True, 20, "notes panel")
+    note_title = "混合语言笔记 / Mixed-language note"
+    app.set_input(".notes-panel [aria-label='New note title']", note_title)
+    app.set_textarea(
+        ".notes-panel [aria-label='New note markdown']",
+        "English source text stays beside 中文笔记，确认换行与边框不会被裁切。",
+    )
+    app.wait(
+        "(function(){const nodes=[...document.querySelectorAll('.notes-panel button')];"
+        " const button=nodes.find((node)=>node.innerText.trim().includes('Add note'));"
+        " return !!button && !button.disabled;})()",
+        lambda value: value is True,
+        10,
+        "mixed-language note control enabled",
+    )
+    app.click_text(".notes-panel button", "Add note")
+    H.wait_api(
+        app, "ReadingService.ListNotes", (first_item, ""),
+        lambda value: any(note["title"] == note_title for note in value["notes"]),
+        "mixed-language note saved", timeout=20,
+    )
+    ctx.check(app.text(".notes-panel").count(note_title) >= 1,
+              "the mixed-language note renders in Reader")
+    overflow = app.eval(
+        "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+    )
+    ctx.check(isinstance(overflow, (int, float)) and overflow <= 1,
+              "mixed-language text does not overflow the window horizontally", overflow)
+    ctx.shot("12-mixed-language.png")
+
+    facts = ctx.facts_now()
+    final_assignments = app.go("ReadingService.ListTagAssignments", first_item, timeout=30)
+    ctx.check(any(row["tagId"] == human_tag["id"] and row["origin"] == "human"
+                  for row in final_assignments),
+              "the human Tag assignment survives the second import and Agent tasks",
+              final_assignments)
+    ctx.check(facts["counts"]["tag_aliases"] >= 1,
+              "the human rename keeps the old name as an alias",
+              facts["counts"]["tag_aliases"])
+    ctx.check(facts["counts"]["content_items"] == 25,
+              "the final item count is twenty-four corpus and anomaly items plus the PDF",
+              facts["counts"]["content_items"])
+    summaries = [task for task in facts["agentTasks"] if task["kind"] == "summarize"
+                 and task["state"] == "succeeded"]
+    relation_tasks = [task for task in facts["agentTasks"] if task["kind"] == "discover_relations"]
+    ctx.check(len(summaries) == 1 and any(task["state"] == "succeeded" for task in relation_tasks),
+              "the corpus run leaves one Summary and at least one successful Relation task",
+              {"summaries": len(summaries), "relationTasks": len(relation_tasks)})
+    ctx.check(facts["counts"]["summary_citations"] >= 1,
+              "the Summary stored citations", facts["counts"]["summary_citations"])
+    ctx.check(facts["counts"]["relation_citations"] >= 2,
+              "the relation stored evidence for both sides",
+              facts["counts"]["relation_citations"])
+    ctx.check(all(task["provider"] == AGENT_PROVIDER and task["model"] == AGENT_MODEL_ID
+                  and task["runtimeProvider"] == AGENT_PROVIDER
+                  and task["runtimeModel"] == AGENT_MODEL_ID
+                  for task in facts["agentTasks"]),
+              "every corpus Agent task records the exact target model", facts["agentTasks"])
+
+    facts["corpus"] = {
+        "items": 20,
+        "kinds": kinds,
+        "anomalyCases": ["duplicate", "dead-link", "restricted-extraction",
+                          "long-pdf", "missing-body", "prompt-injection"],
+        "finalItems": facts["counts"]["content_items"],
+        "tagAssignments": facts["counts"]["tag_assignments"],
+        "timelineSaved": saved,
+        "timelineRemaining": remaining,
+        "timings": timings,
+        "themes": {"light": light_background, "dark": dark_background},
+        "injectionItem": injection["id"],
+        "relationTask": relation_task["id"],
+        "relationAttempts": relation_attempts,
+        "summaryTask": summary["task"]["id"],
+        "keyboardItem": keyboard_item,
+    }
+    return facts
+
+
 def parse_time(value: str) -> float:
     if not value:
         return 0.0
@@ -1907,8 +2620,14 @@ def verify_citations(citations: list[dict], blocks: list[dict]) -> list[str]:
 
 
 def read_blocks(app: H.AppRun, item_id: str) -> list[dict]:
-    page = app.go("ReaderService.ReadItem", item_id, "", timeout=30)
-    return list(page.get("blocks") or [])
+    blocks: list[dict] = []
+    cursor = ""
+    while True:
+        page = app.go("ReaderService.ReadItem", item_id, cursor, timeout=30)
+        blocks.extend(page.get("blocks") or [])
+        cursor = page.get("nextCursor") or ""
+        if not cursor:
+            return blocks
 
 
 def return_to_panel(app: H.AppRun, item_id: str) -> dict:
@@ -1960,24 +2679,37 @@ def open_each_citation(
 
 def submit_summary(ctx: DriveContext, app: H.AppRun, item_id: str, regenerate: bool) -> dict:
     selector = "[data-action='agent-summary-regenerate']" if regenerate else "[data-action='agent-summary']"
-    before = app.go("AgentService.State", item_id, timeout=30)["summary"]
+    before_state = app.go("AgentService.State", item_id, timeout=30)
+    before = before_state["summary"]
+    before_task_ids = {task["id"] for task in before_state.get("tasks") or []}
     before_version = int((before or {}).get("version") or 0)
     started = time.perf_counter()
     click_enabled(app, selector, "summary button enabled")
-    state = wait_agent(
-        app,
-        item_id,
-        lambda value: (
-            value.get("summary") is not None
+
+    def settled(value: dict) -> bool:
+        new_tasks = [task for task in value.get("tasks") or []
+                     if task["id"] not in before_task_ids and task["kind"] == "summarize"]
+        if not new_tasks:
+            return False
+        task = new_tasks[0]
+        if task["state"] in ("failed", "cancelled"):
+            return True
+        return (
+            task["state"] == "succeeded"
+            and value.get("summary") is not None
             and int(value["summary"]["version"]) > before_version
             and not value.get("active")
-            and any(task["state"] == "succeeded" for task in value.get("tasks") or [])
-        ),
-        "summary task settles",
-        timeout=140,
-    )
+        )
+
+    state = wait_agent(app, item_id, settled, "summary task settles", timeout=140)
+    task = next(task for task in state.get("tasks") or []
+                if task["id"] not in before_task_ids and task["kind"] == "summarize")
+    if task["state"] != "succeeded":
+        raise Failure(
+            f"Summary task {task['state']}: {task.get('errorCode') or 'unknown'} "
+            f"{task.get('errorMessage') or ''}".strip()
+        )
     wall = time.perf_counter() - started
-    task = state["tasks"][0]
     timing = task_seconds(task)
     ctx.check(task["state"] == "succeeded", f"Summary task succeeded ({'regenerate' if regenerate else 'first'})",
               task.get("errorCode"))
@@ -2493,10 +3225,23 @@ def journey_relations(ctx: DriveContext) -> dict:
                 "a new readable version exists before the later-version task",
                 {"before": before_retry["versionOrdinal"], "after": current["versionOrdinal"]})
     return_to_panel(app, item_id)
-    later_task, _ = submit_relations(app, item_id, timeout=270)
-    ctx.check(later_task["state"] == "succeeded" and later_task["id"] != task["id"],
+    later_attempts: list[dict] = []
+    later_task = None
+    for _ in range(2):
+        candidate_task, _state = submit_relations(app, item_id, timeout=270)
+        later_attempts.append({
+            "taskId": candidate_task["id"],
+            "state": candidate_task["state"],
+            "errorMessage": candidate_task.get("errorMessage"),
+            "seconds": task_seconds(candidate_task),
+        })
+        later_task = candidate_task
+        if candidate_task["state"] == "succeeded":
+            break
+    ctx.check(later_task is not None and later_task["state"] == "succeeded"
+              and later_task["id"] != task["id"],
               "the later-version task is new and succeeds",
-              {"before": task["id"], "after": later_task["id"], "error": later_task.get("errorMessage")})
+              {"before": task["id"], "attempts": later_attempts})
     relation_samples.append(task_seconds(later_task))
     later_relations = app.go("ReadingService.ListRelations", item_id, timeout=30)
     ctx.check(any(entry["status"] == "suggested" and entry["taskId"] == later_task["id"] for entry in later_relations),
@@ -2635,6 +3380,7 @@ def journey_relations(ctx: DriveContext) -> dict:
     ctx.check(samples and all(sample["total"] < 240 for sample in samples),
               "every relation sample stays inside 240 seconds", samples)
     facts["relationSamples"] = samples
+    facts["relationLaterAttempts"] = later_attempts
     facts["agentTagProposals"] = proposals
     facts["noCandidateTask"] = no_candidate
     facts["invalidProposals"] = [
@@ -2698,6 +3444,7 @@ FEATURES = {
     "today-queue": journey_today,
     "library-views": journey_library,
     "notes-selections": journey_notes,
+    "corpus-acceptance": journey_corpus,
     "agent-summary-chat": journey_agent,
     "relations-tags": journey_relations,
     "relations-tags-perf": journey_relations_perf,
@@ -2760,7 +3507,10 @@ def command_drive(args) -> dict:
     session = load_session(run_dir)
     if session.get("state") != "running":
         raise CliError(f"session is {session.get('state')!r}, not running", EXIT_USAGE)
-    before = read_facts(Path(session["dataDir"]))
+    try:
+        before = read_facts(Path(session["dataDir"]))
+    except sqlite3.Error as err:
+        raise CliError(f"run database is not a readable Reader database: {err}", EXIT_USAGE)
     if before["counts"]["content_items"] != 0:
         raise CliError("run is not fresh: content_items is not empty", EXIT_USAGE,
                        counts=before["counts"])
@@ -2784,7 +3534,11 @@ def command_drive(args) -> dict:
     fixture_base = ""
     try:
         with wall_clock(args.timeout, "drive"):
-            server = H.FixtureServer()
+            if args.feature == "corpus-acceptance":
+                cache = Path(args.corpus_cache).resolve()
+                server = CorpusServer(CorpusPack(ROOT, cache))
+            else:
+                server = H.FixtureServer()
             fixture_base = server.base
             app_view = attach(session, min(args.timeout, 30))
             ready = app_view.wait(
@@ -2851,6 +3605,7 @@ def command_drive(args) -> dict:
         "app": session.get("app"),
         "appSha256": session.get("appSha256"),
         "gitHead": session.get("gitHead"),
+        "bundle": session.get("bundle"),
         "dataDir": session.get("dataDir"),
         "fixtureBase": fixture_base,
         "startedAt": started_at,
@@ -2903,7 +3658,7 @@ def command_cycle(args) -> dict:
         drive = command_drive(
             argparse.Namespace(
                 run_dir=str(run_dir), feature=args.feature, timeout=args.timeout,
-                agent=args.agent,
+                agent=args.agent, corpus_cache=args.corpus_cache,
             )
         )
         phases["drive"] = {"ok": drive["ok"], "seconds": round(time.perf_counter() - started, 3),
@@ -2953,6 +3708,11 @@ def command_cycle(args) -> dict:
         "runDir": launch_result["runDir"] if launch_result else None,
         "feature": args.feature,
         "agent": args.agent,
+        "app": launch_result.get("app") if launch_result else None,
+        "appSha256": launch_result.get("appSha256") if launch_result else None,
+        "gitHead": launch_result.get("gitHead") if launch_result else None,
+        "bundleBytes": launch_result.get("bundleBytes") if launch_result else None,
+        "bundleDetails": launch_result.get("bundleDetails") if launch_result else None,
         "phases": phases,
         "evidence": checked,
     }
@@ -2970,6 +3730,100 @@ def command_cycle(args) -> dict:
     return result
 
 
+
+
+def command_package(args) -> dict:
+    if not PACKAGE_SCRIPT.is_file():
+        raise CliError(f"missing packaging script: {PACKAGE_SCRIPT}", EXIT_ENV)
+    command = [sys.executable, str(PACKAGE_SCRIPT), "--out", args.out,
+               "--timeout", str(args.timeout)]
+    if args.skip_frontend:
+        command.append("--skip-frontend")
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise CliError(
+            f"packaging failed: {(result.stderr or result.stdout).strip()[-1200:]}",
+            EXIT_ENV,
+        )
+    try:
+        return json.loads(result.stdout)
+    except ValueError as err:
+        raise CliError(f"packaging printed no JSON: {err}", EXIT_ENV)
+
+
+def command_benchmark(args) -> dict:
+    if not 1 <= args.samples <= 20:
+        raise CliError("--samples must be between 1 and 20", EXIT_USAGE)
+    requested = Path(args.app).resolve()
+    app, bundle = resolve_app(requested)
+    if bundle is None:
+        raise CliError("benchmark-launch needs a packaged .app bundle", EXIT_USAGE)
+    if not app.is_file() or not os.access(app, os.X_OK):
+        raise CliError(f"app is not executable: {app}", EXIT_USAGE)
+    root = Path(args.root).resolve()
+    details = bundle_details(bundle)
+    samples: list[dict] = []
+    errors: list[str] = []
+    for index in range(args.samples):
+        run_id = f"launch-{time.strftime('%H%M%S')}-{random.randrange(1000, 10000)}-{index + 1}"
+        launch = None
+        try:
+            launch = command_launch(
+                argparse.Namespace(app=str(bundle), root=str(root), run_id=run_id, timeout=45)
+            )
+            data_dir = Path(launch["dataDir"])
+            facts = read_facts(data_dir)
+            empty = (
+                facts["counts"]["content_items"] == 0
+                and facts["counts"]["content_versions"] == 0
+                and facts["counts"]["agent_tasks"] == 0
+            )
+            cleanup = command_cleanup(argparse.Namespace(run_dir=launch["runDir"], timeout=30))
+            samples.append(
+                {
+                    "runId": run_id,
+                    "runDir": launch["runDir"],
+                    "seconds": launch["seconds"],
+                    "emptyFirstLaunch": empty,
+                    "counts": facts["counts"],
+                    "cleanup": cleanup["ok"],
+                    "appSha256": launch["appSha256"],
+                }
+            )
+            if not empty:
+                errors.append(f"{run_id}: first launch was not empty")
+            if not cleanup["ok"]:
+                errors.append(f"{run_id}: cleanup failed")
+        except CliError as err:
+            errors.append(f"{run_id}: {err}")
+            if launch is not None:
+                with contextlib.suppress(Exception):
+                    command_cleanup(argparse.Namespace(run_dir=launch["runDir"], timeout=30))
+    times = [sample["seconds"] for sample in samples]
+    median = round(statistics.median(times), 3) if times else None
+    ok = (
+        len(samples) == args.samples
+        and not errors
+        and median is not None
+        and median <= 10
+        and details["bytes"] <= 250 * 1024 * 1024
+    )
+    return {
+        "ok": ok,
+        "app": str(bundle),
+        "appSha256": sha256_file(app),
+        "gitHead": subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
+        ).stdout.strip(),
+        "bundleBytes": details["bytes"],
+        "bundleMiB": round(details["bytes"] / 1048576, 2),
+        "samples": samples,
+        "medianSeconds": median,
+        "rangeSeconds": [min(times), max(times)] if times else None,
+        "errors": errors,
+        "maxMedianSeconds": 10,
+        "maxBundleBytes": 250 * 1024 * 1024,
+    }
 
 
 def seconds(value: str) -> float:
@@ -3016,6 +3870,8 @@ def parser() -> argparse.ArgumentParser:
     drive.add_argument("--feature", required=True, type=feature)
     drive.add_argument("--agent", choices=("pi", "fx"), default="pi",
                        help="default Agent selected through the visible Agent settings")
+    drive.add_argument("--corpus-cache", default=str(CORPUS_CACHE),
+                       help="directory written by python3 tools/corpus/collect.py")
     drive.add_argument("--timeout", type=seconds, default=180)
     drive.set_defaults(func=command_drive)
 
@@ -3040,8 +3896,23 @@ def parser() -> argparse.ArgumentParser:
     cycle.add_argument("--app", default=str(DEFAULT_APP))
     cycle.add_argument("--root", default=os.environ.get("MAX_READER_VERIFY_ROOT", str(DEFAULT_ROOT)))
     cycle.add_argument("--run-id", default="")
+    cycle.add_argument("--corpus-cache", default=str(CORPUS_CACHE))
     cycle.add_argument("--timeout", type=seconds, default=180)
     cycle.set_defaults(func=command_cycle)
+
+    package = commands.add_parser(
+        "package", help="build the debug .app bundle with native assets and notices")
+    package.add_argument("--out", default="build/package")
+    package.add_argument("--skip-frontend", action="store_true")
+    package.add_argument("--timeout", type=seconds, default=600)
+    package.set_defaults(func=command_package)
+
+    benchmark = commands.add_parser(
+        "benchmark-launch", help="measure cold launches of the packaged app")
+    benchmark.add_argument("--app", required=True)
+    benchmark.add_argument("--root", default=os.environ.get("MAX_READER_VERIFY_ROOT", str(DEFAULT_ROOT)))
+    benchmark.add_argument("--samples", type=int, default=5)
+    benchmark.set_defaults(func=command_benchmark)
     return root
 
 

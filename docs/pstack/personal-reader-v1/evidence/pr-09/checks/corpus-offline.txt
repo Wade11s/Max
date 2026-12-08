@@ -1,0 +1,3 @@
+Manifest valid: 20 items (Blog 5, X Post 5, Tech Report 5, Paper 5), 3 clusters, 20 relations, 6 cases
+[offline pass] case-restricted-acm: restricted (expected restricted), 23 chars, replay sha256 39c2d877ed01207a785b1f599c2fcc43d8d7264d48e07a9e8d83b0910e18ef65
+Offline: 1 replay case, 0 failed, 5 live cases need network and were not run, replay bytes 883

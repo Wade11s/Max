@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "kind": "max-reader-debug-package",
+  "createdAt": "2026-12-08T11:10:04Z",
+  "gitHead": "00e0aa8586eba631e9afe3f080d687d2c413f46c",
+  "gitDirty": false,
+  "app": {
+    "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+    "identifier": "com.max.reader",
+    "version": "0.1.0",
+    "executable": "Contents/MacOS/Max Reader",
+    "buildTags": "e2e",
+    "automation": true,
+    "bytes": 35228208,
+    "mib": 33.6,
+    "sha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b"
+  },
+  "assets": [
+    {
+      "role": "sqlite-native",
+      "file": "Contents/Resources/libSqlitecore.dylib",
+      "bytes": 1970160,
+      "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+      "source": "github.com/egoist/mygo v0.11.1 sqlitecore darwin-arm64"
+    },
+    {
+      "role": "pdfium-wasm",
+      "file": "Contents/Resources/pdfium.wasm",
+      "bytes": 6000059,
+      "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+      "source": "github.com/klippa-app/go-pdfium v1.21.6 internal/pdfium_wasm/pdfium.wasm",
+      "linkedIntoBinary": true
+    }
+  ],
+  "notices": [
+    {
+      "component": "MyGo",
+      "file": "Contents/Resources/third-party/licenses/mygo.txt",
+      "bytes": 1074,
+      "sha256": "f0b56f4ab53beb6e18c5e155219c2e2b6000b5475c0ae3ddb3af3894fd9349b4"
+    },
+    {
+      "component": "SQLite",
+      "file": "Contents/Resources/third-party/licenses/sqlite.txt",
+      "bytes": 3416,
+      "sha256": "4931c979bdd84914804062d80b7679ded8bdfc95e08df166286a6e62c7e6ee4d"
+    },
+    {
+      "component": "readeck readability",
+      "file": "Contents/Resources/third-party/licenses/readeck-readability.txt",
+      "bytes": 1072,
+      "sha256": "d6dc6e3f1d3793e428ad2ddfb16cdf9cf2c3f4e23084e73e8ac37d7899183311"
+    },
+    {
+      "component": "PDFium",
+      "file": "Contents/Resources/third-party/licenses/pdfium.txt",
+      "bytes": 11750,
+      "sha256": "7ed65e20ba03fa7160945a56c3f6b86b0e84060d18509bcc8629c42949503b55"
+    },
+    {
+      "component": "wazero",
+      "file": "Contents/Resources/third-party/licenses/wazero.txt",
+      "bytes": 11349,
+      "sha256": "c46f033d017a5af71a1de0105ec56c41bd47f81a0bbdf779fffe316336dc7c1f"
+    },
+    {
+      "component": "ACP Go SDK",
+      "file": "Contents/Resources/third-party/licenses/acp-go-sdk.txt",
+      "bytes": 11354,
+      "sha256": "3cf3fec4549ad049b3defd633001ce9e89923cdaee3d45d5ff4686750706e3cd"
+    }
+  ],
+  "checks": [
+    {
+      "ok": true,
+      "label": "release build excludes the automation plugin",
+      "detail": 0
+    },
+    {
+      "ok": true,
+      "label": "debug build links the automation plugin",
+      "detail": 57
+    },
+    {
+      "ok": true,
+      "label": "bundled PDFium module matches go-pdfium",
+      "detail": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+    },
+    {
+      "ok": true,
+      "label": "the same PDFium module is linked into the app binary",
+      "detail": "f418f31e8d51cbc3"
+    },
+    {
+      "ok": true,
+      "label": "MyGo SQLite native library is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/libSqlitecore.dylib"
+    },
+    {
+      "ok": true,
+      "label": "SQLite native library matches MyGo's published darwin-arm64 build",
+      "detail": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+    },
+    {
+      "ok": true,
+      "label": "MyGo notice is in the bundle",
+      "detail": "mygo"
+    },
+    {
+      "ok": true,
+      "label": "SQLite notice is in the bundle",
+      "detail": "sqlite"
+    },
+    {
+      "ok": true,
+      "label": "readeck readability notice is in the bundle",
+      "detail": "readeck-readability"
+    },
+    {
+      "ok": true,
+      "label": "PDFium notice is in the bundle",
+      "detail": "pdfium"
+    },
+    {
+      "ok": true,
+      "label": "wazero notice is in the bundle",
+      "detail": "wazero"
+    },
+    {
+      "ok": true,
+      "label": "ACP Go SDK notice is in the bundle",
+      "detail": "acp-go-sdk"
+    },
+    {
+      "ok": true,
+      "label": "debug app bundle exists",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+    },
+    {
+      "ok": true,
+      "label": "app bundle stays under 250 MiB",
+      "detail": {
+        "bytes": 35228208,
+        "mib": 33.6
+      }
+    },
+    {
+      "ok": true,
+      "label": "packaged executable was built with -tags e2e",
+      "detail": "e2e"
+    }
+  ],
+  "seconds": 10.233
+}

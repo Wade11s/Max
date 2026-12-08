@@ -1,0 +1,167 @@
+{
+  "ok": true,
+  "manifest": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/asset-manifest.json",
+  "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+  "bundleBytes": 35228208,
+  "bundleMiB": 33.6,
+  "checks": [
+    {
+      "ok": true,
+      "label": "app bundle exists",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+    },
+    {
+      "ok": true,
+      "label": "bundle identifier matches the manifest",
+      "detail": "com.max.reader"
+    },
+    {
+      "ok": true,
+      "label": "bundle executable exists",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+    },
+    {
+      "ok": true,
+      "label": "bundle executable matches the manifest",
+      "detail": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b"
+    },
+    {
+      "ok": true,
+      "label": "bundle records the e2e build tag",
+      "detail": "e2e"
+    },
+    {
+      "ok": true,
+      "label": "debug executable links the automation plugin",
+      "detail": null
+    },
+    {
+      "ok": true,
+      "label": "bundle byte count is unchanged",
+      "detail": {
+        "recorded": 35228208,
+        "actual": 35228208
+      }
+    },
+    {
+      "ok": true,
+      "label": "bundle stays under 250 MiB",
+      "detail": 33.6
+    },
+    {
+      "ok": true,
+      "label": "sqlite-native asset is present",
+      "detail": "Contents/Resources/libSqlitecore.dylib"
+    },
+    {
+      "ok": true,
+      "label": "sqlite-native asset size is unchanged",
+      "detail": 1970160
+    },
+    {
+      "ok": true,
+      "label": "sqlite-native asset hash is unchanged",
+      "detail": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+    },
+    {
+      "ok": true,
+      "label": "pdfium-wasm asset is present",
+      "detail": "Contents/Resources/pdfium.wasm"
+    },
+    {
+      "ok": true,
+      "label": "pdfium-wasm asset size is unchanged",
+      "detail": 6000059
+    },
+    {
+      "ok": true,
+      "label": "pdfium-wasm asset hash is unchanged",
+      "detail": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+    },
+    {
+      "ok": true,
+      "label": "PDFium module matches go-pdfium",
+      "detail": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+    },
+    {
+      "ok": true,
+      "label": "the full PDFium module is linked into the executable",
+      "detail": null
+    },
+    {
+      "ok": true,
+      "label": "SQLite native library matches MyGo's published build",
+      "detail": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+    },
+    {
+      "ok": true,
+      "label": "third-party notice index is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party"
+    },
+    {
+      "ok": true,
+      "label": "mygo license text is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/mygo.txt"
+    },
+    {
+      "ok": true,
+      "label": "mygo is named in the notice index",
+      "detail": "mygo"
+    },
+    {
+      "ok": true,
+      "label": "sqlite license text is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/sqlite.txt"
+    },
+    {
+      "ok": true,
+      "label": "sqlite is named in the notice index",
+      "detail": "sqlite"
+    },
+    {
+      "ok": true,
+      "label": "readeck-readability license text is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/readeck-readability.txt"
+    },
+    {
+      "ok": true,
+      "label": "readeck-readability is named in the notice index",
+      "detail": "readeck readability"
+    },
+    {
+      "ok": true,
+      "label": "pdfium license text is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/pdfium.txt"
+    },
+    {
+      "ok": true,
+      "label": "pdfium is named in the notice index",
+      "detail": "pdfium"
+    },
+    {
+      "ok": true,
+      "label": "wazero license text is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/wazero.txt"
+    },
+    {
+      "ok": true,
+      "label": "wazero is named in the notice index",
+      "detail": "wazero"
+    },
+    {
+      "ok": true,
+      "label": "acp-go-sdk license text is in the bundle",
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/acp-go-sdk.txt"
+    },
+    {
+      "ok": true,
+      "label": "acp-go-sdk is named in the notice index",
+      "detail": "acp go sdk"
+    },
+    {
+      "ok": true,
+      "label": "a fresh release build excludes the automation plugin",
+      "detail": 0
+    }
+  ]
+}

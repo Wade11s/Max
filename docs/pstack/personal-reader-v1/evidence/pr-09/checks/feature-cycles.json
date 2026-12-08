@@ -1,0 +1,707 @@
+{
+  "ok": true,
+  "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+  "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
+  "runs": [
+    {
+      "ok": true,
+      "runId": "final4-capture-inbox",
+      "runDir": "/private/tmp/max-reader-final-verify/runs/final4-capture-inbox",
+      "feature": "capture-inbox",
+      "agent": "pi",
+      "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+      "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+      "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
+      "bundleBytes": 35228208,
+      "bundleDetails": {
+        "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "identifier": "com.max.reader",
+        "version": "0.1.0",
+        "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+        "bytes": 35228208,
+        "assets": {
+          "sqlite-native": {
+            "path": "Contents/Resources/libSqlitecore.dylib",
+            "exists": true,
+            "bytes": 1970160,
+            "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+          },
+          "pdfium-wasm": {
+            "path": "Contents/Resources/pdfium.wasm",
+            "exists": true,
+            "bytes": 6000059,
+            "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+          },
+          "notices": {
+            "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+            "exists": true,
+            "bytes": 3596,
+            "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+          }
+        }
+      },
+      "phases": {
+        "launch": {
+          "ok": true,
+          "seconds": 1.312,
+          "pid": 74344
+        },
+        "doctor": {
+          "ok": true,
+          "seconds": 0.129
+        },
+        "drive": {
+          "ok": true,
+          "seconds": 2.637,
+          "checks": 13,
+          "screenshots": 4
+        },
+        "cleanup": {
+          "ok": true,
+          "seconds": 0.312
+        },
+        "evidence": {
+          "ok": true,
+          "seconds": 0.009
+        }
+      },
+      "evidence": {
+        "ok": true,
+        "runId": "final4-capture-inbox",
+        "runDir": "/private/tmp/max-reader-final-verify/runs/final4-capture-inbox",
+        "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final4-capture-inbox/evidence",
+        "features": [
+          "capture-inbox"
+        ],
+        "cleaned": true,
+        "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "bundleChecks": [
+          {
+            "ok": true,
+            "label": "recorded app bundle exists",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+          },
+          {
+            "ok": true,
+            "label": "bundle executable path is unchanged",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+          },
+          {
+            "ok": true,
+            "label": "bundle identity and version are unchanged",
+            "detail": {
+              "identifier": "com.max.reader",
+              "version": "0.1.0"
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled sqlite-native asset is unchanged",
+            "detail": {
+              "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+              "bytes": 1970160
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled pdfium-wasm asset is unchanged",
+            "detail": {
+              "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+              "bytes": 6000059
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled notices asset is unchanged",
+            "detail": {
+              "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c",
+              "bytes": 3596
+            }
+          }
+        ],
+        "artifacts": [
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-capture-inbox/evidence/capture-inbox/01-empty-inbox.png",
+            "sha256": "805d602fafd64a4803a64e73aaf436d8f93a159b5563a96191d5e74fd3f9c697"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-capture-inbox/evidence/capture-inbox/02-capture-dialog.png",
+            "sha256": "eb69e49784a6368d47fe549fd132208d309b14d34a3af4c0c1a71797cd6d9b37"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-capture-inbox/evidence/capture-inbox/03-inbox-row.png",
+            "sha256": "7d6a970202fc5fe37f025ffc385dc8d74e25eb0ccbd640b10846601ff148401d"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-capture-inbox/evidence/capture-inbox/04-restricted-reader.png",
+            "sha256": "9dd9c029582b73d183f248e786debf743cf0a2dcf93a06aa9ab81586cd78ed45"
+          }
+        ],
+        "files": {
+          "app.log": "a299e05c99899024d7537ea7cc7e335aabae4c8737925f50c593329482cccd35",
+          "capture-inbox/01-empty-inbox.png": "805d602fafd64a4803a64e73aaf436d8f93a159b5563a96191d5e74fd3f9c697",
+          "capture-inbox/02-capture-dialog.png": "eb69e49784a6368d47fe549fd132208d309b14d34a3af4c0c1a71797cd6d9b37",
+          "capture-inbox/03-inbox-row.png": "7d6a970202fc5fe37f025ffc385dc8d74e25eb0ccbd640b10846601ff148401d",
+          "capture-inbox/04-restricted-reader.png": "9dd9c029582b73d183f248e786debf743cf0a2dcf93a06aa9ab81586cd78ed45",
+          "capture-inbox/evidence.json": "4f7c285f0806ef83d49eb8677a09859c33379355569b5eb1883be8835b5ced41",
+          "capture-inbox/report.md": "fc280b515b6a356b0ae4fdf8d91bf43dbb1d1fa247791d0272f32efe7d6b711b",
+          "cleanup.json": "8686734359cfb08eba0132c9c98e44b6a27a91d5e4a3c29a556e895804daf5a8"
+        },
+        "problems": []
+      }
+    },
+    {
+      "ok": true,
+      "runId": "final4-reader-controls",
+      "runDir": "/private/tmp/max-reader-final-verify/runs/final4-reader-controls",
+      "feature": "reader-controls",
+      "agent": "pi",
+      "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+      "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+      "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
+      "bundleBytes": 35228208,
+      "bundleDetails": {
+        "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "identifier": "com.max.reader",
+        "version": "0.1.0",
+        "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+        "bytes": 35228208,
+        "assets": {
+          "sqlite-native": {
+            "path": "Contents/Resources/libSqlitecore.dylib",
+            "exists": true,
+            "bytes": 1970160,
+            "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+          },
+          "pdfium-wasm": {
+            "path": "Contents/Resources/pdfium.wasm",
+            "exists": true,
+            "bytes": 6000059,
+            "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+          },
+          "notices": {
+            "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+            "exists": true,
+            "bytes": 3596,
+            "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+          }
+        }
+      },
+      "phases": {
+        "launch": {
+          "ok": true,
+          "seconds": 0.839,
+          "pid": 76923
+        },
+        "doctor": {
+          "ok": true,
+          "seconds": 0.108
+        },
+        "drive": {
+          "ok": true,
+          "seconds": 1.131,
+          "checks": 18,
+          "screenshots": 3
+        },
+        "cleanup": {
+          "ok": true,
+          "seconds": 0.321
+        },
+        "evidence": {
+          "ok": true,
+          "seconds": 0.011
+        }
+      },
+      "evidence": {
+        "ok": true,
+        "runId": "final4-reader-controls",
+        "runDir": "/private/tmp/max-reader-final-verify/runs/final4-reader-controls",
+        "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final4-reader-controls/evidence",
+        "features": [
+          "reader-controls"
+        ],
+        "cleaned": true,
+        "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "bundleChecks": [
+          {
+            "ok": true,
+            "label": "recorded app bundle exists",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+          },
+          {
+            "ok": true,
+            "label": "bundle executable path is unchanged",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+          },
+          {
+            "ok": true,
+            "label": "bundle identity and version are unchanged",
+            "detail": {
+              "identifier": "com.max.reader",
+              "version": "0.1.0"
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled sqlite-native asset is unchanged",
+            "detail": {
+              "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+              "bytes": 1970160
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled pdfium-wasm asset is unchanged",
+            "detail": {
+              "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+              "bytes": 6000059
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled notices asset is unchanged",
+            "detail": {
+              "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c",
+              "bytes": 3596
+            }
+          }
+        ],
+        "artifacts": [
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-reader-controls/evidence/reader-controls/01-reader-open.png",
+            "sha256": "89fd10fe26ea4c90a590de25c68e7a62ffd55061eb37f3b885fcc151cfa96cd9"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-reader-controls/evidence/reader-controls/02-reader-finished.png",
+            "sha256": "c15b49d7ff06d9052399db2f00651cdcb80792089e64573866a387c3ac0cb898"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-reader-controls/evidence/reader-controls/03-reader-archived.png",
+            "sha256": "9ea56b40cdbec0a83f6dae65891217360a5ccb8a4849d98b766ff9be02c113b9"
+          }
+        ],
+        "files": {
+          "app.log": "85af214041550cea6eeb8a1d292eef627869831164d317a91e1e213a1eb411d9",
+          "cleanup.json": "6c0b24f58f57ddd0f01ad90318846f9292e8325c3f12b8bbf07a2b77d9f427c7",
+          "reader-controls/01-reader-open.png": "89fd10fe26ea4c90a590de25c68e7a62ffd55061eb37f3b885fcc151cfa96cd9",
+          "reader-controls/02-reader-finished.png": "c15b49d7ff06d9052399db2f00651cdcb80792089e64573866a387c3ac0cb898",
+          "reader-controls/03-reader-archived.png": "9ea56b40cdbec0a83f6dae65891217360a5ccb8a4849d98b766ff9be02c113b9",
+          "reader-controls/evidence.json": "798089cd3fcdd12eebcf9adaa79a28e578b564bd1198de1876a7d527026bcd58",
+          "reader-controls/report.md": "d06530375ccc82ffbd34c53268d13eb97111dc3e2994f6006d366fdf26986e15"
+        },
+        "problems": []
+      }
+    },
+    {
+      "ok": true,
+      "runId": "final4-today-queue",
+      "runDir": "/private/tmp/max-reader-final-verify/runs/final4-today-queue",
+      "feature": "today-queue",
+      "agent": "pi",
+      "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+      "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+      "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
+      "bundleBytes": 35228208,
+      "bundleDetails": {
+        "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "identifier": "com.max.reader",
+        "version": "0.1.0",
+        "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+        "bytes": 35228208,
+        "assets": {
+          "sqlite-native": {
+            "path": "Contents/Resources/libSqlitecore.dylib",
+            "exists": true,
+            "bytes": 1970160,
+            "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+          },
+          "pdfium-wasm": {
+            "path": "Contents/Resources/pdfium.wasm",
+            "exists": true,
+            "bytes": 6000059,
+            "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+          },
+          "notices": {
+            "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+            "exists": true,
+            "bytes": 3596,
+            "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+          }
+        }
+      },
+      "phases": {
+        "launch": {
+          "ok": true,
+          "seconds": 1.083,
+          "pid": 78480
+        },
+        "doctor": {
+          "ok": true,
+          "seconds": 0.139
+        },
+        "drive": {
+          "ok": true,
+          "seconds": 1.273,
+          "checks": 14,
+          "screenshots": 2
+        },
+        "cleanup": {
+          "ok": true,
+          "seconds": 0.284
+        },
+        "evidence": {
+          "ok": true,
+          "seconds": 0.008
+        }
+      },
+      "evidence": {
+        "ok": true,
+        "runId": "final4-today-queue",
+        "runDir": "/private/tmp/max-reader-final-verify/runs/final4-today-queue",
+        "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final4-today-queue/evidence",
+        "features": [
+          "today-queue"
+        ],
+        "cleaned": true,
+        "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "bundleChecks": [
+          {
+            "ok": true,
+            "label": "recorded app bundle exists",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+          },
+          {
+            "ok": true,
+            "label": "bundle executable path is unchanged",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+          },
+          {
+            "ok": true,
+            "label": "bundle identity and version are unchanged",
+            "detail": {
+              "identifier": "com.max.reader",
+              "version": "0.1.0"
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled sqlite-native asset is unchanged",
+            "detail": {
+              "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+              "bytes": 1970160
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled pdfium-wasm asset is unchanged",
+            "detail": {
+              "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+              "bytes": 6000059
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled notices asset is unchanged",
+            "detail": {
+              "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c",
+              "bytes": 3596
+            }
+          }
+        ],
+        "artifacts": [
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-today-queue/evidence/today-queue/01-today.png",
+            "sha256": "3e6897ca0e2ae26e532363b9c70728ef8a37a07bc124c3dfa3367d2d672f9e1b"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-today-queue/evidence/today-queue/02-today-restored.png",
+            "sha256": "bb6fee3f945651260c44045028f6b22b802cc555279cd350501a165c40c83eb3"
+          }
+        ],
+        "files": {
+          "app.log": "e65e84eebeebb9eb9c114c15762d20acbca101fbaebe364efbba172a26a98a94",
+          "cleanup.json": "033adb8963f1de9ab8235ffd6e4f7936f66d7383a1add8f016825eda323a9482",
+          "today-queue/01-today.png": "3e6897ca0e2ae26e532363b9c70728ef8a37a07bc124c3dfa3367d2d672f9e1b",
+          "today-queue/02-today-restored.png": "bb6fee3f945651260c44045028f6b22b802cc555279cd350501a165c40c83eb3",
+          "today-queue/evidence.json": "a13f5a5e4ff002633beffb458dc6e0611783bf0ff14510efc03d5876a81210aa",
+          "today-queue/report.md": "8ad6a8ae17f2a8a0d866a99217bfd9ccdc3c63dc2d0647f2de8a4d8f882b5c08"
+        },
+        "problems": []
+      }
+    },
+    {
+      "ok": true,
+      "runId": "final4-library-views",
+      "runDir": "/private/tmp/max-reader-final-verify/runs/final4-library-views",
+      "feature": "library-views",
+      "agent": "pi",
+      "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+      "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+      "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
+      "bundleBytes": 35228208,
+      "bundleDetails": {
+        "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "identifier": "com.max.reader",
+        "version": "0.1.0",
+        "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+        "bytes": 35228208,
+        "assets": {
+          "sqlite-native": {
+            "path": "Contents/Resources/libSqlitecore.dylib",
+            "exists": true,
+            "bytes": 1970160,
+            "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+          },
+          "pdfium-wasm": {
+            "path": "Contents/Resources/pdfium.wasm",
+            "exists": true,
+            "bytes": 6000059,
+            "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+          },
+          "notices": {
+            "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+            "exists": true,
+            "bytes": 3596,
+            "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+          }
+        }
+      },
+      "phases": {
+        "launch": {
+          "ok": true,
+          "seconds": 0.832,
+          "pid": 80043
+        },
+        "doctor": {
+          "ok": true,
+          "seconds": 0.123
+        },
+        "drive": {
+          "ok": true,
+          "seconds": 1.353,
+          "checks": 10,
+          "screenshots": 2
+        },
+        "cleanup": {
+          "ok": true,
+          "seconds": 0.297
+        },
+        "evidence": {
+          "ok": true,
+          "seconds": 0.008
+        }
+      },
+      "evidence": {
+        "ok": true,
+        "runId": "final4-library-views",
+        "runDir": "/private/tmp/max-reader-final-verify/runs/final4-library-views",
+        "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final4-library-views/evidence",
+        "features": [
+          "library-views"
+        ],
+        "cleaned": true,
+        "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "bundleChecks": [
+          {
+            "ok": true,
+            "label": "recorded app bundle exists",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+          },
+          {
+            "ok": true,
+            "label": "bundle executable path is unchanged",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+          },
+          {
+            "ok": true,
+            "label": "bundle identity and version are unchanged",
+            "detail": {
+              "identifier": "com.max.reader",
+              "version": "0.1.0"
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled sqlite-native asset is unchanged",
+            "detail": {
+              "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+              "bytes": 1970160
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled pdfium-wasm asset is unchanged",
+            "detail": {
+              "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+              "bytes": 6000059
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled notices asset is unchanged",
+            "detail": {
+              "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c",
+              "bytes": 3596
+            }
+          }
+        ],
+        "artifacts": [
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-library-views/evidence/library-views/01-library.png",
+            "sha256": "d5048cf1acb6918deb373a80a0846bf184123bb5d7d8f1c264a288cfd840c36f"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-library-views/evidence/library-views/02-library-saved-view.png",
+            "sha256": "b0aa062c5123373993173b6593d01ad24ff25248194ce67af33b5544be9cda38"
+          }
+        ],
+        "files": {
+          "app.log": "122364e154d347fd8a799ebe4ebdc9018df7a58d91dca479d08cf3538d11b780",
+          "cleanup.json": "1e2f352bea6928cde41419fb0359bf3611a94b469eba1216916b86b202e25d7c",
+          "library-views/01-library.png": "d5048cf1acb6918deb373a80a0846bf184123bb5d7d8f1c264a288cfd840c36f",
+          "library-views/02-library-saved-view.png": "b0aa062c5123373993173b6593d01ad24ff25248194ce67af33b5544be9cda38",
+          "library-views/evidence.json": "afe65b6a7588e114cf9909abf180cdc0f695806465963f4da8e1f2d20161516c",
+          "library-views/report.md": "fc8ebac145fe59309a23b3b523315de911949ebd226bc461e3fd6fc1cbbfa3f4"
+        },
+        "problems": []
+      }
+    },
+    {
+      "ok": true,
+      "runId": "final4-notes-selections",
+      "runDir": "/private/tmp/max-reader-final-verify/runs/final4-notes-selections",
+      "feature": "notes-selections",
+      "agent": "pi",
+      "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+      "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+      "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
+      "bundleBytes": 35228208,
+      "bundleDetails": {
+        "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "identifier": "com.max.reader",
+        "version": "0.1.0",
+        "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+        "bytes": 35228208,
+        "assets": {
+          "sqlite-native": {
+            "path": "Contents/Resources/libSqlitecore.dylib",
+            "exists": true,
+            "bytes": 1970160,
+            "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+          },
+          "pdfium-wasm": {
+            "path": "Contents/Resources/pdfium.wasm",
+            "exists": true,
+            "bytes": 6000059,
+            "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+          },
+          "notices": {
+            "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+            "exists": true,
+            "bytes": 3596,
+            "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+          }
+        }
+      },
+      "phases": {
+        "launch": {
+          "ok": true,
+          "seconds": 0.869,
+          "pid": 81667
+        },
+        "doctor": {
+          "ok": true,
+          "seconds": 0.114
+        },
+        "drive": {
+          "ok": true,
+          "seconds": 1.143,
+          "checks": 14,
+          "screenshots": 2
+        },
+        "cleanup": {
+          "ok": true,
+          "seconds": 0.376
+        },
+        "evidence": {
+          "ok": true,
+          "seconds": 0.008
+        }
+      },
+      "evidence": {
+        "ok": true,
+        "runId": "final4-notes-selections",
+        "runDir": "/private/tmp/max-reader-final-verify/runs/final4-notes-selections",
+        "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final4-notes-selections/evidence",
+        "features": [
+          "notes-selections"
+        ],
+        "cleaned": true,
+        "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+        "bundleChecks": [
+          {
+            "ok": true,
+            "label": "recorded app bundle exists",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+          },
+          {
+            "ok": true,
+            "label": "bundle executable path is unchanged",
+            "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+          },
+          {
+            "ok": true,
+            "label": "bundle identity and version are unchanged",
+            "detail": {
+              "identifier": "com.max.reader",
+              "version": "0.1.0"
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled sqlite-native asset is unchanged",
+            "detail": {
+              "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+              "bytes": 1970160
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled pdfium-wasm asset is unchanged",
+            "detail": {
+              "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+              "bytes": 6000059
+            }
+          },
+          {
+            "ok": true,
+            "label": "bundled notices asset is unchanged",
+            "detail": {
+              "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c",
+              "bytes": 3596
+            }
+          }
+        ],
+        "artifacts": [
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-notes-selections/evidence/notes-selections/01-selection-toolbar.png",
+            "sha256": "d907de720e2fac524314d6c3d5249ffa3e5f0a2374dea72cf537d1b00e7ffad6"
+          },
+          {
+            "path": "/private/tmp/max-reader-final-verify/runs/final4-notes-selections/evidence/notes-selections/02-notes-source.png",
+            "sha256": "343d6152e34e4105023b66279652f37004ae2abee5630470bd308fa79c76534f"
+          }
+        ],
+        "files": {
+          "app.log": "dce76f0e8e73822141b64767af187e266f67dd53993e56787cdecc41eb41a2a5",
+          "cleanup.json": "4d8e8658c4674e9546dc2c1f5c0a451cd9cb151ac7ba4808c18150acd9b43926",
+          "notes-selections/01-selection-toolbar.png": "d907de720e2fac524314d6c3d5249ffa3e5f0a2374dea72cf537d1b00e7ffad6",
+          "notes-selections/02-notes-source.png": "343d6152e34e4105023b66279652f37004ae2abee5630470bd308fa79c76534f",
+          "notes-selections/evidence.json": "b076eea8e0f0b44048901ef2024e40764fdd9debe888ec02a805717e3e565b39",
+          "notes-selections/report.md": "7c9208e9b682f3227fc40ae2c20730ac64a3bd60584a6aefe1ea7d261c70d8cf"
+        },
+        "problems": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "ok": true,
+  "runId": "final4-agent-summary-chat",
+  "runDir": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat",
+  "feature": "agent-summary-chat",
+  "agent": "pi",
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+  "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+  "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
+  "bundleBytes": 35228208,
+  "bundleDetails": {
+    "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+    "identifier": "com.max.reader",
+    "version": "0.1.0",
+    "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+    "bytes": 35228208,
+    "assets": {
+      "sqlite-native": {
+        "path": "Contents/Resources/libSqlitecore.dylib",
+        "exists": true,
+        "bytes": 1970160,
+        "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+      },
+      "pdfium-wasm": {
+        "path": "Contents/Resources/pdfium.wasm",
+        "exists": true,
+        "bytes": 6000059,
+        "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+      },
+      "notices": {
+        "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+        "exists": true,
+        "bytes": 3596,
+        "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+      }
+    }
+  },
+  "phases": {
+    "launch": {
+      "ok": true,
+      "seconds": 0.819,
+      "pid": 83205
+    },
+    "doctor": {
+      "ok": true,
+      "seconds": 0.12
+    },
+    "drive": {
+      "ok": true,
+      "seconds": 104.33,
+      "checks": 67,
+      "screenshots": 9
+    },
+    "cleanup": {
+      "ok": true,
+      "seconds": 0.307
+    },
+    "evidence": {
+      "ok": true,
+      "seconds": 0.015
+    }
+  },
+  "evidence": {
+    "ok": true,
+    "runId": "final4-agent-summary-chat",
+    "runDir": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat",
+    "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence",
+    "features": [
+      "agent-summary-chat"
+    ],
+    "cleaned": true,
+    "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+    "bundleChecks": [
+      {
+        "ok": true,
+        "label": "recorded app bundle exists",
+        "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+      },
+      {
+        "ok": true,
+        "label": "bundle executable path is unchanged",
+        "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+      },
+      {
+        "ok": true,
+        "label": "bundle identity and version are unchanged",
+        "detail": {
+          "identifier": "com.max.reader",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "ok": true,
+        "label": "bundled sqlite-native asset is unchanged",
+        "detail": {
+          "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+          "bytes": 1970160
+        }
+      },
+      {
+        "ok": true,
+        "label": "bundled pdfium-wasm asset is unchanged",
+        "detail": {
+          "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+          "bytes": 6000059
+        }
+      },
+      {
+        "ok": true,
+        "label": "bundled notices asset is unchanged",
+        "detail": {
+          "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c",
+          "bytes": 3596
+        }
+      }
+    ],
+    "artifacts": [
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/01-agent-disclosure.png",
+        "sha256": "c6da3a8c0f88a5ca7ca21dbef35b8c2fed8343ef1128bc399bcaa7fb87bcde74"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/02-agent-enabled.png",
+        "sha256": "da23316ca8d13ab53b0a20895122da85885748c5d0b27d0e9258978db72b5c5f"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/03-summary.png",
+        "sha256": "eb753a61db501775863135b9944ad2ef114af9406fed91956b1cfa65f3518d35"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/04-citation-open.png",
+        "sha256": "5147c681952c33a2f640ee5cf1ba8ed9bc9e9d2b5ab2f3cb62e32d94bba55c81"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/05-agent-chat.png",
+        "sha256": "d7697f52339e4f1b6811c41aaebb46a95ff67b9052ffad9b32a6fafe77e97ff1"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/06-running.png",
+        "sha256": "04c436758620afa07e076873d89db00eaca9c3e752c9885c189d9be3bcfba99e"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/07-cancelled.png",
+        "sha256": "eab676d46256ba0925ae8d92fcc373b7da9adc9016bac42e1005d32404d16fa6"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/08-agent-switch.png",
+        "sha256": "ac40d97ad8aabdb9d2540c72239b643fe0a980752cc3111d50d52e527c499351"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/09-restart-running.png",
+        "sha256": "8286a75844b823bfacc058eb2bafabf6cec87f49fabc1c27c4c52c0a72c1ff33"
+      }
+    ],
+    "files": {
+      "agent-summary-chat/01-agent-disclosure.png": "c6da3a8c0f88a5ca7ca21dbef35b8c2fed8343ef1128bc399bcaa7fb87bcde74",
+      "agent-summary-chat/02-agent-enabled.png": "da23316ca8d13ab53b0a20895122da85885748c5d0b27d0e9258978db72b5c5f",
+      "agent-summary-chat/03-summary.png": "eb753a61db501775863135b9944ad2ef114af9406fed91956b1cfa65f3518d35",
+      "agent-summary-chat/04-citation-open.png": "5147c681952c33a2f640ee5cf1ba8ed9bc9e9d2b5ab2f3cb62e32d94bba55c81",
+      "agent-summary-chat/05-agent-chat.png": "d7697f52339e4f1b6811c41aaebb46a95ff67b9052ffad9b32a6fafe77e97ff1",
+      "agent-summary-chat/06-running.png": "04c436758620afa07e076873d89db00eaca9c3e752c9885c189d9be3bcfba99e",
+      "agent-summary-chat/07-cancelled.png": "eab676d46256ba0925ae8d92fcc373b7da9adc9016bac42e1005d32404d16fa6",
+      "agent-summary-chat/08-agent-switch.png": "ac40d97ad8aabdb9d2540c72239b643fe0a980752cc3111d50d52e527c499351",
+      "agent-summary-chat/09-restart-running.png": "8286a75844b823bfacc058eb2bafabf6cec87f49fabc1c27c4c52c0a72c1ff33",
+      "agent-summary-chat/evidence.json": "fa0a45dcc92e86999589fc0b140e3af86bef87953abc965457a6bc4e6251a3d5",
+      "agent-summary-chat/report.md": "a0cfe5ed102b15b4de0b22a1b6346bf6845a8b9beecdbe06b415d77ccecba234",
+      "app.log": "9c9594f76c1f3fee2e204e4000c0dc10c05a50cc52108d571aa6e8336e4eb2c4",
+      "cleanup.json": "2375fb7a877a086a551985f54eba58bc798744775ee4cb2706acbb0535cc57f8"
+    },
+    "problems": []
+  }
+}

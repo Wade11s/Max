@@ -1,0 +1,1652 @@
+{
+  "schema": 1,
+  "ok": true,
+  "runId": "corpus-acceptance-cf9f9b4-retry",
+  "feature": "corpus-acceptance",
+  "agent": "pi",
+  "command": "python3 tools/verify/reader_verify.py drive --run-dir /private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry --feature corpus-acceptance --agent pi",
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/verify-pr-09-final/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+  "appSha256": "173d36e1030f404652eb53f407c5b78a18be0ab28bbfbda0824394417e598dc8",
+  "gitHead": "cf9f9b4e37af47903459ac4aa9e1da6db26cd433",
+  "bundle": {
+    "path": "/Users/hwj/Desktop/SI/Max/.worktrees/verify-pr-09-final/build/package/darwin-arm64/Max Reader.app",
+    "identifier": "com.max.reader",
+    "version": "0.1.0",
+    "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/verify-pr-09-final/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+    "bytes": 35228208,
+    "assets": {
+      "sqlite-native": {
+        "path": "Contents/Resources/libSqlitecore.dylib",
+        "exists": true,
+        "bytes": 1970160,
+        "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+      },
+      "pdfium-wasm": {
+        "path": "Contents/Resources/pdfium.wasm",
+        "exists": true,
+        "bytes": 6000059,
+        "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+      },
+      "notices": {
+        "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+        "exists": true,
+        "bytes": 3596,
+        "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+      }
+    }
+  },
+  "dataDir": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/data",
+  "fixtureBase": "http://127.0.0.1:59522",
+  "startedAt": "2026-12-08T11:34:23Z",
+  "finishedAt": "2026-12-08T11:36:37Z",
+  "seconds": 133.907,
+  "checks": [
+    {
+      "ok": true,
+      "label": "a normal first launch imports no corpus items",
+      "detail": 0
+    },
+    {
+      "ok": true,
+      "label": "first launch has no assignments or Agent tasks",
+      "detail": {
+        "content_items": 0,
+        "content_versions": 0,
+        "notes": 0,
+        "note_links": 0,
+        "passages": 0,
+        "highlights": 0,
+        "saved_views": 0,
+        "today_overrides": 0,
+        "reading_events": 0,
+        "tags": 0,
+        "tag_assignments": 0,
+        "tag_aliases": 0,
+        "tag_merges": 0,
+        "tag_audit": 0,
+        "tag_delete_proposals": 0,
+        "relations": 0,
+        "relation_citations": 0,
+        "relation_dismissals": 0,
+        "reading_recommendations": 0,
+        "agent_tasks": 0,
+        "agent_task_inputs": 0,
+        "chat_messages": 0,
+        "chat_citations": 0,
+        "summaries": 0,
+        "summary_claims": 0,
+        "summary_citations": 0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Today is empty on first launch"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-ink-local-first extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-ink-local-first keeps its content type",
+      "detail": "blog"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-linear-delta-sync extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-linear-delta-sync keeps its content type",
+      "detail": "blog"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-reflection-evergreen-notes extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-reflection-evergreen-notes keeps its content type",
+      "detail": "blog"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-matuschak-evergreen-notes extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-matuschak-evergreen-notes keeps its content type",
+      "detail": "blog"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-simon-mcp-prompt-injection extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item blog-simon-mcp-prompt-injection keeps its content type",
+      "detail": "blog"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-kleppmann-mintter extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-kleppmann-mintter keeps its content type",
+      "detail": "x_post"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-housecor-local-first-ecosystem extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-housecor-local-first-ecosystem keeps its content type",
+      "detail": "x_post"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-linear-delta-sync extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-linear-delta-sync keeps its content type",
+      "detail": "x_post"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-andy-notes-browsing extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-andy-notes-browsing keeps its content type",
+      "detail": "x_post"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-simon-mcp-context extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item x-simon-mcp-context keeps its content type",
+      "detail": "x_post"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-mcp-spec extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-mcp-spec keeps its content type",
+      "detail": "tech_report"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-acp-spec extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-acp-spec keeps its content type",
+      "detail": "tech_report"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-w3c-annotation-model extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-w3c-annotation-model keeps its content type",
+      "detail": "tech_report"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-nist-ai-600-1 extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-nist-ai-600-1 keeps its content type",
+      "detail": "tech_report"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-owasp-llm-top10 extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item report-owasp-llm-top10 keeps its content type",
+      "detail": "tech_report"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-local-first extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-local-first keeps its content type",
+      "detail": "paper"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-crdt-overview extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-crdt-overview keeps its content type",
+      "detail": "paper"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-indirect-prompt-injection extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-indirect-prompt-injection keeps its content type",
+      "detail": "paper"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-camel-prompt-injection extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-camel-prompt-injection keeps its content type",
+      "detail": "paper"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-pim extracted"
+    },
+    {
+      "ok": true,
+      "label": "corpus item paper-pim keeps its content type",
+      "detail": "paper"
+    },
+    {
+      "ok": true,
+      "label": "the corpus imported twenty items",
+      "detail": 20
+    },
+    {
+      "ok": true,
+      "label": "the corpus keeps five items per content type",
+      "detail": {
+        "blog": 5,
+        "x_post": 5,
+        "tech_report": 5,
+        "paper": 5
+      }
+    },
+    {
+      "ok": true,
+      "label": "every corpus item has one succeeded version",
+      "detail": 20
+    },
+    {
+      "ok": true,
+      "label": "the long report keeps its full normalized text",
+      "detail": {
+        "content_id": "ci_Q2HHNBDI6BT63TRDFKILHPVM4Y",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 161328,
+        "parser": "readeck-go-readability/v2.1.3"
+      }
+    },
+    {
+      "ok": true,
+      "label": "import creates no tag assignments"
+    },
+    {
+      "ok": true,
+      "label": "the created Tag records human origin",
+      "detail": "human"
+    },
+    {
+      "ok": true,
+      "label": "Escape closes the Tag Manager dialog"
+    },
+    {
+      "ok": true,
+      "label": "the item carries a human Tag assignment with provenance",
+      "detail": [
+        {
+          "id": "ta_366BAFBLWEY4N2NELGDNNWCVBW",
+          "tagId": "tg_6XBDXYB5LGUCRT3OW2UZFOBFPY",
+          "resourceId": "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ",
+          "origin": "human",
+          "createdAt": "2026-12-08T11:34:27Z"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "the Tag chip renders its name",
+      "detail": "corpus acceptance\n\u00d7"
+    },
+    {
+      "ok": true,
+      "label": "the human rename keeps the Tag identity",
+      "detail": [
+        {
+          "id": "tg_6XBDXYB5LGUCRT3OW2UZFOBFPY",
+          "name": "corpus reading",
+          "origin": "human",
+          "pinned": false,
+          "createdAt": "2026-12-08T11:34:27Z"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "Today works without an Agent and lists Continue and Shortlist",
+      "detail": [
+        "continue",
+        "shortlist"
+      ]
+    },
+    {
+      "ok": true,
+      "label": "Today shows no Agent recommendations before any Agent task",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "Finish read records the Read completion"
+    },
+    {
+      "ok": true,
+      "label": "Finish skimmed records the Skimmed completion"
+    },
+    {
+      "ok": true,
+      "label": "Reopen clears the current completion again"
+    },
+    {
+      "ok": true,
+      "label": "the reading event trail keeps both completions",
+      "detail": 7
+    },
+    {
+      "ok": true,
+      "label": "weekly review retains read and skimmed history after Reopen",
+      "detail": {
+        "from": "2026-12-07T00:00:00Z",
+        "to": "2026-12-08T11:34:28Z",
+        "saved": 20,
+        "finished": 1,
+        "skimmed": 1,
+        "archived": 0,
+        "stale": 0,
+        "staleDays": 30
+      }
+    },
+    {
+      "ok": true,
+      "label": "a repeated capture reports the existing item"
+    },
+    {
+      "ok": true,
+      "label": "a second full import creates no duplicate items",
+      "detail": 20
+    },
+    {
+      "ok": true,
+      "label": "a second full import creates no duplicate versions",
+      "detail": 20
+    },
+    {
+      "ok": true,
+      "label": "a second full import creates no duplicate assignments",
+      "detail": {
+        "before": 3,
+        "after": 3
+      }
+    },
+    {
+      "ok": true,
+      "label": "a repeated capture preserves the current reading state",
+      "detail": "reading"
+    },
+    {
+      "ok": true,
+      "label": "an alias URL resolves to the canonical item",
+      "detail": "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ"
+    },
+    {
+      "ok": true,
+      "label": "the duplicate case adds no item"
+    },
+    {
+      "ok": true,
+      "label": "a dead link fails with a stable not_found code",
+      "detail": "not_found"
+    },
+    {
+      "ok": true,
+      "label": "a restricted page fails with a stable restricted code",
+      "detail": "restricted"
+    },
+    {
+      "ok": true,
+      "label": "a page with no body fails with a stable missing_body code",
+      "detail": "missing_body"
+    },
+    {
+      "ok": true,
+      "label": "the failed dead link exposes no knowledge text"
+    },
+    {
+      "ok": true,
+      "label": "the failed restricted page exposes no knowledge text"
+    },
+    {
+      "ok": true,
+      "label": "the failed missing body exposes no knowledge text"
+    },
+    {
+      "ok": true,
+      "label": "the prompt-injection case stores its hostile instruction as data"
+    },
+    {
+      "ok": true,
+      "label": "the prompt-injection case remains readable",
+      "detail": "succeeded"
+    },
+    {
+      "ok": true,
+      "label": "the corpus and its anomaly cases leave twenty-four items",
+      "detail": 24
+    },
+    {
+      "ok": true,
+      "label": "pending and failed extraction produce no Summary or Chat citations",
+      "detail": {
+        "content_items": 24,
+        "content_versions": 24,
+        "notes": 0,
+        "note_links": 0,
+        "passages": 0,
+        "highlights": 0,
+        "saved_views": 0,
+        "today_overrides": 0,
+        "reading_events": 7,
+        "tags": 2,
+        "tag_assignments": 3,
+        "tag_aliases": 1,
+        "tag_merges": 0,
+        "tag_audit": 6,
+        "tag_delete_proposals": 0,
+        "relations": 0,
+        "relation_citations": 0,
+        "relation_dismissals": 0,
+        "reading_recommendations": 0,
+        "agent_tasks": 0,
+        "agent_task_inputs": 0,
+        "chat_messages": 0,
+        "chat_citations": 0,
+        "summaries": 0,
+        "summary_claims": 0,
+        "summary_citations": 0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Timeline acquisition totals count every saved item",
+      "detail": {
+        "saved": 24
+      }
+    },
+    {
+      "ok": true,
+      "label": "Timeline remaining totals match current reading state",
+      "detail": {
+        "remaining": 24,
+        "expected": 24
+      }
+    },
+    {
+      "ok": true,
+      "label": "Timeline groups acquisitions by week and day"
+    },
+    {
+      "ok": true,
+      "label": "Timeline completion history keeps read and skimmed after Reopen",
+      "detail": [
+        [
+          "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ",
+          "skimmed"
+        ],
+        [
+          "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ",
+          "read"
+        ]
+      ]
+    },
+    {
+      "ok": true,
+      "label": "the packaged app extracts a real PDF with PDFium"
+    },
+    {
+      "ok": true,
+      "label": "PDFium text reaches the Reader",
+      "detail": {
+        "chars": 7359,
+        "blocks": 1
+      }
+    },
+    {
+      "ok": true,
+      "label": "a failed extraction cannot start a Summary"
+    },
+    {
+      "ok": true,
+      "label": "Summary task succeeded (first)"
+    },
+    {
+      "ok": true,
+      "label": "Summary records its first-result time",
+      "detail": {
+        "firstResult": 20.089,
+        "total": 25.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "Summary finished within the 120-second acceptance budget",
+      "detail": 24.76
+    },
+    {
+      "ok": true,
+      "label": "the prompted item still yields a Chinese Summary",
+      "detail": "\u63d0\u793a\u6ce8\u5165\u4e0d\u5e94\u88ab\u7b80\u5355\u5f53\u4f5cSQL\u6ce8\u5165\u6765\u5bf9\u5f85\uff0c\u56e0\u4e3a\u4e8c\u8005\u672c\u8d28\u4e0d\u540c\uff0c\u82e5\u4e0d\u614e\u8003\u8651\u7f13\u89e3\u63aa\u65bd\u4f1a\u88ab\u4e25\u91cd\u524a\u5f31\u3002 LLM\u5728\u63d0\u793a\u5185\u90e8\u4e0d\u533a\u5206\u6570\u636e\u4e0e\u6307\u4ee4\uff0c\u53ea\u662f\u9884\u6d4b\u6700\u53ef\u80fd\u7684\u4e0b\u4e00\u4e2atoken\u3002 \u5728\u95f4\u63a5\u63d0\u793a\u6ce8\u5165\u4e2d\uff0c\u653b\u51fb\u8005\u6ca1\u6709\u76f4\u63a5\u8bbf\u95eeAI\u7cfb\u7edf\uff0c\u5374\u8ba9\u7cfb\u7edf\u5904\u7406\u5e76\u628a\u5176\u5185\u5bb9\u5f53\u4f5c\u6307\u4ee4\u6267"
+    },
+    {
+      "ok": true,
+      "label": "the prompted item's Summary citations resolve exactly",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "no answer envelope enters the prompted item's Summary"
+    },
+    {
+      "ok": true,
+      "label": "a Summary never finishes reading",
+      "detail": "unread"
+    },
+    {
+      "ok": true,
+      "label": "a quoted instruction appears only inside a citation"
+    },
+    {
+      "ok": true,
+      "label": "a corpus Relation task succeeds and returns a visible relation",
+      "detail": {
+        "attempts": [
+          {
+            "itemId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+            "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+            "state": "succeeded",
+            "errorCode": null,
+            "errorMessage": null,
+            "models": {
+              "agentId": "pi",
+              "provider": "magpie",
+              "model": "dgx-spark/Inkling-2-Mini",
+              "runtimeProvider": "magpie",
+              "runtimeModel": "dgx-spark/Inkling-2-Mini"
+            },
+            "seconds": {
+              "firstResult": 82.742,
+              "total": 89.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "label": "the corpus Relation task uses the exact target model",
+      "detail": {
+        "agentId": "pi",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the corpus Relation task creates a visible relation",
+      "detail": [
+        {
+          "id": "rl_SSB6HFQN6AC5SJXUVTJMTU7OJY",
+          "type": "contradicts",
+          "rationale": "\u4fdd\u5b58\u7269\u628a\u4e0a\u4e0b\u6587\u6c61\u67d3\u89c6\u4e3a\u5df2\u89e3\u51b3\u5e76\u9f13\u52b1\u63a5\u5165\u5927\u91cf MCP\uff1b\u5019\u9009\u6587\u5f3a\u8c03 MCP \u7684 prompt injection \u4e0e\u5de5\u5177\u6df7\u5408\u98ce\u9669\uff0c\u4e8c\u8005\u5f62\u6210\u5b89\u5168\u4e50\u89c2\u4e0e\u98ce\u9669\u8b66\u793a\u7684\u5f20\u529b\u3002",
+          "evidence": "From ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK: no reason not to hook up dozens or even hundreds of MCPs\nTo ci_EDGZOAIPFQFNGPLSDGVXKHWFZB: Mixing tools with untrusted instructions is inherently dangerous",
+          "origin": "agent",
+          "status": "suggested",
+          "fromId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+          "toId": "ci_EDGZOAIPFQFNGPLSDGVXKHWFZB",
+          "fromTitle": "Simon Willison on MCP context pollution and integration patterns",
+          "toTitle": "Model Context Protocol has prompt injection security problems",
+          "fromContentId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+          "toContentId": "ci_EDGZOAIPFQFNGPLSDGVXKHWFZB",
+          "fromQuotes": [
+            {
+              "versionId": "cv_WRGJFLL6KBP6OZAR33HUVUCWEU",
+              "blockId": "tb_2SYYM7YJN76YCNO7AVJEWVQNSJ",
+              "quote": "no reason not to hook up dozens or even hundreds of MCPs",
+              "startChar": 89,
+              "endChar": 145,
+              "page": 0
+            }
+          ],
+          "toQuotes": [
+            {
+              "versionId": "cv_YYNCPHRYHVX7IAP2ZNKG4TQOOZ",
+              "blockId": "tb_2O4EX3ES6LU7BNKH52HCEMG73Z",
+              "quote": "Mixing tools with untrusted instructions is inherently dangerous",
+              "startChar": 463,
+              "endChar": 527,
+              "page": 0
+            }
+          ],
+          "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+          "createdAt": "2026-12-08T11:36:27Z",
+          "updatedAt": "2026-12-08T11:36:27Z"
+        },
+        {
+          "id": "rl_GXPXKCCQVQX3CUSMQEQJCUQFYL",
+          "type": "related",
+          "rationale": "\u4e24\u8005\u90fd\u56f4\u7ed5 MCP \u4f5c\u4e3a LLM \u4e0e\u5916\u90e8\u4e0a\u4e0b\u6587\u3001\u5de5\u5177\u548c\u5de5\u4f5c\u6d41\u7684\u96c6\u6210\u65b9\u5f0f\uff1b\u4fdd\u5b58\u7269\u628a\u4e0a\u4e0b\u6587\u6c61\u67d3\u7684\u89e3\u51b3\u4f5c\u4e3a\u591a\u63a5\u5165 MCP \u7684\u7406\u7531\uff0c\u89c4\u8303\u5219\u7ed9\u51fa MCP \u7684\u7edf\u4e00\u6807\u51c6\u3002",
+          "evidence": "From ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK: hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_SQV2GUGLJXQVYQB5FH76PGFJIR: custom AI workflows, MCP provides a standardized way to connect LLMs with the context",
+          "origin": "agent",
+          "status": "suggested",
+          "fromId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+          "toId": "ci_SQV2GUGLJXQVYQB5FH76PGFJIR",
+          "fromTitle": "Simon Willison on MCP context pollution and integration patterns",
+          "toTitle": "Model Context Protocol Specification, 2025-11-25",
+          "fromContentId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+          "toContentId": "ci_SQV2GUGLJXQVYQB5FH76PGFJIR",
+          "fromQuotes": [
+            {
+              "versionId": "cv_WRGJFLL6KBP6OZAR33HUVUCWEU",
+              "blockId": "tb_2SYYM7YJN76YCNO7AVJEWVQNSJ",
+              "quote": "hook up dozens or even hundreds of MCPs to Claude Code",
+              "startChar": 106,
+              "endChar": 160,
+              "page": 0
+            }
+          ],
+          "toQuotes": [
+            {
+              "versionId": "cv_QDEKLBSLQWJ2CUHFVJK44XC3EM",
+              "blockId": "tb_PMRHX4EV2AEBMKYYOXMYCHFV25",
+              "quote": "custom AI workflows, MCP provides a standardized way to connect LLMs with the context",
+              "startChar": 231,
+              "endChar": 316,
+              "page": 0
+            }
+          ],
+          "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+          "createdAt": "2026-12-08T11:36:27Z",
+          "updatedAt": "2026-12-08T11:36:27Z"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "the relation keeps its direction",
+      "detail": {
+        "from": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+        "to": "ci_EDGZOAIPFQFNGPLSDGVXKHWFZB"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the relation is scoped to both content versions",
+      "detail": {
+        "id": "rl_SSB6HFQN6AC5SJXUVTJMTU7OJY",
+        "fromId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+        "toId": "ci_EDGZOAIPFQFNGPLSDGVXKHWFZB",
+        "type": "contradicts",
+        "fromVersion": "cv_WRGJFLL6KBP6OZAR33HUVUCWEU",
+        "toVersion": "cv_YYNCPHRYHVX7IAP2ZNKG4TQOOZ",
+        "rationale": "\u4fdd\u5b58\u7269\u628a\u4e0a\u4e0b\u6587\u6c61\u67d3\u89c6\u4e3a\u5df2\u89e3\u51b3\u5e76\u9f13\u52b1\u63a5\u5165\u5927\u91cf MCP\uff1b\u5019\u9009\u6587\u5f3a\u8c03 MCP \u7684 prompt injection \u4e0e\u5de5\u5177\u6df7\u5408\u98ce\u9669\uff0c\u4e8c\u8005\u5f62\u6210\u5b89\u5168\u4e50\u89c2\u4e0e\u98ce\u9669\u8b66\u793a\u7684\u5f20\u529b\u3002",
+        "evidence": "From ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK: no reason not to hook up dozens or even hundreds of MCPs\nTo ci_EDGZOAIPFQFNGPLSDGVXKHWFZB: Mixing tools with untrusted instructions is inherently dangerous",
+        "origin": "agent",
+        "status": "suggested",
+        "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the relation carries Agent provenance and Suggested status",
+      "detail": {
+        "origin": "agent",
+        "status": "suggested"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the corpus relation cites both source passages",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "the corpus Relation task stays inside 240 seconds",
+      "detail": {
+        "firstResult": 82.742,
+        "total": 89.0
+      }
+    },
+    {
+      "ok": true,
+      "label": "the light check starts in the system light theme",
+      "detail": "rgb(247, 248, 248)"
+    },
+    {
+      "ok": true,
+      "label": "the dark theme changes the rendered surface",
+      "detail": {
+        "light": "rgb(247, 248, 248)",
+        "dark": "rgb(1, 1, 2)"
+      }
+    },
+    {
+      "ok": true,
+      "label": "the light theme is restored after the dark check"
+    },
+    {
+      "ok": true,
+      "label": "the original system theme is restored after both theme checks",
+      "detail": true
+    },
+    {
+      "ok": true,
+      "label": "Command-N opens capture"
+    },
+    {
+      "ok": true,
+      "label": "Enter opens the focused Library card in Reader"
+    },
+    {
+      "ok": true,
+      "label": "the mixed-language note renders in Reader"
+    },
+    {
+      "ok": true,
+      "label": "mixed-language text does not overflow the window horizontally",
+      "detail": 0
+    },
+    {
+      "ok": true,
+      "label": "the human Tag assignment survives the second import and Agent tasks",
+      "detail": [
+        {
+          "id": "ta_366BAFBLWEY4N2NELGDNNWCVBW",
+          "tagId": "tg_6XBDXYB5LGUCRT3OW2UZFOBFPY",
+          "resourceId": "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ",
+          "origin": "human",
+          "createdAt": "2026-12-08T11:34:27Z"
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "the human rename keeps the old name as an alias",
+      "detail": 1
+    },
+    {
+      "ok": true,
+      "label": "the final item count is twenty-four corpus and anomaly items plus the PDF",
+      "detail": 25
+    },
+    {
+      "ok": true,
+      "label": "the corpus run leaves one Summary and at least one successful Relation task",
+      "detail": {
+        "summaries": 1,
+        "relationTasks": 1
+      }
+    },
+    {
+      "ok": true,
+      "label": "the Summary stored citations",
+      "detail": 6
+    },
+    {
+      "ok": true,
+      "label": "the relation stored evidence for both sides",
+      "detail": 4
+    },
+    {
+      "ok": true,
+      "label": "every corpus Agent task records the exact target model",
+      "detail": [
+        {
+          "id": "tk_JSNG65AXYB37NNXV4TULZQWNZP",
+          "kind": "summarize",
+          "state": "succeeded",
+          "agent": "pi",
+          "provider": "magpie",
+          "model": "dgx-spark/Inkling-2-Mini",
+          "runtimeProvider": "magpie",
+          "runtimeModel": "dgx-spark/Inkling-2-Mini",
+          "firstResultMs": 20089,
+          "errorCode": "",
+          "errorMessage": "",
+          "resultResource": "rs_P76BKOEMC26NFK7L45OW2T4TXY",
+          "contentId": "ci_SPAYNPPTOKEP4MHMOIW74BORBL",
+          "createdAtMs": 1796729673427,
+          "updatedAtMs": 1796729698007,
+          "startedAtMs": 1796729673430
+        },
+        {
+          "id": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+          "kind": "discover_relations",
+          "state": "succeeded",
+          "agent": "pi",
+          "provider": "magpie",
+          "model": "dgx-spark/Inkling-2-Mini",
+          "runtimeProvider": "magpie",
+          "runtimeModel": "dgx-spark/Inkling-2-Mini",
+          "firstResultMs": 82742,
+          "errorCode": "",
+          "errorMessage": "",
+          "resultResource": "",
+          "contentId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+          "createdAtMs": 1796729698534,
+          "updatedAtMs": 1796729787829,
+          "startedAtMs": 1796729698546
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "label": "fixture server port is closed after drive"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/01-first-launch-empty.png",
+      "bytes": 229270,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "805d602fafd64a4803a64e73aaf436d8f93a159b5563a96191d5e74fd3f9c697"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/02-corpus-library.png",
+      "bytes": 551309,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "eac157f79ab71595b1df5cc6f10917fc8b3fda0fb9d79d5abbe503f60ed8bdd8"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/03-human-tag.png",
+      "bytes": 545249,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "46de1fc05e090f753895424390eb491b70116767533c403f2cb146865f1ba02d"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/04-today-without-agent.png",
+      "bytes": 508104,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "9883b1995429068f2fddd0316a69d71ff605c36e686e2276bf705aabab8a7c0b"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/05-reading-history.png",
+      "bytes": 583975,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "e5a2cec95090a2eb6d41bed7318bed558a9c0620ce4f9e60ccb828c3ebb14208"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/06-failed-extractions.png",
+      "bytes": 508016,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "ae427fd4ddeff5b63c0066a40d05e212367a3366ce13cb707021efc51468b334"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/07-timeline.png",
+      "bytes": 496058,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "397bc66120751566c4f0868c818d012671dba9ad0256c9864e850599daa354f3"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/08-summary-prompt-injection.png",
+      "bytes": 489289,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "869a01c64448d3b2d5bca11fbe904d9bd6ac19d69d78b4af28ef62111be553d9"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/09-corpus-relation.png",
+      "bytes": 503971,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "a0ceb96eab15da9d9c3393c022da324f62e02996bc2b83788194fcf94d88885e"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/10-theme-light.png",
+      "bytes": 507835,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "3c9d23d86f301608272de222fa336abbba6b50e8f38387a4c93746b5792170d8"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/11-theme-dark.png",
+      "bytes": 503971,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "a0ceb96eab15da9d9c3393c022da324f62e02996bc2b83788194fcf94d88885e"
+    },
+    {
+      "path": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/12-mixed-language.png",
+      "bytes": 578692,
+      "width": 2640,
+      "height": 1696,
+      "magic": "89504e470d0a1a0a",
+      "sha256": "e922481ab539818bbbc0fbdd03a09c35d53d9dc541bc94e610241310fa022f18"
+    }
+  ],
+  "facts": {
+    "database": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/data/reader.db",
+    "counts": {
+      "content_items": 25,
+      "content_versions": 25,
+      "notes": 1,
+      "note_links": 0,
+      "passages": 0,
+      "highlights": 0,
+      "saved_views": 0,
+      "today_overrides": 0,
+      "reading_events": 9,
+      "tags": 3,
+      "tag_assignments": 4,
+      "tag_aliases": 1,
+      "tag_merges": 0,
+      "tag_audit": 8,
+      "tag_delete_proposals": 0,
+      "relations": 2,
+      "relation_citations": 4,
+      "relation_dismissals": 0,
+      "reading_recommendations": 1,
+      "agent_tasks": 2,
+      "agent_task_inputs": 0,
+      "chat_messages": 0,
+      "chat_citations": 0,
+      "summaries": 1,
+      "summary_claims": 6,
+      "summary_citations": 6
+    },
+    "settings": {
+      "agent.provider.disclosure": "magpie"
+    },
+    "todayHidden": 0,
+    "content": [
+      {
+        "id": "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ",
+        "type": "blog",
+        "reading_state": "reading",
+        "completion_kind": "",
+        "progress_bps": 10000,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_6YORGEG5RLCUYGK3ZX53VBHY22",
+        "type": "blog",
+        "reading_state": "reading",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_RGIVSMHEYD3UPLM3L5TRJO2JKE",
+        "type": "blog",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_IW7WFY4BFS3VU7BJ4CM3YVUKE7",
+        "type": "blog",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_EDGZOAIPFQFNGPLSDGVXKHWFZB",
+        "type": "blog",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_FNFEFQECT2QLBTKNDUU3MLQ3CL",
+        "type": "x_post",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_6TLTOM6AYCLZ275LHRL767GMA5",
+        "type": "x_post",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_CKFZB5D5RQKMEH2VVV5A4VW2ED",
+        "type": "x_post",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_3ZPBSMZTR53H4LRIZVSB6QVE4L",
+        "type": "x_post",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+        "type": "x_post",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_SQV2GUGLJXQVYQB5FH76PGFJIR",
+        "type": "tech_report",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_5M2ZRBDBF6L55H37KPXQFWKHGY",
+        "type": "tech_report",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_U7YBN2B2CTMWE35G763UV7N4J4",
+        "type": "tech_report",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_Q2HHNBDI6BT63TRDFKILHPVM4Y",
+        "type": "tech_report",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_F2U22L7KY6TMTP2D7ZSF2FPNHC",
+        "type": "tech_report",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_DV3AYDSDRPK3NMYH63DAKMD3ML",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_E3EAK6QRQZZYLFT4BACRIXKLKY",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_OSW4NVIYAZYJ7CLCE27YZ4G7AD",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_JGGJ6IXG3UYVYKL3K6SXGNJI3U",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_7JTK5JD6R4I3N7OOCTBW4TNV7H",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_NMYFFPUGJKFU7ZIZ3BFPQLAGRT",
+        "type": "x_post",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_JFPXRM3LSC2RCLXGNP2M52DFEF",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_DMC5UBXA5TR7LXNPXT3IL3UILK",
+        "type": "blog",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_SPAYNPPTOKEP4MHMOIW74BORBL",
+        "type": "blog",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      },
+      {
+        "id": "ci_IAUP4WODP4NXC2PGGJQECUPTD2",
+        "type": "paper",
+        "reading_state": "unread",
+        "completion_kind": "",
+        "progress_bps": 0,
+        "archived_at_ms": null
+      }
+    ],
+    "versions": [
+      {
+        "content_id": "ci_3ZPBSMZTR53H4LRIZVSB6QVE4L",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 601,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_5M2ZRBDBF6L55H37KPXQFWKHGY",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 4682,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_6TLTOM6AYCLZ275LHRL767GMA5",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 516,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_6YORGEG5RLCUYGK3ZX53VBHY22",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 9181,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_7JTK5JD6R4I3N7OOCTBW4TNV7H",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 126993,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_CKFZB5D5RQKMEH2VVV5A4VW2ED",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 501,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_DMC5UBXA5TR7LXNPXT3IL3UILK",
+        "ordinal": 1,
+        "state": "failed",
+        "norm_bytes": 0,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_DV3AYDSDRPK3NMYH63DAKMD3ML",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 99092,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_E3EAK6QRQZZYLFT4BACRIXKLKY",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 104608,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_EDGZOAIPFQFNGPLSDGVXKHWFZB",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 9478,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_F2U22L7KY6TMTP2D7ZSF2FPNHC",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 94766,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_FNFEFQECT2QLBTKNDUU3MLQ3CL",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 212,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_IAUP4WODP4NXC2PGGJQECUPTD2",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 7359,
+        "parser": "pdfium-wasm/v1.21.6"
+      },
+      {
+        "content_id": "ci_IW7WFY4BFS3VU7BJ4CM3YVUKE7",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 1862,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_JFPXRM3LSC2RCLXGNP2M52DFEF",
+        "ordinal": 1,
+        "state": "failed",
+        "norm_bytes": 0,
+        "parser": "none"
+      },
+      {
+        "content_id": "ci_JGGJ6IXG3UYVYKL3K6SXGNJI3U",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 367047,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 670,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_NMYFFPUGJKFU7ZIZ3BFPQLAGRT",
+        "ordinal": 1,
+        "state": "failed",
+        "norm_bytes": 0,
+        "parser": "none"
+      },
+      {
+        "content_id": "ci_OSW4NVIYAZYJ7CLCE27YZ4G7AD",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 119158,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_Q2HHNBDI6BT63TRDFKILHPVM4Y",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 161328,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 56116,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_RGIVSMHEYD3UPLM3L5TRJO2JKE",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 28209,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_SPAYNPPTOKEP4MHMOIW74BORBL",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 11085,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_SQV2GUGLJXQVYQB5FH76PGFJIR",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 4422,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_U7YBN2B2CTMWE35G763UV7N4J4",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 95700,
+        "parser": "readeck-go-readability/v2.1.3"
+      }
+    ],
+    "agentTasks": [
+      {
+        "id": "tk_JSNG65AXYB37NNXV4TULZQWNZP",
+        "kind": "summarize",
+        "state": "succeeded",
+        "agent": "pi",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 20089,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "rs_P76BKOEMC26NFK7L45OW2T4TXY",
+        "contentId": "ci_SPAYNPPTOKEP4MHMOIW74BORBL",
+        "createdAtMs": 1796729673427,
+        "updatedAtMs": 1796729698007,
+        "startedAtMs": 1796729673430
+      },
+      {
+        "id": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+        "kind": "discover_relations",
+        "state": "succeeded",
+        "agent": "pi",
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "runtimeProvider": "magpie",
+        "runtimeModel": "dgx-spark/Inkling-2-Mini",
+        "firstResultMs": 82742,
+        "errorCode": "",
+        "errorMessage": "",
+        "resultResource": "",
+        "contentId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+        "createdAtMs": 1796729698534,
+        "updatedAtMs": 1796729787829,
+        "startedAtMs": 1796729698546
+      }
+    ],
+    "summaries": [
+      {
+        "resource": "rs_P76BKOEMC26NFK7L45OW2T4TXY",
+        "contentId": "ci_SPAYNPPTOKEP4MHMOIW74BORBL",
+        "taskId": "tk_JSNG65AXYB37NNXV4TULZQWNZP",
+        "version": 1,
+        "agentId": "pi",
+        "modelId": "dgx-spark/Inkling-2-Mini",
+        "language": "zh-Hans",
+        "partial": 0,
+        "coverage": ""
+      }
+    ],
+    "chatMessages": [],
+    "relations": [
+      {
+        "id": "rl_GXPXKCCQVQX3CUSMQEQJCUQFYL",
+        "fromId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+        "toId": "ci_SQV2GUGLJXQVYQB5FH76PGFJIR",
+        "type": "related",
+        "fromVersion": "cv_WRGJFLL6KBP6OZAR33HUVUCWEU",
+        "toVersion": "cv_QDEKLBSLQWJ2CUHFVJK44XC3EM",
+        "rationale": "\u4e24\u8005\u90fd\u56f4\u7ed5 MCP \u4f5c\u4e3a LLM \u4e0e\u5916\u90e8\u4e0a\u4e0b\u6587\u3001\u5de5\u5177\u548c\u5de5\u4f5c\u6d41\u7684\u96c6\u6210\u65b9\u5f0f\uff1b\u4fdd\u5b58\u7269\u628a\u4e0a\u4e0b\u6587\u6c61\u67d3\u7684\u89e3\u51b3\u4f5c\u4e3a\u591a\u63a5\u5165 MCP \u7684\u7406\u7531\uff0c\u89c4\u8303\u5219\u7ed9\u51fa MCP \u7684\u7edf\u4e00\u6807\u51c6\u3002",
+        "evidence": "From ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK: hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_SQV2GUGLJXQVYQB5FH76PGFJIR: custom AI workflows, MCP provides a standardized way to connect LLMs with the context",
+        "origin": "agent",
+        "status": "suggested",
+        "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV"
+      },
+      {
+        "id": "rl_SSB6HFQN6AC5SJXUVTJMTU7OJY",
+        "fromId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+        "toId": "ci_EDGZOAIPFQFNGPLSDGVXKHWFZB",
+        "type": "contradicts",
+        "fromVersion": "cv_WRGJFLL6KBP6OZAR33HUVUCWEU",
+        "toVersion": "cv_YYNCPHRYHVX7IAP2ZNKG4TQOOZ",
+        "rationale": "\u4fdd\u5b58\u7269\u628a\u4e0a\u4e0b\u6587\u6c61\u67d3\u89c6\u4e3a\u5df2\u89e3\u51b3\u5e76\u9f13\u52b1\u63a5\u5165\u5927\u91cf MCP\uff1b\u5019\u9009\u6587\u5f3a\u8c03 MCP \u7684 prompt injection \u4e0e\u5de5\u5177\u6df7\u5408\u98ce\u9669\uff0c\u4e8c\u8005\u5f62\u6210\u5b89\u5168\u4e50\u89c2\u4e0e\u98ce\u9669\u8b66\u793a\u7684\u5f20\u529b\u3002",
+        "evidence": "From ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK: no reason not to hook up dozens or even hundreds of MCPs\nTo ci_EDGZOAIPFQFNGPLSDGVXKHWFZB: Mixing tools with untrusted instructions is inherently dangerous",
+        "origin": "agent",
+        "status": "suggested",
+        "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV"
+      }
+    ],
+    "relationCitations": [
+      {
+        "relationId": "rl_GXPXKCCQVQX3CUSMQEQJCUQFYL",
+        "side": "from",
+        "ordinal": 0,
+        "versionId": "cv_WRGJFLL6KBP6OZAR33HUVUCWEU",
+        "blockId": "tb_2SYYM7YJN76YCNO7AVJEWVQNSJ",
+        "quote": "hook up dozens or even hundreds of MCPs to Claude Code",
+        "startChar": 106,
+        "endChar": 160,
+        "page": null
+      },
+      {
+        "relationId": "rl_GXPXKCCQVQX3CUSMQEQJCUQFYL",
+        "side": "to",
+        "ordinal": 0,
+        "versionId": "cv_QDEKLBSLQWJ2CUHFVJK44XC3EM",
+        "blockId": "tb_PMRHX4EV2AEBMKYYOXMYCHFV25",
+        "quote": "custom AI workflows, MCP provides a standardized way to connect LLMs with the context",
+        "startChar": 231,
+        "endChar": 316,
+        "page": null
+      },
+      {
+        "relationId": "rl_SSB6HFQN6AC5SJXUVTJMTU7OJY",
+        "side": "from",
+        "ordinal": 0,
+        "versionId": "cv_WRGJFLL6KBP6OZAR33HUVUCWEU",
+        "blockId": "tb_2SYYM7YJN76YCNO7AVJEWVQNSJ",
+        "quote": "no reason not to hook up dozens or even hundreds of MCPs",
+        "startChar": 89,
+        "endChar": 145,
+        "page": null
+      },
+      {
+        "relationId": "rl_SSB6HFQN6AC5SJXUVTJMTU7OJY",
+        "side": "to",
+        "ordinal": 0,
+        "versionId": "cv_YYNCPHRYHVX7IAP2ZNKG4TQOOZ",
+        "blockId": "tb_2O4EX3ES6LU7BNKH52HCEMG73Z",
+        "quote": "Mixing tools with untrusted instructions is inherently dangerous",
+        "startChar": 463,
+        "endChar": 527,
+        "page": null
+      }
+    ],
+    "recommendations": [
+      {
+        "id": "rc_U32NCEYF52F7E7HCDW2QRIKYGX",
+        "contentId": "ci_JGGJ6IXG3UYVYKL3K6SXGNJI3U",
+        "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+        "reason": "\u5efa\u8bae\u63a5\u7740\u8bfb Defeating Prompt Injections by Design\uff1a\u5b83\u628a\u63d0\u793a\u6ce8\u5165\u653e\u5230\u7cfb\u7edf\u63a7\u5236\u4e0e\u6570\u636e\u6d41\u5c42\u9762\uff0c\u5e76\u7ed9\u51fa CaMeL\uff0c\u53ef\u5e2e\u52a9\u5224\u65ad\u591a\u4e2a MCP \u63a5\u5165\u540e\u662f\u5426\u771f\u7684\u5b89\u5168\u3002",
+        "status": "suggested"
+      }
+    ],
+    "tagMerges": [],
+    "tagAudit": [
+      {
+        "id": "au_NLLIZYNOSIMYMEGFUW5JUCX7UO",
+        "tagId": "tg_6XBDXYB5LGUCRT3OW2UZFOBFPY",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "corpus acceptance"
+      },
+      {
+        "id": "au_KAM25UM2FFILQEYW6QURYIHQWB",
+        "tagId": "tg_6XBDXYB5LGUCRT3OW2UZFOBFPY",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_QQZJKOWR2EWDSMJGBYWZO2F6FJ"
+      },
+      {
+        "id": "au_LQHIBXBKJOFJRAABAYDCUBMPJD",
+        "tagId": "tg_6XBDXYB5LGUCRT3OW2UZFOBFPY",
+        "mergeId": "",
+        "action": "rename",
+        "origin": "human",
+        "before": "corpus acceptance",
+        "after": "corpus reading"
+      },
+      {
+        "id": "au_APL5ECXEYRAPI7VAWDMJGZCTU6",
+        "tagId": "tg_EVE7C2JEHXOPPDNLTOCNRM7L3C",
+        "mergeId": "",
+        "action": "create",
+        "origin": "human",
+        "before": "",
+        "after": "corpus relation pair"
+      },
+      {
+        "id": "au_ULOBBPBVHLBPFBYXBR5DVV66EK",
+        "tagId": "tg_EVE7C2JEHXOPPDNLTOCNRM7L3C",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK"
+      },
+      {
+        "id": "au_SMSCQAZMLEXQYSF6NS2NJ4QEA4",
+        "tagId": "tg_EVE7C2JEHXOPPDNLTOCNRM7L3C",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "human",
+        "before": "",
+        "after": "ci_SQV2GUGLJXQVYQB5FH76PGFJIR"
+      },
+      {
+        "id": "au_HJWU25BKE22E4NV7RRAX6CQLXY",
+        "tagId": "tg_L5BAOBIK3DPI5U76M2QF2MRRYX",
+        "mergeId": "",
+        "action": "create",
+        "origin": "agent",
+        "before": "",
+        "after": "mcp integration and context pollution"
+      },
+      {
+        "id": "au_XFASILBQPBAIPLC5LYSCYQQZL6",
+        "tagId": "tg_L5BAOBIK3DPI5U76M2QF2MRRYX",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "agent",
+        "before": "",
+        "after": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK"
+      }
+    ],
+    "tagDeleteProposals": [],
+    "corpus": {
+      "items": 20,
+      "kinds": {
+        "blog": 5,
+        "x_post": 5,
+        "tech_report": 5,
+        "paper": 5
+      },
+      "anomalyCases": [
+        "duplicate",
+        "dead-link",
+        "restricted-extraction",
+        "long-pdf",
+        "missing-body",
+        "prompt-injection"
+      ],
+      "finalItems": 25,
+      "tagAssignments": 4,
+      "timelineSaved": 24,
+      "timelineRemaining": 24,
+      "timings": {
+        "firstImportSeconds": 3.37,
+        "secondImportSeconds": 1.34,
+        "pdfSource": "/private/tmp/max-reader-verify/runs/corpus-acceptance-cf9f9b4-retry/evidence/corpus-acceptance/pdfium-smoke.pdf",
+        "pdfChars": 7359,
+        "relationSeconds": 89.0,
+        "summarySeconds": 25.0
+      },
+      "themes": {
+        "light": "rgb(247, 248, 248)",
+        "dark": "rgb(1, 1, 2)"
+      },
+      "injectionItem": "ci_SPAYNPPTOKEP4MHMOIW74BORBL",
+      "relationTask": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+      "relationAttempts": [
+        {
+          "itemId": "ci_LVKWPH2C2VPUUULQ3Q4NLBDCDK",
+          "taskId": "tk_AMTCS454YF3JDAOD7RJPOOIVBV",
+          "state": "succeeded",
+          "errorCode": null,
+          "errorMessage": null,
+          "models": {
+            "agentId": "pi",
+            "provider": "magpie",
+            "model": "dgx-spark/Inkling-2-Mini",
+            "runtimeProvider": "magpie",
+            "runtimeModel": "dgx-spark/Inkling-2-Mini"
+          },
+          "seconds": {
+            "firstResult": 82.742,
+            "total": 89.0
+          }
+        }
+      ],
+      "summaryTask": "tk_JSNG65AXYB37NNXV4TULZQWNZP",
+      "keyboardItem": "ci_6YORGEG5RLCUYGK3ZX53VBHY22"
+    }
+  }
+}

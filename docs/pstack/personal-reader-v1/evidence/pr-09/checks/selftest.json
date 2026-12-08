@@ -1,0 +1,181 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "ok": true,
+      "label": "unknown feature exits 2",
+      "detail": "gument --feature: unknown feature: nope; choose capture-inbox, reader-controls, today-queue, library-views, notes-selections, corpus-acceptance, agent-summary-chat, relations-tags, relations-tags-perf"
+    },
+    {
+      "ok": true,
+      "label": "missing session exits 2",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "timeout outside 1..900 exits 2",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "socket path over budget exits 2",
+      "detail": "socket path is 160 bytes, over the 100 budget; use a shorter --root"
+    },
+    {
+      "ok": true,
+      "label": "launch of a missing app exits 2 and creates no run",
+      "detail": "app is not executable: /private/tmp/max-reader-verify-selftest/missing-app; run build first"
+    },
+    {
+      "ok": true,
+      "label": "drive refuses a non-fresh run with exit 2 and writes no evidence",
+      "detail": {
+        "exit": 2,
+        "error": "run database is not a readable Reader database: no such column: content_id"
+      }
+    },
+    {
+      "ok": true,
+      "label": "restart refuses a cleaned session with exit 2",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "evidence fails when the cleanup record is missing",
+      "detail": [
+        "missing cleanup record /private/tmp/max-reader-verify-selftest/runs/evidence/evidence/cleanup.json"
+      ]
+    },
+    {
+      "ok": true,
+      "label": "restart refuses a cleaned session with exit 2",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "evidence passes on a cleaned run",
+      "detail": []
+    },
+    {
+      "ok": true,
+      "label": "restart refuses a cleaned session with exit 2",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "evidence fails when data or the socket survived cleanup",
+      "detail": [
+        "data directory survived cleanup: /private/tmp/max-reader-verify-selftest/runs/evidence/data",
+        "automation socket survived cleanup: /private/tmp/max-reader-verify-selftest/runs/evidence/automation.sock"
+      ]
+    },
+    {
+      "ok": true,
+      "label": "restart refuses a cleaned session with exit 2",
+      "detail": 2
+    },
+    {
+      "ok": true,
+      "label": "evidence fails when the cleanup record reports a failed check",
+      "detail": [
+        "cleanup checks failed: ['launched process exited']"
+      ]
+    },
+    {
+      "ok": true,
+      "label": "cleanup refuses a data directory outside the run and leaves it alone",
+      "detail": "session dataDir /private/tmp/max-reader-verify-selftest/sentinel-data is not this run's /private/tmp/max-reader-verify-selftest/runs/outside/data; refusing cleanup"
+    },
+    {
+      "ok": true,
+      "label": "cleanup refuses a symlinked data path and leaves its target alone",
+      "detail": "session dataDir /private/tmp/max-reader-verify-selftest/runs/symlink-data/data is a symbolic link; refusing cleanup"
+    },
+    {
+      "ok": true,
+      "label": "cleanup refuses a symlinked log path and leaves its target alone",
+      "detail": "session log /private/tmp/max-reader-verify-selftest/runs/symlink-log/automation.log is a symbolic link; refusing cleanup"
+    },
+    {
+      "ok": true,
+      "label": "cleanup refuses a symlinked socket path and leaves its target alone",
+      "detail": "session socket /private/tmp/max-reader-verify-selftest/runs/symlink-socket/automation.sock is a symbolic link; refusing cleanup"
+    },
+    {
+      "ok": true,
+      "label": "cycle keeps the missing app exit 2",
+      "detail": "app is not executable: /private/tmp/max-reader-verify-selftest/missing-app; run build first"
+    },
+    {
+      "ok": true,
+      "label": "cycle keeps the launch environment exit 3",
+      "detail": {
+        "exit": 3,
+        "error": "launch exceeded 2s"
+      }
+    },
+    {
+      "ok": true,
+      "label": "launch starts the app named by --app",
+      "detail": {
+        "app": "/private/tmp/max-reader-verify-selftest/alt-app",
+        "error": null
+      }
+    },
+    {
+      "ok": true,
+      "label": "the custom app drives a feature"
+    },
+    {
+      "ok": true,
+      "label": "a second drive on a used run exits 2 and writes no evidence",
+      "detail": {
+        "exit": 2,
+        "error": "run is not fresh: content_items is not empty"
+      }
+    },
+    {
+      "ok": true,
+      "label": "cleanup removes the custom app's scratch"
+    },
+    {
+      "ok": true,
+      "label": "unresponsive socket is cut off by --timeout",
+      "detail": {
+        "exit": 1,
+        "seconds": 2.52
+      }
+    },
+    {
+      "ok": true,
+      "label": "cleanup refuses a foreign socket and leaves it alone",
+      "detail": "refusing to touch /private/tmp/max-reader-verify-selftest/runs/foreign/automation.sock: owned by pid [79226], not 999999"
+    },
+    {
+      "ok": true,
+      "label": "cleanup refuses a reused pid and leaves it alive",
+      "detail": "pid 79353 is alive but is not the process launch recorded; refusing to signal it"
+    },
+    {
+      "ok": true,
+      "label": "launch starts a real app"
+    },
+    {
+      "ok": true,
+      "label": "crashed app leaves a stale socket or data directory"
+    },
+    {
+      "ok": true,
+      "label": "cleanup removes a crashed app's socket and data directory"
+    },
+    {
+      "ok": true,
+      "label": "crash cleanup keeps the app log and cleanup record"
+    },
+    {
+      "ok": true,
+      "label": "cleanup is idempotent"
+    }
+  ],
+  "root": "/private/tmp/max-reader-verify-selftest"
+}

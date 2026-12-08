@@ -1,0 +1,161 @@
+{
+  "ok": true,
+  "runId": "current-corpus-3",
+  "runDir": "/private/tmp/max-reader-final-verify/runs/current-corpus-3",
+  "feature": "corpus-acceptance",
+  "agent": "pi",
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+  "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+  "gitHead": "a5b6c05e6aefbc86b7b9d493023e64e29c830df7",
+  "bundle": 35228208,
+  "phases": {
+    "launch": {
+      "ok": true,
+      "seconds": 1.345,
+      "pid": 8321
+    },
+    "doctor": {
+      "ok": true,
+      "seconds": 0.125
+    },
+    "drive": {
+      "ok": true,
+      "seconds": 72.577,
+      "checks": 116,
+      "screenshots": 12
+    },
+    "cleanup": {
+      "ok": true,
+      "seconds": 0.318
+    },
+    "evidence": {
+      "ok": true,
+      "seconds": 0.022
+    }
+  },
+  "evidence": {
+    "ok": true,
+    "runId": "current-corpus-3",
+    "runDir": "/private/tmp/max-reader-final-verify/runs/current-corpus-3",
+    "evidenceDir": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence",
+    "features": [
+      "corpus-acceptance"
+    ],
+    "cleaned": true,
+    "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+    "bundleChecks": [
+      {
+        "ok": true,
+        "label": "recorded app bundle exists",
+        "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
+      },
+      {
+        "ok": true,
+        "label": "bundle executable path is unchanged",
+        "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+      },
+      {
+        "ok": true,
+        "label": "bundle identity and version are unchanged",
+        "detail": {
+          "identifier": "com.max.reader",
+          "version": "0.1.0"
+        }
+      },
+      {
+        "ok": true,
+        "label": "bundled sqlite-native asset is unchanged",
+        "detail": {
+          "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb",
+          "bytes": 1970160
+        }
+      },
+      {
+        "ok": true,
+        "label": "bundled pdfium-wasm asset is unchanged",
+        "detail": {
+          "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada",
+          "bytes": 6000059
+        }
+      },
+      {
+        "ok": true,
+        "label": "bundled notices asset is unchanged",
+        "detail": {
+          "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c",
+          "bytes": 3596
+        }
+      }
+    ],
+    "artifacts": [
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/01-first-launch-empty.png",
+        "sha256": "805d602fafd64a4803a64e73aaf436d8f93a159b5563a96191d5e74fd3f9c697"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/02-corpus-library.png",
+        "sha256": "5040c41ad5ed590017fca13c6b6f7ab96f64d98f2763b449d8b713d991478f29"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/03-human-tag.png",
+        "sha256": "98d484ce504b9f8b3e3bdcfc368961eec662bd2f6b13d3a279b41123a7f11ff7"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/04-today-without-agent.png",
+        "sha256": "266781e3dd5f0940afa809a23eff2944c07e5ea16004689d61592fa1be8a1714"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/05-reading-history.png",
+        "sha256": "93df05914bc04e739eb0c12f7caf43889c70c3bb043e50b75e22a6370b6d3d13"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/06-failed-extractions.png",
+        "sha256": "7de7a498d5d78961a7fca2d213add62610258222993e10c34b1c136167816632"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/07-timeline.png",
+        "sha256": "8c95971b05b88758438095f0c2c211093e15f8bcc4f8201afd73b460864aaf5b"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/08-summary-prompt-injection.png",
+        "sha256": "9e88a55920ef94fad5cb3f8f0c98e157f23a1a3cf9394de7f3f2508ebd98e9e8"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/09-corpus-relation.png",
+        "sha256": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/10-theme-light.png",
+        "sha256": "5e7d3c74f6717a6c749ba5791e0d09cbea99d82bf582e0e859f5f4e9316f907a"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/11-theme-dark.png",
+        "sha256": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230"
+      },
+      {
+        "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/12-mixed-language.png",
+        "sha256": "173995a41a5da96413480a29f18bc6f142b00e29448ab5f1ee2f8791993e2ee1"
+      }
+    ],
+    "files": {
+      "app.log": "9af8e1a554df4f3cde16548636f006696f3a9a6ee400f20b132be7823bbe43a7",
+      "cleanup.json": "9616c0cea430a0167b94321744e206f2c5d6edc600cb2f2a32f2160dcff94121",
+      "corpus-acceptance/01-first-launch-empty.png": "805d602fafd64a4803a64e73aaf436d8f93a159b5563a96191d5e74fd3f9c697",
+      "corpus-acceptance/02-corpus-library.png": "5040c41ad5ed590017fca13c6b6f7ab96f64d98f2763b449d8b713d991478f29",
+      "corpus-acceptance/03-human-tag.png": "98d484ce504b9f8b3e3bdcfc368961eec662bd2f6b13d3a279b41123a7f11ff7",
+      "corpus-acceptance/04-today-without-agent.png": "266781e3dd5f0940afa809a23eff2944c07e5ea16004689d61592fa1be8a1714",
+      "corpus-acceptance/05-reading-history.png": "93df05914bc04e739eb0c12f7caf43889c70c3bb043e50b75e22a6370b6d3d13",
+      "corpus-acceptance/06-failed-extractions.png": "7de7a498d5d78961a7fca2d213add62610258222993e10c34b1c136167816632",
+      "corpus-acceptance/07-timeline.png": "8c95971b05b88758438095f0c2c211093e15f8bcc4f8201afd73b460864aaf5b",
+      "corpus-acceptance/08-summary-prompt-injection.png": "9e88a55920ef94fad5cb3f8f0c98e157f23a1a3cf9394de7f3f2508ebd98e9e8",
+      "corpus-acceptance/09-corpus-relation.png": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230",
+      "corpus-acceptance/10-theme-light.png": "5e7d3c74f6717a6c749ba5791e0d09cbea99d82bf582e0e859f5f4e9316f907a",
+      "corpus-acceptance/11-theme-dark.png": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230",
+      "corpus-acceptance/12-mixed-language.png": "173995a41a5da96413480a29f18bc6f142b00e29448ab5f1ee2f8791993e2ee1",
+      "corpus-acceptance/evidence.json": "565d8de800b757eb2122261ba8144615fbd50c1a7ba5e8cc0acfcc7409e08569",
+      "corpus-acceptance/pdfium-smoke.pdf": "3b1a87870ff151842d235ee4aa6ca87ba4c94bfff9845d1a1be22a4b3809b84d",
+      "corpus-acceptance/report.md": "b40fe23157d66ab884e1eee5e6780a26ff0940e58f687cdb1ba169cca351c9db"
+    },
+    "problems": []
+  }
+}

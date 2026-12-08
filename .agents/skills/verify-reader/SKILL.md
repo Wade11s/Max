@@ -11,7 +11,7 @@ Run every command from the repository root. Paths below are relative to it. The 
 
 ## Launch
 
-Build once, then launch one run directory per verification run.
+Build once, then launch one run directory per verification run. Two app shapes are supported. The source `e2e` build at `build/reader-e2e` is the fast daily path. The packaged `Max Reader.app` is the acceptance path for PR-09.
 
 ```sh
 python3 tools/verify/reader_verify.py build
@@ -20,9 +20,20 @@ RUN_DIR=$(python3 tools/verify/reader_verify.py launch --run-id "$RUN_ID" | pyth
 echo "$RUN_DIR"
 ```
 
+For the packaged app, build the debug bundle first and launch the `.app` path. `launch` resolves `Contents/MacOS/<CFBundleExecutable>` itself; never point it at the inner binary by hand.
+
+```sh
+python3 tools/verify/reader_verify.py package
+RUN_DIR=$(python3 tools/verify/reader_verify.py launch \
+  --app "build/package/darwin-arm64/Max Reader.app" --run-id "$RUN_ID" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["runDir"])')
+```
+
+`package` runs `tools/package/build_app.py`: it builds the frontend, compiles `-tags e2e`, runs `mygo build -debug`, swaps in the automation executable, copies `pdfium.wasm`, ships `third_party/` notices, signs ad hoc, and writes `build/package/asset-manifest.json`. It publishes nothing. `tools/package/verify_app.py` rechecks the manifest, bundle assets, notices, the e2e tag, and a fresh release build without the automation plugin.
+
 `build` runs `bun run build:web`, then `CGO_ENABLED=1 go build -tags e2e -o build/reader-e2e ./cmd/reader`. The frontend step is required. Without `frontend/dist/index.html` the window opens blank, `dataset.appReady` never becomes `true`, and launch times out. `--skip-frontend` reuses an existing build.
 
-`launch` creates `<root>/runs/<run-id>/data` as an empty data directory, writes `session.json`, starts the app with `MYGO_AUTOMATION=<run-dir>/automation.sock` and `MAX_READER_DATA_DIR=<run-dir>/data`, then waits for a page window and `document.documentElement.dataset.appReady === "true"`. The database and migrations are created on that first ready. It also sets `MAX_READER_AGENT_MODEL=magpie/dgx-spark/Inkling-2-Mini` and records it as `agentModel`, so an Agent run cannot pass on a default model.
+`launch` creates `<root>/runs/<run-id>/data` as an empty data directory, writes `session.json`, starts the app with `MYGO_AUTOMATION=<run-dir>/automation.sock` and `MAX_READER_DATA_DIR=<run-dir>/data`, then waits for a page window and `document.documentElement.dataset.appReady === "true"`. The database and migrations are created on that first ready. It also sets `MAX_READER_AGENT_MODEL=magpie/dgx-spark/Inkling-2-Mini` and records it as `agentModel`, so an Agent run cannot pass on a default model. A bundle launch also records the bundle identity, byte count, and SHA-256 of `libSqlitecore.dylib`, `pdfium.wasm`, and the notice index.
 
 The default root is `/tmp/max-reader-verify`, which resolves to `/private/tmp/max-reader-verify` on macOS. The short path keeps the Unix socket under the 104-byte limit. Override it with `--root` or `MAX_READER_VERIFY_ROOT`. A socket path over 100 bytes is rejected before anything starts.
 
@@ -47,6 +58,7 @@ Doctor is read-only. It does not rewrite `session.json` or the evidence director
 - The recorded pid is alive, and its `ps` start time and command still match the launched process.
 - The automation socket exists, is a socket, and is held by the recorded pid according to `lsof -U`.
 - The recorded pid has this run's `data/reader.db` open.
+- For a bundle launch, the bundle, executable path, identifier, version, SQLite library, PDFium module, and notice index still match the hashes `launch` recorded.
 - The socket answers, the page window is titled `Reader`, and `dataset.appReady` is `true`.
 
 Exit `0` means healthy, `1` means a check failed (a doctor timeout is a failed check), `2` means the arguments or session are unusable, `3` means the launch environment or socket ownership prevented safe work. A failed check prints the exact reason in JSON.
@@ -73,6 +85,7 @@ The mapped features are below. Read the matching file in `features/` before driv
 | `today-queue` | `features/today-queue.md` | Continue and Shortlist sources, manual order, hide and restore, stale threshold |
 | `library-views` | `features/library-views.md` | type filter, saved view save/apply/pin/delete |
 | `notes-selections` | `features/notes-selections.md` | note creation, passages, highlights, note from selection, open cited passage |
+| `corpus-acceptance` | `features/corpus-acceptance.md` | empty first launch, 20-item corpus twice, six anomaly paths, reading history, Today without Agent, Timeline counts, human Tag provenance, PDFium, corpus relation, themes, keyboard, mixed-language |
 | `agent-summary-chat` | `features/agent-summary-chat.md` | provider disclosure, Chinese Summary and Chat, exact citations, regenerate, save to Note, cancel, fail-closed defaults |
 | `relations-tags` | `features/relations-tags.md` | relation discovery with the target model, both-side citations, Pin and Dismiss, later-version suggestions, recommendation separation, Agent Tag create/merge/undo, confirmed deletion |
 | `relations-tags-perf` | `features/relations-tags.md` | 1,000 Tag assignments, five merge and undo samples, median under 2 seconds |
@@ -85,11 +98,11 @@ Drive a feature that the map lists through its own file. Do not claim an entry p
 
 Every drive writes to `<runDir>/evidence/<feature>/`:
 
-- `evidence.json` records the app and git identity, fixture base URL, every check, every screenshot path and SHA-256, and read-only SQLite facts.
+- `evidence.json` records the app and git identity, fixture base URL, every check, every screenshot path and SHA-256, and read-only SQLite facts. For a bundle launch it also records the bundle identity and asset hashes.
 - `report.md` is the human summary of the same run.
 - `NN-name.png` are window captures taken by the automation socket.
 
-Cleanup copies the app log to `<runDir>/evidence/app.log` and writes `<runDir>/evidence/cleanup.json`. Both survive the teardown because they live outside the data directory.
+Cleanup copies the app log to `<runDir>/evidence/app.log` and writes `<runDir>/evidence/cleanup.json`. Both survive the teardown because they live outside the data directory. `evidence` also rechecks the bundle assets recorded at launch.
 
 Proof standards for this app:
 
@@ -105,7 +118,7 @@ Validate evidence after cleanup and require `ok: true`.
 python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"
 ```
 
-This checks that every recorded screenshot still matches its hash, that each feature has its report, that a cleanup record exists, that the copied app log matches it, that the record's own checks all passed, that the record names this run's own `data` directory and `automation.sock`, and that both are gone. A missing or unreadable `cleanup.json` is a problem, and so is a surviving data directory or socket. `ok` is never true without a valid cleanup record, and `cleaned` is false whenever any of these problems exists. A cleanup that eats the proof fails here. It validates artifacts, not behavior, so the drive's own `ok` must also be true.
+This checks that every recorded screenshot still matches its hash, that each feature has its report, that a cleanup record exists, that the copied app log matches it, that the record's own checks all passed, that the record names this run's own `data` directory and `automation.sock`, and that both are gone. A missing or unreadable `cleanup.json` is a problem, and so is a surviving data directory or socket. `ok` is never true without a valid cleanup record, and `cleaned` is false whenever any of these problems exists. A cleanup that eats the proof fails here. It validates artifacts and each feature's recorded `ok`; the drive's own `ok` remains the primary behavior verdict.
 
 ## Restart
 
@@ -143,15 +156,19 @@ The data directory is deliberately removed. Read any post-run database fact befo
 | Command | Use |
 | --- | --- |
 | `build [--out PATH] [--skip-frontend]` | build the e2e app and frontend once |
-| `launch [--app PATH] [--root DIR] [--run-id ID]` | start an isolated run and record the session |
+| `package [--out DIR] [--skip-frontend]` | build the debug `.app` with assets, notices, and an asset manifest |
+| `launch [--app PATH] [--root DIR] [--run-id ID]` | start an isolated run; `--app` accepts a plain executable or a `.app` bundle |
 | `doctor --run-dir DIR` | read-only health and ownership check |
 | `drive --run-dir DIR --feature NAME` | run one mapped feature and write evidence |
 | `restart --run-dir DIR` | stop mid-task, relaunch, and prove interrupted recovery |
 | `evidence --run-dir DIR` | verify evidence hashes and that scratch is gone |
 | `cleanup --run-dir DIR` | close the owned app and remove scratch, keep evidence |
 | `cycle --feature NAME` | launch, doctor, drive, cleanup, and evidence in one call |
+| `benchmark-launch --app BUNDLE --samples 5` | measure packaged cold launches and empty first launch |
 
 `cycle` is the fast proof for one feature and prints each phase with its seconds. `--timeout` bounds the drive; `cycle` caps launch at 45 seconds and uses 15 seconds for doctor and 30 seconds for cleanup. It still cleans up after a failed phase, then exits with that phase's own code: a missing app path gives `2`, a launch environment or ownership failure gives `3`, and a completed run with a failed check gives `1`. All commands print JSON on stdout. Exit codes are `0` pass, `1` check failed, `2` usage, `3` environment or ownership.
+
+`benchmark-launch` needs a `.app` path, launches five fresh data directories, records each ready time, verifies the first launch is empty, cleans each run, and fails when the median exceeds 10 seconds or the bundle exceeds 250 MiB.
 
 Check the helper contracts before trusting a failed run. `tools/verify/selftest.py` is executable and needs only a built app.
 
