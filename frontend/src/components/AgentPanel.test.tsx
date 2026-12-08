@@ -57,6 +57,14 @@ describe("AgentPanel", () => {
     expect(html).not.toContain("data-action=\"agent-summary\"");
   });
 
+  it("lets the user choose the default Agent for every task kind", () => {
+    const html = render(state());
+    expect(html).toContain("data-action=\"agent-default-summarize\"");
+    expect(html).toContain("data-action=\"agent-default-chat\"");
+    expect(html).toContain("data-action=\"agent-default-relations\"");
+    expect(html).toContain("Default Agent for Relations");
+  });
+
   it("renders Summary claims with citations and identity", () => {
     const html = render(
       state({

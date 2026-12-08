@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Wade11s/Max/internal/agent"
+	"github.com/Wade11s/Max/internal/agent/acp"
 	"github.com/Wade11s/Max/internal/agent/pi"
 	"github.com/Wade11s/Max/internal/domain"
 	"github.com/Wade11s/Max/internal/store"
@@ -18,6 +19,7 @@ import (
 
 const (
 	AcceptanceAgentModel = "magpie/dgx-spark/Inkling-2-Mini"
+	AcceptanceFxBinary   = "fx"
 	EnvAgentModel        = "MAX_READER_AGENT_MODEL"
 	EnvAgentBinary       = "MAX_READER_AGENT_BIN"
 	SettingDisclosure    = "agent.provider.disclosure"
@@ -26,11 +28,12 @@ const (
 	AgentChatPageSize    = 50
 )
 
-// AgentConfig pins one build to one Agent, provider, and model.
+// AgentConfig pins one build to one provider, model, and language. Both
+// execution adapters run under the same task contract.
 type AgentConfig struct {
-	Agent         domain.AgentID
 	Target        agent.Target
 	Binary        string
+	FxBinary      string
 	Language      domain.Language
 	FirstResponse time.Duration
 	ContextRunes  int
@@ -50,32 +53,43 @@ func LoadAgentConfig() (AgentConfig, error) {
 		binary = "pi"
 	}
 	return AgentConfig{
-		Agent:         domain.AgentPi,
 		Target:        agent.Target{Provider: parsed.Provider, Model: parsed.Model},
 		Binary:        binary,
+		FxBinary:      AcceptanceFxBinary,
 		Language:      domain.LanguageChinese,
 		FirstResponse: pi.DefaultFirstResponse,
 		ContextRunes:  AgentContextRunes,
 	}, nil
 }
 
-func (c AgentConfig) Runner(workRoot string) (agent.Runner, error) {
-	switch c.Agent {
-	case domain.AgentPi:
-		transport, err := pi.New(pi.Config{
-			Binary:        c.Binary,
-			WorkRoot:      workRoot,
-			Target:        c.Target,
-			FirstResponse: c.FirstResponse,
-			Timeout:       domain.MaxTaskBudget(),
-		})
-		if err != nil {
-			return nil, err
-		}
-		return transport, nil
-	default:
-		return nil, fmt.Errorf("%w: agent %q is not available in this build", domain.ErrInvalid, c.Agent)
+// Runners builds one transport per execution adapter. Both are pinned to the
+// same target model. A binary that is missing fails its own task when it runs,
+// never at startup.
+func (c AgentConfig) Runners(workRoot string) (map[domain.AgentID]agent.Runner, error) {
+	piTransport, err := pi.New(pi.Config{
+		Binary:        c.Binary,
+		WorkRoot:      workRoot,
+		Target:        c.Target,
+		FirstResponse: c.FirstResponse,
+		Timeout:       domain.MaxTaskBudget(),
+	})
+	if err != nil {
+		return nil, err
 	}
+	fxTransport, err := acp.New(acp.Config{
+		Binary:        c.FxBinary,
+		WorkRoot:      workRoot,
+		Target:        c.Target,
+		FirstResponse: c.FirstResponse,
+		Timeout:       domain.MaxTaskBudget(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return map[domain.AgentID]agent.Runner{
+		domain.AgentPi: piTransport,
+		domain.AgentFx: fxTransport,
+	}, nil
 }
 
 type AgentSettings struct {
@@ -154,8 +168,8 @@ func (r *Reader) ensureAgentAvailable(ctx context.Context, kind domain.TaskKind)
 			"confirm where Agent content is sent before the first run")
 	}
 	agentID := settings.Defaults.For(kind)
-	if agentID != r.agentCfg.Agent {
-		return "", agent.Errorf(agent.CodeUnsupportedAgent, "agent %q is not available in this build", agentID)
+	if _, ok := r.agentRunners[agentID]; !ok {
+		return "", agent.Errorf(agent.CodeUnsupportedAgent, "agent %q is not available", agentID)
 	}
 	return agentID, nil
 }
