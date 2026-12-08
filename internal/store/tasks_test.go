@@ -353,3 +353,22 @@ func TestRestartReconciliation(t *testing.T) {
 		t.Fatalf("task rows after reconcile = %d", len(tasks.Tasks))
 	}
 }
+
+func TestSubmitRelationTaskRejectsOtherKinds(t *testing.T) {
+	ctx := context.Background()
+	s := openStore(t)
+	item := createContent(t, s, "Relation submission")
+
+	req := taskRequest(item.ID, "relations:reject")
+	if _, err := s.SubmitRelationTask(ctx, req, fixed(1)); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatalf("summary kind err = %v", err)
+	}
+	req.Kind = domain.TaskDiscoverRelations
+	submission, err := s.SubmitRelationTask(ctx, req, fixed(2))
+	if err != nil {
+		t.Fatalf("SubmitRelationTask: %v", err)
+	}
+	if submission.Task.Kind != domain.TaskDiscoverRelations {
+		t.Fatalf("submission = %+v", submission.Task)
+	}
+}

@@ -27,6 +27,7 @@ type SeedReport struct {
 	ExpectedTodayMinutes  int
 	ExpectedLibraryPapers int
 	Tags                  int
+	TagAssignments        int
 	Highlights            int
 	HighlightItemID       domain.ContentID
 }
@@ -148,14 +149,13 @@ func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, e
 		if types[i%len(types)] == domain.ContentPaper && (i < 100 || i >= 120) {
 			report.ExpectedLibraryPapers++
 		}
-		if i < 50 {
-			if _, _, err := r.store.AssignTag(ctx, store.AssignTagInput{
-				TagID: tags[i%len(tags)], ResourceID: domain.ResourceID(item.ID),
-				Origin: domain.OriginHuman, Now: now,
-			}); err != nil {
-				return SeedReport{}, err
-			}
+		if _, _, err := r.store.AssignTag(ctx, store.AssignTagInput{
+			TagID: tags[i%len(tags)], ResourceID: domain.ResourceID(item.ID),
+			Origin: domain.OriginHuman, Now: now,
+		}); err != nil {
+			return SeedReport{}, err
 		}
+		report.TagAssignments++
 		if !acquired.Before(timelineFrom) && acquired.Before(timelineTo) {
 			report.ExpectedTimelineSaved++
 		}
@@ -190,4 +190,62 @@ func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, e
 		return SeedReport{}, errors.New("seed produced no Today entries")
 	}
 	return report, nil
+}
+
+func (r *Reader) SeedLaterVersion(ctx context.Context, id domain.ContentID) (ItemView, error) {
+	item, err := r.store.GetContent(ctx, id)
+	if err != nil {
+		return ItemView{}, err
+	}
+	latest, err := r.latestVersion(ctx, id)
+	if err != nil {
+		return ItemView{}, err
+	}
+	if latest.State != domain.ExtractionSucceeded {
+		return ItemView{}, fmt.Errorf("%w: the item has no succeeded version", domain.ErrState)
+	}
+	runes, err := r.normalizedRunes(ctx, latest)
+	if err != nil {
+		return ItemView{}, err
+	}
+	page, err := r.store.ListBlocks(ctx, latest.ID, store.Page{Size: store.MaxPageSize})
+	if err != nil {
+		return ItemView{}, err
+	}
+	version, err := r.store.CreateVersion(ctx, store.CreateVersionInput{
+		ContentID: item.ID,
+		Original:  latest.Original,
+		Parser:    latest.Parser,
+		Sanitizer: latest.Sanitizer,
+		Retrieval: latest.Retrieval,
+		Now:       r.now(),
+	})
+	if err != nil {
+		return ItemView{}, err
+	}
+	blocks := make([]domain.TextBlock, 0, len(page.Blocks))
+	chunks := make([]domain.TextChunk, 0, len(page.Blocks))
+	for _, block := range page.Blocks {
+		if block.EndChar > len(runes) || block.EndChar <= block.StartChar {
+			return ItemView{}, fmt.Errorf("%w: stored block is outside the normalized text", domain.ErrState)
+		}
+		next := block
+		next.ID = domain.NewBlockID()
+		next.VersionID = version.ID
+		blocks = append(blocks, next)
+		chunks = append(chunks, domain.BuildChunks(next, string(runes[next.StartChar:next.EndChar]))...)
+	}
+	if err := r.store.FinalizeVersion(ctx, store.FinalizeVersionInput{
+		VersionID:  version.ID,
+		Normalized: latest.Normalized,
+		Blocks:     blocks,
+		Chunks:     chunks,
+		Title:      item.Title,
+		Author:     item.Author,
+		Source:     item.Source,
+		Now:        r.now(),
+	}); err != nil {
+		return ItemView{}, err
+	}
+	return r.GetItem(ctx, item.ID)
 }

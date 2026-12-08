@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
-import type { Assignment, Item, Tag } from "../mygo";
+import { useState } from "react";
+import type { AgentCitation, Assignment, Item, Relation, Tag } from "../mygo";
 import { hostLabel, readingTime, relativeTime, typeLabel } from "../format";
 import { ExtractionBadge } from "./ExtractionBadge";
 import { ReadingControls } from "./ReadingControls";
 import { TagChips } from "./TagChips";
+
+const RELATION_ROWS = 4;
 
 type Props = {
   item: Item | null;
@@ -21,6 +24,11 @@ type Props = {
   onAssignTag: (tagID: string) => void;
   onRemoveTag: (assignmentID: string) => void;
   onManageTags: () => void;
+  relations: Relation[];
+  onOpenRelation: (id: string) => void;
+  onPinRelation: (id: string) => void;
+  onDismissRelation: (id: string) => void;
+  onOpenRelationCitation: (contentID: string, citation: AgentCitation) => void;
   agentPanel?: ReactNode;
 };
 
@@ -40,8 +48,14 @@ export function DetailPanel({
   onAssignTag,
   onRemoveTag,
   onManageTags,
+  relations,
+  onOpenRelation,
+  onPinRelation,
+  onDismissRelation,
+  onOpenRelationCitation,
   agentPanel,
 }: Props) {
+  const [showAllRelations, setShowAllRelations] = useState(false);
   if (!item) {
     return (
       <aside className="detail-panel" aria-label="Item details">
@@ -69,6 +83,9 @@ export function DetailPanel({
       </aside>
     );
   }
+  // Keep Related compact. Anything past the fourth row stays reachable through
+  // an explicit control, so a pinned relation never drops out of the panel.
+  const visibleRelations = showAllRelations ? relations : relations.slice(0, RELATION_ROWS);
   return (
     <aside className="detail-panel" aria-label="Item details">
       <p className="eyebrow">Details</p>
@@ -155,6 +172,103 @@ export function DetailPanel({
           onAssign={onAssignTag}
           onRemove={onRemoveTag}
         />
+      </section>
+
+      <section className="detail-relations" aria-label="Related reading">
+        <div className="panel-heading compact">
+          <p className="eyebrow">Related</p>
+          <span className="origin-label" data-detail-relation-count={relations.length}>
+            {relations.filter((relation) => relation.status === "pinned").length} pinned ·{" "}
+            {relations.filter((relation) => relation.status === "suggested").length} suggested
+          </span>
+        </div>
+        {relations.length === 0 ? (
+          <p className="muted-copy" data-empty-relations="true">
+            No connections to prior reading yet. Run Find connections in the Agent panel, or
+            select text in Reader to add one.
+          </p>
+        ) : (
+          <ul className="relation-list">
+            {visibleRelations.map((relation) => {
+              const targetID = relation.fromId === item.id ? relation.toId : relation.fromId;
+              const targetTitle = relation.fromId === item.id ? relation.toTitle : relation.fromTitle;
+              const quotes =
+                relation.fromId === item.id
+                  ? [
+                      ...relation.fromQuotes.map((citation) => ({ citation, contentID: relation.fromContentId ?? item.id })),
+                      ...relation.toQuotes.map((citation) => ({ citation, contentID: relation.toContentId ?? targetID })),
+                    ]
+                  : [
+                      ...relation.fromQuotes.map((citation) => ({ citation, contentID: relation.fromContentId ?? targetID })),
+                      ...relation.toQuotes.map((citation) => ({ citation, contentID: relation.toContentId ?? item.id })),
+                    ];
+              const firstQuote = quotes[0];
+              return (
+                <li key={relation.id} data-detail-relation-id={relation.id} data-relation-status={relation.status}>
+                  <div className="relation-head">
+                    <span className="relation-type">{relation.type}</span>
+                    <button
+                      type="button"
+                      className="relation-target"
+                      data-action="open-relation-target"
+                      data-target-id={targetID}
+                      onClick={() => onOpenRelation(targetID)}
+                    >
+                      {targetTitle}
+                    </button>
+                    <span className="status-chip">{relation.status === "pinned" ? "Pinned" : "Suggested"}</span>
+                  </div>
+                  <p>{relation.rationale}</p>
+                  {firstQuote && (
+                    <button
+                      type="button"
+                      className="citation"
+                      data-action="detail-relation-citation"
+                      data-citation-content={firstQuote.contentID}
+                      data-citation-quote={firstQuote.citation.quote}
+                      onClick={() => onOpenRelationCitation(firstQuote.contentID, firstQuote.citation)}
+                    >
+                      “{firstQuote.citation.quote}”
+                    </button>
+                  )}
+                  {relation.status === "suggested" && (
+                    <div className="relation-actions">
+                      <button
+                        type="button"
+                        className="secondary small"
+                        data-action="detail-relation-pin"
+                        onClick={() => onPinRelation(relation.id)}
+                      >
+                        Pin
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost small"
+                        data-action="detail-relation-dismiss"
+                        onClick={() => onDismissRelation(relation.id)}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {relations.length > RELATION_ROWS && (
+          <button
+            type="button"
+            className="ghost small"
+            data-action="detail-relations-more"
+            aria-expanded={showAllRelations}
+            onClick={() => setShowAllRelations((current) => !current)}
+          >
+            {showAllRelations
+              ? "Show fewer connections"
+              : `View all ${relations.length} connections`}
+          </button>
+        )}
       </section>
 
       {agentPanel}

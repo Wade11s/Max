@@ -264,8 +264,11 @@ func TestTagRenameAndDeleteRules(t *testing.T) {
 	if err := s.DeleteTag(ctx, store.DeleteTagInput{TagID: other.ID, Origin: domain.OriginAgent, Now: fixed(4)}); !errors.Is(err, domain.ErrConfirmationRequired) {
 		t.Fatalf("agent delete err = %v", err)
 	}
-	if err := s.DeleteTag(ctx, store.DeleteTagInput{TagID: other.ID, Origin: domain.OriginAgent, Confirmed: true, Now: fixed(5)}); err != nil {
-		t.Fatalf("confirmed agent delete: %v", err)
+	if err := s.DeleteTag(ctx, store.DeleteTagInput{TagID: other.ID, Origin: domain.OriginAgent, Now: fixed(5)}); !errors.Is(err, domain.ErrConfirmationRequired) {
+		t.Fatalf("agent delete is never confirmed: %v", err)
+	}
+	if err := s.DeleteTag(ctx, store.DeleteTagInput{TagID: other.ID, Origin: domain.OriginHuman, Now: fixed(5)}); err != nil {
+		t.Fatalf("human delete: %v", err)
 	}
 	if _, err := s.GetTag(ctx, other.ID); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("deleted tag still exists: %v", err)

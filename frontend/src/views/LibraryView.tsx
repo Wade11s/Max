@@ -121,7 +121,7 @@ export function LibraryView({
             Save view
           </button>
         </form>
-        <button type="button" className="ghost small" onClick={onManageTags}>
+        <button type="button" className="ghost small" data-action="manage-tags" onClick={onManageTags}>
           Manage tags
         </button>
       </div>

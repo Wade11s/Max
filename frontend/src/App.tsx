@@ -14,6 +14,7 @@ import type {
   SavedView,
   Selection,
   Tag,
+  TagDeleteProposal,
   TagMerge,
   TimelineView as TimelineData,
   TodayItem,
@@ -106,6 +107,7 @@ export function App() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [merges, setMerges] = useState<TagMerge[]>([]);
+  const [deleteProposals, setDeleteProposals] = useState<TagDeleteProposal[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lastList, setLastList] = useState<ViewName>("today");
@@ -140,15 +142,17 @@ export function App() {
     let cancelled = false;
     const loadLibraryData = async () => {
       try {
-        const [nextTags, nextViews, nextMerges] = await Promise.all([
+        const [nextTags, nextViews, nextMerges, nextProposals] = await Promise.all([
           api.tags(),
           api.savedViews(),
           api.tagMerges(),
+          api.tagDeleteProposals(),
         ]);
         if (!cancelled) {
           setTags(nextTags);
           setSavedViews(nextViews);
           setMerges(nextMerges);
+          setDeleteProposals(nextProposals);
         }
       } catch (err) {
         if (!cancelled) {
@@ -363,6 +367,27 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [selectedId, agentState?.active?.id, refreshAgent]);
 
+  const run = useCallback(
+    async (work: () => Promise<void>, message?: string) => {
+      setBusy(true);
+      setError("");
+      try {
+        await work();
+        if (message) {
+          setToast({ message });
+        }
+        setRefresh((value) => value + 1);
+      } catch (err) {
+        setError(errorMessage(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [],
+  );
+
+  const selectedTargetForRelations = route.view === "reader" ? reader?.item.id ?? "" : selectedId ?? "";
+
   const agentAction = useCallback(async (work: () => Promise<void>, message?: string) => {
     setError("");
     try {
@@ -427,6 +452,41 @@ export function App() {
       });
     },
     [agentAction, refreshAgent, selectedId],
+  );
+
+  const discoverRelations = useCallback(async () => {
+    const id = selectedId;
+    if (!id) {
+      return;
+    }
+    await agentAction(async () => {
+      await api.submitRelations(id, agentLanguage);
+      await refreshAgent(id);
+    }, "Finding connections to prior reading");
+  }, [agentAction, agentLanguage, refreshAgent, selectedId]);
+
+  const pinRelation = useCallback(
+    (relationID: string) => {
+      run(async () => {
+        await api.pinRelation(relationID);
+        if (selectedTargetForRelations) {
+          setRelations(await api.relations(selectedTargetForRelations));
+        }
+      }, "Relation pinned");
+    },
+    [run, selectedTargetForRelations],
+  );
+
+  const dismissRelation = useCallback(
+    (relationID: string) => {
+      run(async () => {
+        await api.dismissRelation(relationID);
+        if (selectedTargetForRelations) {
+          setRelations(await api.relations(selectedTargetForRelations));
+        }
+      }, "Relation dismissed for this version");
+    },
+    [run, selectedTargetForRelations],
   );
 
   const saveSummaryNote = useCallback(async () => {
@@ -502,6 +562,45 @@ export function App() {
     [navigate, reader, route.view, selectedId],
   );
 
+  const openRelationCitation = useCallback(
+    async (contentID: string, citation: AgentCitation) => {
+      try {
+        let page = reader && reader.item.id === contentID ? reader : await api.read(contentID);
+        let cursor = page.nextCursor;
+        let guard = 0;
+        while (!page.blocks.some((block) => block.id === citation.blockId) && page.hasMore && cursor && guard < 40) {
+          const next = await api.read(contentID, cursor);
+          page = { ...next, blocks: [...page.blocks, ...next.blocks] };
+          cursor = next.nextCursor;
+          guard += 1;
+        }
+        if (route.view !== "reader") {
+          setLastList(route.view);
+        }
+        setReader(page);
+        setSelectedId(contentID);
+        setFocusRange({ blockId: citation.blockId, start: citation.startChar, end: citation.endChar });
+        navigate({ view: "reader", itemId: contentID });
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    },
+    [navigate, reader, route.view],
+  );
+
+  const dismissRecommendation = useCallback(
+    (recommendationID: string) => {
+      if (!recommendationID) {
+        return;
+      }
+      run(async () => {
+        await api.dismissRecommendation(recommendationID);
+        setToday(await api.today());
+      }, "Recommendation dismissed");
+    },
+    [run],
+  );
+
   const back = useCallback(() => {
     navigate({ view: lastList });
   }, [lastList, navigate]);
@@ -515,7 +614,7 @@ export function App() {
       if (fromPage) {
         return fromPage;
       }
-      const fromToday = [...(today?.entries ?? []), ...(today?.hidden ?? [])]
+      const fromToday = [...(today?.entries ?? []), ...(today?.hidden ?? []), ...(today?.recommendations ?? [])]
         .map((entry) => entry.item)
         .find((item) => item.id === selectedId);
       if (fromToday) {
@@ -538,11 +637,11 @@ export function App() {
       return;
     }
     let cancelled = false;
-    api
-      .assignments(selected.id)
-      .then((next) => {
+    Promise.all([api.assignments(selected.id), api.relations(selected.id)])
+      .then(([nextAssignments, nextRelations]) => {
         if (!cancelled) {
-          setAssignments(next);
+          setAssignments(nextAssignments);
+          setRelations(nextRelations);
         }
       })
       .catch((err) => {
@@ -570,24 +669,38 @@ export function App() {
     );
   }, []);
 
-  const run = useCallback(
-    async (work: () => Promise<void>, message?: string) => {
-      setBusy(true);
-      setError("");
-      try {
-        await work();
-        if (message) {
-          setToast({ message });
+  // A completed relation task can create Tags, assign them, write relations, and
+  // change card counts. Reload all of it together so a new Agent Tag renders by
+  // name and the counts badge matches the stored relations.
+  const relationTaskID =
+    agentState?.tasks?.[0]?.kind === "discover_relations" && agentState?.tasks?.[0]?.state === "succeeded"
+      ? agentState.tasks[0].id
+      : "";
+  useEffect(() => {
+    if (!selectedId || !relationTaskID) {
+      return;
+    }
+    let cancelled = false;
+    Promise.all([
+      api.relations(selectedId),
+      api.assignments(selectedId),
+      api.tags(),
+      api.item(selectedId),
+    ])
+      .then(([nextRelations, nextAssignments, nextTags, nextItem]) => {
+        if (cancelled) {
+          return;
         }
-        setRefresh((value) => value + 1);
-      } catch (err) {
-        setError(errorMessage(err));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [],
-  );
+        setRelations(nextRelations);
+        setAssignments(nextAssignments);
+        setTags(nextTags);
+        patchItem(nextItem);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [relationTaskID, selectedId, patchItem]);
 
   const onCaptured = useCallback(
     (result: CaptureResult) => {
@@ -877,6 +990,26 @@ export function App() {
     [run],
   );
 
+  const confirmTagDeleteProposal = useCallback(
+    (proposal: TagDeleteProposal) => {
+      run(async () => {
+        await api.confirmTagDelete(proposal.id, true);
+        const [nextTags, nextProposals, nextMerges] = await Promise.all([
+          api.tags(),
+          api.tagDeleteProposals(),
+          api.tagMerges(),
+        ]);
+        setTags(nextTags);
+        setDeleteProposals(nextProposals);
+        setMerges(nextMerges);
+        if (selectedTarget) {
+          setAssignments(await api.assignments(selectedTarget));
+        }
+      }, "Tag deleted after confirmation. Content is untouched.");
+    },
+    [run, selectedTarget],
+  );
+
   const saveSelection = useCallback(
     async (kind: "passage" | "highlight", blockId: string, quote: string, start: number, end: number) => {
       if (!reader) {
@@ -1051,6 +1184,7 @@ export function App() {
               }, "Stale threshold saved")
             }
             onCapture={() => setCaptureOpen(true)}
+            onDismissRecommendation={dismissRecommendation}
           />
         )}
 
@@ -1155,6 +1289,9 @@ export function App() {
             relationTargets={relationTargets.map((item) => ({ id: item.id, title: item.title }))}
             onCreateRelation={createRelationForReader}
             onOpenItem={openItem}
+            onPinRelation={pinRelation}
+            onDismissRelation={dismissRelation}
+            onOpenRelationCitation={openRelationCitation}
             onOpenSource={openSource}
             focusRange={focusRange}
             onAskAgent={askAgentFromSelection}
@@ -1178,6 +1315,11 @@ export function App() {
         onAssignTag={assignTag}
         onRemoveTag={removeTag}
         onManageTags={() => setTagManagerOpen(true)}
+        relations={relations}
+        onOpenRelation={openItem}
+        onPinRelation={pinRelation}
+        onDismissRelation={dismissRelation}
+        onOpenRelationCitation={openRelationCitation}
         agentPanel={
           selected ? (
             <AgentPanel
@@ -1189,6 +1331,7 @@ export function App() {
               onLanguage={setAgentLanguage}
               onEnable={enableAgent}
               onSummary={generateSummary}
+              onRelations={discoverRelations}
               onChat={askAgentQuestion}
               onCancel={cancelAgentTask}
               onSaveSummary={saveSummaryNote}
@@ -1206,6 +1349,7 @@ export function App() {
         <TagManager
           tags={tags}
           merges={merges}
+          proposals={deleteProposals}
           busy={busy}
           onClose={() => setTagManagerOpen(false)}
           onCreate={createTag}
@@ -1214,6 +1358,7 @@ export function App() {
           onMerge={mergeTags}
           onUndo={undoMerge}
           onDelete={deleteTag}
+          onConfirmProposal={confirmTagDeleteProposal}
         />
       )}
 

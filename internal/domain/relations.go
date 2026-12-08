@@ -1,6 +1,10 @@
 package domain
 
-import "time"
+import (
+	"fmt"
+	"sort"
+	"time"
+)
 
 type RelationType string
 
@@ -26,8 +30,6 @@ func (s RelationStatus) Valid() bool {
 	return s == RelationSuggested || s == RelationPinned || s == RelationDismissed
 }
 
-// RelationKey is the directed uniqueness key. From and To are never sorted.
-// An empty version ID means the relation is not version-scoped.
 type RelationKey struct {
 	From        ResourceID
 	To          ResourceID
@@ -113,7 +115,6 @@ func (r *Relation) Pin(now time.Time) error {
 	return nil
 }
 
-// Dismiss records the exact directed version pair.
 func (r *Relation) Dismiss(now time.Time) (RelationDismissal, bool, error) {
 	if r == nil {
 		return RelationDismissal{}, false, invalidf("relation is nil")
@@ -137,8 +138,6 @@ func (r *Relation) Dismiss(now time.Time) (RelationDismissal, bool, error) {
 	return dismissal, true, nil
 }
 
-// RelationDismissal remembers that a directed, version-scoped suggestion was
-// hidden. A new version pair can still produce a new suggestion.
 type RelationDismissal struct {
 	From        ResourceID
 	To          ResourceID
@@ -151,3 +150,127 @@ type RelationDismissal struct {
 func (d RelationDismissal) Key() RelationKey {
 	return RelationKey{d.From, d.To, d.Type, d.FromVersion, d.ToVersion}
 }
+
+const (
+	MaxRelationCandidates     = 6
+	MaxRelationProposals      = 5
+	MaxRelationEvidenceQuotes = 2
+)
+
+type RelationCandidate struct {
+	ContentID  ContentID
+	VersionID  VersionID
+	Title      string
+	SharedTags int
+	SearchHits int
+}
+
+func (c RelationCandidate) HasSignal() bool { return c.SharedTags > 0 || c.SearchHits > 0 }
+
+func SelectRelationCandidates(self ContentID, candidates []RelationCandidate, limit int) ([]RelationCandidate, error) {
+	if limit < 1 || limit > MaxRelationCandidates {
+		return nil, invalidf("relation candidate limit %d outside 1..%d", limit, MaxRelationCandidates)
+	}
+	best := make(map[ContentID]RelationCandidate, len(candidates))
+	for _, candidate := range candidates {
+		if candidate.ContentID == "" || candidate.ContentID == self {
+			continue
+		}
+		if !candidate.HasSignal() {
+			continue
+		}
+		previous, found := best[candidate.ContentID]
+		if found {
+			if !strongerCandidate(candidate, previous) {
+				continue
+			}
+		}
+		best[candidate.ContentID] = candidate
+	}
+	out := make([]RelationCandidate, 0, len(best))
+	for _, candidate := range best {
+		out = append(out, candidate)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return strongerCandidate(out[i], out[j]) })
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func strongerCandidate(a, b RelationCandidate) bool {
+	if a.SharedTags != b.SharedTags {
+		return a.SharedTags > b.SharedTags
+	}
+	if a.SearchHits != b.SearchHits {
+		return a.SearchHits > b.SearchHits
+	}
+	return a.ContentID < b.ContentID
+}
+
+type RelationEvidence struct {
+	Side      string
+	Citations []Citation
+}
+
+func (e RelationEvidence) Valid() bool {
+	if e.Side != "from" && e.Side != "to" {
+		return false
+	}
+	if len(e.Citations) == 0 || len(e.Citations) > MaxRelationEvidenceQuotes {
+		return false
+	}
+	for _, citation := range e.Citations {
+		if err := citation.Validate(); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+type RelationProposal struct {
+	From       ContentID
+	To         ContentID
+	Type       RelationType
+	Rationale  string
+	FromQuotes []Citation
+	ToQuotes   []Citation
+}
+
+func (p RelationProposal) Validate() error {
+	if p.From == "" || p.To == "" {
+		return invalidf("relation proposal has an empty endpoint")
+	}
+	if p.From == p.To {
+		return invalidf("relation proposal connects %s to itself", p.From)
+	}
+	if !p.Type.Valid() {
+		return invalidf("relation proposal type %q", p.Type)
+	}
+	if p.Rationale == "" {
+		return invalidf("relation proposal %s/%s has no rationale", p.From, p.To)
+	}
+	if len(p.FromQuotes) == 0 || len(p.FromQuotes) > MaxRelationEvidenceQuotes {
+		return invalidf("relation proposal needs 1 to %d source quotes", MaxRelationEvidenceQuotes)
+	}
+	if len(p.ToQuotes) == 0 || len(p.ToQuotes) > MaxRelationEvidenceQuotes {
+		return invalidf("relation proposal needs 1 to %d target quotes", MaxRelationEvidenceQuotes)
+	}
+	for _, citation := range append(append([]Citation{}, p.FromQuotes...), p.ToQuotes...) {
+		if err := citation.Validate(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p RelationProposal) EvidenceText() string {
+	return fmt.Sprintf("From %s: %s\nTo %s: %s", p.From, p.FromQuotes[0].Quote, p.To, p.ToQuotes[0].Quote)
+}
+
+type RelationCounts struct {
+	Pinned    int
+	Suggested int
+}
+
+func (c RelationCounts) Visible() bool { return c.Pinned+c.Suggested > 0 }

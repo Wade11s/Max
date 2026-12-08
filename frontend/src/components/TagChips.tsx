@@ -16,9 +16,12 @@ export function TagChips({ tags, assignments, busy, onAssign, onRemove }: Props)
     <div className="tag-chips" aria-label="Tags">
       {assignments.map((assignment) => {
         const tag = byId.get(assignment.tagId);
+        // Never show an internal Tag id. A refresh brings the Tag, and until it
+        // arrives the chip keeps a neutral label.
+        const name = tag?.name;
         return (
           <span className="tag-chip" key={assignment.id} data-tag-id={assignment.tagId}>
-            <span>{tag?.name ?? assignment.tagId}</span>
+            <span data-tag-resolved={name ? "true" : "false"}>{name ?? "Tag"}</span>
             {assignment.origin === "agent" && (
               <span className="agent-mark" title="Agent tag" aria-label="Agent tag">
                 ✦
@@ -27,7 +30,7 @@ export function TagChips({ tags, assignments, busy, onAssign, onRemove }: Props)
             <button
               type="button"
               className="tag-remove"
-              aria-label={`Remove tag ${tag?.name ?? assignment.tagId}`}
+              aria-label={name ? `Remove tag ${name}` : "Remove tag"}
               disabled={busy}
               onClick={() => onRemove(assignment.id)}
             >

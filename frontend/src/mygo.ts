@@ -129,6 +129,8 @@ export interface Item {
   readable: boolean;
   canRetry: boolean;
   readingMinutes: number;
+  relationPinned: number;
+  relationSuggested: number;
   acquiredAt: string;
   versionId: string;
   versionOrdinal: number;
@@ -228,6 +230,13 @@ export interface Relation {
   toId: string;
   fromTitle?: string;
   toTitle?: string;
+  fromContentId?: string;
+  toContentId?: string;
+  fromQuotes: AgentCitation[];
+  toQuotes: AgentCitation[];
+  taskId?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ReviewView {
@@ -286,6 +295,15 @@ export interface Tag {
   createdAt: string;
 }
 
+export interface TagDeleteProposal {
+  id: string;
+  taskId: string;
+  tagId: string;
+  tagName: string;
+  reason?: string;
+  createdAt: string;
+}
+
 export interface TagMerge {
   id: string;
   sourceTagId: string;
@@ -332,11 +350,14 @@ export interface TimelineWeek {
 export interface TodayItem {
   item: Item;
   source: string;
+  reason?: string;
+  recommendationId?: string;
 }
 
 export interface TodayView {
   entries: TodayItem[];
   hidden: TodayItem[];
+  recommendations: TodayItem[];
   totalMinutes: number;
   staleDays: number;
 }
@@ -359,12 +380,15 @@ export const ReaderService = {
 export const ReadingService = {
   archiveItem: bind<[string, boolean], Item>("ReadingService.ArchiveItem", (id: string, archived: boolean) => [id, archived]),
   assignTag: bind<[string, string], Assignment>("ReadingService.AssignTag", (tagID: string, resourceID: string) => [tagID, resourceID]),
+  confirmTagDelete: bind<[string, boolean], boolean>("ReadingService.ConfirmTagDelete", (proposalID: string, userConfirmed: boolean) => [proposalID, userConfirmed]),
   createNote: bind<[string, string, string], Note>("ReadingService.CreateNote", (contentID: string, title: string, markdown: string) => [contentID, title, markdown]),
   createNoteFromSelection: bind<[string, string, string, string, string, string, number, number], NoteFromSelection>("ReadingService.CreateNoteFromSelection", (contentID: string, versionID: string, blockID: string, quote: string, title: string, markdown: string, start: number, end: number) => [contentID, versionID, blockID, quote, title, markdown, start, end]),
   createRelation: bind<[string, string, string, string, string], Relation>("ReadingService.CreateRelation", (fromID: string, toID: string, relationType: string, rationale: string, evidence: string) => [fromID, toID, relationType, rationale, evidence]),
   createTag: bind<[string], Tag>("ReadingService.CreateTag", (name: string) => [name]),
   deleteSavedView: bind<[string], boolean>("ReadingService.DeleteSavedView", (id: string) => [id]),
   deleteTag: bind<[string, boolean], boolean>("ReadingService.DeleteTag", (id: string, confirmed: boolean) => [id, confirmed]),
+  dismissRecommendation: bind<[string], boolean>("ReadingService.DismissRecommendation", (recommendationID: string) => [recommendationID]),
+  dismissRelation: bind<[string], boolean>("ReadingService.DismissRelation", (relationID: string) => [relationID]),
   editNote: bind<[string, number, string, string], NoteEditResult>("ReadingService.EditNote", (noteID: string, expected: number, title: string, markdown: string) => [noteID, expected, title, markdown]),
   finishReading: bind<[string, string], Item>("ReadingService.FinishReading", (id: string, kind: string) => [id, kind]),
   hideTodayItem: bind<[string], TodayView>("ReadingService.HideTodayItem", (id: string) => [id]),
@@ -375,11 +399,13 @@ export const ReadingService = {
   listSavedViews: bind<[], SavedView[]>("ReadingService.ListSavedViews", () => []),
   listSelections: bind<[string], SelectionList>("ReadingService.ListSelections", (contentID: string) => [contentID]),
   listTagAssignments: bind<[string], Assignment[]>("ReadingService.ListTagAssignments", (resourceID: string) => [resourceID]),
+  listTagDeleteProposals: bind<[boolean], TagDeleteProposal[]>("ReadingService.ListTagDeleteProposals", (includeResolved: boolean) => [includeResolved]),
   listTagMerges: bind<[], TagMerge[]>("ReadingService.ListTagMerges", () => []),
   listTags: bind<[], Tag[]>("ReadingService.ListTags", () => []),
   mergeTags: bind<[string, string], MergeResult>("ReadingService.MergeTags", (source: string, target: string) => [source, target]),
   moveTodayItem: bind<[string, number], TodayView>("ReadingService.MoveTodayItem", (id: string, delta: number) => [id, delta]),
   openItem: bind<[string], Item>("ReadingService.OpenItem", (id: string) => [id]),
+  pinRelation: bind<[string], boolean>("ReadingService.PinRelation", (relationID: string) => [relationID]),
   pinSavedView: bind<[string, boolean], SavedView>("ReadingService.PinSavedView", (id: string, pinned: boolean) => [id, pinned]),
   pinTag: bind<[string, boolean], Tag[]>("ReadingService.PinTag", (id: string, pinned: boolean) => [id, pinned]),
   recordProgress: bind<[string, number], Item>("ReadingService.RecordProgress", (id: string, bps: number) => [id, bps]),
@@ -406,5 +432,6 @@ export const AgentService = {
   setDefaultAgent: bind<[string, string], AgentSettings>("AgentService.SetDefaultAgent", (kind: string, agentID: string) => [kind, agentID]),
   state: bind<[string], AgentState>("AgentService.State", (contentID: string) => [contentID]),
   submitChat: bind<[string, string, string, string, number, number, string], AgentTask>("AgentService.SubmitChat", (contentID: string, question: string, blockID: string, quote: string, start: number, end: number, language: string) => [contentID, question, blockID, quote, start, end, language]),
+  submitRelations: bind<[string, string], AgentTask>("AgentService.SubmitRelations", (contentID: string, language: string) => [contentID, language]),
   submitSummary: bind<[string, boolean, string], AgentTask>("AgentService.SubmitSummary", (contentID: string, regenerate: boolean, language: string) => [contentID, regenerate, language]),
 } as const;

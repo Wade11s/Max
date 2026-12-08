@@ -53,6 +53,7 @@ Each feature file starts with an H1 and one paragraph, then uses exactly these f
 - [Library views](./library-views.md) covers filters, saved views, pinning, applying, and deleting a view.
 - [Notes and selections](./notes-selections.md) covers notes, passages, highlights, notes from a selection, and source links.
 - [Agent Summary and Chat](./agent-summary-chat.md) covers provider disclosure, Chinese Summary and Chat with citations, regeneration, cancellation, fail-closed Agent defaults, and restart recovery.
+- [Relations and Agent Tags](./relations-tags.md) covers directed evidence-backed relations, Pin and Dismiss, later versions, recommendation separation, Agent Tag create/assign/merge, merge Undo, confirmed deletion, and the 1,000-assignment merge budget.
 
 ## Deeper coverage
 

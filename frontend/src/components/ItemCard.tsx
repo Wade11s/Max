@@ -40,6 +40,21 @@ export function ItemCard({ item, onOpen, onSelect, selected }: Props) {
         <span>{relativeTime(item.acquiredAt)}</span>
         <span className="card-state">{item.readingState}</span>
       </div>
+      {(item.relationPinned > 0 || item.relationSuggested > 0) && (
+        <div
+          className="relation-counts"
+          data-relation-pinned={item.relationPinned}
+          data-relation-suggested={item.relationSuggested}
+          aria-label={`${item.relationPinned} pinned and ${item.relationSuggested} suggested relations`}
+        >
+          {item.relationPinned > 0 && (
+            <span className="relation-count pinned">Pinned · {item.relationPinned}</span>
+          )}
+          {item.relationSuggested > 0 && (
+            <span className="relation-count suggested">Suggested · {item.relationSuggested}</span>
+          )}
+        </div>
+      )}
       <button
         type="button"
         className="card-open"

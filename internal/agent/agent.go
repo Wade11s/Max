@@ -73,9 +73,24 @@ type Turn struct {
 	Text string
 }
 
+type Candidate struct {
+	ContentID domain.ContentID
+	VersionID domain.VersionID
+	Title     string
+	Source    string
+	Blocks    []SourceBlock
+}
+
+type TagTarget struct {
+	ResourceID domain.ResourceID
+	Title      string
+	Tags       []string
+}
+
 // ContextPack is the complete, bounded input for one attempt. Nothing outside
 // it is sent to a provider.
 type ContextPack struct {
+	SourceID    domain.ContentID
 	Title       string
 	Source      string
 	ContentType string
@@ -86,6 +101,8 @@ type ContextPack struct {
 	Question    string
 	Partial     bool
 	Coverage    string
+	Candidates  []Candidate
+	TagTargets  []TagTarget
 }
 
 type Selection struct {
@@ -102,7 +119,37 @@ func (p ContextPack) Validate() error {
 	if p.Partial && p.Coverage == "" {
 		return fmt.Errorf("%w: partial context needs visible coverage", domain.ErrInvalid)
 	}
-	for _, block := range p.Blocks {
+	if err := validateBlocks(p.Blocks); err != nil {
+		return err
+	}
+	for _, candidate := range p.Candidates {
+		if candidate.ContentID == "" || candidate.VersionID == "" {
+			return fmt.Errorf("%w: relation candidate has no id", domain.ErrInvalid)
+		}
+		if err := validateBlocks(candidate.Blocks); err != nil {
+			return fmt.Errorf("%w: candidate %s: %s", domain.ErrInvalid, candidate.ContentID, err)
+		}
+	}
+	for _, target := range p.TagTargets {
+		if target.ResourceID == "" {
+			return fmt.Errorf("%w: tag target has no resource", domain.ErrInvalid)
+		}
+	}
+	return nil
+}
+
+func (p ContextPack) RelationReady() bool {
+	if len(p.Candidates) == 0 || len(p.Candidates) > domain.MaxRelationCandidates {
+		return false
+	}
+	return len(p.TagTargets) > 0
+}
+
+func validateBlocks(blocks []SourceBlock) error {
+	if len(blocks) == 0 {
+		return fmt.Errorf("%w: context has no source blocks", domain.ErrInvalid)
+	}
+	for _, block := range blocks {
 		if block.ID == "" || block.Text == "" {
 			return fmt.Errorf("%w: context block is empty", domain.ErrInvalid)
 		}
@@ -151,6 +198,9 @@ func (s RunSpec) Validate() error {
 	}
 	if s.Timeout <= 0 || s.FirstResponseTimeout <= 0 || s.FirstResponseTimeout > s.Timeout {
 		return fmt.Errorf("%w: run deadlines", domain.ErrInvalid)
+	}
+	if s.Kind == domain.TaskDiscoverRelations && !s.Context.RelationReady() {
+		return fmt.Errorf("%w: a relation run needs candidates and tag targets", domain.ErrInvalid)
 	}
 	return nil
 }

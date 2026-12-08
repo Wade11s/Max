@@ -34,9 +34,12 @@ type Result struct {
 }
 
 type Envelope struct {
-	Claims  []EnvelopeClaim `json:"claims"`
-	Message string          `json:"message"`
-	Quotes  []string        `json:"quotes"`
+	Claims          []EnvelopeClaim          `json:"claims"`
+	Message         string                   `json:"message"`
+	Quotes          []string                 `json:"quotes"`
+	Relations       []EnvelopeRelation       `json:"relations"`
+	Recommendations []EnvelopeRecommendation `json:"recommendations"`
+	TagOperations   []json.RawMessage        `json:"tag_operations"`
 }
 
 type EnvelopeClaim struct {
@@ -90,6 +93,9 @@ func ParseResult(kind domain.TaskKind, language domain.Language, text string, bl
 		return Result{}, err
 	}
 	result := Result{Kind: kind, Diagnostics: diagnostics}
+	if len(envelope.Relations) != 0 || len(envelope.Recommendations) != 0 || len(envelope.TagOperations) != 0 {
+		return Result{}, Errorf(CodeInvalidOutput, "only a relation task may return relations, recommendations, or tag operations")
+	}
 	switch kind {
 	case domain.TaskSummarize:
 		if envelope.Message != "" || len(envelope.Quotes) != 0 {
@@ -134,6 +140,8 @@ func ParseResult(kind domain.TaskKind, language domain.Language, text string, bl
 			result.Claims = []domain.Claim{{Text: message, Citations: citations}}
 		}
 		return result, nil
+	case domain.TaskDiscoverRelations:
+		return Result{}, Errorf(CodeInvalidOutput, "a relation answer needs ParseRelationResult")
 	default:
 		return Result{}, Errorf(CodeInvalidOutput, "task kind %q has no output contract", kind)
 	}

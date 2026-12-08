@@ -26,6 +26,36 @@ type fakeReading struct {
 	deleteErr   error
 	selections  store.SelectionPage
 	notes       app.NoteListPage
+	mutation    app.ItemView
+}
+
+// mutationView is the item a reading command returns, or the default succeeded
+// item when the test does not set one.
+func (f *fakeReading) mutationView() app.ItemView {
+	if f.mutation.Item.ID != "" {
+		return f.mutation
+	}
+	return succeededView()
+}
+
+func (f *fakeReading) OpenItem(context.Context, domain.ContentID) (app.ItemView, error) {
+	return f.mutationView(), nil
+}
+
+func (f *fakeReading) RecordProgress(context.Context, domain.ContentID, int) (app.ItemView, error) {
+	return f.mutationView(), nil
+}
+
+func (f *fakeReading) ReopenItem(context.Context, domain.ContentID) (app.ItemView, error) {
+	return f.mutationView(), nil
+}
+
+func (f *fakeReading) ArchiveItem(context.Context, domain.ContentID, bool) (app.ItemView, error) {
+	return f.mutationView(), nil
+}
+
+func (f *fakeReading) ShortlistItem(context.Context, domain.ContentID, bool) (app.ItemView, error) {
+	return f.mutationView(), nil
 }
 
 func (f *fakeReading) ListSelections(context.Context, domain.ContentID) (store.SelectionPage, error) {
@@ -57,7 +87,7 @@ func (f *fakeReading) SetStaleDays(_ context.Context, days int) (app.ReviewView,
 
 func (f *fakeReading) FinishReading(_ context.Context, _ domain.ContentID, kind string) (app.ItemView, error) {
 	f.finishKind = kind
-	return succeededView(), nil
+	return f.mutationView(), nil
 }
 
 func (f *fakeReading) EditNote(_ context.Context, _ domain.NoteID, expected int, _, _ string) (app.NoteEditResult, error) {
@@ -148,6 +178,35 @@ func TestReadingServiceCommandsAndConflicts(t *testing.T) {
 	}
 	if _, err := service.Timeline(context.Background(), "weekly", 8, ""); err == nil {
 		t.Fatal("timeline did not map the backend error")
+	}
+}
+
+func TestReadingServiceMutationsSerialiseRelationCounts(t *testing.T) {
+	view := succeededView()
+	view.Relations = domain.RelationCounts{Pinned: 2, Suggested: 3}
+	backend := &fakeReading{mutation: view}
+	service := NewReadingService()
+	ConfigureReading(service, backend, nil)
+	ctx := context.Background()
+	calls := []struct {
+		name string
+		call func() (Item, error)
+	}{
+		{"OpenItem", func() (Item, error) { return service.OpenItem(ctx, "ci_1") }},
+		{"RecordProgress", func() (Item, error) { return service.RecordProgress(ctx, "ci_1", 4200) }},
+		{"FinishReading", func() (Item, error) { return service.FinishReading(ctx, "ci_1", "read") }},
+		{"ReopenItem", func() (Item, error) { return service.ReopenItem(ctx, "ci_1") }},
+		{"ArchiveItem", func() (Item, error) { return service.ArchiveItem(ctx, "ci_1", false) }},
+		{"ShortlistItem", func() (Item, error) { return service.ShortlistItem(ctx, "ci_1", true) }},
+	}
+	for _, call := range calls {
+		item, err := call.call()
+		if err != nil {
+			t.Fatalf("%s: %v", call.name, err)
+		}
+		if item.RelationPinned != 2 || item.RelationSuggested != 3 {
+			t.Fatalf("%s returned counts pinned=%d suggested=%d", call.name, item.RelationPinned, item.RelationSuggested)
+		}
 	}
 }
 

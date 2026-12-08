@@ -51,6 +51,7 @@ func (r *Reader) packAgentContext(ctx context.Context, view ItemView, task domai
 		return agent.ContextPack{}, err
 	}
 	pack := agent.ContextPack{
+		SourceID:    view.Item.ID,
 		Title:       view.Item.Title,
 		Source:      view.Item.Source,
 		ContentType: string(view.Item.Type),
@@ -115,6 +116,14 @@ func (r *Reader) packAgentContext(ctx context.Context, view ItemView, task domai
 			Title:    note.Title,
 			Markdown: truncateRunes(note.Markdown, AgentNoteRunes),
 		})
+	}
+	if task.Kind == domain.TaskDiscoverRelations {
+		candidates, targets, err := r.packRelationCandidates(ctx, view)
+		if err != nil {
+			return agent.ContextPack{}, err
+		}
+		pack.Candidates = candidates
+		pack.TagTargets = targets
 	}
 	if task.Kind == domain.TaskChat {
 		history, err := r.store.RecentChatMessages(ctx, view.Item.ID, AgentHistoryTurns*2)

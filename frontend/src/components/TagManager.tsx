@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { Tag, TagMerge } from "../mygo";
+import type { Tag, TagDeleteProposal, TagMerge } from "../mygo";
 
 type Props = {
   tags: Tag[];
   merges: TagMerge[];
+  proposals: TagDeleteProposal[];
   busy: boolean;
   onClose: () => void;
   onCreate: (name: string) => void;
@@ -12,11 +13,13 @@ type Props = {
   onMerge: (source: Tag, target: Tag) => void;
   onUndo: (merge: TagMerge) => void;
   onDelete: (tag: Tag) => void;
+  onConfirmProposal: (proposal: TagDeleteProposal) => void;
 };
 
 export function TagManager({
   tags,
   merges,
+  proposals,
   busy,
   onClose,
   onCreate,
@@ -25,6 +28,7 @@ export function TagManager({
   onMerge,
   onUndo,
   onDelete,
+  onConfirmProposal,
 }: Props) {
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<Record<string, string>>({});
@@ -203,7 +207,7 @@ export function TagManager({
             <li key={merge.id} data-merge-id={merge.id}>
               <span>
                 {merge.sourceName} → {merge.targetName} · moved {merge.moved}, duplicate{" "}
-                {merge.duplicate}
+                {merge.duplicate} · <span className="origin-label" data-merge-origin={merge.origin}>{merge.origin}</span>
               </span>
               {merge.undoneAt ? (
                 <span className="origin-label">Undone</span>
@@ -213,6 +217,7 @@ export function TagManager({
                 <button
                   type="button"
                   className="secondary small"
+                  data-action="undo-merge"
                   disabled={busy}
                   onClick={() => onUndo(merge)}
                 >
@@ -222,6 +227,34 @@ export function TagManager({
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="delete-proposals" aria-label="Agent delete proposals">
+        <p className="eyebrow">Agent delete proposals</p>
+        {proposals.length === 0 ? (
+          <p className="muted-copy">No Agent deletion requests are waiting.</p>
+        ) : (
+          <ul>
+            {proposals.map((proposal) => (
+              <li key={proposal.id} data-proposal-id={proposal.id}>
+                <div>
+                  <strong>{proposal.tagName}</strong>
+                  <p className="muted-copy">{proposal.reason || "An Agent proposes deleting this tag."}</p>
+                  <span className="origin-label">Needs your confirmation · Agent</span>
+                </div>
+                <button
+                  type="button"
+                  className="danger small"
+                  data-action="confirm-tag-delete"
+                  disabled={busy}
+                  onClick={() => onConfirmProposal(proposal)}
+                >
+                  Confirm delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </dialog>
   );

@@ -269,56 +269,59 @@ func (s *Store) MergeTags(ctx context.Context, input MergeTagsInput) (MergeOutco
 			return nil, nil
 		}
 		outcome.Changed = true
-		mergeID := string(plan.Merge.ID)
-		stmts := []Stmt{
-			{
-				SQL: `UPDATE tag_merges SET superseded_at_ms = ?
-					WHERE undone_at_ms IS NULL AND superseded_at_ms IS NULL AND merge_id <> ''
-					AND (merge_id IN (SELECT merge_id FROM tag_assignments WHERE tag_id = ? AND merge_id <> '')
-					OR merge_id IN (SELECT merge_id FROM tag_aliases WHERE tag_id = ? AND merge_id <> ''))`,
-				Args: []any{toMS(input.Now), string(source.ID), string(source.ID)},
-			},
-			{
-				SQL: `INSERT INTO tag_aliases(name, tag_id, origin, merge_id, origin_tag_id, created_at_ms)
-					VALUES (?,?,?,?,'',?) ON CONFLICT(name) DO NOTHING`,
-				Args: []any{source.Name, string(target.ID), string(input.Origin), mergeID, toMS(input.Now)},
-			},
-			{
-				SQL: `UPDATE tag_aliases SET tag_id = ?, merge_id = ?, origin_tag_id = ?
-					WHERE tag_id = ?`,
-				Args: []any{string(target.ID), mergeID, string(source.ID), string(source.ID)},
-			},
-			{
-				SQL: `UPDATE tag_assignments SET merge_id = ?, merge_role = 'duplicate'
-					WHERE tag_id = ? AND resource_id IN (SELECT resource_id FROM tag_assignments WHERE tag_id = ?)`,
-				Args: []any{mergeID, string(source.ID), string(target.ID)},
-			},
-			{
-				SQL: `UPDATE tag_assignments SET tag_id = ?, merge_id = ?, merge_role = 'moved'
-					WHERE tag_id = ? AND NOT (merge_id = ? AND merge_role = 'duplicate')`,
-				Args: []any{string(target.ID), mergeID, string(source.ID), mergeID},
-			},
-			{
-				SQL:   `UPDATE tags SET merged_into_tag_id = ?, merged_at_ms = ? WHERE tag_id = ? AND merged_into_tag_id IS NULL AND canonical_name = ?`,
-				Args:  []any{string(target.ID), toMS(input.Now), string(source.ID), source.Name},
-				Guard: true,
-			},
-			{
-				SQL: `INSERT INTO tag_merges(` + mergeColumns + `) VALUES (?,?,?,?,?,?,?,?,?,NULL,NULL)`,
-				Args: []any{mergeID, string(plan.Merge.Source), string(plan.Merge.Target),
-					plan.Merge.SourceName, plan.Merge.TargetName, string(plan.Merge.Origin),
-					int64(plan.Merge.Moved), int64(plan.Merge.Duplicate), toMS(plan.Merge.CreatedAt)},
-			},
-			auditStmt(domain.TagAudit{ID: domain.NewAuditID(), TagID: source.ID, MergeID: plan.Merge.ID,
-				Action: domain.AuditTagMerge, Origin: input.Origin,
-				Before: source.Name, After: target.Name, CreatedAt: input.Now}),
-		}
-		return stmts, nil
+		return mergeStatements(plan, source, target, input.Origin, input.Now), nil
 	})
 	if err != nil {
 		return MergeOutcome{}, err
 	}
 	return outcome, nil
+}
+
+func mergeStatements(plan domain.TagMergePlan, source, target domain.Tag, origin domain.Origin, now time.Time) []Stmt {
+	mergeID := string(plan.Merge.ID)
+	return []Stmt{
+		{
+			SQL: `UPDATE tag_merges SET superseded_at_ms = ?
+				WHERE undone_at_ms IS NULL AND superseded_at_ms IS NULL AND merge_id <> ''
+				AND (merge_id IN (SELECT merge_id FROM tag_assignments WHERE tag_id = ? AND merge_id <> '')
+				OR merge_id IN (SELECT merge_id FROM tag_aliases WHERE tag_id = ? AND merge_id <> ''))`,
+			Args: []any{toMS(now), string(source.ID), string(source.ID)},
+		},
+		{
+			SQL: `INSERT INTO tag_aliases(name, tag_id, origin, merge_id, origin_tag_id, created_at_ms)
+				VALUES (?,?,?,?,'',?) ON CONFLICT(name) DO NOTHING`,
+			Args: []any{source.Name, string(target.ID), string(origin), mergeID, toMS(now)},
+		},
+		{
+			SQL: `UPDATE tag_aliases SET tag_id = ?, merge_id = ?, origin_tag_id = ?
+				WHERE tag_id = ?`,
+			Args: []any{string(target.ID), mergeID, string(source.ID), string(source.ID)},
+		},
+		{
+			SQL: `UPDATE tag_assignments SET merge_id = ?, merge_role = 'duplicate'
+				WHERE tag_id = ? AND resource_id IN (SELECT resource_id FROM tag_assignments WHERE tag_id = ?)`,
+			Args: []any{mergeID, string(source.ID), string(target.ID)},
+		},
+		{
+			SQL: `UPDATE tag_assignments SET tag_id = ?, merge_id = ?, merge_role = 'moved'
+				WHERE tag_id = ? AND NOT (merge_id = ? AND merge_role = 'duplicate')`,
+			Args: []any{string(target.ID), mergeID, string(source.ID), mergeID},
+		},
+		{
+			SQL:   `UPDATE tags SET merged_into_tag_id = ?, merged_at_ms = ? WHERE tag_id = ? AND merged_into_tag_id IS NULL AND canonical_name = ?`,
+			Args:  []any{string(target.ID), toMS(now), string(source.ID), source.Name},
+			Guard: true,
+		},
+		{
+			SQL: `INSERT INTO tag_merges(` + mergeColumns + `) VALUES (?,?,?,?,?,?,?,?,?,NULL,NULL)`,
+			Args: []any{mergeID, string(plan.Merge.Source), string(plan.Merge.Target),
+				plan.Merge.SourceName, plan.Merge.TargetName, string(plan.Merge.Origin),
+				int64(plan.Merge.Moved), int64(plan.Merge.Duplicate), toMS(plan.Merge.CreatedAt)},
+		},
+		auditStmt(domain.TagAudit{ID: domain.NewAuditID(), TagID: source.ID, MergeID: plan.Merge.ID,
+			Action: domain.AuditTagMerge, Origin: origin,
+			Before: source.Name, After: target.Name, CreatedAt: now}),
+	}
 }
 
 func (s *Store) UndoMerge(ctx context.Context, id domain.TagMergeID, now time.Time) (domain.TagMerge, error) {
@@ -377,10 +380,9 @@ func (s *Store) UndoMerge(ctx context.Context, id domain.TagMergeID, now time.Ti
 }
 
 type DeleteTagInput struct {
-	TagID     domain.TagID
-	Origin    domain.Origin
-	Confirmed bool
-	Now       time.Time
+	TagID  domain.TagID
+	Origin domain.Origin
+	Now    time.Time
 }
 
 func (s *Store) DeleteTag(ctx context.Context, input DeleteTagInput) error {
@@ -392,7 +394,7 @@ func (s *Store) DeleteTag(ctx context.Context, input DeleteTagInput) error {
 		if err != nil {
 			return nil, err
 		}
-		if err := tag.CanDelete(input.Origin, input.Confirmed); err != nil {
+		if err := tag.CanDelete(input.Origin); err != nil {
 			return nil, err
 		}
 		row, err := r.One(ctx, `SELECT COUNT(*) FROM tags WHERE merged_into_tag_id = ?`, string(tag.ID))

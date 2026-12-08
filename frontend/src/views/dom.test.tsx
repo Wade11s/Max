@@ -3,7 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Item, Note, Relation, TimelineView as TimelineData, TodayView as TodayData } from "../mygo";
+import { DetailPanel } from "../components/DetailPanel";
 import { NotesPanel } from "../components/NotesPanel";
+import { TagChips } from "../components/TagChips";
 import { TagManager } from "../components/TagManager";
 import { ReaderView } from "./ReaderView";
 import { TimelineView } from "./TimelineView";
@@ -27,6 +29,8 @@ const item: Item = {
   readable: true,
   canRetry: false,
   readingMinutes: 42,
+  relationPinned: 0,
+  relationSuggested: 0,
   acquiredAt: "2026-02-09T09:00:00Z",
   versionId: "cv_1",
   versionOrdinal: 1,
@@ -35,6 +39,7 @@ const item: Item = {
 const second: Item = { ...item, id: "ci_2", title: "Shortlisted paper" };
 
 const today: TodayData = {
+  recommendations: [],
   entries: [
     { item, source: "continue" },
     { item: second, source: "shortlist" },
@@ -87,6 +92,7 @@ describe("real DOM regressions", () => {
         onUnhide={() => {}}
         onShortlist={() => {}}
         onStaleDays={() => {}}
+        onDismissRecommendation={() => {}}
         onCapture={() => {}}
       />,
     );
@@ -108,6 +114,7 @@ describe("real DOM regressions", () => {
       <TagManager
         tags={[]}
         merges={[]}
+        proposals={[]}
         busy={false}
         onClose={onClose}
         onCreate={() => {}}
@@ -116,6 +123,7 @@ describe("real DOM regressions", () => {
         onMerge={() => {}}
         onUndo={() => {}}
         onDelete={() => {}}
+        onConfirmProposal={() => {}}
       />,
     );
     const input = container.querySelector("[aria-label='New tag name']");
@@ -200,6 +208,10 @@ describe("real DOM regressions", () => {
       toId: "ci_2",
       fromTitle: "Local-first software",
       toTitle: "Shortlisted paper",
+      fromQuotes: [],
+      toQuotes: [],
+      createdAt: "2026-02-03T04:05:06Z",
+      updatedAt: "2026-02-03T04:05:06Z",
     };
     render(
       <ReaderView
@@ -264,6 +276,9 @@ describe("real DOM regressions", () => {
         relationTargets={[]}
         onCreateRelation={async () => relation}
         onOpenItem={onOpenItem}
+        onPinRelation={() => {}}
+        onDismissRelation={() => {}}
+        onOpenRelationCitation={() => {}}
         onOpenSource={() => {}}
         onAskAgent={() => {}}
         focusRange={null}
@@ -350,8 +365,15 @@ describe("real DOM regressions", () => {
           status: "suggested",
           fromId: "ci_1",
           toId: "ci_2",
+          fromQuotes: [],
+          toQuotes: [],
+          createdAt: "2026-02-03T04:05:06Z",
+          updatedAt: "2026-02-03T04:05:06Z",
         })}
         onOpenItem={() => {}}
+        onPinRelation={() => {}}
+        onDismissRelation={() => {}}
+        onOpenRelationCitation={() => {}}
         onOpenSource={() => {}}
         onAskAgent={() => {}}
         focusRange={{ blockId: "tb_1", start: 27, end: 49 }}
@@ -408,5 +430,113 @@ describe("real DOM regressions", () => {
     expect(container.querySelectorAll(".timeline-day .timeline-item")).toHaveLength(130);
     expect(container.textContent).toContain("130 saved · 130 remaining");
     expect(container.textContent).not.toContain("Load more");
+  });
+});
+
+describe("DetailPanel related reading", () => {
+  const base = {
+    item,
+    tags: [],
+    assignments: [],
+    busy: false,
+    onOpen: () => {},
+    onRetry: () => {},
+    retrying: false,
+    onShortlist: () => {},
+    onArchive: () => {},
+    onProgress: () => {},
+    onFinish: () => {},
+    onReopen: () => {},
+    onAssignTag: () => {},
+    onRemoveTag: () => {},
+    onManageTags: () => {},
+    onOpenRelation: () => {},
+    onPinRelation: () => {},
+    onDismissRelation: () => {},
+    onOpenRelationCitation: () => {},
+  };
+
+  function relations(count: number): Relation[] {
+    return Array.from({ length: count }, (_, index) => ({
+      id: `rl_${index}`,
+      type: "extends" as const,
+      rationale: "One builds on the other.",
+      evidence: "quote",
+      origin: "agent" as const,
+      status: "pinned" as const,
+      fromId: "ci_1",
+      toId: `ci_${index + 2}`,
+      fromTitle: "Local-first software",
+      toTitle: `Pinned target ${index}`,
+      fromQuotes: [],
+      toQuotes: [],
+      createdAt: "2026-02-03T04:05:06Z",
+      updatedAt: "2026-02-03T04:05:06Z",
+    }));
+  }
+
+  it("keeps a pinned relation reachable past the fourth row", () => {
+    render(<DetailPanel {...base} relations={relations(6)} />);
+    expect(container.querySelectorAll("[data-detail-relation-id]")).toHaveLength(4);
+    const more = container.querySelector("[data-action='detail-relations-more']");
+    if (!more) throw new Error("the related list has no way to show every relation");
+    expect(more.textContent).toContain("6");
+    act(() => more.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(container.querySelectorAll("[data-detail-relation-id]")).toHaveLength(6);
+    expect(container.querySelector("[data-detail-relation-id='rl_5']")).not.toBeNull();
+  });
+
+  it("shows every relation inline when they fit", () => {
+    render(<DetailPanel {...base} relations={relations(3)} />);
+    expect(container.querySelectorAll("[data-detail-relation-id]")).toHaveLength(3);
+    expect(container.querySelector("[data-action='detail-relations-more']")).toBeNull();
+  });
+});
+
+describe("TagChips", () => {
+  const assignment = {
+    id: "as_1",
+    tagId: "tg_agent",
+    resourceId: "ci_1",
+    origin: "agent",
+    createdAt: "2026-02-09T09:05:00Z",
+  };
+
+  it("names a Tag from the loaded list and never prints its id", () => {
+    render(
+      <TagChips
+        tags={[
+          {
+            id: "tg_agent",
+            name: "machine learning",
+            pinned: false,
+            origin: "agent",
+            createdAt: "2026-02-09T09:05:00Z",
+          },
+        ]}
+        assignments={[assignment]}
+        onAssign={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    const chip = container.querySelector("[data-tag-id='tg_agent']");
+    if (!chip) throw new Error("chip missing");
+    expect(chip.textContent).toContain("machine learning");
+    expect(chip.textContent).not.toContain("tg_agent");
+  });
+
+  it("holds a neutral label while the Tag list catches up", () => {
+    render(
+      <TagChips
+        tags={[]}
+        assignments={[assignment]}
+        onAssign={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    const chip = container.querySelector("[data-tag-id='tg_agent']");
+    if (!chip) throw new Error("chip missing");
+    expect(chip.textContent).toContain("Tag");
+    expect(chip.textContent).not.toContain("tg_agent");
   });
 });

@@ -62,6 +62,13 @@ func (s *Store) SubmitTask(ctx context.Context, req domain.TaskRequest, now time
 	return s.planTask(ctx, "task.submit", req, now, domain.SubmitTask, nil)
 }
 
+func (s *Store) SubmitRelationTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
+	if req.Kind != domain.TaskDiscoverRelations {
+		return domain.TaskSubmission{}, fmt.Errorf("%w: %s is not a relation task", domain.ErrInvalid, req.Kind)
+	}
+	return s.planTask(ctx, "task.submit_relations", req, now, domain.SubmitTask, nil)
+}
+
 func (s *Store) RegenerateTask(ctx context.Context, req domain.TaskRequest, now time.Time) (domain.TaskSubmission, error) {
 	return s.planTask(ctx, "task.regenerate", req, now, domain.RegenerateTask, nil)
 }

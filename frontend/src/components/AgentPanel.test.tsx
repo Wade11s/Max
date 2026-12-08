@@ -31,6 +31,7 @@ function render(value: AgentState, extra: { selection?: { blockId: string; quote
       onLanguage={() => {}}
       onEnable={() => {}}
       onSummary={() => {}}
+        onRelations={() => {}}
       onChat={() => {}}
       onCancel={() => {}}
       onSaveSummary={() => {}}

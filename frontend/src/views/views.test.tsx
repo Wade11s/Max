@@ -20,6 +20,8 @@ const item: Item = {
   readable: true,
   canRetry: false,
   readingMinutes: 42,
+  relationPinned: 0,
+  relationSuggested: 0,
   acquiredAt: "2026-02-09T09:00:00Z",
   versionId: "cv_1",
   versionOrdinal: 1,
@@ -37,6 +39,7 @@ const review: ReviewView = {
 };
 
 const today: TodayData = {
+  recommendations: [],
   entries: [
     { item, source: "continue" },
     { item: { ...item, id: "ci_2", title: "Shortlisted paper" }, source: "shortlist" },
@@ -65,6 +68,7 @@ describe("Today and Timeline views", () => {
         onShortlist={noop}
         onStaleDays={noop}
         onCapture={noop}
+        onDismissRecommendation={noop}
       />,
     );
     expect(html.match(/class="today-row/g)).toHaveLength(2);

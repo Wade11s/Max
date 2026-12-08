@@ -36,6 +36,10 @@ func (f *fakeAgentBackend) SubmitChat(_ context.Context, _ domain.ContentID, inp
 	return f.task, f.err
 }
 
+func (f *fakeAgentBackend) SubmitRelationTask(context.Context, domain.ContentID, string) (app.TaskView, error) {
+	return f.task, f.err
+}
+
 func (f *fakeAgentBackend) CancelAgentTask(context.Context, domain.TaskID) (app.TaskView, error) {
 	return f.task, f.err
 }

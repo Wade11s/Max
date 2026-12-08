@@ -69,6 +69,10 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		r.failAgentTask(task.ID, agent.CodeContextUnavailable, "the item context could not be prepared")
 		return
 	}
+	if task.Kind == domain.TaskDiscoverRelations && len(pack.Candidates) == 0 {
+		r.completeRelationTaskWithoutCandidates(parent, task, view.Readable.ID)
+		return
+	}
 	if _, err := r.store.StartTask(parent, task.ID, r.now()); err != nil {
 		return
 	}
@@ -84,7 +88,8 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		r.agentMu.Unlock()
 	}()
 
-	runCtx, cancelRun := context.WithTimeout(taskCtx, r.agentCfg.Timeout)
+	taskBudget := task.Kind.Budget()
+	runCtx, cancelRun := context.WithTimeout(taskCtx, taskBudget)
 	defer cancelRun()
 
 	language := domain.Language(task.Language)
@@ -98,7 +103,7 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		Context:              pack,
 		IdempotencyKey:       task.IdempotencyKey,
 		FirstResponseTimeout: r.agentCfg.FirstResponse,
-		Timeout:              r.agentCfg.Timeout,
+		Timeout:              taskBudget,
 	}
 	sink := agent.SinkFunc(func(event agent.Event) {
 		switch event.Kind {
@@ -128,6 +133,10 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 	identity := domain.RuntimeIdentity{Provider: raw.Provider, Model: raw.Model}
 	if !identity.Matches(task.Provider, task.Model) {
 		r.failAgentTask(task.ID, agent.CodeModelMismatch, "the agent answered with another model")
+		return
+	}
+	if task.Kind == domain.TaskDiscoverRelations {
+		r.completeRelationTask(parent, task, view, pack, raw.Text, language)
 		return
 	}
 	result, err := agent.ParseResult(task.Kind, language, raw.Text, pack.Blocks)
@@ -213,4 +222,85 @@ func fillCitationVersion(result *agent.Result, version domain.VersionID) error {
 		}
 	}
 	return nil
+}
+
+// completeRelationTaskWithoutCandidates closes a relation task whose neighbors
+// share a Tag or a search hit but have no extracted text. There is nothing to
+// ask the model, so the attempt is recorded and no relation or recommendation is
+// written instead of failing the run as a protocol error.
+func (r *Reader) completeRelationTaskWithoutCandidates(ctx context.Context, task domain.AgentTask, fromVersion domain.VersionID) {
+	if _, err := r.store.StartTask(ctx, task.ID, r.now()); err != nil {
+		return
+	}
+	_, err := r.store.CompleteRelationTask(ctx, store.CompleteRelationTaskInput{
+		TaskID:      task.ID,
+		ContentID:   task.ContentID,
+		FromVersion: fromVersion,
+		Now:         r.now(),
+	})
+	if err == nil {
+		return
+	}
+	if errors.Is(err, store.ErrConflict) || errors.Is(err, domain.ErrState) {
+		return
+	}
+	r.failAgentTask(task.ID, "commit_failed", "the relation result could not be stored: "+err.Error())
+}
+
+func (r *Reader) completeRelationTask(ctx context.Context, task domain.AgentTask, view ItemView, pack agent.ContextPack, text string, language domain.Language) {
+	result, err := agent.ParseRelationResult(language, text, pack)
+	if err != nil {
+		r.failAgentTask(task.ID, agent.CodeOf(err), agent.UserMessage(err))
+		return
+	}
+	versions := make(map[domain.ContentID]domain.VersionID, len(pack.Candidates))
+	for _, candidate := range pack.Candidates {
+		versions[candidate.ContentID] = candidate.VersionID
+	}
+	input := store.CompleteRelationTaskInput{
+		TaskID:        task.ID,
+		ContentID:     task.ContentID,
+		FromVersion:   view.Readable.ID,
+		TagOperations: result.TagOperations,
+		Now:           r.now(),
+	}
+	for _, proposal := range result.Relations {
+		toVersion, ok := versions[proposal.To]
+		if !ok {
+			r.failAgentTask(task.ID, agent.CodeInvalidOutput, "a relation names a target that is not in the context pack")
+			return
+		}
+		fromQuotes := make([]domain.Citation, len(proposal.FromQuotes))
+		for index, citation := range proposal.FromQuotes {
+			citation.VersionID = view.Readable.ID
+			fromQuotes[index] = citation
+		}
+		toQuotes := make([]domain.Citation, len(proposal.ToQuotes))
+		for index, citation := range proposal.ToQuotes {
+			citation.VersionID = toVersion
+			toQuotes[index] = citation
+		}
+		input.Relations = append(input.Relations, store.ProposedRelation{
+			To:         proposal.To,
+			ToVersion:  toVersion,
+			Type:       proposal.Type,
+			Rationale:  proposal.Rationale,
+			FromQuotes: fromQuotes,
+			ToQuotes:   toQuotes,
+		})
+	}
+	for _, recommendation := range result.Recommendations {
+		input.Recommendations = append(input.Recommendations, store.ProposedRecommendation{
+			ContentID: recommendation.Target,
+			Reason:    recommendation.Reason,
+		})
+	}
+	_, err = r.store.CompleteRelationTask(ctx, input)
+	if err == nil {
+		return
+	}
+	if errors.Is(err, store.ErrConflict) || errors.Is(err, domain.ErrState) {
+		return
+	}
+	r.failAgentTask(task.ID, "commit_failed", "the relation result could not be stored: "+err.Error())
 }

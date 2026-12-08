@@ -33,7 +33,6 @@ type AgentConfig struct {
 	Binary        string
 	Language      domain.Language
 	FirstResponse time.Duration
-	Timeout       time.Duration
 	ContextRunes  int
 }
 
@@ -56,7 +55,6 @@ func LoadAgentConfig() (AgentConfig, error) {
 		Binary:        binary,
 		Language:      domain.LanguageChinese,
 		FirstResponse: pi.DefaultFirstResponse,
-		Timeout:       pi.DefaultTimeout,
 		ContextRunes:  AgentContextRunes,
 	}, nil
 }
@@ -69,7 +67,7 @@ func (c AgentConfig) Runner(workRoot string) (agent.Runner, error) {
 			WorkRoot:      workRoot,
 			Target:        c.Target,
 			FirstResponse: c.FirstResponse,
-			Timeout:       c.Timeout,
+			Timeout:       domain.MaxTaskBudget(),
 		})
 		if err != nil {
 			return nil, err

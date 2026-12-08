@@ -50,7 +50,14 @@ TABLES = (
     "reading_events",
     "tags",
     "tag_assignments",
+    "tag_aliases",
+    "tag_merges",
+    "tag_audit",
+    "tag_delete_proposals",
     "relations",
+    "relation_citations",
+    "relation_dismissals",
+    "reading_recommendations",
     "agent_tasks",
     "agent_task_inputs",
     "chat_messages",
@@ -650,8 +657,18 @@ def read_facts(data_dir: Path) -> dict:
     except sqlite3.Error as err:
         raise CliError(f"cannot read {database} read-only: {err}", EXIT_CHECK)
     try:
+        existing = {
+            name
+            for (name,) in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
         counts = {
-            table: connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+            table: (
+                connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+                if table in existing
+                else 0
+            )
             for table in TABLES
         }
         settings = dict(connection.execute("SELECT key, value FROM settings").fetchall())
@@ -694,6 +711,42 @@ def read_facts(data_dir: Path) -> dict:
             "language FROM chat_messages ORDER BY created_at_ms, message_id",
             ("id", "contentId", "taskId", "role", "agentId", "modelId", "language"),
         )
+        relations = optional(
+            "SELECT relation_id, from_resource_id, to_resource_id, relation_type, "
+            "from_version_id, to_version_id, rationale, evidence, origin, status, "
+            "task_id FROM relations ORDER BY created_at_ms, relation_id",
+            ("id", "fromId", "toId", "type", "fromVersion", "toVersion",
+             "rationale", "evidence", "origin", "status", "taskId"),
+        )
+        relation_citations = optional(
+            "SELECT relation_id, side, ordinal, version_id, block_id, quote, "
+            "start_char, end_char, page FROM relation_citations "
+            "ORDER BY relation_id, side, ordinal",
+            ("relationId", "side", "ordinal", "versionId", "blockId", "quote",
+             "startChar", "endChar", "page"),
+        )
+        recommendations = optional(
+            "SELECT recommendation_id, content_id, task_id, reason, status "
+            "FROM reading_recommendations ORDER BY created_at_ms, recommendation_id",
+            ("id", "contentId", "taskId", "reason", "status"),
+        )
+        merges = optional(
+            "SELECT merge_id, source_tag_id, target_tag_id, source_name, target_name, "
+            "origin, moved_count, duplicate_count, created_at_ms, undone_at_ms, "
+            "superseded_at_ms FROM tag_merges ORDER BY created_at_ms, merge_id",
+            ("id", "sourceId", "targetId", "sourceName", "targetName", "origin",
+             "moved", "duplicate", "createdAtMs", "undoneAtMs", "supersededAtMs"),
+        )
+        tag_audit = optional(
+            "SELECT audit_id, tag_id, merge_id, action, origin, before, after "
+            "FROM tag_audit ORDER BY created_at_ms, audit_id",
+            ("id", "tagId", "mergeId", "action", "origin", "before", "after"),
+        )
+        delete_proposals = optional(
+            "SELECT proposal_id, task_id, tag_id, tag_name, reason, resolved_at_ms "
+            "FROM tag_delete_proposals ORDER BY created_at_ms, proposal_id",
+            ("id", "taskId", "tagId", "tagName", "reason", "resolvedAtMs"),
+        )
     finally:
         connection.close()
     return {
@@ -705,6 +758,12 @@ def read_facts(data_dir: Path) -> dict:
         "agentTasks": agent_tasks,
         "summaries": summaries,
         "chatMessages": chat,
+        "relations": relations,
+        "relationCitations": relation_citations,
+        "recommendations": recommendations,
+        "tagMerges": merges,
+        "tagAudit": tag_audit,
+        "tagDeleteProposals": delete_proposals,
     }
 
 
@@ -2187,6 +2246,404 @@ def journey_agent(ctx: DriveContext) -> dict:
     return facts
 
 
+
+
+def counts_of(item: dict) -> dict:
+    return {"pinned": item.get("relationPinned"), "suggested": item.get("relationSuggested")}
+
+
+def tag_by_name(app: H.AppRun, name: str) -> str:
+    for tag in app.go("ReadingService.ListTags", timeout=30):
+        if tag["name"] == name:
+            return tag["id"]
+    return app.go("ReadingService.CreateTag", name, timeout=30)["id"]
+
+
+def wait_relation_task(app: H.AppRun, item_id: str, known: set[str], timeout: float = 260):
+    state = wait_agent(
+        app,
+        item_id,
+        lambda value: any(
+            task["kind"] == "discover_relations" and task["id"] not in known
+            for task in value.get("tasks") or []
+        )
+        and not value.get("active"),
+        "relation task settles",
+        timeout=timeout,
+    )
+    task = next(
+        task for task in state["tasks"]
+        if task["kind"] == "discover_relations" and task["id"] not in known
+    )
+    return task, state
+
+
+def submit_relations(app: H.AppRun, item_id: str, timeout: float = 260):
+    known = {task["id"] for task in app.go("AgentService.State", item_id, timeout=30).get("tasks") or []}
+    click_enabled(app, "[data-action='agent-relations']", "Find connections enabled", timeout=20)
+    try:
+        return wait_relation_task(app, item_id, known, timeout)
+    except Failure as err:
+        state = app.go("AgentService.State", item_id, timeout=30)
+        tasks = [
+            {name: task.get(name) for name in ("id", "kind", "state", "errorMessage")}
+            for task in state.get("tasks") or []
+        ]
+        banner = app.eval(
+            "document.querySelector('.banner.error-banner')?.textContent ?? null"
+        )
+        raise Failure(
+            f"{err}; known={sorted(known)}; tasks={tasks!r}; "
+            f"active={state.get('active')!r}; banner={banner!r}"
+        ) from err
+
+
+def relation_models(task: dict) -> dict:
+    return {
+        "provider": task.get("provider"),
+        "model": task.get("model"),
+        "runtimeProvider": task.get("runtimeProvider"),
+        "runtimeModel": task.get("runtimeModel"),
+    }
+
+
+def relation_citation_problems(app: H.AppRun, relation: dict) -> list[str]:
+    problems: list[str] = []
+    sides = [
+        ("from", relation.get("fromContentId"), relation.get("fromQuotes") or []),
+        ("to", relation.get("toContentId"), relation.get("toQuotes") or []),
+    ]
+    for side, content_id, citations in sides:
+        if not content_id:
+            problems.append(f"{side}: no content id")
+            continue
+        blocks = read_blocks(app, content_id)
+        item = app.go("ReaderService.GetItem", content_id, timeout=30)
+        for citation in citations:
+            if citation.get("versionId") != item.get("versionId"):
+                problems.append(f"{side}: citation version differs from the current source")
+        problems.extend(f"{side}: {problem}" for problem in verify_citations(citations, blocks))
+        if not citations:
+            problems.append(f"{side}: no evidence")
+    if not has_han(relation.get("rationale") or ""):
+        problems.append("rationale is not written in Chinese")
+    return problems
+
+
+def journey_relations(ctx: DriveContext) -> dict:
+    app = ctx.app
+    relation_samples: list[dict] = []
+    paper = capture_and_wait(app, f"{ctx.server.base}/paper.html", "paper")
+    report = capture_and_wait(app, f"{ctx.server.base}/report.html", "tech_report")
+    blog = capture_and_wait(app, f"{ctx.server.base}/blog.html", "blog")
+    item_id = blog["id"]
+
+    shared = tag_by_name(app, "local first")
+    near_duplicate = tag_by_name(app, "localfirst")
+    generic = tag_by_name(app, "misc")
+    for item in (paper, report, blog):
+        app.go("ReadingService.AssignTag", shared, item["id"], timeout=30)
+    app.go("ReadingService.AssignTag", near_duplicate, paper["id"], timeout=30)
+    app.go("ReadingService.AssignTag", generic, blog["id"], timeout=30)
+
+    select_in_library(app, item_id)
+    before = app.go("ReadingService.Today", timeout=30)
+    ctx.check(len(before["recommendations"]) == 0,
+              "Today starts without Agent recommendations", len(before["recommendations"]))
+    app.wait("!!document.querySelector('[data-action=\"agent-enable\"]')", lambda value: value is True,
+             20, "relation disclosure")
+    app.click("[data-action='agent-enable']")
+    wait_agent(app, item_id, lambda value: value["settings"]["acknowledged"] is True,
+               "relation disclosure recorded", timeout=20)
+
+    task, state = submit_relations(app, item_id, timeout=270)
+    ctx.check(task["state"] == "succeeded", "the first relation task succeeds",
+              {"state": task["state"], "error": task.get("errorMessage")})
+    models = relation_models(task)
+    ctx.check(models["provider"] == AGENT_PROVIDER and models["model"] == AGENT_MODEL_ID
+              and models["runtimeProvider"] == AGENT_PROVIDER and models["runtimeModel"] == AGENT_MODEL_ID,
+              "the relation task selects the exact target model", models)
+    seconds = task_seconds(task)
+    ctx.check(seconds["total"] > 0 and seconds["total"] < 240,
+              "the relation task stays inside 240 seconds", seconds)
+    relation_samples.append(seconds)
+
+    relations = app.go("ReadingService.ListRelations", item_id, timeout=30)
+    ctx.check(len(relations) >= 1, "the Agent committed at least one relation", len(relations))
+    if not relations:
+        return ctx.facts_now()
+    relation = relations[0]
+    ctx.check(relation["origin"] == "agent" and relation["taskId"] == task["id"],
+              "the relation carries Agent provenance and the task id", relation)
+    ctx.check(relation["status"] == "suggested", "a new relation stays visible as Suggested", relation["status"])
+    problems = relation_citation_problems(app, relation)
+    ctx.check(not problems, "both relation sides cite exact source passages", problems[:6])
+    app.wait("!!document.querySelector('[data-detail-relation-id]')", lambda value: value is True, 20,
+             "relation rendered")
+    ctx.check(app.count("[data-relation-status='suggested']") >= 1,
+              "Related labels the Agent suggestion")
+    ctx.shot("01-relation-suggested.png")
+
+    first_quote = app.eval(
+        "document.querySelector('[data-action=\"detail-relation-citation\"]')?.getAttribute('data-citation-quote')"
+    )
+    app.click("[data-action='detail-relation-citation']")
+    app.wait("!!document.querySelector('mark[data-cited-quote=\"true\"]')", lambda value: value is True,
+             15, "relation citation open")
+    marked = app.eval("document.querySelector('mark[data-cited-quote=\"true\"]').textContent")
+    ctx.check(marked == first_quote, "the relation citation opens its exact source slice",
+              {"marked": marked, "quote": first_quote})
+    ctx.shot("02-relation-citation.png")
+    return_to_panel(app, item_id)
+
+    app.eval("document.querySelector('[data-action=\"detail-relation-pin\"]')?.scrollIntoView({block:'center'}); true")
+    click_enabled(app, "[data-action='detail-relation-pin']", "Pin relation enabled", timeout=10)
+    app.wait("document.querySelector('[data-detail-relation-id]')?.getAttribute('data-relation-status')",
+             lambda value: value == "pinned", 15, "relation pinned")
+    pinned = app.go("ReadingService.ListRelations", item_id, timeout=30)
+    ctx.check(any(entry["status"] == "pinned" for entry in pinned), "Pin prioritizes the relation")
+    item = app.go("ReaderService.GetItem", item_id, timeout=30)
+    ctx.check(item["relationPinned"] >= 1, "the card count reports a pinned relation",
+              {"pinned": item["relationPinned"], "suggested": item["relationSuggested"]})
+    ctx.shot("03-relation-pinned.png")
+
+    # A reading command answers with the item and its live relation counts, so a
+    # card keeps its badge instead of waiting for the next list reload.
+    progressed = app.go("ReadingService.RecordProgress", item_id, 5000, timeout=30)
+    ctx.check(progressed["relationPinned"] >= 1,
+              "a reading command returns the current relation counts", counts_of(progressed))
+    finished = app.go("ReadingService.FinishReading", item_id, "read", timeout=30)
+    ctx.check(finished["relationPinned"] >= 1,
+              "a finished item keeps its relation counts", counts_of(finished))
+    reopened = app.go("ReadingService.ReopenItem", item_id, timeout=30)
+    ctx.check(reopened["relationPinned"] >= 1,
+              "a reopened item keeps its relation counts", counts_of(reopened))
+
+    # The Tag an Agent created renders by name as soon as the task settles.
+    app.wait("document.querySelector('[data-tag-id] [data-tag-resolved]')?.getAttribute('data-tag-resolved')",
+             lambda value: value == "true", 20, "Agent Tag resolved")
+    ctx.check(app.count("[data-tag-id] [data-tag-resolved='false']") == 0,
+              "every assigned Tag renders its name, never its id")
+
+    facts = ctx.facts_now()
+    agent_merges = [merge for merge in facts["tagMerges"] if merge["origin"] == "agent"]
+    ctx.check(len(agent_merges) >= 1, "Agent output created and merged a Tag",
+              facts["tagMerges"])
+    agent_assignments = [
+        row for row in facts["tagAudit"]
+        if row["action"] == "assign" and row["origin"] == "agent"
+    ]
+    ctx.check(len(agent_assignments) >= 1, "Agent Tag assignment is auditable", facts["tagAudit"])
+    proposals = app.go("ReadingService.ListTagDeleteProposals", False, timeout=30)
+    ctx.check(len(proposals) >= 1, "Agent Tag deletion is only a proposal", proposals)
+    agent_proposals = proposals
+
+    # The same directed version pair is a dismissal, and a later version can
+    # suggest again.
+    before_retry = app.go("ReaderService.GetItem", item_id, timeout=30)
+    current = app.go("ReadingService.SeedLaterVersion", item_id, timeout=60)
+    ctx.require(current["versionOrdinal"] > before_retry["versionOrdinal"] and current["readable"],
+                "a new readable version exists before the later-version task",
+                {"before": before_retry["versionOrdinal"], "after": current["versionOrdinal"]})
+    return_to_panel(app, item_id)
+    later_task, _ = submit_relations(app, item_id, timeout=270)
+    ctx.check(later_task["state"] == "succeeded" and later_task["id"] != task["id"],
+              "the later-version task is new and succeeds",
+              {"before": task["id"], "after": later_task["id"], "error": later_task.get("errorMessage")})
+    relation_samples.append(task_seconds(later_task))
+    later_relations = app.go("ReadingService.ListRelations", item_id, timeout=30)
+    ctx.check(any(entry["status"] == "suggested" and entry["taskId"] == later_task["id"] for entry in later_relations),
+              "a later version can suggest a relation again", later_relations)
+    ctx.shot("04-relation-later-version.png")
+
+    dismissible = next((entry for entry in later_relations if entry["status"] == "suggested"), None)
+    if dismissible:
+        app.eval("document.querySelector('[data-action=\"detail-relation-dismiss\"]')?.scrollIntoView({block:'center'}); true")
+        click_enabled(app, "[data-action='detail-relation-dismiss']", "Dismiss relation enabled", timeout=10)
+        app.wait(
+            "document.querySelectorAll('[data-detail-relation-id]').length",
+            lambda value: value < len(later_relations),
+            15,
+            "relation dismissed",
+        )
+        facts = ctx.facts_now()
+        ctx.check(facts["counts"]["relation_dismissals"] >= 1,
+                  "Dismiss remembers the exact directed version pair",
+                  facts["counts"].get("relation_dismissals"))
+        ctx.shot("05-relation-dismissed.png")
+    return_to_panel(app, item_id)
+
+    # Merge audit and Undo are visible in Tag Manager.
+    app.goto("#/library")
+    app.wait("!!document.querySelector('[data-action=\"manage-tags\"]')", lambda value: value is True,
+             20, "Library ready")
+    app.click("[data-action='manage-tags']")
+    app.wait("!!document.querySelector('[data-testid=\"tag-manager\"]')", lambda value: value is True,
+             10, "Tag Manager open")
+    manager = app.text(".merge-history").lower()
+    ctx.check("agent" in manager, "merge history shows Agent provenance", manager[:200])
+    ctx.shot("06-tag-merge-audit.png")
+    app.click("[data-action='undo-merge']")
+    deadline = time.time() + 20
+    undone = False
+    while time.time() < deadline:
+        facts = ctx.facts_now()
+        if any(merge["undoneAtMs"] for merge in facts["tagMerges"]):
+            undone = True
+            break
+        time.sleep(0.3)
+    ctx.check(undone, "the Agent merge can be undone from the audit list")
+    app.click_text(".tag-manager .dialog-head button", "Close")
+    app.wait("!document.querySelector('[data-testid=\"tag-manager\"]')", lambda value: value is True,
+             10, "Tag Manager closed")
+
+    # Repeating the same merge writes nothing; a later merge is reversible.
+    repeat_source = tag_by_name(app, "repeat source")
+    repeat_target = tag_by_name(app, "repeat target")
+    app.go("ReadingService.AssignTag", repeat_source, item_id, timeout=30)
+    first = app.go("ReadingService.MergeTags", repeat_source, repeat_target, timeout=30)
+    repeat = app.go("ReadingService.MergeTags", repeat_source, repeat_target, timeout=30)
+    ctx.check(first["changed"] is True and repeat["changed"] is False
+              and first["merge"]["id"] == repeat["merge"]["id"],
+              "repeating an identical merge changes nothing", {"first": first, "repeat": repeat})
+    app.go("ReadingService.UndoMerge", first["merge"]["id"], timeout=30)
+
+    # Confirmed deletion preserves content.
+    if proposals:
+        proposal = proposals[0]
+        content_before = ctx.facts_now()["counts"]["content_items"]
+        app.goto("#/library")
+        app.click("[data-action='manage-tags']")
+        app.wait("!!document.querySelector('[data-action=\"confirm-tag-delete\"]')",
+                 lambda value: value is True, 10, "delete proposal visible")
+        ctx.shot("07-tag-delete-proposal.png")
+        app.click("[data-action='confirm-tag-delete']")
+        deadline = time.time() + 20
+        resolved = False
+        while time.time() < deadline:
+            remaining = app.go("ReadingService.ListTagDeleteProposals", False, timeout=30)
+            if not any(row["id"] == proposal["id"] for row in remaining):
+                resolved = True
+                break
+            time.sleep(0.3)
+        ctx.check(resolved, "the user-confirmed deletion resolves the proposal")
+        tags_after = app.go("ReadingService.ListTags", timeout=30)
+        ctx.check(all(tag["id"] != proposal["tagId"] for tag in tags_after),
+                  "the confirmed tag is gone", proposal["tagName"])
+        facts = ctx.facts_now()
+        ctx.check(facts["counts"]["content_items"] == content_before,
+                  "deleting a Tag never deletes content",
+                  {"before": content_before, "after": facts["counts"]["content_items"]})
+        ctx.check(any(row["action"] == "delete" and row["origin"] == "agent" for row in facts["tagAudit"]),
+                  "the confirmed deletion is audited with Agent provenance")
+
+    # Recommendations stay separate from the Today queue.
+    app.goto("#/today")
+    app.wait("!!document.querySelector('[data-today-recommendations]')", lambda value: value is True,
+             20, "Today recommendations section")
+    recommendations = app.go("ReadingService.Today", timeout=30)["recommendations"]
+    ctx.check(len(recommendations) >= 1, "relation tasks created ReadingRecommendations",
+              recommendations)
+    ctx.check(app.count("[data-action='dismiss-recommendation']") == len(recommendations),
+              "Today renders recommendations separately with a Dismiss control")
+    if recommendations:
+        app.click("[data-action='dismiss-recommendation']")
+        app.wait("document.querySelectorAll('[data-action=\"dismiss-recommendation\"]').length",
+                 lambda value: value == len(recommendations) - 1, 15, "recommendation dismissed")
+    ctx.shot("08-today-recommendations.png")
+
+    # A neighbor that shares a Tag but has no extracted text leaves nothing to
+    # ask the model. The task settles with no relation instead of failing as a
+    # protocol error.
+    unreadable = capture_and_wait(app, f"{ctx.server.base}/restricted")
+    ctx.check(unreadable["extractionState"] == "failed",
+              "the unreadable neighbor failed extraction", unreadable.get("failureCode"))
+    # A title with no shared vocabulary keeps search hits out of the candidate
+    # set, so the failing neighbor is the only candidate.
+    isolated = capture_and_wait(app, f"{ctx.server.base}/solo.html", "blog")
+    ctx.check(isolated["extractionState"] == "succeeded" and isolated["readable"],
+              "the isolated source is readable", isolated.get("extractionState"))
+    solo_tag = tag_by_name(app, "unreadable only")
+    for target in (unreadable["id"], isolated["id"]):
+        app.go("ReadingService.AssignTag", solo_tag, target, timeout=30)
+    select_in_library(app, isolated["id"])
+    return_to_panel(app, isolated["id"])
+    empty_task, empty_state = submit_relations(app, isolated["id"], timeout=180)
+    ctx.check(empty_task["state"] == "succeeded",
+              "a relation task with no readable neighbor succeeds",
+              {"state": empty_task["state"], "errorCode": empty_task.get("errorCode"),
+               "errorMessage": empty_task.get("errorMessage")})
+    ctx.check(not app.go("ReadingService.ListRelations", isolated["id"], timeout=30),
+              "a task with no readable neighbor writes no relation")
+    no_candidate = {"taskId": empty_task["id"], "state": empty_task["state"],
+                    "active": empty_state.get("active")}
+    ctx.shot("09-relation-no-candidates.png")
+
+    samples = relation_samples
+    proposals = agent_proposals
+    facts = ctx.facts_now()
+    ctx.check(facts["counts"]["relations"] >= 1, "SQLite stores the relations")
+    ctx.check(facts["counts"]["relation_citations"] >= 2, "SQLite stores evidence for both sides")
+    ctx.check(samples and all(sample["total"] < 240 for sample in samples),
+              "every relation sample stays inside 240 seconds", samples)
+    facts["relationSamples"] = samples
+    facts["agentTagProposals"] = proposals
+    facts["noCandidateTask"] = no_candidate
+    facts["invalidProposals"] = [
+        task for task in facts.get("agentTasks") or []
+        if task["kind"] == "discover_relations" and task["state"] == "failed"
+    ]
+    return facts
+
+
+def journey_relations_perf(ctx: DriveContext) -> dict:
+    app = ctx.app
+    seeded = app.go("ReadingService.SeedWorkflowData", 1000, timeout=900)
+    ctx.check(seeded["TagAssignments"] == 1000, "seed wrote 1,000 Tag assignments",
+              seeded["TagAssignments"])
+    tags = app.go("ReadingService.ListTags", timeout=30)
+    source = next(tag for tag in tags if tag["name"] == "seed topic 1")
+    target = next(tag for tag in tags if tag["name"] == "seed topic 2")
+    samples: list[dict] = []
+    errors: list[str] = []
+    for index in range(5):
+        before = ctx.facts_now()["counts"]["tag_assignments"]
+        started = time.perf_counter()
+        try:
+            outcome = app.go("ReadingService.MergeTags", source["id"], target["id"], timeout=60)
+            if not outcome["changed"]:
+                errors.append(f"sample {index + 1}: merge reported no change")
+            undone = app.go("ReadingService.UndoMerge", outcome["merge"]["id"], timeout=60)
+            after = ctx.facts_now()["counts"]["tag_assignments"]
+            samples.append({
+                "seconds": round(time.perf_counter() - started, 3),
+                "moved": outcome["merge"]["moved"],
+                "duplicate": outcome["merge"]["duplicate"],
+                "before": before,
+                "after": after,
+                "undone": bool(undone.get("undoneAt")),
+                "errors": [],
+            })
+            if after != before:
+                errors.append(f"sample {index + 1}: assignment count changed after undo")
+        except Exception as err:
+            errors.append(f"sample {index + 1}: {err}")
+            samples.append({"seconds": round(time.perf_counter() - started, 3), "errors": [str(err)]})
+    ordered = sorted(sample["seconds"] for sample in samples)
+    median = ordered[len(ordered) // 2]
+    ctx.check(not errors, "every merge and undo sample completed", errors)
+    ctx.check(median <= 2, "median merge and undo stays under 2 seconds", median)
+    ctx.facts = {
+        "count": 1000,
+        "samples": samples,
+        "medianSeconds": median,
+        "errors": errors,
+        "invalidProposals": [],
+    }
+    ctx.shot("01-tag-merge-perf.png")
+    return ctx.facts
+
+
 FEATURES = {
     "capture-inbox": journey_capture,
     "reader-controls": journey_reader,
@@ -2194,6 +2651,8 @@ FEATURES = {
     "library-views": journey_library,
     "notes-selections": journey_notes,
     "agent-summary-chat": journey_agent,
+    "relations-tags": journey_relations,
+    "relations-tags-perf": journey_relations_perf,
 }
 
 
