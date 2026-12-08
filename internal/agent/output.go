@@ -39,7 +39,7 @@ type Envelope struct {
 	Quotes          []string                 `json:"quotes"`
 	Relations       []EnvelopeRelation       `json:"relations"`
 	Recommendations []EnvelopeRecommendation `json:"recommendations"`
-	TagOperations   []EnvelopeTagOperation   `json:"tag_operations"`
+	TagOperations   []json.RawMessage        `json:"tag_operations"`
 }
 
 type EnvelopeClaim struct {

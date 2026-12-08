@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -10,23 +12,24 @@ import (
 const (
 	maxRecommendations    = 4
 	maxRecommendationText = 300
+
+	tagOpCreate = "create"
+	tagOpAssign = "assign"
+	tagOpMerge  = "merge"
+	tagOpDelete = "delete"
 )
 
-// RelationResult is one validated discover_relations answer.
 type RelationResult struct {
 	Relations       []domain.RelationProposal
 	Recommendations []Recommendation
 	TagOperations   []domain.TagOperation
 }
 
-// Recommendation is one Agent suggestion to read a candidate next. It is stored
-// as a ReadingRecommendation, never as a Relation.
 type Recommendation struct {
 	Target domain.ContentID
 	Reason string
 }
 
-// EnvelopeRelation is one proposed connection with quoted evidence per side.
 type EnvelopeRelation struct {
 	Target     string   `json:"target"`
 	Type       string   `json:"type"`
@@ -35,27 +38,39 @@ type EnvelopeRelation struct {
 	ToQuotes   []string `json:"to_quotes"`
 }
 
-// EnvelopeRecommendation is one suggestion with its reason.
 type EnvelopeRecommendation struct {
 	Target string `json:"target"`
 	Reason string `json:"reason"`
 }
 
-// EnvelopeTagOperation is one structured tag action. Each operation uses only
-// its own fields, and the parser rejects fields that belong to another shape.
-type EnvelopeTagOperation struct {
+// The per-kind shapes below are decoded strictly, so a field that belongs to
+// another kind rejects the answer instead of being ignored.
+type EnvelopeTagCreate struct {
+	Op     string `json:"op"`
+	Tag    string `json:"tag"`
+	Reason string `json:"reason"`
+}
+
+type EnvelopeTagAssign struct {
 	Op       string `json:"op"`
 	Tag      string `json:"tag"`
 	Resource string `json:"resource"`
-	From     string `json:"from"`
-	Into     string `json:"into"`
 	Reason   string `json:"reason"`
 }
 
-// ParseRelationResult validates one discover_relations envelope against the
-// supplied item, candidates, and tag targets. Unknown targets, missing
-// rationale, missing evidence on either side, and unlocatable quotes reject the
-// whole answer. A delete operation becomes a proposal only.
+type EnvelopeTagMerge struct {
+	Op     string `json:"op"`
+	From   string `json:"from"`
+	Into   string `json:"into"`
+	Reason string `json:"reason"`
+}
+
+type EnvelopeTagDelete struct {
+	Op     string `json:"op"`
+	Tag    string `json:"tag"`
+	Reason string `json:"reason"`
+}
+
 func ParseRelationResult(language domain.Language, text string, pack ContextPack) (RelationResult, error) {
 	body, _, err := ExtractEnvelope(text)
 	if err != nil {
@@ -151,15 +166,9 @@ func ParseRelationResult(language domain.Language, text string, pack ContextPack
 		allowed[target.ResourceID] = true
 	}
 	for index, raw := range envelope.TagOperations {
-		op := domain.TagOperation{Kind: domain.TagOperationKind(strings.TrimSpace(raw.Op))}
-		if err := mapTagOperation(raw, &op); err != nil {
+		op, err := parseTagOperation(raw)
+		if err != nil {
 			return RelationResult{}, Errorf(CodeInvalidOutput, "tag operation %d: %s", index+1, err)
-		}
-		if err := op.Validate(); err != nil {
-			return RelationResult{}, Errorf(CodeInvalidOutput, "tag operation %d: %s", index+1, err)
-		}
-		if op.Kind == domain.TagOpAssign && !allowed[op.ResourceID] {
-			return RelationResult{}, Errorf(CodeInvalidOutput, "tag operation %d targets a resource that is not in the context pack", index+1)
 		}
 		result.TagOperations = append(result.TagOperations, op)
 	}
@@ -173,39 +182,50 @@ func (r RelationResult) HasArtifacts() bool {
 	return len(r.Relations) > 0 || len(r.Recommendations) > 0 || len(r.TagOperations) > 0
 }
 
-// mapTagOperation reads only the fields the operation defines. A field from
-// another shape rejects the answer instead of being silently ignored.
-func mapTagOperation(raw EnvelopeTagOperation, op *domain.TagOperation) error {
-	tag := strings.TrimSpace(raw.Tag)
-	resource := strings.TrimSpace(raw.Resource)
-	from := strings.TrimSpace(raw.From)
-	into := strings.TrimSpace(raw.Into)
-	op.Reason = strings.TrimSpace(raw.Reason)
-	switch op.Kind {
-	case domain.TagOpCreate:
-		if resource != "" || from != "" || into != "" {
-			return fmt.Errorf("a create operation takes only a tag")
+func parseTagOperation(raw json.RawMessage) (domain.TagOperation, error) {
+	var header struct {
+		Op string `json:"op"`
+	}
+	if err := json.Unmarshal(raw, &header); err != nil {
+		return nil, fmt.Errorf("is not a JSON object")
+	}
+	var err error
+	switch strings.TrimSpace(header.Op) {
+	case tagOpCreate:
+		var body EnvelopeTagCreate
+		if err = decodeTagOperation(raw, &body); err == nil {
+			return domain.TagCreateOperation{Name: body.Tag, Reason: body.Reason}, nil
 		}
-		op.Name = tag
-	case domain.TagOpAssign:
-		if from != "" || into != "" || tag == "" || resource == "" {
-			return fmt.Errorf("an assign operation needs a tag and a resource")
+	case tagOpAssign:
+		var body EnvelopeTagAssign
+		if err = decodeTagOperation(raw, &body); err == nil {
+			return domain.TagAssignOperation{
+				Name:       body.Tag,
+				ResourceID: domain.ResourceID(strings.TrimSpace(body.Resource)),
+				Reason:     body.Reason,
+			}, nil
 		}
-		op.Name = tag
-		op.ResourceID = domain.ResourceID(resource)
-	case domain.TagOpMerge:
-		if resource != "" || tag != "" || from == "" || into == "" {
-			return fmt.Errorf("a merge operation needs from and into")
+	case tagOpMerge:
+		var body EnvelopeTagMerge
+		if err = decodeTagOperation(raw, &body); err == nil {
+			return domain.TagMergeOperation{Source: body.From, Target: body.Into, Reason: body.Reason}, nil
 		}
-		op.Source = from
-		op.Target = into
-	case domain.TagOpDelete:
-		if resource != "" || from != "" || into != "" || tag == "" {
-			return fmt.Errorf("a delete operation takes only a tag")
+	case tagOpDelete:
+		var body EnvelopeTagDelete
+		if err = decodeTagOperation(raw, &body); err == nil {
+			return domain.TagDeleteRequest{Name: body.Tag, Reason: body.Reason}, nil
 		}
-		op.Name = tag
 	default:
-		return fmt.Errorf("unknown operation %q", raw.Op)
+		return nil, fmt.Errorf("unknown operation %q", header.Op)
+	}
+	return nil, err
+}
+
+func decodeTagOperation(raw json.RawMessage, target any) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(target); err != nil {
+		return fmt.Errorf("does not match its operation shape: %s", err)
 	}
 	return nil
 }

@@ -80,11 +80,34 @@ func TestParseRelationResultKeepsBothSidesAndRecommendations(t *testing.T) {
 	if len(result.TagOperations) != 4 {
 		t.Fatalf("tag operations = %+v", result.TagOperations)
 	}
-	if result.TagOperations[1].ResourceID != "ci_2" {
+	assign, ok := result.TagOperations[1].(domain.TagAssignOperation)
+	if !ok || assign.ResourceID != "ci_2" {
 		t.Fatalf("assign target = %+v", result.TagOperations[1])
 	}
-	if result.TagOperations[3].Kind != domain.TagOpDelete {
+	if _, ok := result.TagOperations[3].(domain.TagDeleteRequest); !ok {
 		t.Fatalf("delete proposal = %+v", result.TagOperations[3])
+	}
+}
+
+func TestParseRelationResultRejectsFieldsFromAnotherOperationShape(t *testing.T) {
+	text := relationEnvelope(`{"tag_operations":[{"op":"assign","tag":"reading","resource":"ci_1","from":"reading"}]}`)
+	if _, err := ParseRelationResult(domain.LanguageChinese, text, relationPack()); CodeOf(err) != CodeInvalidOutput {
+		t.Fatalf("cross-shape field err = %v", err)
+	}
+}
+
+func TestParseRelationResultOnlyRequestsADelete(t *testing.T) {
+	text := relationEnvelope(`{"tag_operations":[{"op":"delete","tag":"reading","reason":"重复标签"}]}`)
+	result, err := ParseRelationResult(domain.LanguageChinese, text, relationPack())
+	if err != nil {
+		t.Fatalf("ParseRelationResult: %v", err)
+	}
+	if len(result.TagOperations) != 1 {
+		t.Fatalf("tag operations = %+v", result.TagOperations)
+	}
+	request, ok := result.TagOperations[0].(domain.TagDeleteRequest)
+	if !ok || request.Name != "reading" {
+		t.Fatalf("delete request = %+v", result.TagOperations[0])
 	}
 }
 

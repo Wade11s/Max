@@ -73,8 +73,6 @@ type Turn struct {
 	Text string
 }
 
-// Candidate is one prior reading item offered to a relation task, with the
-// blocks its evidence must quote.
 type Candidate struct {
 	ContentID domain.ContentID
 	VersionID domain.VersionID
@@ -83,9 +81,6 @@ type Candidate struct {
 	Blocks    []SourceBlock
 }
 
-// TagTarget is one Resource an Agent may tag. Only these Resources are legal
-// assign targets, and the current tag names are shown so the Agent can reuse
-// an existing tag instead of inventing a near duplicate.
 type TagTarget struct {
 	ResourceID domain.ResourceID
 	Title      string
