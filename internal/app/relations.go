@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/Wade11s/Max/internal/agent"
@@ -14,21 +13,13 @@ import (
 )
 
 const (
-	// RelationTaskTimeout is the acceptance budget for one relation attempt.
-	RelationTaskTimeout = 240 * time.Second
-	// relationCandidateBlocks bounds the blocks one candidate contributes.
-	relationCandidateBlocks = 40
-	// relationCandidateRunes bounds the text one candidate contributes.
-	relationCandidateRunes = 4000
-	// relationSourceTags bounds the tags read to find shared-tag candidates.
-	relationSourceTags = 12
-	// relationSearchHits bounds the FTS rows used to rank candidates.
-	relationSearchHits = 40
-	// relationTagNamesPerTarget bounds the tag names shown for each target.
+	relationCandidateBlocks   = 40
+	relationCandidateRunes    = 4000
+	relationSourceTags        = 12
+	relationSearchHits        = 40
 	relationTagNamesPerTarget = 12
 )
 
-// RelationView is one relation with its directed evidence and item titles.
 type RelationView struct {
 	Relation    domain.Relation
 	FromTitle   string
@@ -84,8 +75,6 @@ func (r *Reader) DismissRelation(ctx context.Context, id domain.RelationID) (dom
 	return r.store.DismissRelation(ctx, id, r.now())
 }
 
-// SubmitRelationTask queues one explicit discover_relations task. Relation
-// discovery never runs as a side effect of opening or summarizing an item.
 func (r *Reader) SubmitRelationTask(ctx context.Context, contentID domain.ContentID, language string) (TaskView, error) {
 	agentID, err := r.ensureAgentAvailable(ctx, domain.TaskDiscoverRelations)
 	if err != nil {
@@ -134,7 +123,7 @@ func (r *Reader) SubmitRelationTask(ctx context.Context, contentID domain.Conten
 		IdempotencyKey: "relations:" + key,
 		ContentID:      contentID,
 	}
-	submission, err := r.store.SubmitTask(ctx, req, r.now())
+	submission, err := r.store.SubmitRelationTask(ctx, req, r.now())
 	if err != nil {
 		return TaskView{}, err
 	}
@@ -170,9 +159,6 @@ func (r *Reader) DismissRecommendation(ctx context.Context, id domain.Recommenda
 	return r.store.DismissRecommendation(ctx, id, r.now())
 }
 
-// relationCandidates builds the bounded candidate set from shared tags and
-// full-text hits. Similarity only proposes a candidate; a Relation still needs
-// quotes from both sides.
 func (r *Reader) relationCandidates(ctx context.Context, view ItemView) ([]domain.RelationCandidate, error) {
 	self := domain.ResourceID(view.Item.ID)
 	shared := map[domain.ContentID]int{}
@@ -251,8 +237,6 @@ func (r *Reader) relationCandidates(ctx context.Context, view ItemView) ([]domai
 	return domain.SelectRelationCandidates(view.Item.ID, proposals, domain.MaxRelationCandidates)
 }
 
-// packRelationCandidates loads each candidate's readable blocks and the tag
-// names an Agent may reuse. Candidates without readable text are dropped.
 func (r *Reader) packRelationCandidates(ctx context.Context, view ItemView) ([]agent.Candidate, []agent.TagTarget, error) {
 	selected, err := r.relationCandidates(ctx, view)
 	if err != nil {

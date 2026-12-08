@@ -192,9 +192,6 @@ func (r *Reader) SeedWorkflowData(ctx context.Context, count int) (SeedReport, e
 	return report, nil
 }
 
-// SeedLaterVersion adds one readable version to an item through the real
-// version and block store. It exists only in the e2e build so a verification
-// run can prove version-scoped relation behavior without a source edit path.
 func (r *Reader) SeedLaterVersion(ctx context.Context, id domain.ContentID) (ItemView, error) {
 	item, err := r.store.GetContent(ctx, id)
 	if err != nil {

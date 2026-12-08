@@ -329,7 +329,7 @@ func (r *Reader) DeleteTag(ctx context.Context, id domain.TagID, confirmed bool)
 		return fmt.Errorf("%w: deleting tag %s", domain.ErrConfirmationRequired, id)
 	}
 	return r.store.DeleteTag(ctx, store.DeleteTagInput{
-		TagID: id, Origin: domain.OriginHuman, Confirmed: true, Now: r.now(),
+		TagID: id, Origin: domain.OriginHuman, Now: r.now(),
 	})
 }
 
@@ -385,11 +385,6 @@ func (r *Reader) ListTagDeleteProposals(ctx context.Context, openOnly bool) (sto
 	return r.store.ListTagDeleteProposals(ctx, openOnly, store.Page{Size: store.MaxPageSize})
 }
 
-// ConfirmTagDeleteProposal executes an Agent deletion proposal only after the
-// user confirms it. No Agent task path can reach this method.
-func (r *Reader) ConfirmTagDeleteProposal(ctx context.Context, id string, confirmed bool) (domain.Tag, error) {
-	if !confirmed {
-		return domain.Tag{}, fmt.Errorf("%w: confirm this deletion before it runs", domain.ErrConfirmationRequired)
-	}
-	return r.store.ConfirmTagDeleteProposal(ctx, id, confirmed, r.now())
+func (r *Reader) ConfirmTagDeleteProposal(ctx context.Context, cmd domain.UserTagDeleteCommand) (domain.Tag, error) {
+	return r.store.ConfirmTagDeleteProposal(ctx, cmd, r.now())
 }

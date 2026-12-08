@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/Wade11s/Max/internal/agent"
 	"github.com/Wade11s/Max/internal/domain"
@@ -85,8 +84,8 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		r.agentMu.Unlock()
 	}()
 
-	taskTimeout := r.taskTimeout(task.Kind)
-	runCtx, cancelRun := context.WithTimeout(taskCtx, taskTimeout)
+	taskBudget := task.Kind.Budget()
+	runCtx, cancelRun := context.WithTimeout(taskCtx, taskBudget)
 	defer cancelRun()
 
 	language := domain.Language(task.Language)
@@ -100,7 +99,7 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		Context:              pack,
 		IdempotencyKey:       task.IdempotencyKey,
 		FirstResponseTimeout: r.agentCfg.FirstResponse,
-		Timeout:              taskTimeout,
+		Timeout:              taskBudget,
 	}
 	sink := agent.SinkFunc(func(event agent.Event) {
 		switch event.Kind {
@@ -221,8 +220,6 @@ func fillCitationVersion(result *agent.Result, version domain.VersionID) error {
 	return nil
 }
 
-// completeRelationTask validates and commits one relation answer. The task and
-// every artifact share one store commit, so a conflict writes nothing.
 func (r *Reader) completeRelationTask(ctx context.Context, task domain.AgentTask, view ItemView, pack agent.ContextPack, text string, language domain.Language) {
 	result, err := agent.ParseRelationResult(language, text, pack)
 	if err != nil {
@@ -279,13 +276,4 @@ func (r *Reader) completeRelationTask(ctx context.Context, task domain.AgentTask
 		return
 	}
 	r.failAgentTask(task.ID, "commit_failed", "the relation result could not be stored: "+err.Error())
-}
-
-// taskTimeout keeps Summary and Chat on their 120 second budget while relation
-// discovery gets the documented 240 seconds.
-func (r *Reader) taskTimeout(kind domain.TaskKind) time.Duration {
-	if kind == domain.TaskDiscoverRelations {
-		return RelationTaskTimeout
-	}
-	return r.agentCfg.Timeout
 }

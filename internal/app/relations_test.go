@@ -176,7 +176,6 @@ func TestAgentRelationTaskCommitsEvidenceRecommendationAndTags(t *testing.T) {
 		t.Fatalf("merges = %+v", merges.Merges)
 	}
 
-	// Repeating the exact submission reuses the settled task and writes nothing.
 	again, err := r.SubmitRelationTask(ctx, source.Item.ID, "")
 	if err != nil {
 		t.Fatalf("repeat submission: %v", err)
@@ -236,15 +235,5 @@ func TestAgentRelationTaskRejectsInventedTargetWithNoArtifact(t *testing.T) {
 	}
 	if len(recommendations) != 0 {
 		t.Fatalf("invented target created a recommendation: %+v", recommendations)
-	}
-}
-
-func TestRelationTaskTimeoutBudget(t *testing.T) {
-	r := &Reader{agentCfg: AgentConfig{Timeout: 120 * time.Second}}
-	if got := r.taskTimeout(domain.TaskDiscoverRelations); got != 240*time.Second {
-		t.Fatalf("relation timeout = %s", got)
-	}
-	if got := r.taskTimeout(domain.TaskSummarize); got != 120*time.Second {
-		t.Fatalf("summary timeout = %s", got)
 	}
 }

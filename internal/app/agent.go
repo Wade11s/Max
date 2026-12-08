@@ -33,11 +33,7 @@ type AgentConfig struct {
 	Binary        string
 	Language      domain.Language
 	FirstResponse time.Duration
-	Timeout       time.Duration
-	// TransportTimeout bounds any adapter attempt. Per-kind deadlines stay
-	// tighter: Summary and Chat use Timeout, Relations use RelationTaskTimeout.
-	TransportTimeout time.Duration
-	ContextRunes     int
+	ContextRunes  int
 }
 
 func LoadAgentConfig() (AgentConfig, error) {
@@ -54,14 +50,12 @@ func LoadAgentConfig() (AgentConfig, error) {
 		binary = "pi"
 	}
 	return AgentConfig{
-		Agent:            domain.AgentPi,
-		Target:           agent.Target{Provider: parsed.Provider, Model: parsed.Model},
-		Binary:           binary,
-		Language:         domain.LanguageChinese,
-		FirstResponse:    pi.DefaultFirstResponse,
-		Timeout:          pi.DefaultTimeout,
-		TransportTimeout: pi.DefaultTimeout + RelationTaskTimeout,
-		ContextRunes:     AgentContextRunes,
+		Agent:         domain.AgentPi,
+		Target:        agent.Target{Provider: parsed.Provider, Model: parsed.Model},
+		Binary:        binary,
+		Language:      domain.LanguageChinese,
+		FirstResponse: pi.DefaultFirstResponse,
+		ContextRunes:  AgentContextRunes,
 	}, nil
 }
 
@@ -73,7 +67,7 @@ func (c AgentConfig) Runner(workRoot string) (agent.Runner, error) {
 			WorkRoot:      workRoot,
 			Target:        c.Target,
 			FirstResponse: c.FirstResponse,
-			Timeout:       c.TransportTimeout,
+			Timeout:       domain.MaxTaskBudget(),
 		})
 		if err != nil {
 			return nil, err
