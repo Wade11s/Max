@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "kind": "max-reader-debug-package",
-  "createdAt": "2026-12-08T08:19:42Z",
-  "gitHead": "df7e8dca5b1f43cd774e1405104c5e086a38ddfa",
+  "createdAt": "2026-12-08T11:10:04Z",
+  "gitHead": "00e0aa8586eba631e9afe3f080d687d2c413f46c",
   "gitDirty": false,
   "app": {
-    "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app",
+    "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
     "identifier": "com.max.reader",
     "version": "0.1.0",
     "executable": "Contents/MacOS/Max Reader",
     "buildTags": "e2e",
     "automation": true,
-    "bytes": 35228189,
+    "bytes": 35228208,
     "mib": 33.6,
-    "sha256": "25811322bcb0168064402796352352dea382652690a294688d3638749ee64787"
+    "sha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b"
   },
   "assets": [
     {
@@ -94,7 +94,7 @@
     {
       "ok": true,
       "label": "MyGo SQLite native library is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/libSqlitecore.dylib"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/libSqlitecore.dylib"
     },
     {
       "ok": true,
@@ -134,13 +134,13 @@
     {
       "ok": true,
       "label": "debug app bundle exists",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
     },
     {
       "ok": true,
       "label": "app bundle stays under 250 MiB",
       "detail": {
-        "bytes": 35228189,
+        "bytes": 35228208,
         "mib": 33.6
       }
     },
@@ -150,5 +150,5 @@
       "detail": "e2e"
     }
   ],
-  "seconds": 6.027
+  "seconds": 10.233
 }

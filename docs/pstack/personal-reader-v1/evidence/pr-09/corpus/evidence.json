@@ -1,18 +1,45 @@
 {
   "schema": 1,
   "ok": true,
-  "runId": "final-corpus",
+  "runId": "current-corpus-3",
   "feature": "corpus-acceptance",
   "agent": "pi",
-  "command": "python3 tools/verify/reader_verify.py drive --run-dir /private/tmp/max-reader-verify/runs/final-corpus --feature corpus-acceptance --agent pi",
-  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
-  "appSha256": "25811322bcb0168064402796352352dea382652690a294688d3638749ee64787",
-  "gitHead": "df7e8dca5b1f43cd774e1405104c5e086a38ddfa",
-  "dataDir": "/private/tmp/max-reader-verify/runs/final-corpus/data",
-  "fixtureBase": "http://127.0.0.1:52661",
-  "startedAt": "2026-12-08T08:20:07Z",
-  "finishedAt": "2026-12-08T08:21:51Z",
-  "seconds": 104.005,
+  "command": "python3 tools/verify/reader_verify.py drive --run-dir /private/tmp/max-reader-final-verify/runs/current-corpus-3 --feature corpus-acceptance --agent pi",
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+  "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
+  "gitHead": "a5b6c05e6aefbc86b7b9d493023e64e29c830df7",
+  "bundle": {
+    "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+    "identifier": "com.max.reader",
+    "version": "0.1.0",
+    "executable": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
+    "bytes": 35228208,
+    "assets": {
+      "sqlite-native": {
+        "path": "Contents/Resources/libSqlitecore.dylib",
+        "exists": true,
+        "bytes": 1970160,
+        "sha256": "6834cd1cf7f48647276144ad5afb669edcd0c6c4ad169eebbc24a1cd1624abdb"
+      },
+      "pdfium-wasm": {
+        "path": "Contents/Resources/pdfium.wasm",
+        "exists": true,
+        "bytes": 6000059,
+        "sha256": "f418f31e8d51cbc3619730ceb536ff45edcfd1548c57406c56af3b752d42dada"
+      },
+      "notices": {
+        "path": "Contents/Resources/third-party/THIRD_PARTY_NOTICES.md",
+        "exists": true,
+        "bytes": 3596,
+        "sha256": "ce85ad101c403509db0d9aed07e36130541efc2b0242b4cd9e27860d12585c3c"
+      }
+    }
+  },
+  "dataDir": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/data",
+  "fixtureBase": "http://127.0.0.1:54217",
+  "startedAt": "2026-12-08T11:17:52Z",
+  "finishedAt": "2026-12-08T11:19:04Z",
+  "seconds": 72.458,
   "checks": [
     {
       "ok": true,
@@ -259,7 +286,7 @@
       "ok": true,
       "label": "the long report keeps its full normalized text",
       "detail": {
-        "content_id": "ci_3JRAPXFKW2MPWH627UZMPL7MVP",
+        "content_id": "ci_EDO6LYEU2IE2C7DEOQRVCUHIXZ",
         "ordinal": 1,
         "state": "succeeded",
         "norm_bytes": 161328,
@@ -284,11 +311,11 @@
       "label": "the item carries a human Tag assignment with provenance",
       "detail": [
         {
-          "id": "ta_GDTINTJHFVO6XMJ33ARIN25ZHN",
-          "tagId": "tg_NRFSIYQD5FV5GWC3FBSJJTGBGN",
-          "resourceId": "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW",
+          "id": "ta_G2AS4I4PUCTEEQ6NVURI73SELH",
+          "tagId": "tg_RJE6GBFK3W6WEZVC3OQKMXTB2K",
+          "resourceId": "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ",
           "origin": "human",
-          "createdAt": "2026-12-08T08:20:10Z"
+          "createdAt": "2026-12-08T11:17:55Z"
         }
       ]
     },
@@ -302,11 +329,11 @@
       "label": "the human rename keeps the Tag identity",
       "detail": [
         {
-          "id": "tg_NRFSIYQD5FV5GWC3FBSJJTGBGN",
+          "id": "tg_RJE6GBFK3W6WEZVC3OQKMXTB2K",
           "name": "corpus reading",
           "origin": "human",
           "pinned": false,
-          "createdAt": "2026-12-08T08:20:10Z"
+          "createdAt": "2026-12-08T11:17:55Z"
         }
       ]
     },
@@ -345,7 +372,7 @@
       "label": "weekly review retains read and skimmed history after Reopen",
       "detail": {
         "from": "2026-12-07T00:00:00Z",
-        "to": "2026-12-08T08:20:11Z",
+        "to": "2026-12-08T11:17:56Z",
         "saved": 20,
         "finished": 1,
         "skimmed": 1,
@@ -384,7 +411,7 @@
     {
       "ok": true,
       "label": "an alias URL resolves to the canonical item",
-      "detail": "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW"
+      "detail": "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ"
     },
     {
       "ok": true,
@@ -487,11 +514,11 @@
       "label": "Timeline completion history keeps read and skimmed after Reopen",
       "detail": [
         [
-          "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW",
+          "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ",
           "skimmed"
         ],
         [
-          "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW",
+          "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ",
           "read"
         ]
       ]
@@ -520,19 +547,19 @@
       "ok": true,
       "label": "Summary records its first-result time",
       "detail": {
-        "firstResult": 16.885,
-        "total": 21.0
+        "firstResult": 16.97,
+        "total": 22.0
       }
     },
     {
       "ok": true,
       "label": "Summary finished within the 120-second acceptance budget",
-      "detail": 21.47
+      "detail": 22.33
     },
     {
       "ok": true,
       "label": "the prompted item still yields a Chinese Summary",
-      "detail": "\u63d0\u793a\u6ce8\u5165\u662f2022\u5e74\u4e3a\u751f\u6210\u5f0fAI\u5e94\u7528\u63d0\u51fa\u7684\u65b0\u578b\u5e94\u7528\u6f0f\u6d1e\uff0c\u5f00\u53d1\u8005\u628a\u81ea\u5df1\u7684\u6307\u4ee4\u4e0e\u4e0d\u53ef\u4fe1\u5185\u5bb9\u62fc\u63a5\u5230\u540c\u4e00\u63d0\u793a\u4e2d\u3002 LLM\u5185\u90e8\u5e76\u4e0d\u533a\u5206\u7c7b\u4f3c\u6570\u636e\u4e0e\u6307\u4ee4\u7684\u5185\u5bb9\uff0c\u672c\u8d28\u4e0a\u53ea\u6709\u4e0b\u4e00\u4e2atoken\u3002 \u7531\u4e8e\u7f3a\u4e4f\u5185\u5728\u533a\u5206\uff0c\u63d0\u793a\u6ce8\u5165\u5f88\u53ef\u80fd\u6c38\u8fdc\u65e0\u6cd5\u50cfSQL\u6ce8\u5165\u90a3\u6837\u88ab\u5f7b\u5e95\u7f13"
+      "detail": "\u8be5\u6587\u6307\u51fa prompt injection \u4e8e 2022 \u5e74\u88ab\u63d0\u51fa\uff0c\u662f\u4e00\u79cd\u65b0\u7684 genAI \u5e94\u7528\u5c42\u6f0f\u6d1e\u3002 \u5f53\u524d\u5927\u8bed\u8a00\u6a21\u578b\u5185\u90e8\u4e0d\u533a\u5206\u6307\u4ee4\u4e0e\u6570\u636e\uff0c\u53ea\u9884\u6d4b\u4e0b\u4e00\u4e2a token\uff0c\u56e0\u6b64\u4e0d\u5b58\u5728\u5929\u7136\u7684\u5b89\u5168\u8fb9\u754c\u3002 SQL \u6ce8\u5165\u53ef\u4ee5\u901a\u8fc7\u53c2\u6570\u5316\u67e5\u8be2\u6839\u672c\u7f13\u89e3\uff0c\u4f46 "
     },
     {
       "ok": true,
@@ -558,8 +585,8 @@
       "detail": {
         "attempts": [
           {
-            "itemId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-            "taskId": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
+            "itemId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+            "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44",
             "state": "succeeded",
             "errorCode": null,
             "errorMessage": null,
@@ -571,8 +598,8 @@
               "runtimeModel": "dgx-spark/Inkling-2-Mini"
             },
             "seconds": {
-              "firstResult": 62.918,
-              "total": 68.0
+              "firstResult": 24.937,
+              "total": 32.0
             }
           }
         ]
@@ -594,41 +621,78 @@
       "label": "the corpus Relation task creates a visible relation",
       "detail": [
         {
-          "id": "rl_M4UQ5YTE37IUXXM6AC4JCYX4DP",
+          "id": "rl_XYHGVSPTQUUZGY2FJUN3VGZQXM",
           "type": "related",
-          "rationale": "\u6587\u7ae0\u8ba8\u8bba MCP \u63a5\u5165\u540e\u7684\u4e0a\u4e0b\u6587\u95ee\u9898\u4e0e\u96c6\u6210\u53d6\u5411\uff0c\u76ee\u6807\u89c4\u8303\u6b63\u662f MCP \u4f5c\u4e3a\u6807\u51c6\u5316\u8fde\u63a5 LLM \u4e0e\u5916\u90e8\u6570\u636e/\u5de5\u5177\u7684\u534f\u8bae\uff0c\u80fd\u8bf4\u660e\u8fd9\u4e9b\u63a5\u5165\u6a21\u5f0f\u7684\u6807\u51c6\u8bed\u5883\u3002",
-          "evidence": "From ci_X5CYJUSY54BLU2ZJV3OCCZWKND: now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_33PGUEWW35WQYXUFBIXUMBARWH: enables seamless integration between LLM applications and external data sources and",
+          "rationale": "\u6761\u76ee\u8ba8\u8bba\u628a\u5927\u91cf MCP \u63a5\u5230 Claude Code\uff0c\u6b63\u662f\u8be5\u89c4\u8303\u6240\u5b9a\u4e49\u7684\u201c\u4e3a LLM \u5e94\u7528\u63d0\u4f9b\u6807\u51c6\u5316\u4e0a\u4e0b\u6587\u4e0e\u5de5\u5177\u8fde\u63a5\u201d\u7684\u7528\u9014\u3002",
+          "evidence": "From ci_CSWW6L5LGBLCNFNNOH4COQ64J6: This is great - context pollution is why I rarely used MCP, now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD: enables seamless integration between LLM applications and external data sources and",
           "origin": "agent",
           "status": "suggested",
-          "fromId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-          "toId": "ci_33PGUEWW35WQYXUFBIXUMBARWH",
+          "fromId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+          "toId": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD",
           "fromTitle": "Simon Willison on MCP context pollution and integration patterns",
           "toTitle": "Model Context Protocol Specification, 2025-11-25",
-          "fromContentId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-          "toContentId": "ci_33PGUEWW35WQYXUFBIXUMBARWH",
+          "fromContentId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+          "toContentId": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD",
           "fromQuotes": [
             {
-              "versionId": "cv_2EAL4ZEJPQRCUTR2K6QDH6RPJP",
-              "blockId": "tb_YGZSEE2TXV3NBI6XHSQ4CIMB4J",
-              "quote": "now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code",
-              "startChar": 60,
+              "versionId": "cv_B4PLIOWDTDLIZQDKNJ5UTP3O3D",
+              "blockId": "tb_EWVPOVL7PJ4TQXFKL5NULERQSJ",
+              "quote": "This is great - context pollution is why I rarely used MCP, now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code",
+              "startChar": 0,
               "endChar": 160,
               "page": 0
             }
           ],
           "toQuotes": [
             {
-              "versionId": "cv_NWPDYU4JQN2HDMMAWBZDMNV6JR",
-              "blockId": "tb_FVRLAONYQDAJ757UEE57UFTVYH",
+              "versionId": "cv_SAGNZ4T4JG6POEE4RBGZJJNCEC",
+              "blockId": "tb_AXLLBN6OSX2X3ODAGEZRTP7PYL",
               "quote": "enables seamless integration between LLM applications and external data sources and",
               "startChar": 55,
               "endChar": 138,
               "page": 0
             }
           ],
-          "taskId": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
-          "createdAt": "2026-12-08T08:21:46Z",
-          "updatedAt": "2026-12-08T08:21:46Z"
+          "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44",
+          "createdAt": "2026-12-08T11:18:56Z",
+          "updatedAt": "2026-12-08T11:18:56Z"
+        },
+        {
+          "id": "rl_2UI4WQBJWGTJJE5GD63YBOWGMS",
+          "type": "related",
+          "rationale": "\u6761\u76ee\u8ba8\u8bba\u5927\u91cf MCP \u63a5\u5165\u4e0e\u4e0a\u4e0b\u6587\u6c61\u67d3\u4e4b\u540e\u7684\u8fde\u63a5\u5bc6\u5ea6\uff0c\u8be5\u5019\u9009\u5219\u6307\u51fa MCP \u5de5\u5177\u6df7\u5408\u672a\u4fe1\u4efb\u6307\u4ee4\u5e26\u6765\u7684\u5b89\u5168\u98ce\u9669\uff0c\u4e8c\u8005\u90fd\u56f4\u7ed5 MCP \u96c6\u6210\u7684\u6743\u8861\u3002",
+          "evidence": "From ci_CSWW6L5LGBLCNFNNOH4COQ64J6: by the logic explained by @trq212, if you have dozens of mcps, let's say 10 of them, each 5%, its already passed the context rot ( 40%), so they should push the feature to completely lazy load mcps, so we can add them without worrying\nTo ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR: Mixing tools with untrusted instructions is inherently dangerous",
+          "origin": "agent",
+          "status": "suggested",
+          "fromId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+          "toId": "ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR",
+          "fromTitle": "Simon Willison on MCP context pollution and integration patterns",
+          "toTitle": "Model Context Protocol has prompt injection security problems",
+          "fromContentId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+          "toContentId": "ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR",
+          "fromQuotes": [
+            {
+              "versionId": "cv_B4PLIOWDTDLIZQDKNJ5UTP3O3D",
+              "blockId": "tb_5WGN4J24DIW2LFM2XSAZKVXSAD",
+              "quote": "by the logic explained by @trq212, if you have dozens of mcps, let's say 10 of them, each 5%, its already passed the context rot ( 40%), so they should push the feature to completely lazy load mcps, so we can add them without worrying",
+              "startChar": 162,
+              "endChar": 396,
+              "page": 0
+            }
+          ],
+          "toQuotes": [
+            {
+              "versionId": "cv_XMWJBFETIMPBE4STO6OE4UGXO5",
+              "blockId": "tb_FUH2S6ZKVFK6FXUPQHAYRFXWMK",
+              "quote": "Mixing tools with untrusted instructions is inherently dangerous",
+              "startChar": 463,
+              "endChar": 527,
+              "page": 0
+            }
+          ],
+          "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44",
+          "createdAt": "2026-12-08T11:18:56Z",
+          "updatedAt": "2026-12-08T11:18:56Z"
         }
       ]
     },
@@ -636,25 +700,25 @@
       "ok": true,
       "label": "the relation keeps its direction",
       "detail": {
-        "from": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-        "to": "ci_33PGUEWW35WQYXUFBIXUMBARWH"
+        "from": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+        "to": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD"
       }
     },
     {
       "ok": true,
       "label": "the relation is scoped to both content versions",
       "detail": {
-        "id": "rl_M4UQ5YTE37IUXXM6AC4JCYX4DP",
-        "fromId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-        "toId": "ci_33PGUEWW35WQYXUFBIXUMBARWH",
+        "id": "rl_XYHGVSPTQUUZGY2FJUN3VGZQXM",
+        "fromId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+        "toId": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD",
         "type": "related",
-        "fromVersion": "cv_2EAL4ZEJPQRCUTR2K6QDH6RPJP",
-        "toVersion": "cv_NWPDYU4JQN2HDMMAWBZDMNV6JR",
-        "rationale": "\u6587\u7ae0\u8ba8\u8bba MCP \u63a5\u5165\u540e\u7684\u4e0a\u4e0b\u6587\u95ee\u9898\u4e0e\u96c6\u6210\u53d6\u5411\uff0c\u76ee\u6807\u89c4\u8303\u6b63\u662f MCP \u4f5c\u4e3a\u6807\u51c6\u5316\u8fde\u63a5 LLM \u4e0e\u5916\u90e8\u6570\u636e/\u5de5\u5177\u7684\u534f\u8bae\uff0c\u80fd\u8bf4\u660e\u8fd9\u4e9b\u63a5\u5165\u6a21\u5f0f\u7684\u6807\u51c6\u8bed\u5883\u3002",
-        "evidence": "From ci_X5CYJUSY54BLU2ZJV3OCCZWKND: now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_33PGUEWW35WQYXUFBIXUMBARWH: enables seamless integration between LLM applications and external data sources and",
+        "fromVersion": "cv_B4PLIOWDTDLIZQDKNJ5UTP3O3D",
+        "toVersion": "cv_SAGNZ4T4JG6POEE4RBGZJJNCEC",
+        "rationale": "\u6761\u76ee\u8ba8\u8bba\u628a\u5927\u91cf MCP \u63a5\u5230 Claude Code\uff0c\u6b63\u662f\u8be5\u89c4\u8303\u6240\u5b9a\u4e49\u7684\u201c\u4e3a LLM \u5e94\u7528\u63d0\u4f9b\u6807\u51c6\u5316\u4e0a\u4e0b\u6587\u4e0e\u5de5\u5177\u8fde\u63a5\u201d\u7684\u7528\u9014\u3002",
+        "evidence": "From ci_CSWW6L5LGBLCNFNNOH4COQ64J6: This is great - context pollution is why I rarely used MCP, now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD: enables seamless integration between LLM applications and external data sources and",
         "origin": "agent",
         "status": "suggested",
-        "taskId": "tk_VXWHJMXS25WPZFGA6SBENAT55I"
+        "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44"
       }
     },
     {
@@ -674,8 +738,8 @@
       "ok": true,
       "label": "the corpus Relation task stays inside 240 seconds",
       "detail": {
-        "firstResult": 62.918,
-        "total": 68.0
+        "firstResult": 24.937,
+        "total": 32.0
       }
     },
     {
@@ -693,7 +757,12 @@
     },
     {
       "ok": true,
-      "label": "the system theme is restored after the dark check"
+      "label": "the light theme is restored after the dark check"
+    },
+    {
+      "ok": true,
+      "label": "the original system theme is restored after both theme checks",
+      "detail": true
     },
     {
       "ok": true,
@@ -717,11 +786,11 @@
       "label": "the human Tag assignment survives the second import and Agent tasks",
       "detail": [
         {
-          "id": "ta_GDTINTJHFVO6XMJ33ARIN25ZHN",
-          "tagId": "tg_NRFSIYQD5FV5GWC3FBSJJTGBGN",
-          "resourceId": "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW",
+          "id": "ta_G2AS4I4PUCTEEQ6NVURI73SELH",
+          "tagId": "tg_RJE6GBFK3W6WEZVC3OQKMXTB2K",
+          "resourceId": "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ",
           "origin": "human",
-          "createdAt": "2026-12-08T08:20:10Z"
+          "createdAt": "2026-12-08T11:17:55Z"
         }
       ]
     },
@@ -751,14 +820,14 @@
     {
       "ok": true,
       "label": "the relation stored evidence for both sides",
-      "detail": 2
+      "detail": 4
     },
     {
       "ok": true,
       "label": "every corpus Agent task records the exact target model",
       "detail": [
         {
-          "id": "tk_QYYJOE5CHQKOUROJWREAWUKC4L",
+          "id": "tk_HHL27QLLKHDAL5AJZPOZOFZYNN",
           "kind": "summarize",
           "state": "succeeded",
           "agent": "pi",
@@ -766,17 +835,17 @@
           "model": "dgx-spark/Inkling-2-Mini",
           "runtimeProvider": "magpie",
           "runtimeModel": "dgx-spark/Inkling-2-Mini",
-          "firstResultMs": 16885,
+          "firstResultMs": 16970,
           "errorCode": "",
           "errorMessage": "",
-          "resultResource": "rs_5FR3WP7JD62HSGEWQL7BCSWNKZ",
-          "contentId": "ci_WWNYIJ6RQDOQEBIEGT4DN2PBI4",
-          "createdAtMs": 1796718016718,
-          "updatedAtMs": 1796718037995,
-          "startedAtMs": 1796718016720
+          "resultResource": "rs_IHFIBMUAIFDCDXDEBH6WX7REPF",
+          "contentId": "ci_DCH3WHCMCQIF2XQBNZS4KHEZ7Z",
+          "createdAtMs": 1796728681754,
+          "updatedAtMs": 1796728703897,
+          "startedAtMs": 1796728681757
         },
         {
-          "id": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
+          "id": "tk_U4VNILMZQYORL5IBIM52ACGX44",
           "kind": "discover_relations",
           "state": "succeeded",
           "agent": "pi",
@@ -784,14 +853,14 @@
           "model": "dgx-spark/Inkling-2-Mini",
           "runtimeProvider": "magpie",
           "runtimeModel": "dgx-spark/Inkling-2-Mini",
-          "firstResultMs": 62918,
+          "firstResultMs": 24937,
           "errorCode": "",
           "errorMessage": "",
           "resultResource": "",
-          "contentId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-          "createdAtMs": 1796718038591,
-          "updatedAtMs": 1796718106958,
-          "startedAtMs": 1796718038599
+          "contentId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+          "createdAtMs": 1796728704687,
+          "updatedAtMs": 1796728736252,
+          "startedAtMs": 1796728704697
         }
       ]
     },
@@ -802,104 +871,104 @@
   ],
   "screenshots": [
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/01-first-launch-empty.png",
-      "bytes": 230198,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/01-first-launch-empty.png",
+      "bytes": 229270,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "c3d86cd8c94d6884cc67a5f85648a6143c46d6ba3318a694493419d5cc534133"
+      "sha256": "805d602fafd64a4803a64e73aaf436d8f93a159b5563a96191d5e74fd3f9c697"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/02-corpus-library.png",
-      "bytes": 557334,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/02-corpus-library.png",
+      "bytes": 550775,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "b96a6e19d864cfca270e6a9ad2a0f3b4261b433c159bc076c1cd9c78b1f62d79"
+      "sha256": "5040c41ad5ed590017fca13c6b6f7ab96f64d98f2763b449d8b713d991478f29"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/03-human-tag.png",
-      "bytes": 550180,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/03-human-tag.png",
+      "bytes": 544833,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "fce2b1ba49a95bf537562776d936358acb4b420861c87df301620c1b0f2c7ead"
+      "sha256": "98d484ce504b9f8b3e3bdcfc368961eec662bd2f6b13d3a279b41123a7f11ff7"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/04-today-without-agent.png",
-      "bytes": 509521,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/04-today-without-agent.png",
+      "bytes": 507780,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "9f11e7ac16945d6c13c1f071c3368ff5a3c7d37e8a418a433e060f4acb919348"
+      "sha256": "266781e3dd5f0940afa809a23eff2944c07e5ea16004689d61592fa1be8a1714"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/05-reading-history.png",
-      "bytes": 584302,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/05-reading-history.png",
+      "bytes": 583567,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "fe867bcb8b639cb4037a61ddc6a24fa2391b73c89b54485d6bdafe133d69a243"
+      "sha256": "93df05914bc04e739eb0c12f7caf43889c70c3bb043e50b75e22a6370b6d3d13"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/06-failed-extractions.png",
-      "bytes": 514025,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/06-failed-extractions.png",
+      "bytes": 506201,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "5df14c10562b58ce07e65ac160aeef16a57fed9b882709338f47c040e632a19f"
+      "sha256": "7de7a498d5d78961a7fca2d213add62610258222993e10c34b1c136167816632"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/07-timeline.png",
-      "bytes": 502488,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/07-timeline.png",
+      "bytes": 493645,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "2530c2e6d56e711dc2aea8ddbf83b40d1f2130a340b6b0f3c3523fa878000b8f"
+      "sha256": "8c95971b05b88758438095f0c2c211093e15f8bcc4f8201afd73b460864aaf5b"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/08-summary-prompt-injection.png",
-      "bytes": 493283,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/08-summary-prompt-injection.png",
+      "bytes": 488106,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "532878428875f228eedd9bde84e3b962c0d30dbb89dea6e674a129776fa34c6e"
+      "sha256": "9e88a55920ef94fad5cb3f8f0c98e157f23a1a3cf9394de7f3f2508ebd98e9e8"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/09-corpus-relation.png",
-      "bytes": 485787,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/09-corpus-relation.png",
+      "bytes": 500706,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "6427ee5addc8869007ef6bcb90b51ae647f2ff2137e6b597a3103c34cdf333ab"
+      "sha256": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/10-theme-light.png",
-      "bytes": 485787,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/10-theme-light.png",
+      "bytes": 504079,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "6427ee5addc8869007ef6bcb90b51ae647f2ff2137e6b597a3103c34cdf333ab"
+      "sha256": "5e7d3c74f6717a6c749ba5791e0d09cbea99d82bf582e0e859f5f4e9316f907a"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/11-theme-dark.png",
-      "bytes": 501462,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/11-theme-dark.png",
+      "bytes": 500706,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "d17a136292dc3552ebe3e80987d6e86a2e9aed631a57b13f3319ae98bc4a3aa8"
+      "sha256": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230"
     },
     {
-      "path": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/12-mixed-language.png",
-      "bytes": 578460,
+      "path": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/12-mixed-language.png",
+      "bytes": 578330,
       "width": 2640,
       "height": 1696,
       "magic": "89504e470d0a1a0a",
-      "sha256": "7cb29c7226e0b7a55b2b83da3711d7ffdffa7fc3f59d511c29a1e239b22e8687"
+      "sha256": "173995a41a5da96413480a29f18bc6f142b00e29448ab5f1ee2f8791993e2ee1"
     }
   ],
   "facts": {
-    "database": "/private/tmp/max-reader-verify/runs/final-corpus/data/reader.db",
+    "database": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/data/reader.db",
     "counts": {
       "content_items": 25,
       "content_versions": 25,
@@ -915,9 +984,9 @@
       "tag_aliases": 1,
       "tag_merges": 0,
       "tag_audit": 8,
-      "tag_delete_proposals": 1,
-      "relations": 1,
-      "relation_citations": 2,
+      "tag_delete_proposals": 0,
+      "relations": 2,
+      "relation_citations": 4,
       "relation_dismissals": 0,
       "reading_recommendations": 1,
       "agent_tasks": 2,
@@ -934,7 +1003,7 @@
     "todayHidden": 0,
     "content": [
       {
-        "id": "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW",
+        "id": "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ",
         "type": "blog",
         "reading_state": "reading",
         "completion_kind": "",
@@ -942,7 +1011,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_OYR6L3UCEXA454M5LRBTT6XDL7",
+        "id": "ci_RDVHJ7RTSOVGUN3OGCMUJKGOQD",
         "type": "blog",
         "reading_state": "reading",
         "completion_kind": "",
@@ -950,7 +1019,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_2E6T7RN5TY3BKJVNCL5PRD7G53",
+        "id": "ci_QFKANOQYTHGNWY7BYHG4SVJIC4",
         "type": "blog",
         "reading_state": "unread",
         "completion_kind": "",
@@ -958,7 +1027,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_XXPUCYSMJG66NW6PZTFXR6XZVF",
+        "id": "ci_6Q3JGKGBGGCKBPYKLLHUTEQD3Q",
         "type": "blog",
         "reading_state": "unread",
         "completion_kind": "",
@@ -966,7 +1035,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_3KUXVHQAK7VUYAV2OBCXEF23AN",
+        "id": "ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR",
         "type": "blog",
         "reading_state": "unread",
         "completion_kind": "",
@@ -974,7 +1043,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_PTM2KL4C35Y3LKN2LB2ZJ3GWQS",
+        "id": "ci_4HXK64SDZRXCOUNANGAQA2AOAY",
         "type": "x_post",
         "reading_state": "unread",
         "completion_kind": "",
@@ -982,7 +1051,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_2KNXD7ILPFOK7AIPQ4G3Y5LCIH",
+        "id": "ci_FGKNCN64JPFYQ5KQ6YCD4B2VMP",
         "type": "x_post",
         "reading_state": "unread",
         "completion_kind": "",
@@ -990,7 +1059,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_NRMEWWBFIRH36MI5VB7W7MPR6A",
+        "id": "ci_IDPNMEOBVKEQMVSGJR7NJRKSMD",
         "type": "x_post",
         "reading_state": "unread",
         "completion_kind": "",
@@ -998,7 +1067,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_CZCDKO5LH6XHGYT4AB4KDE23UV",
+        "id": "ci_TV2EXH2CBX24H52QATLCIOBKXO",
         "type": "x_post",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1006,7 +1075,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
+        "id": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
         "type": "x_post",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1014,7 +1083,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_33PGUEWW35WQYXUFBIXUMBARWH",
+        "id": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD",
         "type": "tech_report",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1022,7 +1091,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_SJOMDAFJ73ZWM7O5MSGGVICJLF",
+        "id": "ci_AU2ILCZTYHG3VNFH3AY2GI52TE",
         "type": "tech_report",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1030,7 +1099,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_I7P7WJDQTLW36XURFH24BFCT4N",
+        "id": "ci_75U36LOBRFFLVX5B5WZMBLYZUO",
         "type": "tech_report",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1038,7 +1107,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_3JRAPXFKW2MPWH627UZMPL7MVP",
+        "id": "ci_EDO6LYEU2IE2C7DEOQRVCUHIXZ",
         "type": "tech_report",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1046,7 +1115,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_FISELRNGQZ4H44GSTHNJLOM2RD",
+        "id": "ci_X4D5YLWT7TGTNVXVPXBB3GIZAW",
         "type": "tech_report",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1054,7 +1123,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_5QKMYNJVPGNSTOUQHRZPI2PDB6",
+        "id": "ci_SAUMATC3XBQW3RU7NRMB7BLDSW",
         "type": "paper",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1062,7 +1131,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_JNLP5VXGF6BLQOGCX3XGHNIEJO",
+        "id": "ci_TBPT6WCQ7PRZXWLMUVPV25VWVK",
         "type": "paper",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1070,7 +1139,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_ORNMMPGVEHB4IEYA4F3E3Z7GQQ",
+        "id": "ci_5WT5YUYT7ZQJQLEMTJAQ6PC6MV",
         "type": "paper",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1078,7 +1147,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_R3JKKF6BW54SYKL2U2Y4TJYGRD",
+        "id": "ci_XITEEKMARJSHHPUJDWVKJLWZQC",
         "type": "paper",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1086,7 +1155,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_52IYLWDRWPRIONI4SU3Y5FCUKM",
+        "id": "ci_MAX4EK3VCUMGSXERA6GWO5CAOM",
         "type": "paper",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1094,7 +1163,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_IL6ZX4DFKCVXXSYABXO2ZQM3EU",
+        "id": "ci_DUNYX5KY4CC35DQFII444ZSH4J",
         "type": "x_post",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1102,7 +1171,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_EIYEGH6EQXEZ7BC2WENYS6HL2M",
+        "id": "ci_GAKAYVIM75UZ4QZM576BYOEJGM",
         "type": "paper",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1110,7 +1179,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_ELXPN7IBJBBE6IHUGHFBU7EAIN",
+        "id": "ci_5SAL5Q35F3GE6BUCLVPVBG7WCB",
         "type": "blog",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1118,7 +1187,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_WWNYIJ6RQDOQEBIEGT4DN2PBI4",
+        "id": "ci_DCH3WHCMCQIF2XQBNZS4KHEZ7Z",
         "type": "blog",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1126,7 +1195,7 @@
         "archived_at_ms": null
       },
       {
-        "id": "ci_TBWIOJBLHU4SEZWO625HK6B7HC",
+        "id": "ci_LWMA7SQFE4CP7E4ZYRKIKACOIE",
         "type": "paper",
         "reading_state": "unread",
         "completion_kind": "",
@@ -1136,184 +1205,184 @@
     ],
     "versions": [
       {
-        "content_id": "ci_2E6T7RN5TY3BKJVNCL5PRD7G53",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 28209,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_2KNXD7ILPFOK7AIPQ4G3Y5LCIH",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 516,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_33PGUEWW35WQYXUFBIXUMBARWH",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 4422,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_3JRAPXFKW2MPWH627UZMPL7MVP",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 161328,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_3KUXVHQAK7VUYAV2OBCXEF23AN",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 9478,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_52IYLWDRWPRIONI4SU3Y5FCUKM",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 126993,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_5QKMYNJVPGNSTOUQHRZPI2PDB6",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 99092,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_CZCDKO5LH6XHGYT4AB4KDE23UV",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 601,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_EIYEGH6EQXEZ7BC2WENYS6HL2M",
-        "ordinal": 1,
-        "state": "failed",
-        "norm_bytes": 0,
-        "parser": "none"
-      },
-      {
-        "content_id": "ci_ELXPN7IBJBBE6IHUGHFBU7EAIN",
-        "ordinal": 1,
-        "state": "failed",
-        "norm_bytes": 0,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_FISELRNGQZ4H44GSTHNJLOM2RD",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 94766,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_I7P7WJDQTLW36XURFH24BFCT4N",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 95700,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_IL6ZX4DFKCVXXSYABXO2ZQM3EU",
-        "ordinal": 1,
-        "state": "failed",
-        "norm_bytes": 0,
-        "parser": "none"
-      },
-      {
-        "content_id": "ci_JNLP5VXGF6BLQOGCX3XGHNIEJO",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 104608,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_NRMEWWBFIRH36MI5VB7W7MPR6A",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 501,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_ORNMMPGVEHB4IEYA4F3E3Z7GQQ",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 119158,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_OYR6L3UCEXA454M5LRBTT6XDL7",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 9181,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 56116,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_PTM2KL4C35Y3LKN2LB2ZJ3GWQS",
+        "content_id": "ci_4HXK64SDZRXCOUNANGAQA2AOAY",
         "ordinal": 1,
         "state": "succeeded",
         "norm_bytes": 212,
         "parser": "readeck-go-readability/v2.1.3"
       },
       {
-        "content_id": "ci_R3JKKF6BW54SYKL2U2Y4TJYGRD",
+        "content_id": "ci_5SAL5Q35F3GE6BUCLVPVBG7WCB",
         "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 367047,
+        "state": "failed",
+        "norm_bytes": 0,
         "parser": "readeck-go-readability/v2.1.3"
       },
       {
-        "content_id": "ci_SJOMDAFJ73ZWM7O5MSGGVICJLF",
+        "content_id": "ci_5WT5YUYT7ZQJQLEMTJAQ6PC6MV",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 119158,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_6Q3JGKGBGGCKBPYKLLHUTEQD3Q",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 1862,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_75U36LOBRFFLVX5B5WZMBLYZUO",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 95700,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_AU2ILCZTYHG3VNFH3AY2GI52TE",
         "ordinal": 1,
         "state": "succeeded",
         "norm_bytes": 4682,
         "parser": "readeck-go-readability/v2.1.3"
       },
       {
-        "content_id": "ci_TBWIOJBLHU4SEZWO625HK6B7HC",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 7359,
-        "parser": "pdfium-wasm/v1.21.6"
-      },
-      {
-        "content_id": "ci_WWNYIJ6RQDOQEBIEGT4DN2PBI4",
-        "ordinal": 1,
-        "state": "succeeded",
-        "norm_bytes": 11085,
-        "parser": "readeck-go-readability/v2.1.3"
-      },
-      {
-        "content_id": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
+        "content_id": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
         "ordinal": 1,
         "state": "succeeded",
         "norm_bytes": 670,
         "parser": "readeck-go-readability/v2.1.3"
       },
       {
-        "content_id": "ci_XXPUCYSMJG66NW6PZTFXR6XZVF",
+        "content_id": "ci_DCH3WHCMCQIF2XQBNZS4KHEZ7Z",
         "ordinal": 1,
         "state": "succeeded",
-        "norm_bytes": 1862,
+        "norm_bytes": 11085,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_DUNYX5KY4CC35DQFII444ZSH4J",
+        "ordinal": 1,
+        "state": "failed",
+        "norm_bytes": 0,
+        "parser": "none"
+      },
+      {
+        "content_id": "ci_EDO6LYEU2IE2C7DEOQRVCUHIXZ",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 161328,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_FGKNCN64JPFYQ5KQ6YCD4B2VMP",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 516,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_GAKAYVIM75UZ4QZM576BYOEJGM",
+        "ordinal": 1,
+        "state": "failed",
+        "norm_bytes": 0,
+        "parser": "none"
+      },
+      {
+        "content_id": "ci_IDPNMEOBVKEQMVSGJR7NJRKSMD",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 501,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_LWMA7SQFE4CP7E4ZYRKIKACOIE",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 7359,
+        "parser": "pdfium-wasm/v1.21.6"
+      },
+      {
+        "content_id": "ci_MAX4EK3VCUMGSXERA6GWO5CAOM",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 126993,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 4422,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_QFKANOQYTHGNWY7BYHG4SVJIC4",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 28209,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_RDVHJ7RTSOVGUN3OGCMUJKGOQD",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 9181,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_SAUMATC3XBQW3RU7NRMB7BLDSW",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 99092,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_TBPT6WCQ7PRZXWLMUVPV25VWVK",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 104608,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_TV2EXH2CBX24H52QATLCIOBKXO",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 601,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 56116,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_X4D5YLWT7TGTNVXVPXBB3GIZAW",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 94766,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_XITEEKMARJSHHPUJDWVKJLWZQC",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 367047,
+        "parser": "readeck-go-readability/v2.1.3"
+      },
+      {
+        "content_id": "ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR",
+        "ordinal": 1,
+        "state": "succeeded",
+        "norm_bytes": 9478,
         "parser": "readeck-go-readability/v2.1.3"
       }
     ],
     "agentTasks": [
       {
-        "id": "tk_QYYJOE5CHQKOUROJWREAWUKC4L",
+        "id": "tk_HHL27QLLKHDAL5AJZPOZOFZYNN",
         "kind": "summarize",
         "state": "succeeded",
         "agent": "pi",
@@ -1321,17 +1390,17 @@
         "model": "dgx-spark/Inkling-2-Mini",
         "runtimeProvider": "magpie",
         "runtimeModel": "dgx-spark/Inkling-2-Mini",
-        "firstResultMs": 16885,
+        "firstResultMs": 16970,
         "errorCode": "",
         "errorMessage": "",
-        "resultResource": "rs_5FR3WP7JD62HSGEWQL7BCSWNKZ",
-        "contentId": "ci_WWNYIJ6RQDOQEBIEGT4DN2PBI4",
-        "createdAtMs": 1796718016718,
-        "updatedAtMs": 1796718037995,
-        "startedAtMs": 1796718016720
+        "resultResource": "rs_IHFIBMUAIFDCDXDEBH6WX7REPF",
+        "contentId": "ci_DCH3WHCMCQIF2XQBNZS4KHEZ7Z",
+        "createdAtMs": 1796728681754,
+        "updatedAtMs": 1796728703897,
+        "startedAtMs": 1796728681757
       },
       {
-        "id": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
+        "id": "tk_U4VNILMZQYORL5IBIM52ACGX44",
         "kind": "discover_relations",
         "state": "succeeded",
         "agent": "pi",
@@ -1339,21 +1408,21 @@
         "model": "dgx-spark/Inkling-2-Mini",
         "runtimeProvider": "magpie",
         "runtimeModel": "dgx-spark/Inkling-2-Mini",
-        "firstResultMs": 62918,
+        "firstResultMs": 24937,
         "errorCode": "",
         "errorMessage": "",
         "resultResource": "",
-        "contentId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-        "createdAtMs": 1796718038591,
-        "updatedAtMs": 1796718106958,
-        "startedAtMs": 1796718038599
+        "contentId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+        "createdAtMs": 1796728704687,
+        "updatedAtMs": 1796728736252,
+        "startedAtMs": 1796728704697
       }
     ],
     "summaries": [
       {
-        "resource": "rs_5FR3WP7JD62HSGEWQL7BCSWNKZ",
-        "contentId": "ci_WWNYIJ6RQDOQEBIEGT4DN2PBI4",
-        "taskId": "tk_QYYJOE5CHQKOUROJWREAWUKC4L",
+        "resource": "rs_IHFIBMUAIFDCDXDEBH6WX7REPF",
+        "contentId": "ci_DCH3WHCMCQIF2XQBNZS4KHEZ7Z",
+        "taskId": "tk_HHL27QLLKHDAL5AJZPOZOFZYNN",
         "version": 1,
         "agentId": "pi",
         "modelId": "dgx-spark/Inkling-2-Mini",
@@ -1365,37 +1434,72 @@
     "chatMessages": [],
     "relations": [
       {
-        "id": "rl_M4UQ5YTE37IUXXM6AC4JCYX4DP",
-        "fromId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-        "toId": "ci_33PGUEWW35WQYXUFBIXUMBARWH",
+        "id": "rl_2UI4WQBJWGTJJE5GD63YBOWGMS",
+        "fromId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+        "toId": "ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR",
         "type": "related",
-        "fromVersion": "cv_2EAL4ZEJPQRCUTR2K6QDH6RPJP",
-        "toVersion": "cv_NWPDYU4JQN2HDMMAWBZDMNV6JR",
-        "rationale": "\u6587\u7ae0\u8ba8\u8bba MCP \u63a5\u5165\u540e\u7684\u4e0a\u4e0b\u6587\u95ee\u9898\u4e0e\u96c6\u6210\u53d6\u5411\uff0c\u76ee\u6807\u89c4\u8303\u6b63\u662f MCP \u4f5c\u4e3a\u6807\u51c6\u5316\u8fde\u63a5 LLM \u4e0e\u5916\u90e8\u6570\u636e/\u5de5\u5177\u7684\u534f\u8bae\uff0c\u80fd\u8bf4\u660e\u8fd9\u4e9b\u63a5\u5165\u6a21\u5f0f\u7684\u6807\u51c6\u8bed\u5883\u3002",
-        "evidence": "From ci_X5CYJUSY54BLU2ZJV3OCCZWKND: now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_33PGUEWW35WQYXUFBIXUMBARWH: enables seamless integration between LLM applications and external data sources and",
+        "fromVersion": "cv_B4PLIOWDTDLIZQDKNJ5UTP3O3D",
+        "toVersion": "cv_XMWJBFETIMPBE4STO6OE4UGXO5",
+        "rationale": "\u6761\u76ee\u8ba8\u8bba\u5927\u91cf MCP \u63a5\u5165\u4e0e\u4e0a\u4e0b\u6587\u6c61\u67d3\u4e4b\u540e\u7684\u8fde\u63a5\u5bc6\u5ea6\uff0c\u8be5\u5019\u9009\u5219\u6307\u51fa MCP \u5de5\u5177\u6df7\u5408\u672a\u4fe1\u4efb\u6307\u4ee4\u5e26\u6765\u7684\u5b89\u5168\u98ce\u9669\uff0c\u4e8c\u8005\u90fd\u56f4\u7ed5 MCP \u96c6\u6210\u7684\u6743\u8861\u3002",
+        "evidence": "From ci_CSWW6L5LGBLCNFNNOH4COQ64J6: by the logic explained by @trq212, if you have dozens of mcps, let's say 10 of them, each 5%, its already passed the context rot ( 40%), so they should push the feature to completely lazy load mcps, so we can add them without worrying\nTo ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR: Mixing tools with untrusted instructions is inherently dangerous",
         "origin": "agent",
         "status": "suggested",
-        "taskId": "tk_VXWHJMXS25WPZFGA6SBENAT55I"
+        "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44"
+      },
+      {
+        "id": "rl_XYHGVSPTQUUZGY2FJUN3VGZQXM",
+        "fromId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+        "toId": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD",
+        "type": "related",
+        "fromVersion": "cv_B4PLIOWDTDLIZQDKNJ5UTP3O3D",
+        "toVersion": "cv_SAGNZ4T4JG6POEE4RBGZJJNCEC",
+        "rationale": "\u6761\u76ee\u8ba8\u8bba\u628a\u5927\u91cf MCP \u63a5\u5230 Claude Code\uff0c\u6b63\u662f\u8be5\u89c4\u8303\u6240\u5b9a\u4e49\u7684\u201c\u4e3a LLM \u5e94\u7528\u63d0\u4f9b\u6807\u51c6\u5316\u4e0a\u4e0b\u6587\u4e0e\u5de5\u5177\u8fde\u63a5\u201d\u7684\u7528\u9014\u3002",
+        "evidence": "From ci_CSWW6L5LGBLCNFNNOH4COQ64J6: This is great - context pollution is why I rarely used MCP, now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code\nTo ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD: enables seamless integration between LLM applications and external data sources and",
+        "origin": "agent",
+        "status": "suggested",
+        "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44"
       }
     ],
     "relationCitations": [
       {
-        "relationId": "rl_M4UQ5YTE37IUXXM6AC4JCYX4DP",
+        "relationId": "rl_2UI4WQBJWGTJJE5GD63YBOWGMS",
         "side": "from",
         "ordinal": 0,
-        "versionId": "cv_2EAL4ZEJPQRCUTR2K6QDH6RPJP",
-        "blockId": "tb_YGZSEE2TXV3NBI6XHSQ4CIMB4J",
-        "quote": "now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code",
-        "startChar": 60,
+        "versionId": "cv_B4PLIOWDTDLIZQDKNJ5UTP3O3D",
+        "blockId": "tb_5WGN4J24DIW2LFM2XSAZKVXSAD",
+        "quote": "by the logic explained by @trq212, if you have dozens of mcps, let's say 10 of them, each 5%, its already passed the context rot ( 40%), so they should push the feature to completely lazy load mcps, so we can add them without worrying",
+        "startChar": 162,
+        "endChar": 396,
+        "page": null
+      },
+      {
+        "relationId": "rl_2UI4WQBJWGTJJE5GD63YBOWGMS",
+        "side": "to",
+        "ordinal": 0,
+        "versionId": "cv_XMWJBFETIMPBE4STO6OE4UGXO5",
+        "blockId": "tb_FUH2S6ZKVFK6FXUPQHAYRFXWMK",
+        "quote": "Mixing tools with untrusted instructions is inherently dangerous",
+        "startChar": 463,
+        "endChar": 527,
+        "page": null
+      },
+      {
+        "relationId": "rl_XYHGVSPTQUUZGY2FJUN3VGZQXM",
+        "side": "from",
+        "ordinal": 0,
+        "versionId": "cv_B4PLIOWDTDLIZQDKNJ5UTP3O3D",
+        "blockId": "tb_EWVPOVL7PJ4TQXFKL5NULERQSJ",
+        "quote": "This is great - context pollution is why I rarely used MCP, now that it's solved there's no reason not to hook up dozens or even hundreds of MCPs to Claude Code",
+        "startChar": 0,
         "endChar": 160,
         "page": null
       },
       {
-        "relationId": "rl_M4UQ5YTE37IUXXM6AC4JCYX4DP",
+        "relationId": "rl_XYHGVSPTQUUZGY2FJUN3VGZQXM",
         "side": "to",
         "ordinal": 0,
-        "versionId": "cv_NWPDYU4JQN2HDMMAWBZDMNV6JR",
-        "blockId": "tb_FVRLAONYQDAJ757UEE57UFTVYH",
+        "versionId": "cv_SAGNZ4T4JG6POEE4RBGZJJNCEC",
+        "blockId": "tb_AXLLBN6OSX2X3ODAGEZRTP7PYL",
         "quote": "enables seamless integration between LLM applications and external data sources and",
         "startChar": 55,
         "endChar": 138,
@@ -1404,18 +1508,18 @@
     ],
     "recommendations": [
       {
-        "id": "rc_PQQ4JPDJJEDBSPCV6MDY7EXDCX",
-        "contentId": "ci_3KUXVHQAK7VUYAV2OBCXEF23AN",
-        "taskId": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
-        "reason": "\u56e0\u4e3a\u672c\u6587\u5173\u6ce8\u5927\u91cf MCP \u63a5\u5165\u540e\u7684\u4fbf\u5229\u6027\uff0c\u8bfb\u8fd9\u7bc7\u53ef\u8865\u4e0a\u540c\u4e00 MCP \u751f\u6001\u4e0b\u5de5\u5177\u62fc\u63a5\u5e26\u6765\u7684\u63d0\u793a\u6ce8\u5165\u4e0e\u5b89\u5168\u98ce\u9669\u3002",
+        "id": "rc_PB4KK2LSTTWETSJPEDZTKCJJ7A",
+        "contentId": "ci_ZHQCRAHFUVIXLWQHXTBLKGQCAR",
+        "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44",
+        "reason": "\u5728\u6761\u76ee\u8c08\u8bba\u628a\u51e0\u5341\u4e0a\u767e\u4e2a MCP \u63a5\u5165 Claude Code \u4e4b\u524d\uff0c\u9605\u8bfb\u8be5\u6587\u53ef\u4e86\u89e3 MCP \u5de5\u5177\u82e5\u4e0e\u672a\u4fe1\u4efb\u6307\u4ee4\u6df7\u5408\u65f6\u7684\u63d0\u793a\u6ce8\u5165\u98ce\u9669\u3002",
         "status": "suggested"
       }
     ],
     "tagMerges": [],
     "tagAudit": [
       {
-        "id": "au_OHTJCVKBUJZG227MPMCY26NVCQ",
-        "tagId": "tg_NRFSIYQD5FV5GWC3FBSJJTGBGN",
+        "id": "au_FJGY3KFG5HCNXG5HRWATFETZQ3",
+        "tagId": "tg_RJE6GBFK3W6WEZVC3OQKMXTB2K",
         "mergeId": "",
         "action": "create",
         "origin": "human",
@@ -1423,17 +1527,17 @@
         "after": "corpus acceptance"
       },
       {
-        "id": "au_A4CMMYEYHB7XV4LUSNW3B5C3N4",
-        "tagId": "tg_NRFSIYQD5FV5GWC3FBSJJTGBGN",
+        "id": "au_XNTIHRJ5SQNRREXFVEYJMYKWMD",
+        "tagId": "tg_RJE6GBFK3W6WEZVC3OQKMXTB2K",
         "mergeId": "",
         "action": "assign",
         "origin": "human",
         "before": "",
-        "after": "ci_PAPTGVMKOVB2VJ3LD7SBCJWACW"
+        "after": "ci_WKDMHKYYKUG6JLAGBTRNUWI4WZ"
       },
       {
-        "id": "au_4IRM36QZCINPWX5G6U6LKDDYXK",
-        "tagId": "tg_NRFSIYQD5FV5GWC3FBSJJTGBGN",
+        "id": "au_N7TKIQA4C6SICS5WEG36WCXMRW",
+        "tagId": "tg_RJE6GBFK3W6WEZVC3OQKMXTB2K",
         "mergeId": "",
         "action": "rename",
         "origin": "human",
@@ -1441,8 +1545,8 @@
         "after": "corpus reading"
       },
       {
-        "id": "au_BUGII5CUAQ574X5SU3NTYEDYWM",
-        "tagId": "tg_DEGWK7I4DLALT6ALXPSPQGIEIO",
+        "id": "au_JSKWKRY4P7BUC72XLDZCATAI6Q",
+        "tagId": "tg_PAHWUWWTOUKGRLW6BYW5EJEQXV",
         "mergeId": "",
         "action": "create",
         "origin": "human",
@@ -1450,52 +1554,43 @@
         "after": "corpus relation pair"
       },
       {
-        "id": "au_DYEQZDHEBTSJ6PW22ZNACETJGX",
-        "tagId": "tg_DEGWK7I4DLALT6ALXPSPQGIEIO",
+        "id": "au_LG4PQZUP3LSOE3EZB3JFBB4KTI",
+        "tagId": "tg_PAHWUWWTOUKGRLW6BYW5EJEQXV",
         "mergeId": "",
         "action": "assign",
         "origin": "human",
         "before": "",
-        "after": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND"
+        "after": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6"
       },
       {
-        "id": "au_AOJ27JBQYAGJ77L4A7MDKA74IL",
-        "tagId": "tg_DEGWK7I4DLALT6ALXPSPQGIEIO",
+        "id": "au_35EBTK43QYA2AZUAH5BPX6YWQ2",
+        "tagId": "tg_PAHWUWWTOUKGRLW6BYW5EJEQXV",
         "mergeId": "",
         "action": "assign",
         "origin": "human",
         "before": "",
-        "after": "ci_33PGUEWW35WQYXUFBIXUMBARWH"
+        "after": "ci_QC6VMDUE3DJQCGFOOYQ7F7ZBZD"
       },
       {
-        "id": "au_6YVDKC3CNAT4FVGZWRAHADRISE",
-        "tagId": "tg_KZICZ7QTXKDHZUVOE7CLNHLSAG",
+        "id": "au_OY4E36HVR5RGJVPBS762X7NRS6",
+        "tagId": "tg_X5OKMIEX6WDF4PSG6Z2KMUK5IZ",
+        "mergeId": "",
+        "action": "assign",
+        "origin": "agent",
+        "before": "",
+        "after": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6"
+      },
+      {
+        "id": "au_UXFCL2SWKVXG4FYQZAL43PFPDT",
+        "tagId": "tg_X5OKMIEX6WDF4PSG6Z2KMUK5IZ",
         "mergeId": "",
         "action": "create",
         "origin": "agent",
         "before": "",
-        "after": "mcp \u4e0a\u4e0b\u6587\u6c61\u67d3\u4e0e\u96c6\u6210\u6a21\u5f0f"
-      },
-      {
-        "id": "au_KRLDVBHB2PL2YZVM75SQRRL6OV",
-        "tagId": "tg_KZICZ7QTXKDHZUVOE7CLNHLSAG",
-        "mergeId": "",
-        "action": "assign",
-        "origin": "agent",
-        "before": "",
-        "after": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND"
+        "after": "mcp \u96c6\u6210\u4e0e\u4e0a\u4e0b\u6587\u7ba1\u7406"
       }
     ],
-    "tagDeleteProposals": [
-      {
-        "id": "dp_X2P32OJVRYGL3RYBM3PUKCDKH4",
-        "taskId": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
-        "tagId": "tg_DEGWK7I4DLALT6ALXPSPQGIEIO",
-        "tagName": "corpus relation pair",
-        "reason": "\u8be5\u6807\u7b7e\u8fc7\u4e8e\u5bbd\u6cdb\uff0c\u4e0d\u63cf\u8ff0\u672c\u6587\u5173\u4e8e MCP \u4e0a\u4e0b\u6587\u4e0e\u96c6\u6210\u6a21\u5f0f\u7684\u5177\u4f53\u4e3b\u9898\u3002",
-        "resolvedAtMs": null
-      }
-    ],
+    "tagDeleteProposals": [],
     "corpus": {
       "items": 20,
       "kinds": {
@@ -1517,23 +1612,23 @@
       "timelineSaved": 24,
       "timelineRemaining": 24,
       "timings": {
-        "firstImportSeconds": 3.38,
-        "secondImportSeconds": 1.18,
-        "pdfSource": "/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/pdfium-smoke.pdf",
+        "firstImportSeconds": 3.28,
+        "secondImportSeconds": 1.27,
+        "pdfSource": "/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/pdfium-smoke.pdf",
         "pdfChars": 7359,
-        "relationSeconds": 68.0,
-        "summarySeconds": 21.0
+        "relationSeconds": 32.0,
+        "summarySeconds": 22.0
       },
       "themes": {
         "light": "rgb(247, 248, 248)",
         "dark": "rgb(1, 1, 2)"
       },
-      "injectionItem": "ci_WWNYIJ6RQDOQEBIEGT4DN2PBI4",
-      "relationTask": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
+      "injectionItem": "ci_DCH3WHCMCQIF2XQBNZS4KHEZ7Z",
+      "relationTask": "tk_U4VNILMZQYORL5IBIM52ACGX44",
       "relationAttempts": [
         {
-          "itemId": "ci_X5CYJUSY54BLU2ZJV3OCCZWKND",
-          "taskId": "tk_VXWHJMXS25WPZFGA6SBENAT55I",
+          "itemId": "ci_CSWW6L5LGBLCNFNNOH4COQ64J6",
+          "taskId": "tk_U4VNILMZQYORL5IBIM52ACGX44",
           "state": "succeeded",
           "errorCode": null,
           "errorMessage": null,
@@ -1545,13 +1640,13 @@
             "runtimeModel": "dgx-spark/Inkling-2-Mini"
           },
           "seconds": {
-            "firstResult": 62.918,
-            "total": 68.0
+            "firstResult": 24.937,
+            "total": 32.0
           }
         }
       ],
-      "summaryTask": "tk_QYYJOE5CHQKOUROJWREAWUKC4L",
-      "keyboardItem": "ci_OYR6L3UCEXA454M5LRBTT6XDL7"
+      "summaryTask": "tk_HHL27QLLKHDAL5AJZPOZOFZYNN",
+      "keyboardItem": "ci_RDVHJ7RTSOVGUN3OGCMUJKGOQD"
     }
   }
 }

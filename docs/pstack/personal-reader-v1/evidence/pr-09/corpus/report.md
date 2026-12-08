@@ -1,13 +1,13 @@
 # corpus-acceptance verification
 
-- Run: `final-corpus`
+- Run: `current-corpus-3`
 - Feature: `corpus-acceptance`
-- Command: `python3 tools/verify/reader_verify.py drive --run-dir /private/tmp/max-reader-verify/runs/final-corpus --feature corpus-acceptance --agent pi`
-- App: `/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader` (`25811322bcb01680...`)
-- Git head: `df7e8dca5b1f43cd774e1405104c5e086a38ddfa`
-- Data directory: `/private/tmp/max-reader-verify/runs/final-corpus/data`
-- Fixtures: `http://127.0.0.1:52661`
-- Seconds: 104.005
+- Command: `python3 tools/verify/reader_verify.py drive --run-dir /private/tmp/max-reader-final-verify/runs/current-corpus-3 --feature corpus-acceptance --agent pi`
+- App: `/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader` (`97d97ac37146eba4...`)
+- Git head: `a5b6c05e6aefbc86b7b9d493023e64e29c830df7`
+- Data directory: `/private/tmp/max-reader-final-verify/runs/current-corpus-3/data`
+- Fixtures: `http://127.0.0.1:54217`
+- Seconds: 72.458
 - Overall: PASS
 
 ## Checks
@@ -114,7 +114,8 @@
 - PASS the corpus Relation task stays inside 240 seconds
 - PASS the light check starts in the system light theme
 - PASS the dark theme changes the rendered surface
-- PASS the system theme is restored after the dark check
+- PASS the light theme is restored after the dark check
+- PASS the original system theme is restored after both theme checks
 - PASS Command-N opens capture
 - PASS Enter opens the focused Library card in Reader
 - PASS the mixed-language note renders in Reader
@@ -146,9 +147,9 @@
 | `tag_aliases` rows | 1 |
 | `tag_merges` rows | 0 |
 | `tag_audit` rows | 8 |
-| `tag_delete_proposals` rows | 1 |
-| `relations` rows | 1 |
-| `relation_citations` rows | 2 |
+| `tag_delete_proposals` rows | 0 |
+| `relations` rows | 2 |
+| `relation_citations` rows | 4 |
 | `relation_dismissals` rows | 0 |
 | `reading_recommendations` rows | 1 |
 | `agent_tasks` rows | 2 |
@@ -163,16 +164,16 @@
 
 ## Screenshots
 
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/01-first-launch-empty.png` (2640x1696, 230198 bytes, sha256 `c3d86cd8c94d6884`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/02-corpus-library.png` (2640x1696, 557334 bytes, sha256 `b96a6e19d864cfca`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/03-human-tag.png` (2640x1696, 550180 bytes, sha256 `fce2b1ba49a95bf5`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/04-today-without-agent.png` (2640x1696, 509521 bytes, sha256 `9f11e7ac16945d6c`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/05-reading-history.png` (2640x1696, 584302 bytes, sha256 `fe867bcb8b639cb4`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/06-failed-extractions.png` (2640x1696, 514025 bytes, sha256 `5df14c10562b58ce`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/07-timeline.png` (2640x1696, 502488 bytes, sha256 `2530c2e6d56e711d`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/08-summary-prompt-injection.png` (2640x1696, 493283 bytes, sha256 `532878428875f228`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/09-corpus-relation.png` (2640x1696, 485787 bytes, sha256 `6427ee5addc88690`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/10-theme-light.png` (2640x1696, 485787 bytes, sha256 `6427ee5addc88690`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/11-theme-dark.png` (2640x1696, 501462 bytes, sha256 `d17a136292dc3552`)
-- `/private/tmp/max-reader-verify/runs/final-corpus/evidence/corpus-acceptance/12-mixed-language.png` (2640x1696, 578460 bytes, sha256 `7cb29c7226e0b7a5`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/01-first-launch-empty.png` (2640x1696, 229270 bytes, sha256 `805d602fafd64a48`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/02-corpus-library.png` (2640x1696, 550775 bytes, sha256 `5040c41ad5ed5900`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/03-human-tag.png` (2640x1696, 544833 bytes, sha256 `98d484ce504b9f8b`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/04-today-without-agent.png` (2640x1696, 507780 bytes, sha256 `266781e3dd5f0940`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/05-reading-history.png` (2640x1696, 583567 bytes, sha256 `93df05914bc04e73`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/06-failed-extractions.png` (2640x1696, 506201 bytes, sha256 `7de7a498d5d78961`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/07-timeline.png` (2640x1696, 493645 bytes, sha256 `8c95971b05b88758`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/08-summary-prompt-injection.png` (2640x1696, 488106 bytes, sha256 `9e88a55920ef94fa`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/09-corpus-relation.png` (2640x1696, 500706 bytes, sha256 `ae3c6abac17beef6`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/10-theme-light.png` (2640x1696, 504079 bytes, sha256 `5e7d3c74f6717a6c`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/11-theme-dark.png` (2640x1696, 500706 bytes, sha256 `ae3c6abac17beef6`)
+- `/private/tmp/max-reader-final-verify/runs/current-corpus-3/evidence/corpus-acceptance/12-mixed-language.png` (2640x1696, 578330 bytes, sha256 `173995a41a5da964`)
 

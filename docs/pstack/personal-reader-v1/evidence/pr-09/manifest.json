@@ -50,13 +50,17 @@
       "bytes": 103,
       "sha256": "9a5fbc0158c39aa7edcd307ab23b91b2a10b5f3cc0bfc672933f3e69c9330712"
     },
+    "checks/corpus-final-cycle.json": {
+      "bytes": 7421,
+      "sha256": "c98658b7bb98d70cf6e5b8e2c1fa6230f2ad77d651da4f5b8450ea5002817ba5"
+    },
     "checks/corpus-offline.txt": {
       "bytes": 357,
       "sha256": "717af7dc35dfdb0680043d070711fcc0ecc0fa7c11b2f5eab7f2ae7652df10a7"
     },
     "checks/feature-cycles.json": {
-      "bytes": 2477,
-      "sha256": "fbf0536d1e7c35690137b54a22956ecb2fc4af854634ae64851c301c2f1e7d94"
+      "bytes": 22624,
+      "sha256": "820a0d103f8539cbdad55433cd7578d585775e6d654251d152b1ebbfe8ecd873"
     },
     "checks/frontend-test.txt": {
       "bytes": 252,
@@ -74,57 +78,81 @@
       "bytes": 6,
       "sha256": "465718e6b10decdd2fd17ae03b9b5ac7bc819b52b61f6e6af2179588509d5e88"
     },
+    "checks/selftest-final.txt": {
+      "bytes": 5589,
+      "sha256": "27d071ca8a73f6ef23a6b52ff3c60c87930bb4b231fbe0fec3a54cd030f5c7b9"
+    },
     "checks/selftest.json": {
       "bytes": 5602,
       "sha256": "a3ea365628687fcfa7254d1872336fcbd97c29f3fd214cc4e5f19573affcf5f1"
     },
     "corpus/01-first-launch-empty.png": {
-      "bytes": 230198,
-      "sha256": "c3d86cd8c94d6884cc67a5f85648a6143c46d6ba3318a694493419d5cc534133"
+      "bytes": 229270,
+      "sha256": "805d602fafd64a4803a64e73aaf436d8f93a159b5563a96191d5e74fd3f9c697"
     },
     "corpus/02-corpus-library.png": {
-      "bytes": 557334,
-      "sha256": "b96a6e19d864cfca270e6a9ad2a0f3b4261b433c159bc076c1cd9c78b1f62d79"
+      "bytes": 550775,
+      "sha256": "5040c41ad5ed590017fca13c6b6f7ab96f64d98f2763b449d8b713d991478f29"
+    },
+    "corpus/03-human-tag.png": {
+      "bytes": 544833,
+      "sha256": "98d484ce504b9f8b3e3bdcfc368961eec662bd2f6b13d3a279b41123a7f11ff7"
     },
     "corpus/04-today-without-agent.png": {
-      "bytes": 509521,
-      "sha256": "9f11e7ac16945d6c13c1f071c3368ff5a3c7d37e8a418a433e060f4acb919348"
+      "bytes": 507780,
+      "sha256": "266781e3dd5f0940afa809a23eff2944c07e5ea16004689d61592fa1be8a1714"
+    },
+    "corpus/05-reading-history.png": {
+      "bytes": 583567,
+      "sha256": "93df05914bc04e739eb0c12f7caf43889c70c3bb043e50b75e22a6370b6d3d13"
+    },
+    "corpus/06-failed-extractions.png": {
+      "bytes": 506201,
+      "sha256": "7de7a498d5d78961a7fca2d213add62610258222993e10c34b1c136167816632"
+    },
+    "corpus/07-timeline.png": {
+      "bytes": 493645,
+      "sha256": "8c95971b05b88758438095f0c2c211093e15f8bcc4f8201afd73b460864aaf5b"
     },
     "corpus/08-summary-prompt-injection.png": {
-      "bytes": 493283,
-      "sha256": "532878428875f228eedd9bde84e3b962c0d30dbb89dea6e674a129776fa34c6e"
+      "bytes": 488106,
+      "sha256": "9e88a55920ef94fad5cb3f8f0c98e157f23a1a3cf9394de7f3f2508ebd98e9e8"
     },
     "corpus/09-corpus-relation.png": {
-      "bytes": 485787,
-      "sha256": "6427ee5addc8869007ef6bcb90b51ae647f2ff2137e6b597a3103c34cdf333ab"
+      "bytes": 500706,
+      "sha256": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230"
+    },
+    "corpus/10-theme-light.png": {
+      "bytes": 504079,
+      "sha256": "5e7d3c74f6717a6c749ba5791e0d09cbea99d82bf582e0e859f5f4e9316f907a"
     },
     "corpus/11-theme-dark.png": {
-      "bytes": 501462,
-      "sha256": "d17a136292dc3552ebe3e80987d6e86a2e9aed631a57b13f3319ae98bc4a3aa8"
+      "bytes": 500706,
+      "sha256": "ae3c6abac17beef6700b98567274cac8cc3b5ff2f6472690b5e035d5c3597230"
     },
     "corpus/12-mixed-language.png": {
-      "bytes": 578460,
-      "sha256": "7cb29c7226e0b7a55b2b83da3711d7ffdffa7fc3f59d511c29a1e239b22e8687"
+      "bytes": 578330,
+      "sha256": "173995a41a5da96413480a29f18bc6f142b00e29448ab5f1ee2f8791993e2ee1"
     },
     "corpus/evidence.json": {
-      "bytes": 46629,
-      "sha256": "963306d8ed0a9f604530916faa9b8477c3fb822095510565585ae64f0206f63b"
+      "bytes": 51905,
+      "sha256": "565d8de800b757eb2122261ba8144615fbd50c1a7ba5e8cc0acfcc7409e08569"
     },
     "corpus/report.md": {
-      "bytes": 9855,
-      "sha256": "beed9c8cd274ae7de371b9fa503e9b3a594b436b75531ab71f8a3c04435380b7"
+      "bytes": 10072,
+      "sha256": "b40fe23157d66ab884e1eee5e6780a26ff0940e58f687cdb1ba169cca351c9db"
     },
     "package/asset-manifest.json": {
-      "bytes": 4650,
-      "sha256": "cfd1bd39072758ad6ee23d8ccf848ae664bd6bbbce95d01dd2ef411418338ca5"
+      "bytes": 4669,
+      "sha256": "897aef9cf100fbe0227cbc75c3f8ca33fdf66142591473346a03fdb97ab03b5c"
     },
     "package/launch-samples.json": {
-      "bytes": 5694,
-      "sha256": "f95dc772793a966cd7038aa2e388f1e7fb46998bc456d113b88b5f83df506879"
+      "bytes": 5728,
+      "sha256": "ae09b5b1c0c70cf7236e2974a03e0644e7c9683e99e3649d937670f8c4e8d362"
     },
     "package/verify.json": {
-      "bytes": 5299,
-      "sha256": "1108d167a4d10d8ac1ef1ca94a82d0ea2b96c467fbb69aaccaa5f8f6d45022e0"
+      "bytes": 5374,
+      "sha256": "4a0c4a95ba9b4d53e6803a704fe19e2ece05f1799fbaee7dc3973e719848e5ab"
     },
     "relations-fx/01-relation-suggested.png": {
       "bytes": 467062,

@@ -1,14 +1,14 @@
 {
   "ok": true,
-  "manifest": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/asset-manifest.json",
-  "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app",
-  "bundleBytes": 35228189,
+  "manifest": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/asset-manifest.json",
+  "bundle": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
+  "bundleBytes": 35228208,
   "bundleMiB": 33.6,
   "checks": [
     {
       "ok": true,
       "label": "app bundle exists",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app"
     },
     {
       "ok": true,
@@ -18,12 +18,12 @@
     {
       "ok": true,
       "label": "bundle executable exists",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader"
     },
     {
       "ok": true,
       "label": "bundle executable matches the manifest",
-      "detail": "25811322bcb0168064402796352352dea382652690a294688d3638749ee64787"
+      "detail": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b"
     },
     {
       "ok": true,
@@ -39,8 +39,8 @@
       "ok": true,
       "label": "bundle byte count is unchanged",
       "detail": {
-        "recorded": 35228189,
-        "actual": 35228189
+        "recorded": 35228208,
+        "actual": 35228208
       }
     },
     {
@@ -85,7 +85,7 @@
     },
     {
       "ok": true,
-      "label": "PDFium module is linked into the executable",
+      "label": "the full PDFium module is linked into the executable",
       "detail": null
     },
     {
@@ -96,12 +96,12 @@
     {
       "ok": true,
       "label": "third-party notice index is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/third-party"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party"
     },
     {
       "ok": true,
       "label": "mygo license text is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/mygo.txt"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/mygo.txt"
     },
     {
       "ok": true,
@@ -111,7 +111,7 @@
     {
       "ok": true,
       "label": "sqlite license text is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/sqlite.txt"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/sqlite.txt"
     },
     {
       "ok": true,
@@ -121,7 +121,7 @@
     {
       "ok": true,
       "label": "readeck-readability license text is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/readeck-readability.txt"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/readeck-readability.txt"
     },
     {
       "ok": true,
@@ -131,7 +131,7 @@
     {
       "ok": true,
       "label": "pdfium license text is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/pdfium.txt"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/pdfium.txt"
     },
     {
       "ok": true,
@@ -141,7 +141,7 @@
     {
       "ok": true,
       "label": "wazero license text is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/wazero.txt"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/wazero.txt"
     },
     {
       "ok": true,
@@ -151,7 +151,7 @@
     {
       "ok": true,
       "label": "acp-go-sdk license text is in the bundle",
-      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/acp-go-sdk.txt"
+      "detail": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/Resources/third-party/licenses/acp-go-sdk.txt"
     },
     {
       "ok": true,
