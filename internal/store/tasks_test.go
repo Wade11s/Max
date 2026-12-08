@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -190,6 +191,89 @@ func TestQueuedTasksResumeAndRunningTasksInterrupt(t *testing.T) {
 	}
 	if len(pending) != 1 || pending[0].ID != queued.Task.ID {
 		t.Fatalf("queued after reconcile = %+v", pending)
+	}
+}
+
+func TestListTasksPagesEveryTask(t *testing.T) {
+	ctx := context.Background()
+	s := openStore(t)
+	item := createContent(t, s, "Pages")
+	var newestFirst []domain.TaskID
+	for i := 0; i < 3; i++ {
+		sub, err := s.SubmitTask(ctx, taskRequest(item.ID, "page:"+string(rune('a'+i))), fixed(i+1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		newestFirst = append([]domain.TaskID{sub.Task.ID}, newestFirst...)
+	}
+
+	var walk []domain.TaskID
+	cursor := ""
+	for {
+		page, err := s.ListTasks(ctx, store.TaskQuery{Page: store.Page{Size: 1, Cursor: cursor}})
+		if err != nil {
+			t.Fatalf("ListTasks page: %v", err)
+		}
+		if len(page.Tasks) != 1 {
+			t.Fatalf("page carried %d tasks", len(page.Tasks))
+		}
+		walk = append(walk, page.Tasks[0].ID)
+		if !page.Page.HasMore {
+			break
+		}
+		cursor = page.Page.NextCursor
+	}
+	if len(walk) != len(newestFirst) {
+		t.Fatalf("walked %d tasks, submitted %d: %+v", len(walk), len(newestFirst), walk)
+	}
+	for i, id := range newestFirst {
+		if walk[i] != id {
+			t.Fatalf("page %d = %s, want %s (newest first)", i, walk[i], id)
+		}
+	}
+}
+
+func TestQueuedTasksResumeBeyondTheFirstPage(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "reader.db")
+	s, err := store.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := createContent(t, s, "Many queued")
+	total := store.MaxPageSize + 1
+	submitted := make(map[domain.TaskID]bool, total)
+	for i := 0; i < total; i++ {
+		sub, err := s.SubmitTask(ctx, taskRequest(item.ID, "many:"+strconv.Itoa(i)), fixed(i+1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		submitted[sub.Task.ID] = true
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reopened, err := store.Open(ctx, path)
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	defer reopened.Close()
+	pending, err := reopened.QueuedTasks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pending) != total {
+		t.Fatalf("resumed %d queued tasks, want %d", len(pending), total)
+	}
+	for _, task := range pending {
+		if !submitted[task.ID] {
+			t.Fatalf("resumed unknown task %s", task.ID)
+		}
+		delete(submitted, task.ID)
+	}
+	if len(submitted) != 0 {
+		t.Fatalf("%d queued tasks were left behind", len(submitted))
 	}
 }
 

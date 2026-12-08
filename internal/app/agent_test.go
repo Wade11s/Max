@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -354,6 +355,144 @@ func TestAgentChatKeepsVisibleHistoryAndSelection(t *testing.T) {
 			t.Fatalf("chat note = %q", note.Note.Markdown)
 		}
 	})
+}
+
+func TestAgentChatHistoryKeepsTheNewestTurns(t *testing.T) {
+	dir := t.TempDir()
+	runner := okAgent(`<final_json>{"message":"渡轮六点离港。","quotes":["The ferry left at six."]}</final_json>`)
+	r := agentReader(t, dir, runner)
+	view := seedReadable(t, r, "Long chat", "The harbor opened at dawn.", "The ferry left at six.")
+	startReader(t, r)
+	ctx := context.Background()
+	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	questions := []string{"q1 harbor", "q2 ferry", "q3 dawn", "q4 pier", "q5 crew", "q6 tide", "q7 gulls", "q8 bell"}
+	for _, question := range questions[:len(questions)-1] {
+		task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: question}, "")
+		if err != nil {
+			t.Fatalf("submit %q: %v", question, err)
+		}
+		waitTask(t, r, task.ID, domain.TaskSucceeded)
+	}
+	last := questions[len(questions)-1]
+	task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: last}, "")
+	if err != nil {
+		t.Fatalf("submit %q: %v", last, err)
+	}
+	waitTask(t, r, task.ID, domain.TaskSucceeded)
+	history := runner.lastSpec().Context.History
+	if len(history) != AgentHistoryTurns {
+		t.Fatalf("history has %d turns: %+v", len(history), history)
+	}
+	want := []string{questions[4], questions[5], questions[6]}
+	for i, question := range want {
+		turn := history[i*2]
+		if turn.Role != string(domain.ChatUser) || turn.Text != question {
+			t.Fatalf("history turn %d = %+v, want the user turn %q", i*2, turn, question)
+		}
+		if history[i*2+1].Role != string(domain.ChatAssistant) {
+			t.Fatalf("history turn %d = %+v, want an assistant turn", i*2+1, history[i*2+1])
+		}
+	}
+	for _, turn := range history {
+		if strings.Contains(turn.Text, last) {
+			t.Fatalf("the current question leaked into history: %+v", history)
+		}
+		if strings.Contains(turn.Text, questions[0]) || strings.Contains(turn.Text, questions[3]) {
+			t.Fatalf("history kept a turn older than the newest six: %+v", history)
+		}
+	}
+}
+
+func TestAgentQueueKeepsEverySubmission(t *testing.T) {
+	dir := t.TempDir()
+	gate := make(chan struct{})
+	started := make(chan struct{}, 1)
+	runner := &fakeAgent{run: func(ctx context.Context, spec agent.RunSpec, _ agent.Sink) (agent.RawResult, error) {
+		select {
+		case started <- struct{}{}:
+		default:
+		}
+		select {
+		case <-gate:
+		case <-ctx.Done():
+			return agent.RawResult{}, agent.ErrCancelled
+		}
+		return agent.RawResult{Text: `<final_json>{"message":"渡轮六点离港。","quotes":["The ferry left at six."]}</final_json>`,
+			Provider: spec.Provider, Model: spec.Model, StopReason: "stop"}, nil
+	}}
+	r := agentReader(t, dir, runner)
+	view := seedReadable(t, r, "Burst", "The ferry left at six.")
+	startReader(t, r)
+	ctx := context.Background()
+	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]domain.TaskID, 0, 70)
+	submit := func(question string) {
+		t.Helper()
+		task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: question}, "")
+		if err != nil {
+			t.Fatalf("submit %q: %v", question, err)
+		}
+		ids = append(ids, task.ID)
+	}
+	submit("burst gate")
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the first run never started")
+	}
+	total := 70
+	for i := 1; i < total; i++ {
+		submit("burst " + strconv.Itoa(i))
+	}
+	close(gate)
+	for _, id := range ids {
+		waitTask(t, r, id, domain.TaskSucceeded)
+	}
+	if runner.count() != total {
+		t.Fatalf("runner calls = %d, want %d", runner.count(), total)
+	}
+}
+
+func TestAgentRestartResumesEveryQueuedTask(t *testing.T) {
+	dir := t.TempDir()
+	runner := okAgent(summaryEnvelope("The ferry left at six."))
+	r := agentReader(t, dir, runner)
+	view := seedReadable(t, r, "Restart many", "The ferry left at six.")
+	ctx := context.Background()
+	const total = 70
+	ids := make([]domain.TaskID, 0, total)
+	for i := 0; i < total; i++ {
+		sub, err := r.store.SubmitTask(ctx, domain.TaskRequest{
+			Kind: domain.TaskSummarize, AgentID: "pi", Provider: "magpie",
+			Model: "dgx-spark/Inkling-2-Mini", Language: "zh-Hans",
+			IdempotencyKey: "restart-many:" + strconv.Itoa(i), ContentID: view.Item.ID,
+		}, r.now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, sub.Task.ID)
+	}
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened := agentReader(t, dir, runner)
+	report, err := reopened.Start(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.ResumedTasks != total {
+		t.Fatalf("resumed %d tasks, want %d", report.ResumedTasks, total)
+	}
+	for _, id := range ids {
+		waitTask(t, reopened, id, domain.TaskSucceeded)
+	}
+	if runner.count() != total {
+		t.Fatalf("runner calls = %d, want %d", runner.count(), total)
+	}
 }
 
 func TestAgentCancellationWritesNoArtifact(t *testing.T) {
