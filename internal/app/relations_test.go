@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"testing"
 	"time"
 
@@ -235,5 +236,69 @@ func TestAgentRelationTaskRejectsInventedTargetWithNoArtifact(t *testing.T) {
 	}
 	if len(recommendations) != 0 {
 		t.Fatalf("invented target created a recommendation: %+v", recommendations)
+	}
+}
+
+// TestRelationTaskWithoutReadableCandidatesCompletes covers a neighbor that
+// shares a Tag but has no extracted text. The task records the attempt and
+// succeeds with nothing to report instead of failing the provider run.
+func TestRelationTaskWithoutReadableCandidatesCompletes(t *testing.T) {
+	ctx := context.Background()
+	runner := &fakeAgent{run: func(_ context.Context, spec agent.RunSpec, _ agent.Sink) (agent.RawResult, error) {
+		return agent.RawResult{}, fmt.Errorf("relation run started with %d candidates", len(spec.Context.Candidates))
+	}}
+	r := agentReader(t, t.TempDir(), runner)
+	source := seedReadable(t, r, "Reading on a quiet machine",
+		"Local reading keeps the source and the reading state together.")
+	server := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	})
+	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	startReader(t, r)
+	captured, err := r.CaptureURL(ctx, server.URL+"/restricted", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	failed := waitForState(t, r, captured.Item.Item.ID, domain.ExtractionFailed)
+	tag, _, err := r.store.CreateTag(ctx, store.CreateTagInput{
+		Name: "reading", Origin: domain.OriginHuman, Now: r.now(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []domain.ContentID{source.Item.ID, failed.Item.ID} {
+		if _, _, err := r.store.AssignTag(ctx, store.AssignTagInput{
+			TagID: tag.ID, ResourceID: domain.ResourceID(id), Origin: domain.OriginHuman, Now: r.now(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	task, err := r.SubmitRelationTask(ctx, source.Item.ID, "")
+	if err != nil {
+		t.Fatalf("SubmitRelationTask: %v", err)
+	}
+	done := waitTask(t, r, task.ID, domain.TaskSucceeded)
+	if done.ErrorCode != "" {
+		t.Fatalf("completed task carries error %s: %s", done.ErrorCode, done.ErrorMessage)
+	}
+	if runner.count() != 0 {
+		t.Fatalf("a task with no readable candidate still called the runner %d times", runner.count())
+	}
+	relations, err := r.ListRelations(ctx, source.Item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(relations) != 0 {
+		t.Fatalf("relations = %+v", relations)
+	}
+	recommendations, err := r.ReadingRecommendations(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recommendations) != 0 {
+		t.Fatalf("recommendations = %+v", recommendations)
 	}
 }

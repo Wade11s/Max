@@ -69,6 +69,10 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		r.failAgentTask(task.ID, agent.CodeContextUnavailable, "the item context could not be prepared")
 		return
 	}
+	if task.Kind == domain.TaskDiscoverRelations && len(pack.Candidates) == 0 {
+		r.completeRelationTaskWithoutCandidates(parent, task, view.Readable.ID)
+		return
+	}
 	if _, err := r.store.StartTask(parent, task.ID, r.now()); err != nil {
 		return
 	}
@@ -218,6 +222,29 @@ func fillCitationVersion(result *agent.Result, version domain.VersionID) error {
 		}
 	}
 	return nil
+}
+
+// completeRelationTaskWithoutCandidates closes a relation task whose neighbors
+// share a Tag or a search hit but have no extracted text. There is nothing to
+// ask the model, so the attempt is recorded and no relation or recommendation is
+// written instead of failing the run as a protocol error.
+func (r *Reader) completeRelationTaskWithoutCandidates(ctx context.Context, task domain.AgentTask, fromVersion domain.VersionID) {
+	if _, err := r.store.StartTask(ctx, task.ID, r.now()); err != nil {
+		return
+	}
+	_, err := r.store.CompleteRelationTask(ctx, store.CompleteRelationTaskInput{
+		TaskID:      task.ID,
+		ContentID:   task.ContentID,
+		FromVersion: fromVersion,
+		Now:         r.now(),
+	})
+	if err == nil {
+		return
+	}
+	if errors.Is(err, store.ErrConflict) || errors.Is(err, domain.ErrState) {
+		return
+	}
+	r.failAgentTask(task.ID, "commit_failed", "the relation result could not be stored: "+err.Error())
 }
 
 func (r *Reader) completeRelationTask(ctx context.Context, task domain.AgentTask, view ItemView, pack agent.ContextPack, text string, language domain.Language) {
