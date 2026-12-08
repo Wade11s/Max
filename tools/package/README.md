@@ -17,4 +17,4 @@ The bundle contains the e2e executable, `Contents/Resources/libSqlitecore.dylib`
 
 `build_app.py` fails when the release binary links the MyGo automation plugin, when the SQLite library does not match MyGo's published darwin-arm64 hash, when the PDFium module differs from go-pdfium, when a required notice is missing, when the signature does not verify, when the bundle exceeds 250 MiB, or when the packaged executable lacks `-tags e2e`.
 
-`verify_app.py` reruns those checks against an existing manifest, including a fresh release build without the automation plugin.
+`verify_app.py` reruns those checks against an existing manifest, except the signature. It also builds a fresh release binary without the automation plugin.

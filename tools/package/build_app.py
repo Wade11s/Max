@@ -4,8 +4,8 @@
 The package is a debug `MyGo` app whose executable is compiled with `-tags e2e`
 so the verification driver can open the automation socket. The SQLite native
 library comes from MyGo's build. The PDFium WebAssembly module is copied from
-go-pdfium and hash-checked against the bytes linked into the binary. Third-party
-notices ship in the bundle.
+go-pdfium and hash-checked against the source file. Its first 256 bytes must
+appear in the app binary. Third-party notices ship in the bundle.
 
 This script publishes nothing, signs ad hoc for local launch, and skips the
 disk image and notarization.
