@@ -23,12 +23,9 @@ const (
 	termGrace            = 2 * time.Second
 )
 
-// spawnArgs pins the tested fx build to ask before any action. The client
-// advertises no capability, so every request it receives fails the task.
+// spawnArgs pins the tested fx build to ask before any action.
 var spawnArgs = []string{"acp", "--permission-mode", "ask"}
 
-// Config pins one transport to one binary and one target model. No fallback
-// model and no default-model mode exist.
 type Config struct {
 	Binary        string
 	WorkRoot      string

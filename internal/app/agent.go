@@ -28,8 +28,7 @@ const (
 	AgentChatPageSize    = 50
 )
 
-// AgentConfig pins one build to one provider, model, and language. Both
-// execution adapters run under the same task contract.
+// AgentConfig pins one build to one provider, model, and language.
 type AgentConfig struct {
 	Target        agent.Target
 	Binary        string
@@ -62,8 +61,7 @@ func LoadAgentConfig() (AgentConfig, error) {
 	}, nil
 }
 
-// Runners builds one transport per execution adapter. Both are pinned to the
-// same target model. A binary that is missing fails its own task when it runs,
+// Runners builds one transport per execution adapter. A binary that is missing fails its own task when it runs,
 // never at startup.
 func (c AgentConfig) Runners(workRoot string) (map[domain.AgentID]agent.Runner, error) {
 	piTransport, err := pi.New(pi.Config{

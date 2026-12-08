@@ -12,8 +12,11 @@ import (
 )
 
 const (
-	cancelGrace         = 10 * time.Second
-	cancelNotifyTimeout = 2 * time.Second
+	cancelGrace             = 10 * time.Second
+	cancelNotifyTimeout     = 2 * time.Second
+	acpErrAuthRequired      = -32000
+	acpErrMethodUnsupported = -32601
+	acpErrRequestCancelled  = -32800
 )
 
 type promptResult struct {
@@ -45,8 +48,6 @@ func newSession(spec agent.RunSpec, side *client, conn *acp.ClientSideConnection
 	}
 }
 
-// run performs initialize, session/new, the target-model check, and one
-// prompt. The session/prompt response is the only terminal signal.
 func (s *session) run(ctx context.Context) (agent.RawResult, error) {
 	deadline := s.started.Add(s.spec.Timeout)
 
@@ -125,8 +126,6 @@ func (s *session) setTarget(ctx context.Context, sid acp.SessionId, deadline tim
 	return nil
 }
 
-// requireTarget reads both selectors from the complete option list. A missing
-// option is a mismatch: this adapter never runs on a model it cannot see.
 func (s *session) requireTarget(options []acp.SessionConfigOption, stage string) error {
 	for _, want := range []struct{ id, value string }{
 		{"provider", s.target.Provider},
@@ -287,11 +286,11 @@ func callFailure(parent context.Context, err error, expired bool, first bool) er
 	var requestErr *acp.RequestError
 	if errors.As(err, &requestErr) {
 		switch requestErr.Code {
-		case -32000:
+		case acpErrAuthRequired:
 			return agent.Errorf(agent.CodeAuthRequired, "fx needs you to sign in before it can run a task")
-		case -32601:
+		case acpErrMethodUnsupported:
 			return agent.Errorf(agent.CodeProtocol, "fx does not support a required ACP method")
-		case -32800:
+		case acpErrRequestCancelled:
 			return agent.Errorf(agent.CodeProtocol, "fx cancelled the request unexpectedly")
 		}
 	}

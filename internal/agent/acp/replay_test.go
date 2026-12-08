@@ -199,8 +199,7 @@ func replaySpec() agent.RunSpec {
 	}
 }
 
-// runPair runs one session against an agent on the other end of a pair of
-// pipes. The real SDK frames both sides.
+// runPair runs one session against an agent on the other end of a pair of pipes.
 func runPair(t *testing.T, ctx context.Context, spec agent.RunSpec, fake *fakeAgent, sink agent.Sink, tune func(*session)) (agent.RawResult, error) {
 	t.Helper()
 	clientToAgentReader, clientToAgentWriter := io.Pipe()

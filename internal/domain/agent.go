@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// AgentID names an execution adapter. Pi and fx are the supported adapters.
+// AgentID names an execution adapter.
 type AgentID string
 
 const (

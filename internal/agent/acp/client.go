@@ -11,9 +11,6 @@ import (
 	"github.com/Wade11s/Max/internal/agent"
 )
 
-// client answers ACP requests from fx. It advertises no filesystem, terminal,
-// or elicitation capability and records a task failure for every such request
-// instead of granting it.
 type client struct {
 	sink agent.Sink
 
@@ -77,8 +74,6 @@ func (c *client) appendText(text string) {
 	c.sink.Emit(agent.Event{Kind: agent.EventTextDelta, Text: text})
 }
 
-// SessionUpdate keeps answer text and fails closed on anything that would
-// carry an action. Reasoning and session bookkeeping are not answer text.
 func (c *client) SessionUpdate(_ context.Context, params acp.SessionNotification) error {
 	update := params.Update
 	switch {
@@ -104,8 +99,6 @@ func (c *client) SessionUpdate(_ context.Context, params acp.SessionNotification
 	return nil
 }
 
-// RequestPermission refuses every request. It selects no option, so no
-// permission is ever granted, and the attempt fails.
 func (c *client) RequestPermission(_ context.Context, _ acp.RequestPermissionRequest) (acp.RequestPermissionResponse, error) {
 	c.fail(agent.Errorf(agent.CodeProtocol, "fx asked for a permission this reader never grants"))
 	return acp.RequestPermissionResponse{
