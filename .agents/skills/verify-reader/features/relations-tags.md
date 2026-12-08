@@ -9,12 +9,14 @@ Pi proposes evidence-backed connections between an unread item and prior reading
 - `relation-suggestion` renders Suggested with Pin and Dismiss.
 - `relation-dismiss` hides the pair and records the exact directed version pair.
 - `relation-later-version` lets a new version suggest the same connection again.
-- `relation-counts` separates pinned and suggested counts on cards.
+- `relation-counts` separates pinned and suggested counts on cards, and every reading command answers with the current counts.
+- `relation-no-readable-neighbor` settles a task with no relation when the only tagged neighbor has no extracted text.
 - `recommendation-separation` keeps Agent recommendations out of Continue Reading and Shortlist.
-- `agent-tag-create-merge` applies Agent create, assign, and merge operations with provenance.
+- `agent-tag-create-merge` applies Agent create, assign, and merge operations with provenance, and the chip renders the Tag name as soon as the task settles.
 - `agent-tag-merge-undo` shows the Agent merge in the audit list and reverses it.
 - `agent-tag-delete-proposal` records a proposal and deletes only after user confirmation.
 - `relation-merge-perf` seeds 1,000 Tag assignments and measures five merge and undo pairs.
+- `detail-relation-overflow` keeps a related list past the fourth row reachable through the View all control.
 
 ## How to get to it (user POV)
 
@@ -39,11 +41,14 @@ Preconditions:
 - **First task.** It confirms `Today` has no recommendations before any relation task, clicks `[data-action='agent-relations']`, and waits for the task to settle. The task must record `provider: magpie`, `model: dgx-spark/Inkling-2-Mini`, the same runtime values, and total time under 240 seconds.
 - **Evidence.** `ReadingService.ListRelations` must return at least one Agent relation with the task id and Suggested status. Both `fromQuotes` and `toQuotes` must resolve to the exact source slice, the rationale must contain Han characters, and `[data-citation-quote]` must match the opened `mark[data-cited-quote='true']`.
 - **Pin.** Clicking `[data-action='detail-relation-pin']` changes the rendered status to Pinned and `ReaderService.GetItem.relationPinned` becomes at least one.
+- **Counts after a command.** `ReadingService.RecordProgress`, `FinishReading`, and `ReopenItem` must each answer with the same pinned and suggested counts, so a card badge never waits for the next list reload.
+- **Agent Tag name.** Right after the task settles, `[data-tag-id] [data-tag-resolved]` is `true` for every chip. A raw Tag id never renders.
 - **Later version.** `ReadingService.SeedLaterVersion` creates one real version through the store, then a second relation task must succeed and return a new Suggested relation.
 - **Dismiss.** Clicking `[data-action='detail-relation-dismiss']` removes that relation from the list and raises `relation_dismissals` for the exact pair.
 - **Tag audit.** Library `Manage tags` shows `agent` in Merge history (case-insensitive). Undo must set `undoneAtMs`, and repeating a fresh merge returns `changed: false` with the same merge id.
 - **Delete proposal.** `ReadingService.ListTagDeleteProposals(false)` must hold at least one Agent proposal before confirmation. The Tag Manager shows `[data-action='confirm-tag-delete']`; confirming resolves every open proposal for that Tag, removes the Tag, leaves content count unchanged, and writes an Agent delete audit row.
 - **Recommendations.** After the tasks, `Today.recommendations` holds at least one item and renders one `[data-action='dismiss-recommendation']` per entry. Dismissing one removes only that recommendation.
+- **No readable neighbor.** The driver captures `/restricted` and `/xpost.html`, assigns both an `unreadable only` Tag, and runs Find connections on the xpost item. The only neighbor has no extracted text, so the task must settle `succeeded`, write no relation, and record no provider failure.
 - **Performance.** `drive --feature relations-tags-perf --timeout 900` seeds 1,000 assignments through `SeedWorkflowData`, then measures five merge and undo pairs. Fail if the median exceeds 2 seconds, any sample errors, or `tag_assignments` changes after undo. Repeating the merge is idempotent.
 
 ## Gotchas

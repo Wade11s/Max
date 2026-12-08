@@ -2248,6 +2248,10 @@ def journey_agent(ctx: DriveContext) -> dict:
 
 
 
+def counts_of(item: dict) -> dict:
+    return {"pinned": item.get("relationPinned"), "suggested": item.get("relationSuggested")}
+
+
 def tag_by_name(app: H.AppRun, name: str) -> str:
     for tag in app.go("ReadingService.ListTags", timeout=30):
         if tag["name"] == name:
@@ -2403,6 +2407,24 @@ def journey_relations(ctx: DriveContext) -> dict:
               {"pinned": item["relationPinned"], "suggested": item["relationSuggested"]})
     ctx.shot("03-relation-pinned.png")
 
+    # A reading command answers with the item and its live relation counts, so a
+    # card keeps its badge instead of waiting for the next list reload.
+    progressed = app.go("ReadingService.RecordProgress", item_id, 5000, timeout=30)
+    ctx.check(progressed["relationPinned"] >= 1,
+              "a reading command returns the current relation counts", counts_of(progressed))
+    finished = app.go("ReadingService.FinishReading", item_id, "read", timeout=30)
+    ctx.check(finished["relationPinned"] >= 1,
+              "a finished item keeps its relation counts", counts_of(finished))
+    reopened = app.go("ReadingService.ReopenItem", item_id, timeout=30)
+    ctx.check(reopened["relationPinned"] >= 1,
+              "a reopened item keeps its relation counts", counts_of(reopened))
+
+    # The Tag an Agent created renders by name as soon as the task settles.
+    app.wait("document.querySelector('[data-tag-id] [data-tag-resolved]')?.getAttribute('data-tag-resolved')",
+             lambda value: value == "true", 20, "Agent Tag resolved")
+    ctx.check(app.count("[data-tag-id] [data-tag-resolved='false']") == 0,
+              "every assigned Tag renders its name, never its id")
+
     facts = ctx.facts_now()
     agent_merges = [merge for merge in facts["tagMerges"] if merge["origin"] == "agent"]
     ctx.check(len(agent_merges) >= 1, "Agent output created and merged a Tag",
@@ -2529,6 +2551,33 @@ def journey_relations(ctx: DriveContext) -> dict:
                  lambda value: value == len(recommendations) - 1, 15, "recommendation dismissed")
     ctx.shot("08-today-recommendations.png")
 
+    # A neighbor that shares a Tag but has no extracted text leaves nothing to
+    # ask the model. The task settles with no relation instead of failing as a
+    # protocol error.
+    unreadable = capture_and_wait(app, f"{ctx.server.base}/restricted")
+    ctx.check(unreadable["extractionState"] == "failed",
+              "the unreadable neighbor failed extraction", unreadable.get("failureCode"))
+    # A title with no shared vocabulary keeps search hits out of the candidate
+    # set, so the failing neighbor is the only candidate.
+    isolated = capture_and_wait(app, f"{ctx.server.base}/solo.html", "blog")
+    ctx.check(isolated["extractionState"] == "succeeded" and isolated["readable"],
+              "the isolated source is readable", isolated.get("extractionState"))
+    solo_tag = tag_by_name(app, "unreadable only")
+    for target in (unreadable["id"], isolated["id"]):
+        app.go("ReadingService.AssignTag", solo_tag, target, timeout=30)
+    select_in_library(app, isolated["id"])
+    return_to_panel(app, isolated["id"])
+    empty_task, empty_state = submit_relations(app, isolated["id"], timeout=180)
+    ctx.check(empty_task["state"] == "succeeded",
+              "a relation task with no readable neighbor succeeds",
+              {"state": empty_task["state"], "errorCode": empty_task.get("errorCode"),
+               "errorMessage": empty_task.get("errorMessage")})
+    ctx.check(not app.go("ReadingService.ListRelations", isolated["id"], timeout=30),
+              "a task with no readable neighbor writes no relation")
+    no_candidate = {"taskId": empty_task["id"], "state": empty_task["state"],
+                    "active": empty_state.get("active")}
+    ctx.shot("09-relation-no-candidates.png")
+
     samples = relation_samples
     proposals = agent_proposals
     facts = ctx.facts_now()
@@ -2538,6 +2587,7 @@ def journey_relations(ctx: DriveContext) -> dict:
               "every relation sample stays inside 240 seconds", samples)
     facts["relationSamples"] = samples
     facts["agentTagProposals"] = proposals
+    facts["noCandidateTask"] = no_candidate
     facts["invalidProposals"] = [
         task for task in facts.get("agentTasks") or []
         if task["kind"] == "discover_relations" and task["state"] == "failed"
