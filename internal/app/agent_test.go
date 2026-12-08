@@ -530,6 +530,33 @@ func TestAgentInvalidOutputLeavesNoArtifact(t *testing.T) {
 	}
 }
 
+func TestAgentChatBareJSONLeavesNoReply(t *testing.T) {
+	dir := t.TempDir()
+	r := agentReader(t, dir, okAgent(`{"message":"渡轮六点离港。","quotes":["The ferry left at six."]}`))
+	view := seedReadable(t, r, "Bare chat", "The harbor opened at dawn.", "The ferry left at six.")
+	startReader(t, r)
+	ctx := context.Background()
+	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: "When did the ferry leave?"}, "")
+	if err != nil {
+		t.Fatalf("SubmitChat: %v", err)
+	}
+	failed := waitTask(t, r, task.ID, domain.TaskFailed)
+	if failed.ErrorCode != string(agent.CodeInvalidOutput) ||
+		failed.ErrorMessage != "the answer has no final_json envelope" {
+		t.Fatalf("failure = %+v", failed)
+	}
+	state, err := r.AgentState(ctx, view.Item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Chat) != 1 || state.Chat[0].Role != domain.ChatUser {
+		t.Fatalf("bare JSON wrote a reply: %+v", state.Chat)
+	}
+}
+
 func TestAgentLanguageOverride(t *testing.T) {
 	dir := t.TempDir()
 	r := agentReader(t, dir, okAgent(`<final_json>{"claims":[{"text":"The ferry left at six.","quotes":["The ferry left at six."]}]}</final_json>`))

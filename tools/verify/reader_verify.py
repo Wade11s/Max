@@ -1779,6 +1779,36 @@ def wait_agent(app: H.AppRun, item_id: str, predicate, label: str, timeout: floa
     return H.wait_api(app, "AgentService.State", (item_id,), predicate, label, timeout=timeout)
 
 
+def click_enabled(app: H.AppRun, selector: str, label: str, timeout: float = 20) -> None:
+    app.wait(
+        "(function(){"
+        f" const button=document.querySelector({json.dumps(selector)});"
+        " return !!button && !button.disabled;"
+        "})()",
+        lambda value: value is True,
+        timeout,
+        label,
+    )
+    app.click(selector)
+
+
+def wait_scroll_settled(app: H.AppRun, timeout: float = 5.0) -> None:
+    deadline = time.time() + timeout
+    last = None
+    stable = 0
+    while time.time() < deadline:
+        position = app.eval("window.scrollY")
+        if position == last:
+            stable += 1
+            if stable >= 3:
+                return
+        else:
+            last = position
+            stable = 0
+        time.sleep(0.05)
+    raise H.Failure("reader scroll did not settle")
+
+
 def has_han(text: str) -> bool:
     return bool(re.search(r"[\u3400-\u9fff]", text or ""))
 
@@ -1869,12 +1899,10 @@ def open_each_citation(
 
 def submit_summary(ctx: DriveContext, app: H.AppRun, item_id: str, regenerate: bool) -> dict:
     selector = "[data-action='agent-summary-regenerate']" if regenerate else "[data-action='agent-summary']"
-    app.wait(f"!!document.querySelector({json.dumps(selector)})", lambda value: value is True, 20,
-             "summary button")
     before = app.go("AgentService.State", item_id, timeout=30)["summary"]
     before_version = int((before or {}).get("version") or 0)
     started = time.perf_counter()
-    app.click(selector)
+    click_enabled(app, selector, "summary button enabled")
     state = wait_agent(
         app,
         item_id,
@@ -1900,16 +1928,7 @@ def submit_summary(ctx: DriveContext, app: H.AppRun, item_id: str, regenerate: b
 def ask_chat(ctx: DriveContext, app: H.AppRun, item_id: str, question: str) -> dict:
     before = len(app.go("AgentService.State", item_id, timeout=30).get("tasks") or [])
     app.set_textarea("[data-action='agent-chat-input']", question)
-    app.wait(
-        "(function(){"
-        " const button=document.querySelector(\"[data-action='agent-chat-send']\");"
-        " return !!button && !button.disabled;"
-        "})()",
-        lambda value: value is True,
-        20,
-        "Ask control enabled",
-    )
-    app.click("[data-action='agent-chat-send']")
+    click_enabled(app, "[data-action='agent-chat-send']", "Ask control enabled")
     state = wait_agent(
         app,
         item_id,
@@ -1986,10 +2005,9 @@ def journey_agent(ctx: DriveContext) -> dict:
     return_to_panel(app, item_id)
     app.goto(f"#/item/{item_id}")
     app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20, "reader")
+    wait_scroll_settled(app)
     phrase = app.select_phrase("Capture should be boring")
-    app.wait("!!document.querySelector('.selection-toolbar')", lambda value: value is True, 8,
-             "selection toolbar")
-    app.click_text(".selection-toolbar button", "Ask Agent")
+    click_enabled(app, "[data-action='ask-agent']", "Ask Agent control enabled", timeout=10)
     app.wait("!!document.querySelector('[data-action=\"agent-selection\"]')", lambda value: value is True,
              10, "selection added to Chat")
     ctx.check(phrase["quote"] in app.text("[data-action='agent-selection']"),
@@ -2024,7 +2042,9 @@ def journey_agent(ctx: DriveContext) -> dict:
     open_each_citation(ctx, app, item_id, chat_quotes, action="agent-chat-citation")
 
     return_to_panel(app, item_id)
-    app.click("[data-action='agent-selection-clear']")
+    ctx.check(app.count("[data-action='agent-selection']") == 0,
+              "submitting the question consumes the selected passage",
+              app.count("[data-action='agent-selection']"))
     app.goto(f"#/item/{item_id}")
     app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20, "reader again")
     ask_chat(ctx, app, item_id, "Which sentence says duplicates are a product decision?")
@@ -2042,7 +2062,7 @@ def journey_agent(ctx: DriveContext) -> dict:
     return_to_panel(app, item_id)
     summary_claims = state["summary"]["claims"]
     ctx.check(bool(summary_claims), "the panel still shows the Summary while Chat grows")
-    app.click("[data-action='agent-save-summary']")
+    click_enabled(app, "[data-action='agent-save-summary']", "Save Summary control enabled")
     notes = H.wait_api(
         app,
         "ReadingService.ListNotes",
@@ -2054,7 +2074,7 @@ def journey_agent(ctx: DriveContext) -> dict:
     saved = next(note for note in notes["notes"] if note["title"] == "Summary v2")
     ctx.check(AGENT_MODEL_ID in saved["markdown"] and has_han(saved["markdown"]),
               "saving a Summary to a Note keeps claims and Agent identity", saved["markdown"][:120])
-    app.click("[data-action='agent-save-chat']")
+    click_enabled(app, "[data-action='agent-save-chat']", "Save Chat control enabled")
     notes = H.wait_api(
         app,
         "ReadingService.ListNotes",
@@ -2067,7 +2087,8 @@ def journey_agent(ctx: DriveContext) -> dict:
     ctx.check(AGENT_MODEL_ID in chat_note["markdown"],
               "saving a Chat reply to a Note keeps Agent identity")
 
-    before_cancel_chat = len(app.go("AgentService.State", item_id, timeout=30)["chat"])
+    before_cancel_chat = app.go("AgentService.State", item_id, timeout=30)["chat"]
+    before_cancel_replies = [message for message in before_cancel_chat if message["role"] == "assistant"]
     before_cancel_summaries = db_rows(ctx.facts_now(), "summaries")
     ask_chat(
         ctx,
@@ -2095,9 +2116,11 @@ def journey_agent(ctx: DriveContext) -> dict:
         timeout=40,
     )
     cancelled = next(task for task in state["tasks"] if task["state"] == "cancelled")
-    ctx.check(cancelled["resultResource"] == "", "a cancelled task has no result resource")
-    ctx.check(len(state["chat"]) == before_cancel_chat,
-              "cancellation writes no Chat reply", len(state["chat"]))
+    ctx.check(cancelled.get("resultResource", "") == "", "a cancelled task has no result resource")
+    replies = [message for message in state["chat"] if message["role"] == "assistant"]
+    ctx.check(len(state["chat"]) == len(before_cancel_chat) + 1 and len(replies) == len(before_cancel_replies),
+              "cancellation leaves only the question and writes no Chat reply",
+              {"before": len(before_cancel_chat), "after": len(state["chat"])})
     ctx.check(db_rows(ctx.facts_now(), "summaries") == before_cancel_summaries,
               "cancellation writes no Summary")
     ctx.shot("07-cancelled.png")
@@ -2139,7 +2162,7 @@ def journey_agent(ctx: DriveContext) -> dict:
         })
 
     return_to_panel(app, item_id)
-    app.click("[data-action='agent-summary-regenerate']")
+    click_enabled(app, "[data-action='agent-summary-regenerate']", "Regenerate control enabled")
     wait_agent(app, item_id, lambda value: value.get("active") is not None,
                "restart probe running", timeout=30)
     state = app.go("AgentService.State", item_id, timeout=30)

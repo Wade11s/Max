@@ -121,6 +121,57 @@ func TestParseSummaryResult(t *testing.T) {
 	}
 }
 
+func TestPromptNamesTheEnvelopeAsALiteralRequirement(t *testing.T) {
+	for _, kind := range []domain.TaskKind{domain.TaskSummarize, domain.TaskChat} {
+		t.Run(string(kind), func(t *testing.T) {
+			spec := summarySpec()
+			spec.Kind = kind
+			if kind == domain.TaskChat {
+				spec.Context.Question = "When did the ferry leave?"
+			}
+			prompt, err := agent.BuildPrompt(spec)
+			if err != nil {
+				t.Fatalf("BuildPrompt: %v", err)
+			}
+			for _, want := range []string{
+				"Start your reply with <final_json> and end it with </final_json>.",
+				"A bare JSON object, a Markdown fence, or prose outside the tags is invalid.",
+				"The first characters of your reply must be <final_json>.",
+			} {
+				if !strings.Contains(prompt, want) {
+					t.Fatalf("prompt does not state %q", want)
+				}
+			}
+		})
+	}
+}
+
+func TestBareJSONWithoutEnvelopeFailsClosed(t *testing.T) {
+	cases := map[string]struct {
+		kind domain.TaskKind
+		text string
+	}{
+		"chat": {domain.TaskChat,
+			`{"message":"渡轮六点离港。","quotes":["The ferry left at six."]}`},
+		"summary": {domain.TaskSummarize,
+			`{"claims":[{"text":"渡轮六点离港。","quotes":["The ferry left at six."]}]}`},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := agent.ParseResult(test.kind, domain.LanguageChinese, test.text, blocks())
+			if err == nil {
+				t.Fatal("bare JSON parsed without an envelope")
+			}
+			if got := agent.CodeOf(err); got != agent.CodeInvalidOutput {
+				t.Fatalf("code = %s", got)
+			}
+			if got := agent.UserMessage(err); got != "the answer has no final_json envelope" {
+				t.Fatalf("message = %q", got)
+			}
+		})
+	}
+}
+
 func TestParseResultFailsClosed(t *testing.T) {
 	chinese := domain.LanguageChinese
 	cases := map[string]string{
