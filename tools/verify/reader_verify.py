@@ -2332,7 +2332,12 @@ def journey_corpus(ctx: DriveContext) -> dict:
     relation_item = None
     relation_task = None
     relations: list[dict] = []
-    for source_id in ("x-simon-mcp-context", "x-housecor-local-first-ecosystem"):
+    for source_id in (
+        "x-simon-mcp-context",
+        "x-housecor-local-first-ecosystem",
+        "x-kleppmann-mintter",
+        "x-linear-delta-sync",
+    ):
         candidate_item = captures[source_id]
         select_in_library(app, candidate_item)
         return_to_panel(app, candidate_item)
@@ -2446,6 +2451,14 @@ def journey_corpus(ctx: DriveContext) -> dict:
     app.set_textarea(
         ".notes-panel [aria-label='New note markdown']",
         "English source text stays beside 中文笔记，确认换行与边框不会被裁切。",
+    )
+    app.wait(
+        "(function(){const nodes=[...document.querySelectorAll('.notes-panel button')];"
+        " const button=nodes.find((node)=>node.innerText.trim().includes('Add note'));"
+        " return !!button && !button.disabled;})()",
+        lambda value: value is True,
+        10,
+        "mixed-language note control enabled",
     )
     app.click_text(".notes-panel button", "Add note")
     H.wait_api(
