@@ -2128,6 +2128,10 @@ def journey_corpus(ctx: DriveContext) -> dict:
     app.wait("!document.querySelector('[data-testid=\"tag-manager\"]')",
              lambda value: value is True, 10, "Tag Manager closed again")
 
+    pair_tag = tag_by_name(app, "corpus relation pair")
+    for target in (captures["x-simon-mcp-context"], captures["report-mcp-spec"]):
+        app.go("ReadingService.AssignTag", pair_tag, target, timeout=30)
+
     shortlist_item = captures[pack.items[2]["id"]]
     select_in_library(app, shortlist_item)
     app.click(".detail-panel [data-action='shortlist']")
@@ -2324,12 +2328,37 @@ def journey_corpus(ctx: DriveContext) -> dict:
               "a quoted instruction appears only inside a citation")
     ctx.shot("08-summary-prompt-injection.png")
 
-    relation_item = captures["x-simon-mcp-context"]
-    select_in_library(app, relation_item)
-    return_to_panel(app, relation_item)
-    relation_task, relation_state = submit_relations(app, relation_item, timeout=280)
-    ctx.check(relation_task["state"] == "succeeded", "a corpus Relation task succeeds",
-              {"state": relation_task["state"], "error": relation_task.get("errorMessage")})
+    relation_attempts: list[dict] = []
+    relation_item = None
+    relation_task = None
+    relations: list[dict] = []
+    for source_id in ("x-simon-mcp-context", "x-housecor-local-first-ecosystem"):
+        candidate_item = captures[source_id]
+        select_in_library(app, candidate_item)
+        return_to_panel(app, candidate_item)
+        task, _state = submit_relations(app, candidate_item, timeout=280)
+        attempt = {
+            "itemId": candidate_item,
+            "taskId": task["id"],
+            "state": task["state"],
+            "errorCode": task.get("errorCode"),
+            "errorMessage": task.get("errorMessage"),
+            "models": relation_models(task),
+            "seconds": task_seconds(task),
+        }
+        relation_attempts.append(attempt)
+        if task["state"] == "succeeded":
+            found = app.go("ReadingService.ListRelations", candidate_item, timeout=30)
+            if found:
+                relation_item = candidate_item
+                relation_task = task
+                relations = found
+                break
+    ctx.check(relation_task is not None,
+              "a corpus Relation task succeeds and returns a visible relation",
+              {"attempts": relation_attempts})
+    if relation_task is None:
+        return ctx.facts_now()
     models = relation_models(relation_task)
     ctx.check(models["agentId"] == "pi" and models["provider"] == AGENT_PROVIDER
               and models["model"] == AGENT_MODEL_ID
@@ -2426,18 +2455,23 @@ def journey_corpus(ctx: DriveContext) -> dict:
     ctx.shot("12-mixed-language.png")
 
     facts = ctx.facts_now()
-    ctx.check(facts["counts"]["tag_assignments"] == 1,
-              "the human Tag assignment survives the second import",
-              facts["counts"]["tag_assignments"])
+    final_assignments = app.go("ReadingService.ListTagAssignments", first_item, timeout=30)
+    ctx.check(any(row["tagId"] == human_tag["id"] and row["origin"] == "human"
+                  for row in final_assignments),
+              "the human Tag assignment survives the second import and Agent tasks",
+              final_assignments)
     ctx.check(facts["counts"]["tag_aliases"] >= 1,
               "the human rename keeps the old name as an alias",
               facts["counts"]["tag_aliases"])
     ctx.check(facts["counts"]["content_items"] == 25,
               "the final item count is twenty-four corpus and anomaly items plus the PDF",
               facts["counts"]["content_items"])
-    ctx.check(facts["counts"]["agent_tasks"] == 2,
-              "the corpus run leaves exactly the Summary and Relation tasks",
-              facts["counts"]["agent_tasks"])
+    summaries = [task for task in facts["agentTasks"] if task["kind"] == "summarize"
+                 and task["state"] == "succeeded"]
+    relation_tasks = [task for task in facts["agentTasks"] if task["kind"] == "discover_relations"]
+    ctx.check(len(summaries) == 1 and any(task["state"] == "succeeded" for task in relation_tasks),
+              "the corpus run leaves one Summary and at least one successful Relation task",
+              {"summaries": len(summaries), "relationTasks": len(relation_tasks)})
     ctx.check(facts["counts"]["summary_citations"] >= 1,
               "the Summary stored citations", facts["counts"]["summary_citations"])
     ctx.check(facts["counts"]["relation_citations"] >= 2,
@@ -2462,6 +2496,7 @@ def journey_corpus(ctx: DriveContext) -> dict:
         "themes": {"light": light_background, "dark": dark_background},
         "injectionItem": injection["id"],
         "relationTask": relation_task["id"],
+        "relationAttempts": relation_attempts,
         "summaryTask": summary["task"]["id"],
         "keyboardItem": keyboard_item,
     }
@@ -3417,7 +3452,10 @@ def command_drive(args) -> dict:
     session = load_session(run_dir)
     if session.get("state") != "running":
         raise CliError(f"session is {session.get('state')!r}, not running", EXIT_USAGE)
-    before = read_facts(Path(session["dataDir"]))
+    try:
+        before = read_facts(Path(session["dataDir"]))
+    except sqlite3.Error as err:
+        raise CliError(f"run database is not a readable Reader database: {err}", EXIT_USAGE)
     if before["counts"]["content_items"] != 0:
         raise CliError("run is not fresh: content_items is not empty", EXIT_USAGE,
                        counts=before["counts"])

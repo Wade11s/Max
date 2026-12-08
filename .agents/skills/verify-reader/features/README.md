@@ -52,6 +52,7 @@ Each feature file starts with an H1 and one paragraph, then uses exactly these f
 - [Today queue](./today-queue.md) covers Continue and Shortlist sources, manual order, hide and restore, and the weekly review.
 - [Library views](./library-views.md) covers filters, saved views, pinning, applying, and deleting a view.
 - [Notes and selections](./notes-selections.md) covers notes, passages, highlights, notes from a selection, and source links.
+- [Corpus acceptance](./corpus-acceptance.md) covers the packaged app's empty first launch, the 20-item corpus imported twice, six anomaly paths, reading history, Today without an Agent, Timeline counts, human Tag provenance, PDFium, a corpus Relation, themes, keyboard flows, and mixed-language text.
 - [Agent Summary and Chat](./agent-summary-chat.md) covers provider disclosure, Chinese Summary and Chat with citations, regeneration, cancellation, fail-closed Agent defaults, and restart recovery.
 - [Relations and Agent Tags](./relations-tags.md) covers directed evidence-backed relations, Pin and Dismiss, later versions, recommendation separation, Agent Tag create/assign/merge, merge Undo, confirmed deletion, and the 1,000-assignment merge budget.
 
