@@ -380,8 +380,7 @@ export const ReaderService = {
 export const ReadingService = {
   archiveItem: bind<[string, boolean], Item>("ReadingService.ArchiveItem", (id: string, archived: boolean) => [id, archived]),
   assignTag: bind<[string, string], Assignment>("ReadingService.AssignTag", (tagID: string, resourceID: string) => [tagID, resourceID]),
-  /** ConfirmTagDelete executes one Agent deletion proposal after user confirmation. */
-  confirmTagDelete: bind<[string, boolean], boolean>("ReadingService.ConfirmTagDelete", (proposalID: string, confirmed: boolean) => [proposalID, confirmed]),
+  confirmTagDelete: bind<[string, boolean], boolean>("ReadingService.ConfirmTagDelete", (proposalID: string, userConfirmed: boolean) => [proposalID, userConfirmed]),
   createNote: bind<[string, string, string], Note>("ReadingService.CreateNote", (contentID: string, title: string, markdown: string) => [contentID, title, markdown]),
   createNoteFromSelection: bind<[string, string, string, string, string, string, number, number], NoteFromSelection>("ReadingService.CreateNoteFromSelection", (contentID: string, versionID: string, blockID: string, quote: string, title: string, markdown: string, start: number, end: number) => [contentID, versionID, blockID, quote, title, markdown, start, end]),
   createRelation: bind<[string, string, string, string, string], Relation>("ReadingService.CreateRelation", (fromID: string, toID: string, relationType: string, rationale: string, evidence: string) => [fromID, toID, relationType, rationale, evidence]),
@@ -433,7 +432,6 @@ export const AgentService = {
   setDefaultAgent: bind<[string, string], AgentSettings>("AgentService.SetDefaultAgent", (kind: string, agentID: string) => [kind, agentID]),
   state: bind<[string], AgentState>("AgentService.State", (contentID: string) => [contentID]),
   submitChat: bind<[string, string, string, string, number, number, string], AgentTask>("AgentService.SubmitChat", (contentID: string, question: string, blockID: string, quote: string, start: number, end: number, language: string) => [contentID, question, blockID, quote, start, end, language]),
-  /** SubmitRelations queues one explicit relation task. Nothing else starts one. */
   submitRelations: bind<[string, string], AgentTask>("AgentService.SubmitRelations", (contentID: string, language: string) => [contentID, language]),
   submitSummary: bind<[string, boolean, string], AgentTask>("AgentService.SubmitSummary", (contentID: string, regenerate: boolean, language: string) => [contentID, regenerate, language]),
 } as const;

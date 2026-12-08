@@ -50,7 +50,7 @@ type ReadingBackend interface {
 	ListTagAssignments(context.Context, domain.ResourceID) (store.AssignmentPage, error)
 	ListTagMerges(context.Context) (store.MergePage, error)
 	ListTagDeleteProposals(context.Context, bool) (store.TagDeleteProposalPage, error)
-	ConfirmTagDeleteProposal(context.Context, string, bool) (domain.Tag, error)
+	ConfirmTagDeleteProposal(context.Context, domain.UserTagDeleteCommand) (domain.Tag, error)
 	ListSavedViews(context.Context) ([]domain.SavedView, error)
 	SaveSavedView(context.Context, domain.SavedViewID, string, string, string, string, string) (domain.SavedView, bool, error)
 	PinSavedView(context.Context, domain.SavedViewID, bool) (domain.SavedView, error)
@@ -766,20 +766,22 @@ func (s *ReadingService) ListTagDeleteProposals(ctx context.Context, includeReso
 	return out, nil
 }
 
-// ConfirmTagDelete executes one Agent deletion proposal after user confirmation.
-func (s *ReadingService) ConfirmTagDelete(ctx context.Context, proposalID string, confirmed bool) (bool, error) {
+func (s *ReadingService) ConfirmTagDelete(ctx context.Context, proposalID string, userConfirmed bool) (bool, error) {
 	backend, err := s.use()
 	if err != nil {
 		return false, err
 	}
-	id := strings.TrimSpace(proposalID)
-	if id == "" || len(id) > 64 || strings.ContainsAny(id, " \t\n\r") {
-		return false, codeError("invalid_request", "a deletion proposal id is required")
-	}
-	if !confirmed {
+	if !userConfirmed {
 		return false, codeError("confirmation_required", "confirm this deletion before it runs")
 	}
-	if _, err := backend.ConfirmTagDeleteProposal(ctx, id, confirmed); err != nil {
+	cmd, err := domain.NewUserTagDeleteCommand(proposalID)
+	if err != nil {
+		return false, codeError("invalid_request", "a deletion proposal id is required")
+	}
+	if len(cmd.ProposalID) > 64 || strings.ContainsAny(cmd.ProposalID, " \t\n\r") {
+		return false, codeError("invalid_request", "a deletion proposal id is required")
+	}
+	if _, err := backend.ConfirmTagDeleteProposal(ctx, cmd); err != nil {
 		return false, mapError(err)
 	}
 	return true, nil

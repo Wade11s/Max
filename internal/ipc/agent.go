@@ -183,7 +183,6 @@ func (s *AgentService) SubmitChat(ctx context.Context, contentID, question, bloc
 	return agentTaskDTO(task), nil
 }
 
-// SubmitRelations queues one explicit relation task. Nothing else starts one.
 func (s *AgentService) SubmitRelations(ctx context.Context, contentID, language string) (AgentTask, error) {
 	backend, err := s.use()
 	if err != nil {
