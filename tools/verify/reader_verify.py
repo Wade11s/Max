@@ -2447,11 +2447,12 @@ def journey_relations(ctx: DriveContext) -> dict:
                 {"before": before_retry["versionOrdinal"], "after": current["versionOrdinal"]})
     return_to_panel(app, item_id)
     later_task, _ = submit_relations(app, item_id, timeout=270)
-    ctx.check(later_task["state"] == "succeeded", "the later-version relation task succeeds",
-              later_task.get("errorMessage"))
+    ctx.check(later_task["state"] == "succeeded" and later_task["id"] != task["id"],
+              "the later-version task is new and succeeds",
+              {"before": task["id"], "after": later_task["id"], "error": later_task.get("errorMessage")})
     relation_samples.append(task_seconds(later_task))
     later_relations = app.go("ReadingService.ListRelations", item_id, timeout=30)
-    ctx.check(any(entry["status"] == "suggested" for entry in later_relations),
+    ctx.check(any(entry["status"] == "suggested" and entry["taskId"] == later_task["id"] for entry in later_relations),
               "a later version can suggest a relation again", later_relations)
     ctx.shot("04-relation-later-version.png")
 

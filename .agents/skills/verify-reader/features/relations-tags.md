@@ -48,7 +48,7 @@ Preconditions:
 - **Tag audit.** Library `Manage tags` shows `agent` in Merge history (case-insensitive). Undo must set `undoneAtMs`, and repeating a fresh merge returns `changed: false` with the same merge id.
 - **Delete proposal.** `ReadingService.ListTagDeleteProposals(false)` must hold at least one Agent proposal before confirmation. The Tag Manager shows `[data-action='confirm-tag-delete']`; confirming resolves every open proposal for that Tag, removes the Tag, leaves content count unchanged, and writes an Agent delete audit row.
 - **Recommendations.** After the tasks, `Today.recommendations` holds at least one item and renders one `[data-action='dismiss-recommendation']` per entry. Dismissing one removes only that recommendation.
-- **No readable neighbor.** The driver captures `/restricted` and `/xpost.html`, assigns both an `unreadable only` Tag, and runs Find connections on the xpost item. The only neighbor has no extracted text, so the task must settle `succeeded`, write no relation, and record no provider failure.
+- **No readable neighbor.** The driver captures `/restricted` and `/solo.html`, assigns both an `unreadable only` Tag, and runs Find connections on the solo item. The only neighbor has no extracted text, so the task must settle `succeeded`, write no relation, and record no provider failure. Later-version checks require a new task id and a suggested relation created by that task, not a leftover suggestion.
 - **Performance.** `drive --feature relations-tags-perf --timeout 900` seeds 1,000 assignments through `SeedWorkflowData`, then measures five merge and undo pairs. Fail if the median exceeds 2 seconds, any sample errors, or `tag_assignments` changes after undo. Repeating the merge is idempotent.
 
 ## Gotchas
