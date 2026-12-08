@@ -14,9 +14,9 @@
 
 ## Active delegates
 
-- `a3ed62`, PR-07 Relations and Agent Tags owner, busy in `.worktrees/pr-07-relations`. Probe after 20 minutes without a pushed checkpoint or new artifact.
+- `290d77`, PR-08 fx ACP v1 owner, busy in `.worktrees/pr-08-fx`. Probe after 20 minutes without a pushed checkpoint or new artifact.
 
-Merged: PR-01 `a27ad01`, PR-02 `3b884d6`, PR-03 `fad4b6b`, PR-04 `d04be64`, PR-05 `333f197`, PR-06 `44ffd6e`.
+Merged: PR-01 `a27ad01`, PR-02 `3b884d6`, PR-03 `fad4b6b`, PR-04 `d04be64`, PR-05 `333f197`, PR-06 `44ffd6e`, PR-07 `87b9c7d`.
 - [x] 12 Throughput checkpoint: blocking gates are BOOT-000, accepted architecture and corpus, pinned MyGo, and verified Agent transport spikes (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
 - [x] 13 Throughput checkpoint: independent workstreams are PR-01 corpus and PR-02 domain/store in separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
 - [x] 14 Throughput checkpoint: shared mutable state is limited to parent-owned pstack logs and one store writer; source writes use separate worktrees (done 2026-12-07T17:44:17Z: Decided before production fan-out; see plan.md dependency graph and file fences)
