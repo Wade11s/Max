@@ -2,7 +2,7 @@
 
 Result: PASS for the local debug package and the initial-version acceptance predicate. The package is not published.
 
-PR: [#10](https://github.com/Wade11s/Max/pull/10). Final app package head `00e0aa8586eba631e9afe3f080d687d2c413f46c` (`gitDirty: false`). Final verification driver head `a5b6c05e6aefbc86b7b9d493023e64e29c830df7`; no product runtime code changed after the package head.
+PR: [#10](https://github.com/Wade11s/Max/pull/10). Final app package head `00e0aa8586eba631e9afe3f080d687d2c413f46c` (`gitDirty: false`). The parent corpus record used driver `a5b6c05`, the independent corpus record used `cf9f9b4`, and the latest UI/Agent records used driver `fffbaa5fb46e35140f56304e3b57be9287996554`. No product runtime code changed after the package head.
 
 ## Package
 
@@ -57,7 +57,7 @@ Every run used a hash-pinned packaged executable and an isolated data directory.
 
 The five earlier mapped features also pass against the final bundle: `capture-inbox` 13 checks, `reader-controls` 18, `today-queue` 14, `library-views` 10, `notes-selections` 14. Their full cycle records include executable SHA, bundle identity, and asset hashes in [`checks/feature-cycles.json`](pr-09/checks/feature-cycles.json).
 
-An independent Grok verifier separately rebuilt the package and passed all five UI journeys, Pi/fx Summary and Chat, both restart proofs, and Pi/fx Relations. Its initial-dark corpus failure led to the corrected theme precondition; the final parent rerun above passed all 116 checks from an initial dark system appearance. After the final driver failure-reporting changes, the parent also reran Pi `agent-summary-chat`: 67 checks passed in 113.3 seconds ([record](pr-09/checks/agent-pi-final-cycle.json)).
+An independent Grok verifier separately rebuilt the package and passed all five UI journeys, Pi/fx Summary and Chat, both restart proofs, and Pi/fx Relations. Its initial-dark corpus failure led to the corrected theme precondition; the final parent rerun above passed all 116 checks from an initial dark system appearance. The independent final-head rerun also passed all 116 checks on its one allowed retry ([record](pr-09/independent-corpus/evidence.json)). After the final driver failure-reporting changes, the parent reran Pi `agent-summary-chat`: 67 checks passed in 104.3 seconds ([record](pr-09/checks/agent-pi-final-cycle.json)).
 
 ## Corpus and anomaly predicate
 
@@ -109,7 +109,7 @@ Logs: [`checks/`](pr-09/checks/).
 
 File sizes, hashes, and the complete copied set are in [`pr-09/manifest.json`](pr-09/manifest.json).
 
-- [`corpus/`](pr-09/corpus/): corpus run record, report, and screenshots for empty first launch, 20-card Library, Today without Agent, injection Summary, corpus Relation, dark theme, and mixed-language Reader.
+- [`corpus/`](pr-09/corpus/) and [`independent-corpus/`](pr-09/independent-corpus/): parent and independent 116-check corpus records, reports, and parent screenshots for empty first launch, Library, Today, injection Summary, Relation, themes, and mixed-language Reader.
 - [`agent-pi/`](pr-09/agent-pi/): Pi Summary, Chat, cancellation, and restart record.
 - [`agent-fx/`](pr-09/agent-fx/): fx Summary, Chat, and restart record.
 - [`relations-pi/`](pr-09/relations-pi/) and [`relations-fx/`](pr-09/relations-fx/): relation, citation, merge audit, deletion proposal, and recommendation records.

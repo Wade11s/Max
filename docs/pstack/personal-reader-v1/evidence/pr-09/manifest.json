@@ -47,8 +47,8 @@
       "sha256": "5dde626a2e2f7db2df16bb1d5925d1a2f216eb34f58b2d438e6b1f98721dd786"
     },
     "checks/agent-pi-final-cycle.json": {
-      "bytes": 7429,
-      "sha256": "41dd9e0a136f0e225bf85aa7ef90e15b34a8f1644440293ebd0d63d40f359482"
+      "bytes": 7427,
+      "sha256": "fe4de11d01ea8b3374131b96f9f5749570ef76649fe4bcdb2667882d303b591f"
     },
     "checks/corpus-check.txt": {
       "bytes": 103,
@@ -64,7 +64,7 @@
     },
     "checks/feature-cycles.json": {
       "bytes": 28526,
-      "sha256": "2ef42965d21d6d0163400c464e5d6fac59cc9f91195a25900d103a862e781c2d"
+      "sha256": "737f0d116661357d869fbbd46c35e2c29d40fb02d47200c63546914ab214df6f"
     },
     "checks/frontend-test.txt": {
       "bytes": 252,
@@ -145,6 +145,14 @@
     "corpus/report.md": {
       "bytes": 10072,
       "sha256": "b40fe23157d66ab884e1eee5e6780a26ff0940e58f687cdb1ba169cca351c9db"
+    },
+    "independent-corpus/evidence.json": {
+      "bytes": 51267,
+      "sha256": "ad07bbf34ef1522b74cf37ca1873e8237fd1ff10b74298c58300aeeb3ae9d38e"
+    },
+    "independent-corpus/report.md": {
+      "bytes": 10213,
+      "sha256": "28bf5bc30ac31cccb095b72af56e315776ff1332a0d867f5938eaf8898b70dd1"
     },
     "package/asset-manifest.json": {
       "bytes": 4669,

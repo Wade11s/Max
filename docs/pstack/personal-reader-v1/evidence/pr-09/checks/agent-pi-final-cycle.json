@@ -1,12 +1,12 @@
 {
   "ok": true,
-  "runId": "final3-agent-summary-chat",
-  "runDir": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat",
+  "runId": "final4-agent-summary-chat",
+  "runDir": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat",
   "feature": "agent-summary-chat",
   "agent": "pi",
   "app": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app/Contents/MacOS/Max Reader",
   "appSha256": "97d97ac37146eba477dbe2887c50103c8c164c67617716b46c13e1baeaa2e85b",
-  "gitHead": "cf9f9b4e37af47903459ac4aa9e1da6db26cd433",
+  "gitHead": "fffbaa5fb46e35140f56304e3b57be9287996554",
   "bundleBytes": 35228208,
   "bundleDetails": {
     "path": "/Users/hwj/Desktop/SI/Max/.worktrees/pr-09-package/build/package-final/darwin-arm64/Max Reader.app",
@@ -38,33 +38,33 @@
   "phases": {
     "launch": {
       "ok": true,
-      "seconds": 0.726,
-      "pid": 43160
+      "seconds": 0.819,
+      "pid": 83205
     },
     "doctor": {
       "ok": true,
-      "seconds": 0.116
+      "seconds": 0.12
     },
     "drive": {
       "ok": true,
-      "seconds": 113.348,
+      "seconds": 104.33,
       "checks": 67,
       "screenshots": 9
     },
     "cleanup": {
       "ok": true,
-      "seconds": 0.323
+      "seconds": 0.307
     },
     "evidence": {
       "ok": true,
-      "seconds": 0.014
+      "seconds": 0.015
     }
   },
   "evidence": {
     "ok": true,
-    "runId": "final3-agent-summary-chat",
-    "runDir": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat",
-    "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence",
+    "runId": "final4-agent-summary-chat",
+    "runDir": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat",
+    "evidenceDir": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence",
     "features": [
       "agent-summary-chat"
     ],
@@ -116,56 +116,56 @@
     ],
     "artifacts": [
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/01-agent-disclosure.png",
-        "sha256": "4fa4166b5d5cd834f576ac22b413d3fd9b77a04118a4f95a7ddf5f3e211bda50"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/01-agent-disclosure.png",
+        "sha256": "c6da3a8c0f88a5ca7ca21dbef35b8c2fed8343ef1128bc399bcaa7fb87bcde74"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/02-agent-enabled.png",
-        "sha256": "2568628d45e809a1e126bb48e273c28f68e76e63760cfe1abc4fb29b61eb7bc8"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/02-agent-enabled.png",
+        "sha256": "da23316ca8d13ab53b0a20895122da85885748c5d0b27d0e9258978db72b5c5f"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/03-summary.png",
-        "sha256": "e708cc60f8268d0c47dd5e67b79e7c3083b20c0b71cf85b0b933a1452623f29f"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/03-summary.png",
+        "sha256": "eb753a61db501775863135b9944ad2ef114af9406fed91956b1cfa65f3518d35"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/04-citation-open.png",
-        "sha256": "73265f774ff945650ed407d4244a80a754df306f0d658acc554e0b5562892132"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/04-citation-open.png",
+        "sha256": "5147c681952c33a2f640ee5cf1ba8ed9bc9e9d2b5ab2f3cb62e32d94bba55c81"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/05-agent-chat.png",
-        "sha256": "b1b6a1294a2df12270c93b59d31f1412f3041b9d125a342b8962e04068e4056a"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/05-agent-chat.png",
+        "sha256": "d7697f52339e4f1b6811c41aaebb46a95ff67b9052ffad9b32a6fafe77e97ff1"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/06-running.png",
-        "sha256": "63ee5563d7970552e299ef5dcef60df0cf0b25a241f0912ef8adcffad479def0"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/06-running.png",
+        "sha256": "04c436758620afa07e076873d89db00eaca9c3e752c9885c189d9be3bcfba99e"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/07-cancelled.png",
-        "sha256": "63ee5563d7970552e299ef5dcef60df0cf0b25a241f0912ef8adcffad479def0"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/07-cancelled.png",
+        "sha256": "eab676d46256ba0925ae8d92fcc373b7da9adc9016bac42e1005d32404d16fa6"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/08-agent-switch.png",
-        "sha256": "bbbab57cd0dde0e0f46e4658ccde81d7e5331ec794f42b22ecbbe4d3cad061dc"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/08-agent-switch.png",
+        "sha256": "ac40d97ad8aabdb9d2540c72239b643fe0a980752cc3111d50d52e527c499351"
       },
       {
-        "path": "/private/tmp/max-reader-final-verify/runs/final3-agent-summary-chat/evidence/agent-summary-chat/09-restart-running.png",
-        "sha256": "474a0bfb818fc4c1f9ebb65e36205cf4b103f3519b3bc789bc75d100949ffb88"
+        "path": "/private/tmp/max-reader-final-verify/runs/final4-agent-summary-chat/evidence/agent-summary-chat/09-restart-running.png",
+        "sha256": "8286a75844b823bfacc058eb2bafabf6cec87f49fabc1c27c4c52c0a72c1ff33"
       }
     ],
     "files": {
-      "agent-summary-chat/01-agent-disclosure.png": "4fa4166b5d5cd834f576ac22b413d3fd9b77a04118a4f95a7ddf5f3e211bda50",
-      "agent-summary-chat/02-agent-enabled.png": "2568628d45e809a1e126bb48e273c28f68e76e63760cfe1abc4fb29b61eb7bc8",
-      "agent-summary-chat/03-summary.png": "e708cc60f8268d0c47dd5e67b79e7c3083b20c0b71cf85b0b933a1452623f29f",
-      "agent-summary-chat/04-citation-open.png": "73265f774ff945650ed407d4244a80a754df306f0d658acc554e0b5562892132",
-      "agent-summary-chat/05-agent-chat.png": "b1b6a1294a2df12270c93b59d31f1412f3041b9d125a342b8962e04068e4056a",
-      "agent-summary-chat/06-running.png": "63ee5563d7970552e299ef5dcef60df0cf0b25a241f0912ef8adcffad479def0",
-      "agent-summary-chat/07-cancelled.png": "63ee5563d7970552e299ef5dcef60df0cf0b25a241f0912ef8adcffad479def0",
-      "agent-summary-chat/08-agent-switch.png": "bbbab57cd0dde0e0f46e4658ccde81d7e5331ec794f42b22ecbbe4d3cad061dc",
-      "agent-summary-chat/09-restart-running.png": "474a0bfb818fc4c1f9ebb65e36205cf4b103f3519b3bc789bc75d100949ffb88",
-      "agent-summary-chat/evidence.json": "10e3f37e715308b2b52fd7eec5099722b767da4ccb05ca433326588bbca55c31",
-      "agent-summary-chat/report.md": "4a644faea9404fb51f788f7e8a1822c238efcb5a8650359041af01e914bbfd38",
-      "app.log": "00910024549479cca9a681dc730a3365341d61972225b973296522d5611bb3a2",
-      "cleanup.json": "4a5edfb38b294a74160cef30df81e50f17396cf669c131d6e0c8f062553dc42f"
+      "agent-summary-chat/01-agent-disclosure.png": "c6da3a8c0f88a5ca7ca21dbef35b8c2fed8343ef1128bc399bcaa7fb87bcde74",
+      "agent-summary-chat/02-agent-enabled.png": "da23316ca8d13ab53b0a20895122da85885748c5d0b27d0e9258978db72b5c5f",
+      "agent-summary-chat/03-summary.png": "eb753a61db501775863135b9944ad2ef114af9406fed91956b1cfa65f3518d35",
+      "agent-summary-chat/04-citation-open.png": "5147c681952c33a2f640ee5cf1ba8ed9bc9e9d2b5ab2f3cb62e32d94bba55c81",
+      "agent-summary-chat/05-agent-chat.png": "d7697f52339e4f1b6811c41aaebb46a95ff67b9052ffad9b32a6fafe77e97ff1",
+      "agent-summary-chat/06-running.png": "04c436758620afa07e076873d89db00eaca9c3e752c9885c189d9be3bcfba99e",
+      "agent-summary-chat/07-cancelled.png": "eab676d46256ba0925ae8d92fcc373b7da9adc9016bac42e1005d32404d16fa6",
+      "agent-summary-chat/08-agent-switch.png": "ac40d97ad8aabdb9d2540c72239b643fe0a980752cc3111d50d52e527c499351",
+      "agent-summary-chat/09-restart-running.png": "8286a75844b823bfacc058eb2bafabf6cec87f49fabc1c27c4c52c0a72c1ff33",
+      "agent-summary-chat/evidence.json": "fa0a45dcc92e86999589fc0b140e3af86bef87953abc965457a6bc4e6251a3d5",
+      "agent-summary-chat/report.md": "a0cfe5ed102b15b4de0b22a1b6346bf6845a8b9beecdbe06b415d77ccecba234",
+      "app.log": "9c9594f76c1f3fee2e204e4000c0dc10c05a50cc52108d571aa6e8336e4eb2c4",
+      "cleanup.json": "2375fb7a877a086a551985f54eba58bc798744775ee4cb2706acbb0535cc57f8"
     },
     "problems": []
   }
