@@ -151,6 +151,9 @@ export const api = {
   relations(contentID: string): Promise<Relation[]> {
     return ReadingService.listRelations(contentID);
   },
+  item(id: string): Promise<Item> {
+    return ReaderService.getItem(id);
+  },
   createRelation(
     fromID: string,
     toID: string,

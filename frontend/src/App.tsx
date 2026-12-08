@@ -358,25 +358,6 @@ export function App() {
   }, [selectedId]);
 
   useEffect(() => {
-    const latest = agentState?.tasks?.[0];
-    if (!selectedId || latest?.kind !== "discover_relations" || latest.state !== "succeeded") {
-      return;
-    }
-    let cancelled = false;
-    api
-      .relations(selectedId)
-      .then((next) => {
-        if (!cancelled) {
-          setRelations(next);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [agentState?.tasks, selectedId]);
-
-  useEffect(() => {
     if (!selectedId || !agentState?.active) {
       return;
     }
@@ -687,6 +668,39 @@ export function App() {
       current.map((entry) => (entry.id === item.id ? item : entry)),
     );
   }, []);
+
+  // A completed relation task can create Tags, assign them, write relations, and
+  // change card counts. Reload all of it together so a new Agent Tag renders by
+  // name and the counts badge matches the stored relations.
+  const relationTaskID =
+    agentState?.tasks?.[0]?.kind === "discover_relations" && agentState?.tasks?.[0]?.state === "succeeded"
+      ? agentState.tasks[0].id
+      : "";
+  useEffect(() => {
+    if (!selectedId || !relationTaskID) {
+      return;
+    }
+    let cancelled = false;
+    Promise.all([
+      api.relations(selectedId),
+      api.assignments(selectedId),
+      api.tags(),
+      api.item(selectedId),
+    ])
+      .then(([nextRelations, nextAssignments, nextTags, nextItem]) => {
+        if (cancelled) {
+          return;
+        }
+        setRelations(nextRelations);
+        setAssignments(nextAssignments);
+        setTags(nextTags);
+        patchItem(nextItem);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [relationTaskID, selectedId, patchItem]);
 
   const onCaptured = useCallback(
     (result: CaptureResult) => {

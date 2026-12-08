@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import type { AgentCitation, Assignment, Item, Relation, Tag } from "../mygo";
 import { hostLabel, readingTime, relativeTime, typeLabel } from "../format";
 import { ExtractionBadge } from "./ExtractionBadge";
 import { ReadingControls } from "./ReadingControls";
 import { TagChips } from "./TagChips";
+
+const RELATION_ROWS = 4;
 
 type Props = {
   item: Item | null;
@@ -52,6 +55,7 @@ export function DetailPanel({
   onOpenRelationCitation,
   agentPanel,
 }: Props) {
+  const [showAllRelations, setShowAllRelations] = useState(false);
   if (!item) {
     return (
       <aside className="detail-panel" aria-label="Item details">
@@ -79,6 +83,9 @@ export function DetailPanel({
       </aside>
     );
   }
+  // Keep Related compact. Anything past the fourth row stays reachable through
+  // an explicit control, so a pinned relation never drops out of the panel.
+  const visibleRelations = showAllRelations ? relations : relations.slice(0, RELATION_ROWS);
   return (
     <aside className="detail-panel" aria-label="Item details">
       <p className="eyebrow">Details</p>
@@ -182,7 +189,7 @@ export function DetailPanel({
           </p>
         ) : (
           <ul className="relation-list">
-            {relations.slice(0, 4).map((relation) => {
+            {visibleRelations.map((relation) => {
               const targetID = relation.fromId === item.id ? relation.toId : relation.fromId;
               const targetTitle = relation.fromId === item.id ? relation.toTitle : relation.fromTitle;
               const quotes =
@@ -248,6 +255,19 @@ export function DetailPanel({
               );
             })}
           </ul>
+        )}
+        {relations.length > RELATION_ROWS && (
+          <button
+            type="button"
+            className="ghost small"
+            data-action="detail-relations-more"
+            aria-expanded={showAllRelations}
+            onClick={() => setShowAllRelations((current) => !current)}
+          >
+            {showAllRelations
+              ? "Show fewer connections"
+              : `View all ${relations.length} connections`}
+          </button>
         )}
       </section>
 
