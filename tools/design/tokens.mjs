@@ -42,7 +42,7 @@ const COLORS = [
   ["ring", black(0.2), black(0.03)],
   ["ink", neutral(0.979), neutral(0.276)],
   ["ink-secondary", neutral(0.87), neutral(0.37)],
-  ["ink-muted", neutral(0.633), neutral(0.542)],
+  ["ink-muted", neutral(0.65), neutral(0.52)],
   ["ink-subtle", neutral(0.5), neutral(0.66)],
   ["primary", accent(0.567), accent(0.567)],
   ["primary-hover", accent(0.62), accent(0.52)],
@@ -76,6 +76,20 @@ const CONTRAST = [
   ["danger", "canvas", 4.5],
   ["danger", "surface-panel", 4.5],
 ];
+
+// The sidebar is a translucent tint over the native vibrancy material, so its rendered
+// colour is not a token. These are the pixels measured on screen (screencapture -l,
+// dark-1440 and light-1440 today.screen.png); text on the sidebar must clear 4.5:1 on them.
+const MEASURED = [
+  ["ink-muted", "sidebar as rendered", { dark: "#252526", light: "#ebecee" }, 4.5],
+  ["ink", "sidebar as rendered", { dark: "#252526", light: "#ebecee" }, 4.5],
+];
+
+function hexLuminance(value) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 const STATIC = {
   "font-ui": 'system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif',
@@ -246,6 +260,17 @@ function problems() {
       report.push(`${theme.padEnd(5)} ${fg} on ${bg}: ${ratio.toFixed(2)} (floor ${floor})`);
       if (ratio < floor) {
         found.push(`${theme} ${fg} on ${bg} is ${ratio.toFixed(2)}, below ${floor}`);
+      }
+    }
+  }
+  for (const [fg, label, pixels, floor] of MEASURED) {
+    for (const theme of ["dark", "light"]) {
+      const a = luminance(byName[fg][theme]);
+      const b = hexLuminance(pixels[theme]);
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      report.push(`${theme.padEnd(5)} ${fg} on ${label} ${pixels[theme]}: ${ratio.toFixed(2)} (floor ${floor})`);
+      if (ratio < floor) {
+        found.push(`${theme} ${fg} on ${label} ${pixels[theme]} is ${ratio.toFixed(2)}, below ${floor}`);
       }
     }
   }

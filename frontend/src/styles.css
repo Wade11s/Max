@@ -336,7 +336,7 @@ kbd {
 .sidebar-foot {
   margin-top: auto;
   padding: 0 var(--space-3);
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   font-size: var(--text-micro);
   line-height: var(--leading-relaxed);
 }
@@ -533,7 +533,7 @@ kbd {
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-1);
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   font-size: var(--text-mini);
 }
 
@@ -817,7 +817,7 @@ textarea::placeholder {
 }
 
 .dot {
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
 }
 
 .card-foot {
@@ -987,7 +987,7 @@ textarea::placeholder {
 .detail-url {
   margin-top: var(--space-5);
   overflow: hidden;
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   font-family: var(--font-mono);
   font-size: var(--text-micro);
   text-overflow: ellipsis;
@@ -1122,7 +1122,7 @@ textarea::placeholder {
   margin: var(--space-8) 0 var(--space-4);
   padding-top: var(--space-3);
   border-top: var(--hairline-width) solid var(--hairline);
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   font-size: var(--text-micro);
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-caps);
@@ -1239,7 +1239,7 @@ textarea::placeholder {
 
 .dialog-hint {
   margin-top: var(--space-5);
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   font-size: var(--text-micro);
   line-height: var(--leading-relaxed);
 }
@@ -1751,7 +1751,7 @@ textarea::placeholder {
 }
 
 .note-meta {
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   font-size: var(--text-micro);
 }
 
