@@ -250,7 +250,7 @@ func (s *session) prompt(ctx context.Context, sid acp.SessionId, deadline time.T
 					"fx returned an unsupported stop reason %q", res.response.StopReason)
 			}
 		case <-ctxDone:
-			stop(false)
+			stop(ctx.Err() == context.DeadlineExceeded)
 		case <-totalDone:
 			stop(true)
 		case <-graceDone:

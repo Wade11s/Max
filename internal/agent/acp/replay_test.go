@@ -608,11 +608,41 @@ func TestDeadlines(t *testing.T) {
 	})
 }
 
+func TestSpawnEnvSetsTheTargetAndInheritsTheRest(t *testing.T) {
+	t.Setenv("MAX_READER_ACP_TEST_SENTINEL", "kept")
+	t.Setenv("FX_PROVIDER", "stale-provider")
+	t.Setenv("FX_MODEL", "stale-model")
+	for name, target := range map[string]agent.Target{
+		"pinned target":       {Provider: targetProvider, Model: targetModel},
+		"another pinned pair": {Provider: "another-provider", Model: "another-model"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			effective := map[string]string{}
+			for _, entry := range spawnEnv(target) {
+				if key, value, ok := strings.Cut(entry, "="); ok {
+					effective[key] = value
+				}
+			}
+			if got := effective["FX_PROVIDER"]; got != target.Provider {
+				t.Fatalf("FX_PROVIDER = %q, want %q", got, target.Provider)
+			}
+			if got := effective["FX_MODEL"]; got != target.Model {
+				t.Fatalf("FX_MODEL = %q, want %q", got, target.Model)
+			}
+			if got := effective["MAX_READER_ACP_TEST_SENTINEL"]; got != "kept" {
+				t.Fatalf("inherited sentinel = %q", got)
+			}
+		})
+	}
+}
+
 func TestRunSpawnsOneProcessWithTheTargetEnvironment(t *testing.T) {
 	if _, err := os.Stat(os.Args[0]); err != nil {
 		t.Skip("test binary is not available")
 	}
 	t.Setenv(helperEnv, "1")
+	t.Setenv("FX_PROVIDER", "stale-provider")
+	t.Setenv("FX_MODEL", "stale-model")
 	workRoot := t.TempDir()
 	transport, err := New(Config{
 		Binary:   os.Args[0],
