@@ -121,15 +121,15 @@ func (r *Reader) packAgentContext(ctx context.Context, view ItemView, task domai
 		if err != nil {
 			return agent.ContextPack{}, err
 		}
-		turns := make([]agent.Turn, 0, AgentHistoryTurns)
+		turns := make([]agent.Turn, 0, len(history))
 		for _, message := range history {
 			if message.TaskID == task.ID {
 				continue
 			}
 			turns = append(turns, agent.Turn{Role: string(message.Role), Text: truncateRunes(message.Text, AgentNoteRunes)})
-			if len(turns) == AgentHistoryTurns {
-				break
-			}
+		}
+		if len(turns) > AgentHistoryTurns {
+			turns = turns[len(turns)-AgentHistoryTurns:]
 		}
 		pack.History = turns
 	}
