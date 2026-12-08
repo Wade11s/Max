@@ -43,7 +43,8 @@ const COLORS = [
   ["ink", neutral(0.979), neutral(0.276)],
   ["ink-secondary", neutral(0.87), neutral(0.37)],
   ["ink-muted", neutral(0.65), neutral(0.52)],
-  ["ink-subtle", neutral(0.5), neutral(0.66)],
+  // Disabled, placeholder and icon-only controls: 3:1 (non-text) on every surface.
+  ["ink-subtle", neutral(0.53), neutral(0.63)],
   ["primary", accent(0.567), accent(0.567)],
   // White text must clear 4.5:1 on hover and press too, so the dark ramp darkens on
   // interaction instead of lightening as Linear's #828fff does (white on it is ~3.3:1).
@@ -72,6 +73,8 @@ const CONTRAST = [
   ["ink-muted", "surface-panel", 4.5],
   ["ink-muted", "surface-overlay", 4.5],
   ["ink-subtle", "canvas", 3],
+  ["ink-subtle", "surface-panel", 3],
+  ["ink-subtle", "surface-overlay", 3],
   ["primary-ink", "canvas", 4.5],
   ["primary-ink", "surface-panel", 4.5],
   ["on-primary", "primary", 4.5],
