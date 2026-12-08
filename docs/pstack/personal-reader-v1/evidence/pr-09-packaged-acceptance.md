@@ -120,4 +120,5 @@ File sizes, hashes, and the complete copied set are in [`pr-09/manifest.json`](p
 - The corpus is served from a local fixture host because raw fixtures are not redistributable and live collection is quota-limited. Fetch, parse, sanitize, dedup, and persistence are the production paths.
 - The PDFium check imports a generated one-page PDF because the PR-03 100-page fixture is outside this worktree. The bundle asset is hash-pinned to go-pdfium.
 - Relation output validation is stochastic. A model can quote a candidate passage outside the supplied blocks, or propose deleting an unknown Tag. The driver records attempts and retries; no validator was weakened. The final corpus run succeeded on its first pair, and the final fx later-version run succeeded on its first attempt.
+- One intermediate Pi agent drive timed out waiting for its fifth Summary sample and was rerun at the same app SHA; the recorded final Pi run passed 67 checks. One intermediate fx relations drive failed the later-version output validation and was rerun; the recorded final fx run passed 45 checks.
 - The fx auth-failure path is still replayed only, because this machine is already signed in.
