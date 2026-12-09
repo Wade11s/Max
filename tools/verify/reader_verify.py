@@ -3003,6 +3003,29 @@ def journey_agent(ctx: DriveContext) -> dict:
     stream_text = app.text("[data-action='agent-chat-stream']")
     ctx.check("final_json" not in stream_text and '{"' not in stream_text,
               "the streamed answer shows no envelope syntax", stream_text[:160])
+    # The streaming row sits below Summary in the detail panel; without this the
+    # screenshot shows only the Running card and not the state it claims to record.
+    streamed = ""
+    deadline = time.perf_counter() + 60
+    while time.perf_counter() < deadline:
+        live = app.go("AgentService.State", item_id, timeout=30).get("active") or {}
+        streamed = live.get("streamText") or ""
+        if len(streamed) >= 8 or not live:
+            break
+        time.sleep(0.5)
+    ctx.check(len(streamed) >= 8, "the running Chat streams answer text before it finishes", streamed[:120])
+    if streamed:
+        app.wait("(document.querySelector('[data-action=\"agent-chat-stream\"] p:not(.muted-copy)')"
+                 "?.textContent || '').length > 0", lambda value: value is True, 10, "streamed text rendered")
+        ctx.check("final_json" not in streamed and '{"' not in streamed,
+                  "the streamed service text holds no envelope syntax", streamed[:120])
+    app.eval("document.querySelector('[data-action=\"agent-chat-stream\"]')"
+             ".scrollIntoView({block: 'center'})")
+    time.sleep(0.4)
+    ctx.check(app.eval(
+        "(() => { const r = document.querySelector('[data-action=\"agent-chat-stream\"]').getBoundingClientRect();"
+        " return r.top >= 0 && r.bottom <= innerHeight; })()") is True,
+              "the streaming answer is on screen when 06-running.png is taken")
     ctx.shot("06-running.png")
     app.click("[data-action='agent-cancel']")
     state = wait_agent(
