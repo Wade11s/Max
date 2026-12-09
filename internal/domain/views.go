@@ -139,13 +139,17 @@ func ValidateStaleDays(days int) error {
 	return nil
 }
 
-// WeekStart returns Monday 00:00 UTC of the week that holds now.
+// WeekStart returns Monday 00:00 in the caller's local timezone.
 func WeekStart(now time.Time) time.Time {
-	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	loc := now.Location()
+	local := now.In(loc)
+	day := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
 	offset := (int(day.Weekday()) + 6) % 7
 	return day.AddDate(0, 0, -offset)
 }
 
 func DayStart(when time.Time) time.Time {
-	return time.Date(when.Year(), when.Month(), when.Day(), 0, 0, 0, 0, time.UTC)
+	loc := when.Location()
+	local := when.In(loc)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
 }

@@ -452,6 +452,42 @@ describe("real DOM regressions", () => {
     expect(container.querySelector("[data-cited='true']")).not.toBeNull();
   });
 
+  it("expands a collapsed run of empty Timeline weeks", () => {
+    const timeline: TimelineData = {
+      mode: "acquisition",
+      from: "2026-02-09T00:00:00Z",
+      to: "2026-02-16T00:00:00Z",
+      weeks: [
+        { start: "2026-02-09T00:00:00Z", saved: 1, remaining: 1, days: [{ day: "2026-02-09T00:00:00Z", saved: 1, remaining: 1, entries: [{ item, day: "2026-02-09T00:00:00Z" }] }] },
+        { start: "2026-02-02T00:00:00Z", saved: 0, remaining: 0, days: [] },
+        { start: "2026-01-26T00:00:00Z", saved: 0, remaining: 0, days: [] },
+      ],
+      completion: [],
+      hasMore: false,
+    };
+    render(
+      <TimelineView
+        timeline={timeline}
+        mode="acquisition"
+        weeks={4}
+        loading={false}
+        onMode={() => {}}
+        onWeeks={() => {}}
+        onLoadMore={() => {}}
+        onOpen={() => {}}
+        onSelect={() => {}}
+        selectedId={null}
+        onCapture={() => {}}
+      />,
+    );
+    const toggle = container.querySelector<HTMLButtonElement>("[data-empty-run-toggle]");
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelectorAll("[data-empty-week]")).toHaveLength(0);
+    act(() => toggle?.click());
+    expect(container.querySelectorAll("[data-empty-week]")).toHaveLength(2);
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("renders every acquisition entry and no acquisition Load more", () => {
     const entries = Array.from({ length: 130 }, (_, index) => ({
       item: { ...item, id: `ci_${index}`, title: `Item ${index}` },
@@ -517,6 +553,7 @@ describe("DetailPanel related reading", () => {
     onAssignTag: () => {},
     onRemoveTag: () => {},
     onManageTags: () => {},
+    onOpenAgent: () => {},
     onOpenRelation: () => {},
     onPinRelation: () => {},
     onDismissRelation: () => {},

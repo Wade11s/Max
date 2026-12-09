@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { CompletionEntry, TimelineView as TimelineData } from "../mygo";
 import {
   completionLabel,
@@ -42,6 +43,37 @@ function groupCompletion(entries: CompletionEntry[]): { start: string; entries: 
     }
   }
   return groups;
+}
+
+function EmptyWeeks({
+  weeks,
+}: {
+  weeks: TimelineData["weeks"];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="timeline-week empty-run" data-empty-weeks>
+      <button
+        type="button"
+        className="ghost"
+        data-empty-run-toggle
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? "Hide" : "Show"} {weeks.length} weeks with no captures · {formatWeek(weeks[0]!.start)} – {formatWeek(weeks[weeks.length - 1]!.start)}
+      </button>
+      {open && (
+        <div className="empty-week-list">
+          {weeks.map((week) => (
+            <div key={week.start} data-empty-week={week.start}>
+              <p className="eyebrow">Week of {formatWeek(week.start)}</p>
+              <p className="muted-copy">No captures this week.</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function TimelineView({
@@ -109,7 +141,25 @@ export function TimelineView({
         </div>
       ) : mode === "acquisition" ? (
         <div className="timeline-weeks">
-          {(timeline?.weeks ?? []).map((week) => (
+          {(timeline?.weeks ?? []).map((week, index, all) => {
+            if (!week) {
+              return null;
+            }
+            const empty = week.saved === 0;
+            if (empty) {
+              const start = index;
+              let end = index;
+              while (end + 1 < all.length && all[end + 1]!.saved === 0) {
+                end++;
+              }
+              return (
+                <EmptyWeeks
+                  key={week.start}
+                  weeks={all.slice(start, end + 1)}
+                />
+              );
+            }
+            return (
             <section className="timeline-week" key={week.start} data-week={week.start}>
               <header>
                 <div>
@@ -157,7 +207,8 @@ export function TimelineView({
                 {week.days.length === 0 && <p className="muted-copy">No captures this week.</p>}
               </div>
             </section>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="timeline-weeks">

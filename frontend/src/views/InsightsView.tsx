@@ -24,7 +24,7 @@ function weekLabel(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? iso
-    : d.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
+    : d.toLocaleDateString("en", { month: "short", day: "numeric" });
 }
 
 function WeeklyFlow({ weeks }: { weeks: InsightsData["weeks"] }) {

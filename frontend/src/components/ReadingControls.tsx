@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Item } from "../mygo";
 import { completionLabel, progressLabel, readingStateLabel } from "../format";
 
@@ -27,6 +27,8 @@ export function ReadingControls({
 }: Props) {
   const finished = item.readingState === "finished";
   const root = useRef<HTMLDivElement>(null);
+  const [progressOpen, setProgressOpen] = useState(false);
+  const progress = Math.round(item.progressBps / 100);
   // Finish and Reopen replace the pressed button. When that drops focus to the
   // body, move it to the button that took its place.
   const pressed = useRef(false);
@@ -81,18 +83,37 @@ export function ReadingControls({
         {!finished && (
           <>
             <span className="progress-steps">
-              {PROGRESS_STEPS.map((bps) => (
-                <button
-                  key={bps}
-                  type="button"
-                  className="ghost small"
-                  data-action={`progress-${bps / 100}`}
-                  disabled={busy}
-                  onClick={() => onProgress(bps)}
-                >
-                  {bps / 100}%
-                </button>
-              ))}
+              <button
+                type="button"
+                className="ghost small"
+                data-action="progress-menu"
+                aria-haspopup="menu"
+                aria-expanded={progressOpen}
+                disabled={busy}
+                onClick={() => setProgressOpen((value) => !value)}
+              >
+                Progress {progress}% ▾
+              </button>
+              {progressOpen && (
+                <span className="progress-menu" role="menu" aria-label="Reading progress">
+                  {PROGRESS_STEPS.map((bps) => (
+                    <button
+                      key={bps}
+                      type="button"
+                      role="menuitem"
+                      className="ghost small"
+                      data-action={`progress-${bps / 100}`}
+                      disabled={busy}
+                      onClick={() => {
+                        onProgress(bps);
+                        setProgressOpen(false);
+                      }}
+                    >
+                      Set {bps / 100}%
+                    </button>
+                  ))}
+                </span>
+              )}
             </span>
             <span className="control-group finish-group">
               <button

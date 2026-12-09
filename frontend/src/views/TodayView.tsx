@@ -185,6 +185,7 @@ export function TodayView({
                   </p>
                 </div>
                 <div className="today-actions">
+                  <div className="today-secondary-actions">
                   <button
                     type="button"
                     className="secondary small"
@@ -197,6 +198,7 @@ export function TodayView({
                   >
                     {entry.item.shortlisted ? "Unshortlist" : "Shortlist"}
                   </button>
+                  </div>
                   <button
                     type="button"
                     className="ghost small"
