@@ -1,2 +1,2 @@
 object	kind	created_ts	deleted_ts	delete_evidence
-https://linear.app/wade11/agent/e0b8d3bc-58e7-4f0c-94e8-b97ce3d3bbf0	linear agent chat	2026-12-09T05:08:03.062Z		
+https://linear.app/wade11/agent/e0b8d3bc-58e7-4f0c-94e8-b97ce3d3bbf0	linear agent chat	2026-12-09T05:08:03.062Z	2026-12-09T08:10:38.802Z	Chat options > Delete > confirm "Delete chat?"; reload of the URL shows "Chat not found"; Chat history no longer lists "WADE 团队 Backlog issue 数量及编号查询" (both prompts lived in this one chat); scripts .scratch/ui-polish/linear/delete-chat-{1,2}.mjs, shot shots/after-delete.png

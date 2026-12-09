@@ -1,0 +1,56 @@
+{
+ "dark-today": {
+  "A": "linear",
+  "B": "old",
+  "C": "round3",
+  "D": "previous-graft"
+ },
+ "dark-reader-mixed": {
+  "A": "linear",
+  "B": "old",
+  "C": "previous-graft",
+  "D": "round3"
+ },
+ "dark-library": {
+  "A": "old",
+  "B": "linear",
+  "C": "round3",
+  "D": "previous-graft"
+ },
+ "dark-capture-dialog": {
+  "A": "round3",
+  "B": "linear",
+  "C": "previous-graft",
+  "D": "old"
+ },
+ "light-today": {
+  "A": "previous-graft",
+  "B": "old",
+  "C": "round3"
+ },
+ "light-reader-mixed": {
+  "A": "previous-graft",
+  "B": "round3",
+  "C": "old"
+ },
+ "light-library": {
+  "A": "round3",
+  "B": "previous-graft",
+  "C": "old"
+ },
+ "light-capture-dialog": {
+  "A": "round3",
+  "B": "previous-graft",
+  "C": "old"
+ },
+ "pairs": {
+  "chart": {
+   "A": "linear",
+   "B": "round3"
+  },
+  "agent-streaming": {
+   "A": "round3",
+   "B": "linear"
+  }
+ }
+}
