@@ -1,0 +1,35 @@
+---
+title: "Capture dialog as built (88ca9e2)"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks FocusReturnsToTrigger
+    lg1: Path to the FocusReturnsToTrigger bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: Closed
+  s1: Open, empty
+  s2: Closed, focus lost
+  s3: Open, URL typed
+  s4: Open, error shown
+  s5: Capturing
+  s6: Captured, on Inbox
+  [*] --> s0
+  s0 --> s1: you press Capture or Cmd-N
+  s1 --> s2: you press Escape or Close
+  s1 --> s3: you type a URL
+  s1 --> s4: you submit with no URL
+  s2 --> s1: you press Capture or Cmd-N
+  s3 --> s2: you press Escape or Close
+  s3 --> s5: you submit
+  s4 --> s2: you press Escape or Close
+  s4 --> s5: you submit
+  s5 --> s6: the capture succeeds
+  s5 --> s4: the capture fails
+  s6 --> s1: you press Capture or Cmd-N
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s2 breaks
+  class s2 bugPath

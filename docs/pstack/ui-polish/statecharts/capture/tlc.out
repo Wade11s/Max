@@ -1,0 +1,42 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Warning: Please run the Java VM which executes TLC with a throughput optimized garbage collector by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 0 and seed 7622854242981960444 with 1 worker on 8 cores with 4096MB heap and 64MB offheap memory [pid: 1419] (Mac OS X 27.2.1 aarch64, Eclipse Adoptium 25.0.5.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /private/tmp/ui-polish-sc/capture/Capture.tla
+Parsing file /private/var/folders/st/mclynzq1739d20ft0npp79gr0000gn/T/statechart-5V1Mbs/statechart-y2Ebqq/tmp-verdict-1/Naturals.tla
+Semantic processing of module Naturals
+Semantic processing of module Capture
+Starting... (2026-12-09 13:26:42)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 13:26:42.
+Error: Invariant FocusReturnsToTrigger is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ focus = "trigger"
+/\ inflight = 0
+/\ dlg = "closed"
+/\ err = FALSE
+/\ submits = 0
+/\ url = "empty"
+
+State 2: <YouOpen line 9, col 12 to line 9, col 132 of module Capture>
+/\ focus = "url"
+/\ inflight = 0
+/\ dlg = "open"
+/\ err = FALSE
+/\ submits = 0
+/\ url = "empty"
+
+State 3: <YouCancel line 16, col 14 to line 16, col 109 of module Capture>
+/\ focus = "shell"
+/\ inflight = 0
+/\ dlg = "closed"
+/\ err = FALSE
+/\ submits = 0
+/\ url = "empty"
+
+5 states generated, 5 distinct states found, 2 states left on queue.
+The depth of the complete state graph search is 3.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 1 and the 95th percentile is 1).
+Finished in 00s at (2026-12-09 13:26:42)
+

@@ -1,0 +1,76 @@
+---
+title: "Agent Summary and Chat as built (88ca9e2)"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks FailedChatCanBeRetried or OneCancelPerTask or QuestionKeptOnRejectedSubmit in some cases
+    lg1: Path to the FailedChatCanBeRetried or OneCancelPerTask or QuestionKeptOnRejectedSubmit bug
+  }
+  class lg0 mayBreak
+  class lg1 bugPath
+  s0: Disclosure not confirmed
+  s1: Idle
+  s2: Composing (IME)
+  s3: Question typed
+  s4: Submitting
+  s5: Running, waiting
+  s6: Failed
+  s7: Interrupted by restart
+  s8: Running, cancel sent
+  s9: First text arrived
+  s10: Cancelled
+  s11: Done
+  s12: Done, partial coverage
+  [*] --> s0
+  s0 --> s1: you confirm the disclosure
+  s1 --> s2: you start typing pinyin
+  s2 --> s3: you press Enter to pick a candidate
+  s3 --> s4: you press Ask
+  s4 --> s5: the task is queued
+  s4 --> s1: the submit fails
+  s5 --> s6: the Agent fails
+  s5 --> s7: the app restarts
+  s5 --> s8: you press Cancel
+  s5 --> s9: the first text arrives
+  s8 --> s10: the cancel returns
+  s8 --> s7: the app restarts
+  s8 --> s6: the Agent fails
+  s8 --> s8: you press Cancel
+  s9 --> s6: the Agent fails
+  s9 --> s7: the app restarts
+  s9 --> s11: the answer arrives
+  s9 --> s8: you press Cancel
+  s9 --> s12: a partial answer arrives
+  s8 --> s11: the answer arrives
+  s8 --> s12: a partial answer arrives
+  s6 --> s4: you press Ask
+  s7 --> s4: you press Ask
+  s4 --> s6: the submit fails
+  s4 --> s7: the submit fails
+  s10 --> s4: you press Ask
+  s11 --> s4: you press Ask
+  s12 --> s4: you press Ask
+  s4 --> s10: the submit fails
+  s4 --> s11: the submit fails
+  s4 --> s12: the submit fails
+  classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:2.5px,color:#b85a06
+  class s0 bugPath
+  class s1 mayBreak
+  class s1 bugPath
+  class s2 mayBreak
+  class s2 bugPath
+  class s3 mayBreak
+  class s3 bugPath
+  class s4 mayBreak
+  class s4 bugPath
+  class s5 mayBreak
+  class s5 bugPath
+  class s6 mayBreak
+  class s6 bugPath
+  class s7 mayBreak
+  class s8 mayBreak
+  class s8 bugPath
+  class s9 mayBreak
+  class s10 mayBreak
+  class s11 mayBreak
+  class s12 mayBreak

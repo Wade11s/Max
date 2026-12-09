@@ -1,0 +1,3 @@
+export const title = "Capture dialog as built (88ca9e2)";
+export const state = (v) => v.dlg === "closed" ? (v.focus === "shell" ? "Closed, focus lost" : v.focus === "inbox" ? "Captured, on Inbox" : "Closed") : v.dlg === "busy" ? "Capturing" : v.err ? "Open, error shown" : v.url === "typed" ? "Open, URL typed" : "Open, empty";
+export const step = (a, f, t) => ({ YouOpen: "you press Capture or Cmd-N", YouType: "you type a URL", YouSubmit: "you submit", YouSubmitEmpty: "you submit with no URL", YouEscapeWhileBusy: "you press Escape while capturing (ignored)", CaptureSucceeds: "the capture succeeds", CaptureFails: "the capture fails", YouCancel: "you press Escape or Close" }[a] ?? a);

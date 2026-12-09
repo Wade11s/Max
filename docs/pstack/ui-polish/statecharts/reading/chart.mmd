@@ -1,0 +1,35 @@
+---
+title: "Reading controls and finish as built (88ca9e2)"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks FocusStaysInControls
+    lg1: Path to the FocusStaysInControls bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: Unread
+  s1: Reading, saving
+  s2: Finished, saving, focus lost
+  s3: Reading
+  s4: Finished, focus lost
+  s5: Reading, saving, focus lost
+  s6: Reading, focus lost
+  [*] --> s0
+  s0 --> s1: you set progress
+  s0 --> s2: you press Finish
+  s1 --> s3: the save returns
+  s2 --> s4: the save returns
+  s3 --> s1: you set progress
+  s3 --> s2: you press Finish
+  s4 --> s5: you press Reopen
+  s5 --> s6: the save returns
+  s6 --> s2: you press Finish
+  s6 --> s5: you set progress
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s2 breaks
+  class s2 bugPath
+  class s4 breaks
+  class s5 breaks
+  class s6 breaks

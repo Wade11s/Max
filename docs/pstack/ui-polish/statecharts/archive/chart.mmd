@@ -1,0 +1,28 @@
+---
+title: "Archive and Undo toast as built (88ca9e2)"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks FocusReturnsAfterUndo or UndoWins in some cases
+    lg1: Path to the FocusReturnsAfterUndo or UndoWins bug
+  }
+  class lg0 mayBreak
+  class lg1 bugPath
+  s0: In library
+  s1: In library, Undo shown
+  s2: Archived, Undo shown
+  s3: Archived
+  [*] --> s0
+  s0 --> s1: you press Archive
+  s1 --> s0: you press Undo or the toast times out
+  s1 --> s2: the archive call lands
+  s0 --> s0: the unarchive call lands
+  s0 --> s3: the archive call lands
+  s2 --> s3: you press Undo or the toast times out
+  s3 --> s0: the unarchive call lands
+  classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:2.5px,color:#b85a06
+  class s0 mayBreak
+  class s0 bugPath
+  class s1 bugPath
+  class s3 mayBreak
+  class s3 bugPath

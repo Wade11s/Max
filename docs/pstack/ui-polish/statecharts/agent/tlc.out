@@ -1,0 +1,90 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Warning: Please run the Java VM which executes TLC with a throughput optimized garbage collector by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 0 and seed -1485795674093313943 with 1 worker on 8 cores with 4096MB heap and 64MB offheap memory [pid: 44516] (Mac OS X 27.2.1 aarch64, Eclipse Adoptium 25.0.5.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /private/tmp/ui-polish-sc/agent/AgentFull.tla
+Parsing file /private/var/folders/st/mclynzq1739d20ft0npp79gr0000gn/T/statechart-7o8kOw/statechart-hCSZYp/tmp-verdict-1/Naturals.tla
+Semantic processing of module Naturals
+Semantic processing of module AgentFull
+Starting... (2026-12-09 13:25:11)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 13:25:12.
+Error: Invariant QuestionKeptOnRejectedSubmit is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ cancels = 0
+/\ input = "empty"
+/\ task = "none"
+/\ sentByEnterWhileComposing = FALSE
+/\ working = FALSE
+/\ call = "idle"
+/\ firstText = FALSE
+/\ ack = FALSE
+/\ partial = FALSE
+/\ lost = FALSE
+
+State 2: <YouEnable line 17, col 14 to line 17, col 131 of module AgentFull>
+/\ cancels = 0
+/\ input = "empty"
+/\ task = "none"
+/\ sentByEnterWhileComposing = FALSE
+/\ working = FALSE
+/\ call = "idle"
+/\ firstText = FALSE
+/\ ack = TRUE
+/\ partial = FALSE
+/\ lost = FALSE
+
+State 3: <YouStartComposing line 18, col 22 to line 19, col 100 of module AgentFull>
+/\ cancels = 0
+/\ input = "composing"
+/\ task = "none"
+/\ sentByEnterWhileComposing = FALSE
+/\ working = FALSE
+/\ call = "idle"
+/\ firstText = FALSE
+/\ ack = TRUE
+/\ partial = FALSE
+/\ lost = FALSE
+
+State 4: <YouPressEnterComposing line 21, col 27 to line 22, col 100 of module AgentFull>
+/\ cancels = 0
+/\ input = "typed"
+/\ task = "none"
+/\ sentByEnterWhileComposing = FALSE
+/\ working = FALSE
+/\ call = "idle"
+/\ firstText = FALSE
+/\ ack = TRUE
+/\ partial = FALSE
+/\ lost = FALSE
+
+State 5: <YouAsk line 23, col 11 to line 24, col 92 of module AgentFull>
+/\ cancels = 0
+/\ input = "typed"
+/\ task = "none"
+/\ sentByEnterWhileComposing = FALSE
+/\ working = TRUE
+/\ call = "submit"
+/\ firstText = FALSE
+/\ ack = TRUE
+/\ partial = FALSE
+/\ lost = FALSE
+
+State 6: <SubmitRejected line 27, col 19 to line 28, col 79 of module AgentFull>
+/\ cancels = 0
+/\ input = "empty"
+/\ task = "none"
+/\ sentByEnterWhileComposing = FALSE
+/\ working = FALSE
+/\ call = "idle"
+/\ firstText = FALSE
+/\ ack = TRUE
+/\ partial = FALSE
+/\ lost = TRUE
+
+7 states generated, 7 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 6.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 1 and the 95th percentile is 1).
+Finished in 00s at (2026-12-09 13:25:12)
+

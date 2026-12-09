@@ -4,7 +4,7 @@
 - [x] 02 ego-lite driver found and docs read - done means: a scripted Linear page read returns DOM (done 2026-12-09T05:03:14Z: ego-browser nodejs; space 5; snapshot of /wade11/agent returned DOM)
 - [x] 03 Linear capture appended to linear-reference.md (interactions, charts, AI) with created-object ledger (done 2026-12-09T05:11:30Z: ledger has 1 object pending deletion)
 - [x] 04 interaction-inventory script + docs/pstack/ui-polish/interaction-inventory.md (done 2026-12-09T05:19:56Z)
-- [ ] 05 statecharts for Capture, Agent, Reading, Archive/Undo, Tags with unhandled transitions + line refs
+- [x] 05 statecharts for Capture, Agent, Reading, Archive/Undo, Tags with unhandled transitions + line refs (done 2026-12-09T05:27:10Z)
 - [ ] 06 path-count baseline script + raw output
 - [ ] 07 layout audit baseline at 1440/1024 x light/dark
 - [ ] 08 macOS Mail/Notes/Reminders behavior notes

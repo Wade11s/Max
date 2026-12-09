@@ -1,0 +1,33 @@
+---
+title: "Tag merge, undo and delete as built (88ca9e2)"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks FocusReturnsToTrigger
+    lg1: Path to the FocusReturnsToTrigger bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: Closed
+  s1: Open
+  s2: Delete armed
+  s3: Working
+  s4: Closed, focus lost
+  [*] --> s0
+  s0 --> s1: you press Manage tags
+  s1 --> s2: you press Delete
+  s1 --> s3: you merge two tags or you undo the merge
+  s1 --> s4: you press Escape or Close
+  s2 --> s3: you confirm Delete or you merge two tags or you undo the merge
+  s2 --> s4: you press Escape or Close
+  s3 --> s1: the call returns
+  s3 --> s4: you press Escape or Close
+  s4 --> s1: you press Manage tags
+  s3 --> s2: the call returns
+  s4 --> s2: you press Manage tags
+  s4 --> s3: you press Manage tags
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s4 breaks
+  class s4 bugPath
