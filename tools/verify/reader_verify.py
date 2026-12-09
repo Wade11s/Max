@@ -1618,6 +1618,7 @@ def journey_reader(ctx: DriveContext) -> dict:
               "Reader renders the normalized article text")
     ctx.shot("01-reader-open.png")
 
+    click_enabled(app, "[data-action='progress-menu']", "progress menu opens")
     app.click("[data-action='progress-50']")
     progress = H.wait_api(
         app,
@@ -2342,6 +2343,42 @@ def journey_corpus(ctx: DriveContext) -> dict:
               "Insights takes the full width without the item detail panel", layout)
     ctx.shot("13-insights.png")
 
+    app.goto("#/library")
+    app.wait("!!document.querySelector('.item-card')", lambda value: value is True, 20, "library for sidebar")
+    app.click(".sidebar-toggle")
+    app.wait("document.querySelector('.app-shell').dataset.sidebar === 'collapsed'",
+             lambda value: value is True, 10, "sidebar collapses")
+    ctx.check(app.eval("localStorage.getItem('sidebar-collapsed')") == "true",
+              "the sidebar choice is persisted")
+    app.click(".sidebar-toggle")
+    app.wait("document.querySelector('.app-shell').dataset.sidebar === 'expanded'",
+             lambda value: value is True, 10, "sidebar expands")
+    ctx.check(app.eval("document.querySelector('.sidebar-toggle').getAttribute('aria-expanded')") == "true",
+              "the sidebar toggle announces its expanded state")
+    ctx.shot("14-sidebar-expanded.png")
+
+    app.goto("#/timeline")
+    app.wait("!!document.querySelector('[data-empty-weeks]')", lambda value: value is True, 15,
+             "collapsed empty week run")
+    ctx.check(app.count("[data-empty-weeks]") > 0, "Timeline keeps a collapsed empty-week summary")
+    app.click("[data-empty-run-toggle]")
+    app.wait("document.querySelectorAll('[data-empty-week]').length > 0", lambda value: value is True, 10,
+             "empty week run expands")
+    ctx.check(app.count("[data-empty-week]") >= 1, "the collapsed run can be expanded")
+
+    app.goto("#/library")
+    app.wait("!!document.querySelector('.item-card')", lambda value: value is True, 20, "library for narrow detail")
+    app.click(".detail-toggle")
+    app.wait("!!document.querySelector('.detail-overlay.open')", lambda value: value is True, 10,
+             "narrow detail opens")
+    ctx.check(app.eval("document.querySelector('.detail-overlay.open').getAttribute('role')") == "dialog",
+              "the narrow detail entry is a dialog")
+    app.click(".detail-toggle")
+    app.wait("!document.querySelector('.detail-overlay.open')", lambda value: value is True, 10,
+             "narrow detail closes")
+    app.eval("(() => { const s = document.querySelector('.app-shell');"
+             " if (!s) return false; return true; })()")
+
     pdf_source = Path(os.environ.get(
         "MAX_READER_VERIFY_PDF",
         str(ROOT / ".scratch" / "stack-spikes" / "extraction" / "fixtures" / "gpt4-2303.08774.pdf"),
@@ -2532,6 +2569,12 @@ def journey_corpus(ctx: DriveContext) -> dict:
         app, "ReadingService.ListNotes", (first_item, ""),
         lambda value: any(note["title"] == note_title for note in value["notes"]),
         "mixed-language note saved", timeout=20,
+    )
+    app.wait(
+        f"document.querySelector('.notes-panel')?.innerText.includes({json.dumps(note_title)})",
+        lambda value: value is True,
+        10,
+        "mixed-language note rendered",
     )
     ctx.check(app.text(".notes-panel").count(note_title) >= 1,
               "the mixed-language note renders in Reader")
@@ -2800,6 +2843,16 @@ def journey_agent(ctx: DriveContext) -> dict:
     ctx.require(blog["extractionState"] == "succeeded", "Agent fixture extracted")
     item_id = blog["id"]
     select_in_library(app, item_id)
+    click_enabled(app, "[data-action='open-agent']", "Ask Agent opens its own page")
+    app.wait("location.hash === '#/agent' && !!document.querySelector('[data-agent-page]')",
+             lambda value: value is True, 15, "Agent page route")
+    ctx.check(app.eval("location.hash") == "#/agent", "Agent Chat has its own page")
+    ctx.shot("00-agent-page.png")
+    app.eval("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))")
+    app.wait("location.hash === '#/library'", lambda value: value is True, 10, "Escape returns to source")
+    ctx.check(app.eval("document.activeElement?.getAttribute('data-action')") == "open-agent",
+              "Escape returns focus to the Ask Agent entry")
+    click_enabled(app, "[data-action='open-agent']", "Agent page can be reopened")
     app.wait("!!document.querySelector('[data-action=\"agent-enable\"]')", lambda value: value is True,
              20, "provider disclosure")
     disclosure = app.text(".agent-disclosure")
