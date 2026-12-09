@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: go-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -52,3 +56,60 @@ jobs:
         run: CGO_ENABLED=0 go test -count=1 ./...
       - name: race
         run: CGO_ENABLED=1 go test -race -count=1 ./...
+
+  package:
+    needs: test
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/mygo
+            ~/.cache/mygo
+          key: mygo-${{ runner.os }}-${{ runner.arch }}-v0.11.1
+      - name: frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: package
+        run: python3 tools/verify/reader_verify.py package --out build/package-main
+      - name: verify package
+        run: |
+          python3 tools/package/verify_app.py --manifest build/package-main/asset-manifest.json
+          codesign --verify --deep --strict "build/package-main/darwin-arm64/Max Reader.app"
+      - name: manifest matches the commit
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          python3 - "$COMMIT" <<'PY'
+          import json
+          import sys
+
+          manifest = json.load(open("build/package-main/asset-manifest.json"))
+          assert manifest["gitHead"] == sys.argv[1], manifest["gitHead"]
+          assert manifest["gitDirty"] is False, manifest["gitDirty"]
+          print("gitHead", manifest["gitHead"], "gitDirty", manifest["gitDirty"])
+          PY
+      - name: zip app
+        run: |
+          mkdir -p build/artifact
+          # No extended attributes or resource forks: the zip then unpacks with
+          # any tool and the ad hoc signature still verifies.
+          ditto -c -k --keepParent --noextattr --norsrc "build/package-main/darwin-arm64/Max Reader.app" "build/artifact/max-reader-darwin-arm64-${GITHUB_SHA}.zip"
+          cp build/package-main/asset-manifest.json "build/artifact/asset-manifest-${GITHUB_SHA}.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: max-reader-darwin-arm64-${{ github.sha }}
+          path: |
+            build/artifact/*.zip
+            build/artifact/asset-manifest-*.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

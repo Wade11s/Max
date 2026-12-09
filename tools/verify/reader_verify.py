@@ -3894,9 +3894,14 @@ def command_package(args) -> dict:
             EXIT_ENV,
         )
     try:
-        return json.loads(result.stdout)
+        payload = json.loads(result.stdout)
     except ValueError as err:
         raise CliError(f"packaging printed no JSON: {err}", EXIT_ENV)
+    if not isinstance(payload, dict):
+        raise CliError(
+            f"packaging printed {type(payload).__name__}, not an object", EXIT_ENV
+        )
+    return {"ok": True, **payload}
 
 
 def command_benchmark(args) -> dict:

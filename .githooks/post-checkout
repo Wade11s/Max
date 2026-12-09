@@ -1,0 +1,5 @@
+#!/bin/sh
+# Git passes the previous HEAD, the new HEAD, and a branch flag; a file
+# checkout (flag 0) is not a reason to rebuild.
+[ "$3" = "1" ] || exit 0
+exec python3 "$(git rev-parse --show-toplevel)/tools/package/sync_main_build.py" --detach --trigger post-checkout
