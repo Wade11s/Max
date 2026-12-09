@@ -2485,3 +2485,8 @@ mark[data-cited-quote="true"] {
   border-bottom: var(--hairline-width) solid var(--hairline);
   text-align: left;
 }
+
+/* Insights is not about one item, so it has no detail panel and takes the width. */
+.app-shell.no-detail {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}

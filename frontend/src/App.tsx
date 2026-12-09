@@ -1153,7 +1153,7 @@ export function App() {
   const heading = HEADINGS[route.view === "reader" ? "reader" : route.view];
 
   return (
-    <div className="app-shell">
+    <div className={route.view === "insights" ? "app-shell no-detail" : "app-shell"}>
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-mark">M</span>
@@ -1354,51 +1354,53 @@ export function App() {
         )}
       </main>
 
-      <DetailPanel
-        item={selected}
-        tags={tags}
-        assignments={assignments}
-        busy={busy}
-        onOpen={openItem}
-        onRetry={retry}
-        retrying={retrying}
-        onShortlist={(on) => applySelectedItem((id) => api.shortlist(id, on))}
-        onArchive={archiveSelected}
-        onProgress={(bps) => applySelectedItem((id) => api.progress(id, bps))}
-        onFinish={(kind) => applySelectedItem((id) => api.finish(id, kind))}
-        onReopen={() => applySelectedItem((id) => api.reopen(id))}
-        onAssignTag={assignTag}
-        onRemoveTag={removeTag}
-        onManageTags={() => setTagManagerOpen(true)}
-        relations={relations}
-        onOpenRelation={openItem}
-        onPinRelation={pinRelation}
-        onDismissRelation={dismissRelation}
-        onOpenRelationCitation={openRelationCitation}
-        agentPanel={
-          selected ? (
-            <AgentPanel
-              itemID={selected.id}
-              readable={selected.readable}
-              state={agentState}
-              selection={agentSelection}
-              language={agentLanguage}
-              onLanguage={setAgentLanguage}
-              onEnable={enableAgent}
-              onSummary={generateSummary}
-              onRelations={discoverRelations}
-              onChat={askAgentQuestion}
-              onCancel={cancelAgentTask}
-              onSaveSummary={saveSummaryNote}
-              onSaveChat={saveChatNote}
-              onClearSelection={() => setAgentSelection(null)}
-              onCitation={(citation) => void openCitation(citation)}
-              onDefaultAgent={setAgentDefault}
-              busy={busy}
-            />
-          ) : undefined
-        }
-      />
+      {route.view !== "insights" && (
+        <DetailPanel
+          item={selected}
+          tags={tags}
+          assignments={assignments}
+          busy={busy}
+          onOpen={openItem}
+          onRetry={retry}
+          retrying={retrying}
+          onShortlist={(on) => applySelectedItem((id) => api.shortlist(id, on))}
+          onArchive={archiveSelected}
+          onProgress={(bps) => applySelectedItem((id) => api.progress(id, bps))}
+          onFinish={(kind) => applySelectedItem((id) => api.finish(id, kind))}
+          onReopen={() => applySelectedItem((id) => api.reopen(id))}
+          onAssignTag={assignTag}
+          onRemoveTag={removeTag}
+          onManageTags={() => setTagManagerOpen(true)}
+          relations={relations}
+          onOpenRelation={openItem}
+          onPinRelation={pinRelation}
+          onDismissRelation={dismissRelation}
+          onOpenRelationCitation={openRelationCitation}
+          agentPanel={
+            selected ? (
+              <AgentPanel
+                itemID={selected.id}
+                readable={selected.readable}
+                state={agentState}
+                selection={agentSelection}
+                language={agentLanguage}
+                onLanguage={setAgentLanguage}
+                onEnable={enableAgent}
+                onSummary={generateSummary}
+                onRelations={discoverRelations}
+                onChat={askAgentQuestion}
+                onCancel={cancelAgentTask}
+                onSaveSummary={saveSummaryNote}
+                onSaveChat={saveChatNote}
+                onClearSelection={() => setAgentSelection(null)}
+                onCitation={(citation) => void openCitation(citation)}
+                onDefaultAgent={setAgentDefault}
+                busy={busy}
+              />
+            ) : undefined
+          }
+        />
+      )}
 
       {tagManagerOpen && (
         <TagManager
