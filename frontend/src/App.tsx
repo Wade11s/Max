@@ -41,7 +41,30 @@ type Route =
   | { view: "library" }
   | { view: "notes" }
   | { view: "reader"; itemId: string };
-type Toast = { message: string; undo?: () => void };
+// `after` is the forward call the Undo reverses; Undo waits for it so the two calls
+// cannot land out of order. `opener` and `focusId` say where focus goes afterwards.
+export type Toast = {
+  message: string;
+  undo?: () => Promise<void>;
+  after?: Promise<unknown>;
+  opener?: HTMLElement | null;
+  focusId?: string;
+};
+
+function activeControl(): HTMLElement | null {
+  return document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+    ? document.activeElement
+    : null;
+}
+
+export async function runUndo(toast: Toast): Promise<void> {
+  await toast.after?.catch(() => undefined);
+  await toast.undo?.();
+  const back =
+    (toast.opener?.isConnected ? toast.opener : null) ??
+    (toast.focusId ? document.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(toast.focusId)}"]`) : null);
+  back?.focus();
+}
 
 function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, "");
@@ -831,16 +854,19 @@ export function App() {
 
   const hideToday = useCallback(
     (id: string) => {
-      run(async () => {
+      const opener = activeControl();
+      const after = run(async () => {
         setToday(await api.hideToday(id));
       });
       setToast({
         message: "Removed from Today. Shortlist is unchanged.",
-        undo: () => {
-          void run(async () => {
+        after,
+        opener,
+        focusId: id,
+        undo: () =>
+          run(async () => {
             setToday(await api.unhideToday(id));
-          }, "Restored to Today");
-        },
+          }, "Restored to Today"),
       });
     },
     [run],
@@ -868,15 +894,18 @@ export function App() {
       if (!id) {
         return;
       }
-      readingAction(() => api.archive(id, archived));
+      const opener = activeControl();
+      const after = readingAction(() => api.archive(id, archived));
       if (archived) {
         setToast({
           message: "Archived. Reading state is unchanged.",
-          undo: () => {
-            void run(async () => {
+          after,
+          opener,
+          focusId: id,
+          undo: () =>
+            run(async () => {
               patchItem(await api.archive(id, false));
-            }, "Archive undone");
-          },
+            }, "Archive undone"),
         });
       }
     },
@@ -1381,8 +1410,9 @@ export function App() {
               type="button"
               className="toast-undo"
               onClick={() => {
-                toast.undo?.();
+                const current = toast;
                 setToast(null);
+                void runUndo(current);
               }}
             >
               Undo
