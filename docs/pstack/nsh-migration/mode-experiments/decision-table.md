@@ -9,9 +9,9 @@ Both remaining probes use the same corpus `reader.db`, HTML, two-page PDF, 1,000
 | Criterion | TSX with Rust | Pure Rust |
 |---|---|---|
 | Storage | Schema 5, foreign keys, commit, forced rollback, reopen, and bounded reads pass | Same checks pass |
-| HTML | `readability-rs` returns both markers and hash `cadf8aded8dd666e` | Same text and hash |
+| HTML | `readability-rs` plus `TextView.plain_text` returns all three paragraphs and hash `88d8ceb553830d06` | Same text and hash |
 | PDF | Both pages return with exact page text | Same page text |
-| Layout and list | 14 headless checks and 8 macOS checks pass | 19 headless checks and 3 macOS checks pass |
+| Layout and list | 14 headless checks and 8 macOS checks pass | 20 headless checks and 3 macOS checks pass |
 | Subprocess | Streaming, stdin, exit 7, and SIGTERM cancellation pass | Streaming, stdin, exit 7, and cancellation pass |
 | Package journeys | Six packaged journeys pass with screenshots and native AX evidence | Four packaged journeys pass with native AX evidence and a window screenshot |
 | Package bytes | 51,962,339 | 33,768,899 |

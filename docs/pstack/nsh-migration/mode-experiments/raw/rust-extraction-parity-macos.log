@@ -1,0 +1,19 @@
+✓ built the Rust crate nsh-app-maxmoderust (283ms)
+✓ built the development host for macOS (5.0s)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+NSH_MODE_PROBE_TSX {"kind":"layout","width":1400,"sidebar":216,"content":840,"details":344}
+NSH_MODE_PROBE_TSX {"kind":"press","target":"row-5","ms":146.52600002288818,"texts":118}
+NSH_MODE_PROBE_TSX {"kind":"list","visibleRecords":51,"rows":1000}
+✓ App.test.tsx › wide three-pane layout, selection, counter and recycled list (6.1s)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+NSH_MODE_PROBE_TSX {"kind":"narrow","width":900,"details":false,"toggle":true}
+NSH_MODE_PROBE_TSX {"kind":"boundary","width":1120,"threePane":true}
+NSH_MODE_PROBE_TSX {"kind":"boundary","width":1119,"threePane":false}
+✓ App.test.tsx › narrow Details path at the 1120pt boundary (1.4s)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+NSH_MODE_PROBE_TSX {"kind":"rust-ui","call":"storage","feedbackMs":266.1099998950958}
+NSH_MODE_PROBE_TSX {"kind":"rust-ui","call":"html","feedbackMs":166.28999996185303}
+NSH_MODE_PROBE_TSX {"kind":"rust-ui","call":"pdf","feedbackMs":381.45499992370605}
+NSH_MODE_PROBE_TSX {"kind":"rust-ui","call":"process","feedbackMs":300.1229999065399}
+✓ App.test.tsx › pure Rust probe buttons run off the engine thread (1.5s)
+✓ 3 tests: 3 passed, 0 failed (14.0s)
