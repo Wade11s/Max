@@ -45,7 +45,7 @@ Density is compact: 30px controls, 26px small controls, 13px UI type. Space toke
 
 ## Motion
 
-Control state changes (hover, active, focus, selection) use 100ms `ease-out-quad`, the value measured on linear.app. Dialogs, their backdrop, the toast, and the selection toolbar fade and move in over 160ms. Reduced motion sets every duration to 0, runs any animation once, and makes scrolling instant.
+Control state changes (hover, active, focus, selection) use 100ms `ease-out-quad`, the value measured on linear.app. Motion runs on any visible window. Only an occluded window pauses the clock, so screenshots bring the window to the front and wait for motion to settle (`docs/pstack/ui-polish/motion.md`). Dialogs, their backdrop, the toast, and the selection toolbar fade and move in over 160ms. Reduced motion sets every duration to 0, runs any animation once, and makes scrolling instant.
 
 ## Layout
 
@@ -98,6 +98,18 @@ Use Toast for reversible completed actions. Keep Undo clickable and keyboard rea
 ### Dialog
 
 Use Dialog for capture and destructive confirmation. Focus the first useful input. Support Escape and explicit Cancel. Keep validation next to the field.
+
+### Chart
+
+Charts live in the Insights view only, which has no detail panel. Each chart answers one reading question, written above it. The decision record is `docs/pstack/ui-polish/charts-decision.md`.
+
+- Hand-written SVG or HTML bars, no chart library. Every colour is a token: `chart-focus` for the single accent series, `chart-context` for every other series, `chart-baseline` for the one hairline. `tools/design/tokens.mjs` checks both series at 3:1 on `surface-raised` and against each other at 1.5:1.
+- No y-axis and no gridlines. Endpoint labels only, in `ink-muted`. Values sit in a legend with tabular figures.
+- Hover or the arrow keys pick a week. A crosshair fill and an axis chip show its values, a polite live region reads them, and Escape clears the pick.
+- Every chart is `role="img"` with an `aria-label` that states its numbers, and has a "Show data" table with the same values.
+- Zero data shows a sentence that says what will fill the chart and how. With no data at all, the view also offers Capture.
+- Weeks start at the UTC Monday that Review and Timeline use.
+- Motion: none. Charts draw in place, so reduced motion needs no special case.
 
 ## Interaction and accessibility
 
