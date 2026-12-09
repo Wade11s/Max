@@ -1,0 +1,47 @@
+{
+  "samplesPerMode": 5,
+  "uptimeBefore": "23:00  up 12 days, 23:36, 8 users, load averages: 6.54 6.58 13.37",
+  "uptimeAfter": "23:01  up 12 days, 23:37, 8 users, load averages: 8.55 7.25 13.24",
+  "cores": 8,
+  "modes": {
+    "mixed": {
+      "secondsMedian": 2.792568,
+      "secondsRange": [
+        2.681692,
+        3.161924
+      ],
+      "rssIdleMedianKiB": 118256,
+      "rssIdleRangeKiB": [
+        104032,
+        137264
+      ],
+      "packageBytes": 51962339,
+      "allWorkConfirmed": true,
+      "allStartedEmpty": true
+    },
+    "rust": {
+      "secondsMedian": 2.809131,
+      "secondsRange": [
+        2.628933,
+        2.999689
+      ],
+      "rssIdleMedianKiB": 107472,
+      "rssIdleRangeKiB": [
+        100448,
+        109232
+      ],
+      "packageBytes": 33768899,
+      "allWorkConfirmed": true,
+      "allStartedEmpty": true
+    }
+  },
+  "errors": [],
+  "comparison": {
+    "coldLaunchVerdict": "NO MEASURABLE DIFFERENCE: median gap is small relative to inter-run spread",
+    "secondsMedianDelta": -0.01656299999999966,
+    "rssIdleMedianDeltaKiB": 10784,
+    "rssIdleMedianDeltaPercent": 10.034241476849793,
+    "packageDeltaBytes": 18193440,
+    "packageDeltaPercent": 53.876319746166445
+  }
+}

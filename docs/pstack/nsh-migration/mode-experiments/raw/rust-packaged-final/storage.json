@@ -1,0 +1,1224 @@
+{
+  "app": "MaxModeRust",
+  "complete": true,
+  "ref_count": 52,
+  "snapshot_id": "s2fqp0r0ujpqkp",
+  "tree": {
+    "children": [
+      {
+        "name": "Max mode probe / Rust",
+        "role": "statictext",
+        "value": "Max mode probe / Rust"
+      },
+      {
+        "name": "wide >= 1120pt",
+        "role": "statictext",
+        "value": "wide >= 1120pt"
+      },
+      {
+        "name": "MAX",
+        "role": "statictext",
+        "value": "MAX"
+      },
+      {
+        "children": [
+          {
+            "name": "Today",
+            "role": "statictext",
+            "value": "Today"
+          }
+        ],
+        "name": "Today",
+        "role": "group"
+      },
+      {
+        "children": [
+          {
+            "name": "Library",
+            "role": "statictext",
+            "value": "Library"
+          }
+        ],
+        "name": "Library",
+        "role": "group"
+      },
+      {
+        "children": [
+          {
+            "name": "Notes",
+            "role": "statictext",
+            "value": "Notes"
+          }
+        ],
+        "name": "Notes",
+        "role": "group"
+      },
+      {
+        "children": [
+          {
+            "name": "Settings",
+            "role": "statictext",
+            "value": "Settings"
+          }
+        ],
+        "name": "Settings",
+        "role": "group"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Increment",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-counter"
+        },
+        "ref_id": "@s2fqp0r0ujpqkp:e1",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Storage",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-run-storage"
+        },
+        "ref_id": "@s2fqp0r0ujpqkp:e2",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "HTML",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-run-html"
+        },
+        "ref_id": "@s2fqp0r0ujpqkp:e3",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "PDF",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-run-pdf"
+        },
+        "ref_id": "@s2fqp0r0ujpqkp:e4",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Process",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-run-process"
+        },
+        "ref_id": "@s2fqp0r0ujpqkp:e5",
+        "role": "button"
+      },
+      {
+        "name": "Counter: 0",
+        "role": "statictext",
+        "value": "Counter: 0"
+      },
+      {
+        "name": "Selected: none",
+        "role": "statictext",
+        "value": "Selected: none"
+      },
+      {
+        "name": "Rows: 1000",
+        "role": "statictext",
+        "value": "Rows: 1000"
+      },
+      {
+        "name": "Probe storage: ok",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-last"
+        },
+        "role": "statictext",
+        "value": "Probe storage: ok"
+      },
+      {
+        "available_actions": [
+          "Select"
+        ],
+        "children": [
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0000 / alpha",
+                "role": "statictext",
+                "value": "Stable record 0000 / alpha"
+              },
+              {
+                "name": "3w",
+                "role": "statictext",
+                "value": "3w"
+              }
+            ],
+            "name": "Row 0",
+            "ref_id": "@s2fqp0r0ujpqkp:e7",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0001 / beta",
+                "role": "statictext",
+                "value": "Stable record 0001 / beta"
+              },
+              {
+                "name": "4w",
+                "role": "statictext",
+                "value": "4w"
+              }
+            ],
+            "name": "Row 1",
+            "ref_id": "@s2fqp0r0ujpqkp:e8",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0002 / gamma",
+                "role": "statictext",
+                "value": "Stable record 0002 / gamma"
+              },
+              {
+                "name": "5w",
+                "role": "statictext",
+                "value": "5w"
+              }
+            ],
+            "name": "Row 2",
+            "ref_id": "@s2fqp0r0ujpqkp:e9",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0003 / delta",
+                "role": "statictext",
+                "value": "Stable record 0003 / delta"
+              },
+              {
+                "name": "6w",
+                "role": "statictext",
+                "value": "6w"
+              }
+            ],
+            "name": "Row 3",
+            "ref_id": "@s2fqp0r0ujpqkp:e10",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0004 / epsilon",
+                "role": "statictext",
+                "value": "Stable record 0004 / epsilon"
+              },
+              {
+                "name": "7w",
+                "role": "statictext",
+                "value": "7w"
+              }
+            ],
+            "name": "Row 4",
+            "ref_id": "@s2fqp0r0ujpqkp:e11",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0005 / zeta",
+                "role": "statictext",
+                "value": "Stable record 0005 / zeta"
+              },
+              {
+                "name": "8w",
+                "role": "statictext",
+                "value": "8w"
+              }
+            ],
+            "name": "Row 5",
+            "ref_id": "@s2fqp0r0ujpqkp:e12",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0006 / eta",
+                "role": "statictext",
+                "value": "Stable record 0006 / eta"
+              },
+              {
+                "name": "9w",
+                "role": "statictext",
+                "value": "9w"
+              }
+            ],
+            "name": "Row 6",
+            "ref_id": "@s2fqp0r0ujpqkp:e13",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0007 / theta",
+                "role": "statictext",
+                "value": "Stable record 0007 / theta"
+              },
+              {
+                "name": "10w",
+                "role": "statictext",
+                "value": "10w"
+              }
+            ],
+            "name": "Row 7",
+            "ref_id": "@s2fqp0r0ujpqkp:e14",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0008 / iota",
+                "role": "statictext",
+                "value": "Stable record 0008 / iota"
+              },
+              {
+                "name": "11w",
+                "role": "statictext",
+                "value": "11w"
+              }
+            ],
+            "name": "Row 8",
+            "ref_id": "@s2fqp0r0ujpqkp:e15",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0009 / kappa",
+                "role": "statictext",
+                "value": "Stable record 0009 / kappa"
+              },
+              {
+                "name": "12w",
+                "role": "statictext",
+                "value": "12w"
+              }
+            ],
+            "name": "Row 9",
+            "ref_id": "@s2fqp0r0ujpqkp:e16",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0010 / alpha",
+                "role": "statictext",
+                "value": "Stable record 0010 / alpha"
+              },
+              {
+                "name": "13w",
+                "role": "statictext",
+                "value": "13w"
+              }
+            ],
+            "name": "Row 10",
+            "ref_id": "@s2fqp0r0ujpqkp:e17",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0011 / beta",
+                "role": "statictext",
+                "value": "Stable record 0011 / beta"
+              },
+              {
+                "name": "14w",
+                "role": "statictext",
+                "value": "14w"
+              }
+            ],
+            "name": "Row 11",
+            "ref_id": "@s2fqp0r0ujpqkp:e18",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0012 / gamma",
+                "role": "statictext",
+                "value": "Stable record 0012 / gamma"
+              },
+              {
+                "name": "15w",
+                "role": "statictext",
+                "value": "15w"
+              }
+            ],
+            "name": "Row 12",
+            "ref_id": "@s2fqp0r0ujpqkp:e19",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0013 / delta",
+                "role": "statictext",
+                "value": "Stable record 0013 / delta"
+              },
+              {
+                "name": "16w",
+                "role": "statictext",
+                "value": "16w"
+              }
+            ],
+            "name": "Row 13",
+            "ref_id": "@s2fqp0r0ujpqkp:e20",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0014 / epsilon",
+                "role": "statictext",
+                "value": "Stable record 0014 / epsilon"
+              },
+              {
+                "name": "17w",
+                "role": "statictext",
+                "value": "17w"
+              }
+            ],
+            "name": "Row 14",
+            "ref_id": "@s2fqp0r0ujpqkp:e21",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0015 / zeta",
+                "role": "statictext",
+                "value": "Stable record 0015 / zeta"
+              },
+              {
+                "name": "18w",
+                "role": "statictext",
+                "value": "18w"
+              }
+            ],
+            "name": "Row 15",
+            "ref_id": "@s2fqp0r0ujpqkp:e22",
+            "role": "row"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0016 / eta",
+                "role": "statictext",
+                "value": "Stable record 0016 / eta"
+              },
+              {
+                "name": "19w",
+                "role": "statictext",
+                "value": "19w"
+              }
+            ],
+            "name": "Row 16",
+            "ref_id": "@s2fqp0r0ujpqkp:e23",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0017 / theta",
+                "role": "statictext",
+                "value": "Stable record 0017 / theta"
+              },
+              {
+                "name": "20w",
+                "role": "statictext",
+                "value": "20w"
+              }
+            ],
+            "name": "Row 17",
+            "ref_id": "@s2fqp0r0ujpqkp:e24",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0018 / iota",
+                "role": "statictext",
+                "value": "Stable record 0018 / iota"
+              },
+              {
+                "name": "21w",
+                "role": "statictext",
+                "value": "21w"
+              }
+            ],
+            "name": "Row 18",
+            "ref_id": "@s2fqp0r0ujpqkp:e25",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0019 / kappa",
+                "role": "statictext",
+                "value": "Stable record 0019 / kappa"
+              },
+              {
+                "name": "22w",
+                "role": "statictext",
+                "value": "22w"
+              }
+            ],
+            "name": "Row 19",
+            "ref_id": "@s2fqp0r0ujpqkp:e26",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0020 / alpha",
+                "role": "statictext",
+                "value": "Stable record 0020 / alpha"
+              },
+              {
+                "name": "23w",
+                "role": "statictext",
+                "value": "23w"
+              }
+            ],
+            "name": "Row 20",
+            "ref_id": "@s2fqp0r0ujpqkp:e27",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0021 / beta",
+                "role": "statictext",
+                "value": "Stable record 0021 / beta"
+              },
+              {
+                "name": "24w",
+                "role": "statictext",
+                "value": "24w"
+              }
+            ],
+            "name": "Row 21",
+            "ref_id": "@s2fqp0r0ujpqkp:e28",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0022 / gamma",
+                "role": "statictext",
+                "value": "Stable record 0022 / gamma"
+              },
+              {
+                "name": "25w",
+                "role": "statictext",
+                "value": "25w"
+              }
+            ],
+            "name": "Row 22",
+            "ref_id": "@s2fqp0r0ujpqkp:e29",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0023 / delta",
+                "role": "statictext",
+                "value": "Stable record 0023 / delta"
+              },
+              {
+                "name": "26w",
+                "role": "statictext",
+                "value": "26w"
+              }
+            ],
+            "name": "Row 23",
+            "ref_id": "@s2fqp0r0ujpqkp:e30",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0024 / epsilon",
+                "role": "statictext",
+                "value": "Stable record 0024 / epsilon"
+              },
+              {
+                "name": "27w",
+                "role": "statictext",
+                "value": "27w"
+              }
+            ],
+            "name": "Row 24",
+            "ref_id": "@s2fqp0r0ujpqkp:e31",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0025 / zeta",
+                "role": "statictext",
+                "value": "Stable record 0025 / zeta"
+              },
+              {
+                "name": "28w",
+                "role": "statictext",
+                "value": "28w"
+              }
+            ],
+            "name": "Row 25",
+            "ref_id": "@s2fqp0r0ujpqkp:e32",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0026 / eta",
+                "role": "statictext",
+                "value": "Stable record 0026 / eta"
+              },
+              {
+                "name": "29w",
+                "role": "statictext",
+                "value": "29w"
+              }
+            ],
+            "name": "Row 26",
+            "ref_id": "@s2fqp0r0ujpqkp:e33",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0027 / theta",
+                "role": "statictext",
+                "value": "Stable record 0027 / theta"
+              },
+              {
+                "name": "30w",
+                "role": "statictext",
+                "value": "30w"
+              }
+            ],
+            "name": "Row 27",
+            "ref_id": "@s2fqp0r0ujpqkp:e34",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0028 / iota",
+                "role": "statictext",
+                "value": "Stable record 0028 / iota"
+              },
+              {
+                "name": "31w",
+                "role": "statictext",
+                "value": "31w"
+              }
+            ],
+            "name": "Row 28",
+            "ref_id": "@s2fqp0r0ujpqkp:e35",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0029 / kappa",
+                "role": "statictext",
+                "value": "Stable record 0029 / kappa"
+              },
+              {
+                "name": "32w",
+                "role": "statictext",
+                "value": "32w"
+              }
+            ],
+            "name": "Row 29",
+            "ref_id": "@s2fqp0r0ujpqkp:e36",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0030 / alpha",
+                "role": "statictext",
+                "value": "Stable record 0030 / alpha"
+              },
+              {
+                "name": "33w",
+                "role": "statictext",
+                "value": "33w"
+              }
+            ],
+            "name": "Row 30",
+            "ref_id": "@s2fqp0r0ujpqkp:e37",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0031 / beta",
+                "role": "statictext",
+                "value": "Stable record 0031 / beta"
+              },
+              {
+                "name": "34w",
+                "role": "statictext",
+                "value": "34w"
+              }
+            ],
+            "name": "Row 31",
+            "ref_id": "@s2fqp0r0ujpqkp:e38",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0032 / gamma",
+                "role": "statictext",
+                "value": "Stable record 0032 / gamma"
+              },
+              {
+                "name": "35w",
+                "role": "statictext",
+                "value": "35w"
+              }
+            ],
+            "name": "Row 32",
+            "ref_id": "@s2fqp0r0ujpqkp:e39",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0033 / delta",
+                "role": "statictext",
+                "value": "Stable record 0033 / delta"
+              },
+              {
+                "name": "36w",
+                "role": "statictext",
+                "value": "36w"
+              }
+            ],
+            "name": "Row 33",
+            "ref_id": "@s2fqp0r0ujpqkp:e40",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0034 / epsilon",
+                "role": "statictext",
+                "value": "Stable record 0034 / epsilon"
+              },
+              {
+                "name": "37w",
+                "role": "statictext",
+                "value": "37w"
+              }
+            ],
+            "name": "Row 34",
+            "ref_id": "@s2fqp0r0ujpqkp:e41",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0035 / zeta",
+                "role": "statictext",
+                "value": "Stable record 0035 / zeta"
+              },
+              {
+                "name": "38w",
+                "role": "statictext",
+                "value": "38w"
+              }
+            ],
+            "name": "Row 35",
+            "ref_id": "@s2fqp0r0ujpqkp:e42",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0036 / eta",
+                "role": "statictext",
+                "value": "Stable record 0036 / eta"
+              },
+              {
+                "name": "39w",
+                "role": "statictext",
+                "value": "39w"
+              }
+            ],
+            "name": "Row 36",
+            "ref_id": "@s2fqp0r0ujpqkp:e43",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0037 / theta",
+                "role": "statictext",
+                "value": "Stable record 0037 / theta"
+              },
+              {
+                "name": "40w",
+                "role": "statictext",
+                "value": "40w"
+              }
+            ],
+            "name": "Row 37",
+            "ref_id": "@s2fqp0r0ujpqkp:e44",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0038 / iota",
+                "role": "statictext",
+                "value": "Stable record 0038 / iota"
+              },
+              {
+                "name": "41w",
+                "role": "statictext",
+                "value": "41w"
+              }
+            ],
+            "name": "Row 38",
+            "ref_id": "@s2fqp0r0ujpqkp:e45",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0039 / kappa",
+                "role": "statictext",
+                "value": "Stable record 0039 / kappa"
+              },
+              {
+                "name": "42w",
+                "role": "statictext",
+                "value": "42w"
+              }
+            ],
+            "name": "Row 39",
+            "ref_id": "@s2fqp0r0ujpqkp:e46",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0040 / alpha",
+                "role": "statictext",
+                "value": "Stable record 0040 / alpha"
+              },
+              {
+                "name": "43w",
+                "role": "statictext",
+                "value": "43w"
+              }
+            ],
+            "name": "Row 40",
+            "ref_id": "@s2fqp0r0ujpqkp:e47",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0041 / beta",
+                "role": "statictext",
+                "value": "Stable record 0041 / beta"
+              },
+              {
+                "name": "44w",
+                "role": "statictext",
+                "value": "44w"
+              }
+            ],
+            "name": "Row 41",
+            "ref_id": "@s2fqp0r0ujpqkp:e48",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "children": [
+              {
+                "name": "Stable record 0042 / gamma",
+                "role": "statictext",
+                "value": "Stable record 0042 / gamma"
+              },
+              {
+                "name": "45w",
+                "role": "statictext",
+                "value": "45w"
+              }
+            ],
+            "name": "Row 42",
+            "ref_id": "@s2fqp0r0ujpqkp:e49",
+            "role": "row",
+            "states": [
+              "offscreen"
+            ]
+          }
+        ],
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-list"
+        },
+        "ref_id": "@s2fqp0r0ujpqkp:e6",
+        "role": "list"
+      },
+      {
+        "name": "Details",
+        "role": "statictext",
+        "value": "Details"
+      },
+      {
+        "name": "Selected: none",
+        "role": "statictext",
+        "value": "Selected: none"
+      },
+      {
+        "name": "Choose a row to see its details.",
+        "role": "statictext",
+        "value": "Choose a row to see its details."
+      },
+      {
+        "name": "Right pane is 344pt above 1120pt; below it this is the narrow Details path.",
+        "role": "statictext",
+        "value": "Right pane is 344pt above 1120pt; below it this is the narrow Details path."
+      },
+      {
+        "available_actions": [
+          "Click"
+        ],
+        "name": "Close",
+        "ref_id": "@s2fqp0r0ujpqkp:e50",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "RightClick"
+        ],
+        "children": [
+          {
+            "children": [
+              {
+                "role": "group"
+              }
+            ],
+            "role": "group"
+          }
+        ],
+        "name": "Full Screen",
+        "ref_id": "@s2fqp0r0ujpqkp:e51",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click"
+        ],
+        "name": "Minimize",
+        "ref_id": "@s2fqp0r0ujpqkp:e52",
+        "role": "button"
+      },
+      {
+        "name": "Max mode probe / Rust",
+        "role": "statictext",
+        "value": "Max mode probe / Rust"
+      }
+    ],
+    "name": "Max mode probe / Rust",
+    "role": "window",
+    "states": [
+      "focused"
+    ]
+  },
+  "window": {
+    "id": "w-123495",
+    "title": "Max mode probe / Rust"
+  }
+}

@@ -1,0 +1,1032 @@
+{
+  "app": "MaxModeMixed",
+  "complete": true,
+  "ref_count": 87,
+  "snapshot_id": "s1w76sx7kg0gpn",
+  "tree": {
+    "children": [
+      {
+        "name": "Today",
+        "role": "statictext",
+        "value": "Today"
+      },
+      {
+        "name": "Library",
+        "role": "statictext",
+        "value": "Library"
+      },
+      {
+        "name": "Details",
+        "role": "statictext",
+        "value": "Details"
+      },
+      {
+        "name": "Not pressed yet",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "counter-text"
+        },
+        "role": "statictext",
+        "value": "Not pressed yet"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Press me",
+        "ref_id": "@s1w76sx7kg0gpn:e1",
+        "role": "button"
+      },
+      {
+        "name": "wide layout",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "layout-mode"
+        },
+        "role": "statictext",
+        "value": "wide layout"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Jump to row 0499",
+        "ref_id": "@s1w76sx7kg0gpn:e2",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Jump to row 0000",
+        "ref_id": "@s1w76sx7kg0gpn:e3",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Run storage probe",
+        "ref_id": "@s1w76sx7kg0gpn:e4",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Run HTML extraction",
+        "ref_id": "@s1w76sx7kg0gpn:e5",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Run PDF extraction",
+        "ref_id": "@s1w76sx7kg0gpn:e6",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Run subprocess probe",
+        "ref_id": "@s1w76sx7kg0gpn:e7",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Fail subprocess probe",
+        "ref_id": "@s1w76sx7kg0gpn:e8",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "SetFocus"
+        ],
+        "name": "Cancel subprocess probe",
+        "ref_id": "@s1w76sx7kg0gpn:e9",
+        "role": "button"
+      },
+      {
+        "name": "HTML extraction ok title Mode Probe Article hash 88d8ceb553830d06 chars 1411",
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "probe-status"
+        },
+        "role": "statictext",
+        "value": "HTML extraction ok title Mode Probe Article hash 88d8ceb553830d06 chars 1411"
+      },
+      {
+        "name": "Max mode probe",
+        "role": "statictext",
+        "value": "Max mode probe"
+      },
+      {
+        "name": "Selected: none",
+        "role": "statictext",
+        "value": "Selected: none"
+      },
+      {
+        "available_actions": [
+          "Scroll"
+        ],
+        "children": [
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0000",
+            "ref_id": "@s1w76sx7kg0gpn:e11",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0001",
+            "ref_id": "@s1w76sx7kg0gpn:e12",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0002",
+            "ref_id": "@s1w76sx7kg0gpn:e13",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0003",
+            "ref_id": "@s1w76sx7kg0gpn:e14",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0004",
+            "ref_id": "@s1w76sx7kg0gpn:e15",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0005",
+            "ref_id": "@s1w76sx7kg0gpn:e16",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0006",
+            "ref_id": "@s1w76sx7kg0gpn:e17",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0007",
+            "ref_id": "@s1w76sx7kg0gpn:e18",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0008",
+            "ref_id": "@s1w76sx7kg0gpn:e19",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0009",
+            "ref_id": "@s1w76sx7kg0gpn:e20",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0010",
+            "ref_id": "@s1w76sx7kg0gpn:e21",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0011",
+            "ref_id": "@s1w76sx7kg0gpn:e22",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0012",
+            "ref_id": "@s1w76sx7kg0gpn:e23",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0013",
+            "ref_id": "@s1w76sx7kg0gpn:e24",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0014",
+            "ref_id": "@s1w76sx7kg0gpn:e25",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0015",
+            "ref_id": "@s1w76sx7kg0gpn:e26",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0016",
+            "ref_id": "@s1w76sx7kg0gpn:e27",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0017",
+            "ref_id": "@s1w76sx7kg0gpn:e28",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0018",
+            "ref_id": "@s1w76sx7kg0gpn:e29",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0019",
+            "ref_id": "@s1w76sx7kg0gpn:e30",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0020",
+            "ref_id": "@s1w76sx7kg0gpn:e31",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0021",
+            "ref_id": "@s1w76sx7kg0gpn:e32",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0022",
+            "ref_id": "@s1w76sx7kg0gpn:e33",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0023",
+            "ref_id": "@s1w76sx7kg0gpn:e34",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0024",
+            "ref_id": "@s1w76sx7kg0gpn:e35",
+            "role": "button"
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0025",
+            "ref_id": "@s1w76sx7kg0gpn:e36",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0026",
+            "ref_id": "@s1w76sx7kg0gpn:e37",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0027",
+            "ref_id": "@s1w76sx7kg0gpn:e38",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0028",
+            "ref_id": "@s1w76sx7kg0gpn:e39",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0029",
+            "ref_id": "@s1w76sx7kg0gpn:e40",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0030",
+            "ref_id": "@s1w76sx7kg0gpn:e41",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0031",
+            "ref_id": "@s1w76sx7kg0gpn:e42",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0032",
+            "ref_id": "@s1w76sx7kg0gpn:e43",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0033",
+            "ref_id": "@s1w76sx7kg0gpn:e44",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0034",
+            "ref_id": "@s1w76sx7kg0gpn:e45",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0035",
+            "ref_id": "@s1w76sx7kg0gpn:e46",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0036",
+            "ref_id": "@s1w76sx7kg0gpn:e47",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0037",
+            "ref_id": "@s1w76sx7kg0gpn:e48",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0038",
+            "ref_id": "@s1w76sx7kg0gpn:e49",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0039",
+            "ref_id": "@s1w76sx7kg0gpn:e50",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0040",
+            "ref_id": "@s1w76sx7kg0gpn:e51",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0041",
+            "ref_id": "@s1w76sx7kg0gpn:e52",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0042",
+            "ref_id": "@s1w76sx7kg0gpn:e53",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0043",
+            "ref_id": "@s1w76sx7kg0gpn:e54",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0044",
+            "ref_id": "@s1w76sx7kg0gpn:e55",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0045",
+            "ref_id": "@s1w76sx7kg0gpn:e56",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0046",
+            "ref_id": "@s1w76sx7kg0gpn:e57",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0047",
+            "ref_id": "@s1w76sx7kg0gpn:e58",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0048",
+            "ref_id": "@s1w76sx7kg0gpn:e59",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0049",
+            "ref_id": "@s1w76sx7kg0gpn:e60",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0050",
+            "ref_id": "@s1w76sx7kg0gpn:e61",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0051",
+            "ref_id": "@s1w76sx7kg0gpn:e62",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0052",
+            "ref_id": "@s1w76sx7kg0gpn:e63",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0053",
+            "ref_id": "@s1w76sx7kg0gpn:e64",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0054",
+            "ref_id": "@s1w76sx7kg0gpn:e65",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0055",
+            "ref_id": "@s1w76sx7kg0gpn:e66",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0056",
+            "ref_id": "@s1w76sx7kg0gpn:e67",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0057",
+            "ref_id": "@s1w76sx7kg0gpn:e68",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0058",
+            "ref_id": "@s1w76sx7kg0gpn:e69",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0059",
+            "ref_id": "@s1w76sx7kg0gpn:e70",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0060",
+            "ref_id": "@s1w76sx7kg0gpn:e71",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0061",
+            "ref_id": "@s1w76sx7kg0gpn:e72",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0062",
+            "ref_id": "@s1w76sx7kg0gpn:e73",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0063",
+            "ref_id": "@s1w76sx7kg0gpn:e74",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0064",
+            "ref_id": "@s1w76sx7kg0gpn:e75",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0065",
+            "ref_id": "@s1w76sx7kg0gpn:e76",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0066",
+            "ref_id": "@s1w76sx7kg0gpn:e77",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0067",
+            "ref_id": "@s1w76sx7kg0gpn:e78",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0068",
+            "ref_id": "@s1w76sx7kg0gpn:e79",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0069",
+            "ref_id": "@s1w76sx7kg0gpn:e80",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0070",
+            "ref_id": "@s1w76sx7kg0gpn:e81",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0071",
+            "ref_id": "@s1w76sx7kg0gpn:e82",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0072",
+            "ref_id": "@s1w76sx7kg0gpn:e83",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "available_actions": [
+              "Click",
+              "SetFocus"
+            ],
+            "name": "Probe row 0073",
+            "ref_id": "@s1w76sx7kg0gpn:e84",
+            "role": "button",
+            "states": [
+              "offscreen"
+            ]
+          },
+          {
+            "role": "scrollbar",
+            "states": [
+              "disabled"
+            ],
+            "value": "0"
+          }
+        ],
+        "native_id": {
+          "kind": "ax_identifier",
+          "value": "rows-list"
+        },
+        "ref_id": "@s1w76sx7kg0gpn:e10",
+        "role": "scrollarea"
+      },
+      {
+        "name": "Details",
+        "role": "statictext",
+        "value": "Details"
+      },
+      {
+        "name": "No row selected",
+        "role": "statictext",
+        "value": "No row selected"
+      },
+      {
+        "available_actions": [
+          "Click"
+        ],
+        "name": "Close",
+        "ref_id": "@s1w76sx7kg0gpn:e85",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click",
+          "RightClick"
+        ],
+        "children": [
+          {
+            "children": [
+              {
+                "role": "group"
+              }
+            ],
+            "role": "group"
+          }
+        ],
+        "name": "Full Screen",
+        "ref_id": "@s1w76sx7kg0gpn:e86",
+        "role": "button"
+      },
+      {
+        "available_actions": [
+          "Click"
+        ],
+        "name": "Minimize",
+        "ref_id": "@s1w76sx7kg0gpn:e87",
+        "role": "button"
+      },
+      {
+        "role": "statictext"
+      }
+    ],
+    "role": "window",
+    "states": [
+      "focused"
+    ]
+  },
+  "window": {
+    "id": "w-123478",
+    "title": "MaxModeMixed"
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "samplesPerMode": 5,
+  "uptimeBefore": "23:11  up 12 days, 23:47, 8 users, load averages: 9.71 7.67 10.02",
+  "uptimeAfter": "23:12  up 12 days, 23:48, 8 users, load averages: 11.38 8.80 10.33",
+  "cores": 8,
+  "rows": [
+    {
+      "mode": "mixed",
+      "sample": 1,
+      "seconds": 2.626576,
+      "rssReadyKiB": 119024,
+      "rssIdleOneSecondKiB": 113824,
+      "cpuTimeAtReady": "0:00.33",
+      "pid": 19715,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeMixed",
+        "bounds": {
+          "height": 923.0,
+          "width": 1440.0,
+          "x": 30.0,
+          "y": 33.0
+        },
+        "id": "w-123510",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 19715,
+        "process_instance": "macos-proc-v1:1796829102:512036",
+        "title": "MaxModeMixed",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe"
+    },
+    {
+      "mode": "rust",
+      "sample": 1,
+      "seconds": 2.72139,
+      "rssReadyKiB": 109232,
+      "rssIdleOneSecondKiB": 109232,
+      "cpuTimeAtReady": "0:00.34",
+      "pid": 22695,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeRust",
+        "bounds": {
+          "height": 832.0,
+          "width": 1200.0,
+          "x": 135.0,
+          "y": 56.0
+        },
+        "id": "w-123519",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 22695,
+        "process_instance": "macos-proc-v1:1796829107:100786",
+        "title": "Max mode probe / Rust",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe / Rust"
+    },
+    {
+      "mode": "mixed",
+      "sample": 2,
+      "seconds": 3.018704,
+      "rssReadyKiB": 134448,
+      "rssIdleOneSecondKiB": 134448,
+      "cpuTimeAtReady": "0:00.36",
+      "pid": 25754,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeMixed",
+        "bounds": {
+          "height": 923.0,
+          "width": 1440.0,
+          "x": 30.0,
+          "y": 33.0
+        },
+        "id": "w-123530",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 25754,
+        "process_instance": "macos-proc-v1:1796829111:575551",
+        "title": "MaxModeMixed",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe"
+    },
+    {
+      "mode": "rust",
+      "sample": 2,
+      "seconds": 2.799954,
+      "rssReadyKiB": 108928,
+      "rssIdleOneSecondKiB": 108928,
+      "cpuTimeAtReady": "0:00.35",
+      "pid": 28962,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeRust",
+        "bounds": {
+          "height": 832.0,
+          "width": 1200.0,
+          "x": 135.0,
+          "y": 56.0
+        },
+        "id": "w-123541",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 28962,
+        "process_instance": "macos-proc-v1:1796829116:360299",
+        "title": "Max mode probe / Rust",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe / Rust"
+    },
+    {
+      "mode": "mixed",
+      "sample": 3,
+      "seconds": 2.778258,
+      "rssReadyKiB": 138080,
+      "rssIdleOneSecondKiB": 138080,
+      "cpuTimeAtReady": "0:00.36",
+      "pid": 31916,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeMixed",
+        "bounds": {
+          "height": 923.0,
+          "width": 1440.0,
+          "x": 30.0,
+          "y": 33.0
+        },
+        "id": "w-123551",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 31916,
+        "process_instance": "macos-proc-v1:1796829120:936724",
+        "title": "MaxModeMixed",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe"
+    },
+    {
+      "mode": "rust",
+      "sample": 3,
+      "seconds": 2.800821,
+      "rssReadyKiB": 105168,
+      "rssIdleOneSecondKiB": 105168,
+      "cpuTimeAtReady": "0:00.35",
+      "pid": 34857,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeRust",
+        "bounds": {
+          "height": 832.0,
+          "width": 1200.0,
+          "x": 135.0,
+          "y": 56.0
+        },
+        "id": "w-123561",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 34857,
+        "process_instance": "macos-proc-v1:1796829125:550551",
+        "title": "Max mode probe / Rust",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe / Rust"
+    },
+    {
+      "mode": "mixed",
+      "sample": 4,
+      "seconds": 3.039473,
+      "rssReadyKiB": 138240,
+      "rssIdleOneSecondKiB": 138240,
+      "cpuTimeAtReady": "0:00.35",
+      "pid": 37845,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeMixed",
+        "bounds": {
+          "height": 923.0,
+          "width": 1440.0,
+          "x": 30.0,
+          "y": 33.0
+        },
+        "id": "w-123571",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 37845,
+        "process_instance": "macos-proc-v1:1796829130:145810",
+        "title": "MaxModeMixed",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe"
+    },
+    {
+      "mode": "rust",
+      "sample": 4,
+      "seconds": 2.685381,
+      "rssReadyKiB": 109104,
+      "rssIdleOneSecondKiB": 109104,
+      "cpuTimeAtReady": "0:00.34",
+      "pid": 41035,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeRust",
+        "bounds": {
+          "height": 832.0,
+          "width": 1200.0,
+          "x": 135.0,
+          "y": 56.0
+        },
+        "id": "w-123582",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 41035,
+        "process_instance": "macos-proc-v1:1796829134:964254",
+        "title": "Max mode probe / Rust",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe / Rust"
+    },
+    {
+      "mode": "mixed",
+      "sample": 5,
+      "seconds": 3.067669,
+      "rssReadyKiB": 134480,
+      "rssIdleOneSecondKiB": 134480,
+      "cpuTimeAtReady": "0:00.36",
+      "pid": 43950,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeMixed",
+        "bounds": {
+          "height": 923.0,
+          "width": 1440.0,
+          "x": 30.0,
+          "y": 33.0
+        },
+        "id": "w-123592",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 43950,
+        "process_instance": "macos-proc-v1:1796829139:447710",
+        "title": "MaxModeMixed",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe"
+    },
+    {
+      "mode": "rust",
+      "sample": 5,
+      "seconds": 2.781747,
+      "rssReadyKiB": 108992,
+      "rssIdleOneSecondKiB": 108992,
+      "cpuTimeAtReady": "0:00.34",
+      "pid": 47152,
+      "window": {
+        "accessible": true,
+        "app_name": "MaxModeRust",
+        "bounds": {
+          "height": 832.0,
+          "width": 1200.0,
+          "x": 135.0,
+          "y": 56.0
+        },
+        "id": "w-123603",
+        "is_focused": true,
+        "minimized": false,
+        "pid": 47152,
+        "process_instance": "macos-proc-v1:1796829144:331051",
+        "title": "Max mode probe / Rust",
+        "visible": true
+      },
+      "emptyDataDirAtStart": true,
+      "workConfirmed": "Max mode probe / Rust"
+    }
+  ],
+  "errors": [],
+  "packages": {
+    "mixed": {
+      "app": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/mode-probes/mixed/.nsh/out/MaxModeMixed.app",
+      "bytes": 51962899
+    },
+    "rust": {
+      "app": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/mode-probes/rust/.nsh/out/MaxModeRust.app",
+      "bytes": 34263683
+    }
+  }
+}
