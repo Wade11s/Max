@@ -14,16 +14,8 @@ export function ReadingRow({ item, onOpen, onSelect, selected }: Props) {
       <div
         className={`reading-row${selected ? " selected" : ""}`}
         data-item-id={item.id}
-        role="button"
-        tabIndex={0}
-        aria-label={`${item.title}, ${typeLabel(item.type)}`}
         onClick={() => onSelect(item.id)}
         onDoubleClick={() => onOpen(item.id)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            onOpen(item.id);
-          }
-        }}
       >
         <div className="row-state" aria-hidden="true" data-state={item.readingState} />
         <div className="row-body">
@@ -37,7 +29,25 @@ export function ReadingRow({ item, onOpen, onSelect, selected }: Props) {
               </span>
             )}
           </div>
-          <h2 className="row-title">{item.title}</h2>
+          <h2 className="row-title">
+            <button
+              type="button"
+              className="row-select"
+              data-action="select-item"
+              onClick={(event) => {
+                event.stopPropagation();
+                onSelect(item.id);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  onOpen(item.id);
+                }
+              }}
+            >
+              {item.title}
+            </button>
+          </h2>
           <p className="row-sub">
             {item.author && <span>{item.author}</span>}
             <span>{item.readingState === "unread" ? "Captured" : "Opened"}</span>

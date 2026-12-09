@@ -105,7 +105,10 @@ describe("real DOM regressions", () => {
       pressEnter(nested);
     }
     expect(onOpen).not.toHaveBeenCalled();
-    pressEnter(row);
+    expect(row.getAttribute("role")).toBeNull();
+    const title = row.querySelector("[data-action='select-item']");
+    if (!title) throw new Error("title control missing");
+    pressEnter(title);
     expect(onOpen).toHaveBeenCalledWith("ci_1");
   });
 

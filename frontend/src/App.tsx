@@ -64,8 +64,14 @@ export async function runUndo(toast: Toast): Promise<void> {
   await toast.undo?.();
   const back =
     (toast.opener?.isConnected ? toast.opener : null) ??
-    (toast.focusId ? document.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(toast.focusId)}"]`) : null);
+    (toast.focusId ? itemFocusTarget(toast.focusId) : null);
   back?.focus();
+}
+
+// Rows and cards are not focusable themselves; their title button is the control.
+function itemFocusTarget(id: string): HTMLElement | null {
+  const container = document.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(id)}"]`);
+  return container?.querySelector<HTMLElement>("[data-action='select-item']") ?? container;
 }
 
 function parseRoute(hash: string): Route {

@@ -455,6 +455,17 @@ kbd {
   padding: var(--space-4) var(--space-5);
 }
 
+/* The title button selects the item. It looks like the title, not like a button. */
+.card-select,
+.row-select {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
 .row-state {
   flex: none;
   width: var(--size-dot);
@@ -2454,7 +2465,7 @@ mark[data-cited-quote="true"] {
   list-style: none;
 }
 
-.age-bars li {
+.age-row {
   display: grid;
   grid-template-columns: var(--col-age-label) 1fr var(--space-8);
   align-items: center;

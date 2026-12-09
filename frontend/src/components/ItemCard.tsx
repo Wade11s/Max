@@ -13,16 +13,8 @@ export function ItemCard({ item, onOpen, onSelect, selected }: Props) {
     <article
       className={`item-card${selected ? " selected" : ""}`}
       data-item-id={item.id}
-      role="button"
-      tabIndex={0}
       onClick={() => onSelect(item.id)}
       onDoubleClick={() => onOpen(item.id)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          onOpen(item.id);
-        }
-      }}
-      aria-label={`${item.title}, ${typeLabel(item.type)}`}
     >
       <div className="card-top">
         <span className="type-label">{typeLabel(item.type)}</span>
@@ -30,7 +22,27 @@ export function ItemCard({ item, onOpen, onSelect, selected }: Props) {
           {extractionLabel(item)}
         </span>
       </div>
-      <h2 className="card-title">{item.title}</h2>
+      {/* The title is the keyboard control. The card stays a mouse target only, so the
+          Read button is a sibling control, not a button nested in a button. */}
+      <h2 className="card-title">
+        <button
+          type="button"
+          className="card-select"
+          data-action="select-item"
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(item.id);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onOpen(item.id);
+            }
+          }}
+        >
+          {item.title}
+        </button>
+      </h2>
       <p className="card-sub">
         {item.author || hostLabel(item)}
         {item.author && <span className="dot"> · </span>}

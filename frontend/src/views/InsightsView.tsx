@@ -155,14 +155,15 @@ function UnreadAge({ ages }: { ages: InsightsData["ages"] }) {
           Unread <b>{total}</b>
         </span>
       </div>
-      <ul
+      {/* A list cannot take role=img, so the chart is a div; the table below carries the rows. */}
+      <div
         className="age-bars"
         role="img"
         aria-label={`${old} of ${total} unread items are older than 30 days.`}
         data-chart="age"
       >
         {ages.map((a, i) => (
-          <li key={a.bucket} data-age={a.bucket} aria-hidden="true">
+          <div key={a.bucket} className="age-row" data-age={a.bucket} aria-hidden="true">
             <span className="age-label">{AGE_LABELS[a.bucket] ?? a.bucket}</span>
             <span className="age-track">
               <span
@@ -171,9 +172,9 @@ function UnreadAge({ ages }: { ages: InsightsData["ages"] }) {
               />
             </span>
             <span className="age-count">{a.count}</span>
-          </li>
+          </div>
         ))}
-      </ul>
+      </div>
       <details className="chart-data">
         <summary>Show data</summary>
         <table>

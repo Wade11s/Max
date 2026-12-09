@@ -114,19 +114,8 @@ export function TodayView({
               <div
                 className={`today-row${selectedId === entry.item.id ? " selected" : ""}`}
                 data-item-id={entry.item.id}
-                role="button"
-                tabIndex={0}
                 onClick={() => onSelect(entry.item.id)}
                 onDoubleClick={() => onOpen(entry.item.id)}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) {
-                    return;
-                  }
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onOpen(entry.item.id);
-                  }
-                }}
               >
                 <div className="today-order">
                   <button
@@ -166,7 +155,27 @@ export function TodayView({
                     <span>{readingTime(entry.item.readingMinutes)}</span>
                     <span>{readingStateLabel(entry.item.readingState)}</span>
                   </div>
-                  <h3 className="row-title">{entry.item.title}</h3>
+                  {/* The title is the keyboard control; the row is a mouse target only, so the
+                      order and action buttons are siblings, not buttons nested in a button. */}
+                  <h3 className="row-title">
+                    <button
+                      type="button"
+                      className="row-select"
+                      data-action="select-item"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSelect(entry.item.id);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          onOpen(entry.item.id);
+                        }
+                      }}
+                    >
+                      {entry.item.title}
+                    </button>
+                  </h3>
                   <p className="row-sub">
                     {entry.item.author && <span>{entry.item.author}</span>}
                     {entry.item.completion && <span>{entry.item.completion}</span>}
