@@ -19,4 +19,4 @@
 - [x] 17 typecheck/test/go test/lint-literals green; axe zero; APCA+WCAG (done 2026-12-09T07:36:21Z)
 - [x] 18 after numbers for path count and layout audit; benchmark report (done 2026-12-09T07:36:21Z)
 - [x] 19 side-by-side screenshots + cross-provider blind review (done 2026-12-09T08:29:03Z)
-- [ ] 20 Linear objects deleted; final report
+- [x] 20 Linear objects deleted; final report (done 2026-12-09T08:35:36Z)
