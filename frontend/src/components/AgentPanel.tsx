@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AgentCitation, AgentState, AgentTask } from "../mygo";
 import type { ChatSelection } from "../api";
 import { relativeTime } from "../format";
@@ -75,6 +75,9 @@ export function AgentPanel({
 }: Props) {
   const [question, setQuestion] = useState("");
   const [working, setWorking] = useState(false);
+  // `working` reaches the DOM only after a render; a second Enter or click in the
+  // same tick still sees false. The ref is the synchronous single-flight guard.
+  const inFlight = useRef(false);
   const [lastAsked, setLastAsked] = useState("");
 
   useEffect(() => {
@@ -100,10 +103,15 @@ export function AgentPanel({
     ["failed", "cancelled"].includes(lastChat.state);
 
   const run = async (action: () => Promise<unknown>) => {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
     setWorking(true);
     try {
       await action();
     } finally {
+      inFlight.current = false;
       setWorking(false);
     }
   };
@@ -367,7 +375,8 @@ export function AgentPanel({
               onSubmit={(event) => {
                 event.preventDefault();
                 const text = question.trim();
-                if (!text) {
+                // requestSubmit() bypasses the disabled Ask button, so the form checks it too.
+                if (!text || disabled || !readable) {
                   return;
                 }
                 run(async () => {
@@ -385,6 +394,20 @@ export function AgentPanel({
                 placeholder="Ask a question about this item"
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
+                onKeyDown={(event) => {
+                  // Enter sends, Shift+Enter is a newline. While an IME is composing
+                  // (pinyin), Enter confirms the candidate and must not send.
+                  if (
+                    event.key !== "Enter" ||
+                    event.shiftKey ||
+                    event.nativeEvent.isComposing ||
+                    event.keyCode === 229
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }}
               />
               <div className="control-row">
                 <button
