@@ -54,6 +54,18 @@ function stateLabel(state: string): string {
   }
 }
 
+// A run cut off by an app restart is stored as failed with code "interrupted"
+// (internal/store/tasks.go). It is not the Agent's fault, so it gets its own label.
+function taskLabel(task: Pick<AgentTask, "state" | "errorCode"> | null): string {
+  if (!task) {
+    return "";
+  }
+  if (task.state === "failed" && task.errorCode === "interrupted") {
+    return "Interrupted when Max quit";
+  }
+  return stateLabel(task.state);
+}
+
 export function AgentPanel({
   itemID,
   readable,
@@ -399,7 +411,7 @@ export function AgentPanel({
             {retryable && (
               <div className="agent-retry" role="status" data-action="agent-retry-row">
                 <span className="muted-copy">
-                  {stateLabel(lastChat?.state ?? "")}. Your question is kept.
+                  {taskLabel(lastChat)}. Your question is kept.
                 </span>
                 <button
                   type="button"
@@ -491,7 +503,7 @@ export function AgentPanel({
             <ul className="agent-tasks" aria-label="Recent Agent tasks">
               {tasks.map((task) => (
                 <li key={task.id} data-task-state={task.state} data-task-kind={task.kind}>
-                  <span className="agent-state">{stateLabel(task.state)}</span>
+                  <span className="agent-state">{taskLabel(task)}</span>
                   <span className="muted-copy">
                     {task.agentId} · {task.model}
                   </span>
@@ -500,7 +512,7 @@ export function AgentPanel({
                       first {(task.firstResultMs / 1000).toFixed(1)} s · {taskDuration(task)}
                     </span>
                   ) : null}
-                  {task.errorCode && (
+                  {task.errorCode && task.errorCode !== "interrupted" && (
                     <span className="agent-error">
                       {task.errorCode}: {task.errorMessage}
                     </span>
