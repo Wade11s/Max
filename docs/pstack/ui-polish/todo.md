@@ -1,0 +1,22 @@
+# pstack todo: Max Reader deep polish + charts + agent dialog
+<!-- pstack:todo v1 -->
+- [x] 01 frame - done means: exit predicate written to notes.md (done 2026-12-09T05:02:15Z)
+- [x] 02 ego-lite driver found and docs read - done means: a scripted Linear page read returns DOM (done 2026-12-09T05:03:14Z: ego-browser nodejs; space 5; snapshot of /wade11/agent returned DOM)
+- [x] 03 Linear capture appended to linear-reference.md (interactions, charts, AI) with created-object ledger (done 2026-12-09T05:11:30Z: ledger has 1 object pending deletion)
+- [x] 04 interaction-inventory script + docs/pstack/ui-polish/interaction-inventory.md (done 2026-12-09T05:19:56Z)
+- [ ] 05 statecharts for Capture, Agent, Reading, Archive/Undo, Tags with unhandled transitions + line refs
+- [ ] 06 path-count baseline script + raw output
+- [ ] 07 layout audit baseline at 1440/1024 x light/dark
+- [ ] 08 macOS Mail/Notes/Reminders behavior notes
+- [x] 09 chart data inventory from schema.go (done 2026-12-09T05:11:56Z)
+- [ ] 10 motion premise retest on visible window
+- [ ] 11 A-class fixes, one commit each, checks green
+- [ ] 12 B-class prototypes with evidence and recommendation
+- [ ] 13 chart prototypes, metric/placement/renderer decided with measurements
+- [ ] 14 chart build: Go read API + behavior tests + UI + tokens + DESIGN.md
+- [ ] 15 agent dialog placement prototype + content/input design built
+- [ ] 16 verify-reader extended for charts and agent dialog; 9 features pass
+- [ ] 17 typecheck/test/go test/lint-literals green; axe zero; APCA+WCAG
+- [ ] 18 after numbers for path count and layout audit; benchmark report
+- [ ] 19 side-by-side screenshots + cross-provider blind review
+- [ ] 20 Linear objects deleted; final report
