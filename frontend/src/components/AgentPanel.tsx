@@ -324,6 +324,7 @@ export function AgentPanel({
                         <span>
                           {message.agentId} · {message.modelId}
                         </span>
+                        <span className="agent-message-actions">
                         <button
                           type="button"
                           className="ghost small"
@@ -363,6 +364,7 @@ export function AgentPanel({
                             Regenerate
                           </button>
                         )}
+                        </span>
                       </div>
                     )}
                     {message.citations.length > 0 && (
@@ -508,8 +510,14 @@ export function AgentPanel({
                     {task.agentId} · {task.model}
                   </span>
                   {task.firstResultMs ? (
-                    <span className="muted-copy">
-                      first {(task.firstResultMs / 1000).toFixed(1)} s · {taskDuration(task)}
+                    <span className="muted-copy agent-task-timing">
+                      {[
+                        `first ${(task.firstResultMs / 1000).toFixed(1)} s`,
+                        // A running task's updatedAt moves while it runs; it has no total yet.
+                        task.state === "running" ? "" : taskDuration(task),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   ) : null}
                   {task.errorCode && task.errorCode !== "interrupted" && (

@@ -2175,6 +2175,21 @@ textarea::placeholder {
   border-top: var(--hairline-width) solid var(--hairline);
 }
 
+/* Timing is one unit: it moves to its own line whole, aligned right, never split. */
+.agent-task-timing {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Answer actions wrap together, not one by one away from the identity line. */
+.agent-message-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
 .agent-error {
   color: var(--danger);
 }

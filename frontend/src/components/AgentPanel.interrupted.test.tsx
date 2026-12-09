@@ -58,4 +58,15 @@ describe("Agent task labels", () => {
     expect(row?.textContent).toContain("Failed");
     expect(row?.querySelector(".agent-error")?.textContent).toContain("no envelope");
   });
+
+  it("shows a running task's first-result time without a dangling separator", () => {
+    const row = render(state([task({ state: "running", firstResultMs: 17500 })]));
+    const timing = row?.querySelector(".agent-task-timing")?.textContent ?? "";
+    expect(timing).toBe("first 17.5 s");
+  });
+
+  it("shows first-result and total for a finished task", () => {
+    const row = render(state([task({ state: "succeeded", firstResultMs: 3800, startedAt: "2026-02-03T04:05:08Z", updatedAt: "2026-02-03T04:05:13Z" })]));
+    expect(row?.querySelector(".agent-task-timing")?.textContent).toBe("first 3.8 s · 5.0 s");
+  });
 });
