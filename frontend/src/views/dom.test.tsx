@@ -54,6 +54,15 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  if (!HTMLDialogElement.prototype.showModal) {
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value(this: HTMLDialogElement) {
+        this.setAttribute("open", "");
+        this.setAttribute("aria-modal", "true");
+      },
+    });
+  }
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -133,10 +142,12 @@ describe("real DOM regressions", () => {
     const input = container.querySelector("[aria-label='New tag name']");
     if (!input) throw new Error("tag input missing");
     expect(document.activeElement).toBe(input);
+    const dialog = container.querySelector("dialog")!;
+    expect(dialog.hasAttribute("open")).toBe(true);
     act(() => {
-      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      dialog.dispatchEvent(new Event("cancel", { bubbles: false, cancelable: true }));
     });
-    expect(onClose).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("returns focus to the trigger when the tag manager closes", () => {

@@ -38,21 +38,28 @@ export function TagManager({
   const [confirmDelete, setConfirmDelete] = useState("");
   useRestoreFocus();
   const firstInput = useRef<HTMLInputElement | null>(null);
+  const dialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
+    const node = dialog.current;
+    if (node && !node.open) {
+      node.showModal();
+    }
     firstInput.current?.focus();
   }, []);
   return (
     <dialog
+      ref={dialog}
       className="tag-manager"
-      open
       aria-label="Manage tags"
       data-testid="tag-manager"
-      onKeyDown={(event) => {
-        // The dialog renders with `open` rather than showModal, so it handles
-        // Escape itself instead of relying on the native cancel event.
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
+      onCancel={(event) => {
+        // Keep the existing explicit close path: MyGo's automation socket must
+        // observe React state changing, and focus is restored on unmount.
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === dialog.current) {
           onClose();
         }
       }}
