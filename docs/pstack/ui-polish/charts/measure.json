@@ -1,0 +1,1128 @@
+[
+ {
+  "place": "today",
+  "chart": "A",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-A-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 1.5,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 25 and finished 2 over 12 weeks",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "A",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/today-A-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.5,
+  "mainW": 808,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 25 and finished 2 over 12 weeks",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "B",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-B-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.5,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 25, 4 weeks ago 0",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "B",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/today-B-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.5,
+  "mainW": 808,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 25, 4 weeks ago 0",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "C",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-C-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.4,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "0 of 25 unread items are older than 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "C",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/today-C-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.5,
+  "mainW": 808,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "0 of 25 unread items are older than 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "D",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-D-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.7,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "2 items finished in 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "D",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/today-D-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.4,
+  "mainW": 808,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "2 items finished in 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "A",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/library-A-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 881,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 784,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 25 and finished 2 over 12 weeks",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "A",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/library-A-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.4,
+  "mainW": 809,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 712,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 25 and finished 2 over 12 weeks",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "B",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/library-B-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.5,
+  "mainW": 881,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 784,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 25, 4 weeks ago 0",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "B",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/library-B-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.4,
+  "mainW": 809,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 712,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 25, 4 weeks ago 0",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "C",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/library-C-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.5,
+  "mainW": 881,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 784,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "0 of 25 unread items are older than 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "C",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/library-C-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.4,
+  "mainW": 809,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 712,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "0 of 25 unread items are older than 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "D",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/library-D-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 1.5,
+  "mainW": 881,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 784,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "2 items finished in 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "library",
+  "chart": "D",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/library-D-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.5,
+  "mainW": 809,
+  "firstContentY": 279,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 712,
+    "svgH": 64,
+    "fits": true,
+    "legendWraps": false,
+    "label": "2 items finished in 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "insights",
+  "chart": "A",
+  "data": "zero",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/insights-A-zero-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.5,
+  "mainW": 880,
+  "firstContentY": null,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "B",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "C",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "D",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "insights",
+  "chart": "A",
+  "data": "zero",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/insights-A-zero-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.6,
+  "mainW": 808,
+  "firstContentY": null,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "B",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "C",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "D",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "insights",
+  "chart": "A",
+  "data": "few",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/insights-A-few-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 880,
+  "firstContentY": null,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 25 and finished 2 over 12 weeks",
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 25, 4 weeks ago 0",
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "0 of 25 unread items are older than 30 days",
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "2 items finished in 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "insights",
+  "chart": "A",
+  "data": "few",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/insights-A-few-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.6,
+  "mainW": 808,
+  "firstContentY": null,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 25 and finished 2 over 12 weeks",
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 25, 4 weeks ago 0",
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "0 of 25 unread items are older than 30 days",
+    "table": true,
+    "synthetic": false
+   },
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "2 items finished in 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "insights",
+  "chart": "A",
+  "data": "many",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/insights-A-many-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 1.7,
+  "mainW": 880,
+  "firstContentY": null,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 93 and finished 74 over 12 weeks",
+    "table": true,
+    "synthetic": true
+   },
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 97, 4 weeks ago 89",
+    "table": true,
+    "synthetic": true
+   },
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "50 of 88 unread items are older than 30 days",
+    "table": true,
+    "synthetic": true
+   },
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 368,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "22 items finished in 30 days",
+    "table": true,
+    "synthetic": true
+   }
+  ]
+ },
+ {
+  "place": "insights",
+  "chart": "A",
+  "data": "many",
+  "theme": "dark",
+  "w": 1024,
+  "shot": "shots/insights-A-many-dark-1024.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1024,
+  "renderMs": 0.9,
+  "mainW": 808,
+  "firstContentY": null,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 93 and finished 74 over 12 weeks",
+    "table": true,
+    "synthetic": true
+   },
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 97, 4 weeks ago 89",
+    "table": true,
+    "synthetic": true
+   },
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "50 of 88 unread items are older than 30 days",
+    "table": true,
+    "synthetic": true
+   },
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 332,
+    "svgH": 140,
+    "fits": true,
+    "legendWraps": false,
+    "label": "22 items finished in 30 days",
+    "table": true,
+    "synthetic": true
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "A",
+  "data": "zero",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-A-zero-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 880,
+  "firstContentY": 346,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "A",
+  "data": "many",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-A-many-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 93 and finished 74 over 12 weeks",
+    "table": true,
+    "synthetic": true
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "B",
+  "data": "zero",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-B-zero-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.4,
+  "mainW": 880,
+  "firstContentY": 346,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "B",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "B",
+  "data": "many",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-B-many-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "B",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Open backlog 97, 4 weeks ago 89",
+    "table": true,
+    "synthetic": true
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "C",
+  "data": "zero",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-C-zero-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 880,
+  "firstContentY": 346,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "C",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "C",
+  "data": "many",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-C-many-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 1.5,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "50 of 88 unread items are older than 30 days",
+    "table": true,
+    "synthetic": true
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "D",
+  "data": "zero",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-D-zero-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 1,
+  "mainW": 880,
+  "firstContentY": 346,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "D",
+    "empty": true,
+    "svgW": 0,
+    "svgH": 0,
+    "fits": true,
+    "legendWraps": false,
+    "label": null,
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "D",
+  "data": "many",
+  "theme": "dark",
+  "w": 1440,
+  "shot": "shots/today-D-many-dark-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "D",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "22 items finished in 30 days",
+    "table": true,
+    "synthetic": true
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "A",
+  "data": "few",
+  "theme": "light",
+  "w": 1440,
+  "shot": "shots/today-A-few-light-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.6,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "A",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "Saved 25 and finished 2 over 12 weeks",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ },
+ {
+  "place": "today",
+  "chart": "C",
+  "data": "few",
+  "theme": "light",
+  "w": 1440,
+  "shot": "shots/today-C-few-light-1440.png",
+  "iw": 2181,
+  "dpr": 1.3333333730697632,
+  "font": "system-ui, -apple-system, \"PingFang SC\",",
+  "bodyW": 1440,
+  "renderMs": 0.5,
+  "mainW": 880,
+  "firstContentY": 368,
+  "overflowX": false,
+  "figs": [
+   {
+    "id": "C",
+    "empty": false,
+    "svgW": 560,
+    "svgH": 72,
+    "fits": true,
+    "legendWraps": false,
+    "label": "0 of 25 unread items are older than 30 days",
+    "table": true,
+    "synthetic": false
+   }
+  ]
+ }
+]

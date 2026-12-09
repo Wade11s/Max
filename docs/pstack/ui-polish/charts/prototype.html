@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Throwaway chart prototype. Not production code. Open with ?chart=A&place=today&data=few&theme=dark&w=1440 -->
+<html><head><meta charset="utf-8"><title>chart prototype</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:var(--text-small)/1.5 var(--font-ui);background:var(--canvas);color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{position:fixed;top:0;left:0;right:0;z-index:9;display:flex;gap:8px;padding:6px 10px;background:var(--surface-overlay);border-bottom:var(--hairline-width) solid var(--hairline);font-size:var(--text-mini)}
+.bar button{font:inherit;padding:2px 8px;border:var(--hairline-width) solid var(--hairline);border-radius:var(--radius-sm);background:transparent;color:var(--ink-muted)}
+.bar button.on{color:var(--ink);background:var(--fill-selected)}
+.shell{display:grid;grid-template-columns:216px 1fr 344px;min-height:100vh;padding-top:34px}
+.shell.narrow{grid-template-columns:216px 1fr}
+.side{background:var(--sidebar);border-right:var(--hairline-width) solid var(--hairline);padding:16px;color:var(--ink-muted)}
+.side div{padding:4px 8px;border-radius:var(--radius-sm)}.side .on{background:var(--fill-selected);color:var(--ink)}
+main{padding:24px 32px}
+.detail{border-left:var(--hairline-width) solid var(--hairline);background:var(--surface-panel);padding:16px;color:var(--ink-muted)}
+h1{font-size:var(--text-title3);font-weight:var(--weight-semibold);margin:0 0 4px}
+.sub{color:var(--ink-muted);margin:0 0 16px}
+.strip{border:var(--hairline-width) solid var(--hairline);border-radius:var(--radius-md);background:var(--surface-raised);padding:12px 16px;margin-bottom:16px}
+.eyebrow{font-size:var(--text-micro);font-weight:var(--weight-medium);color:var(--ink-muted);text-transform:uppercase;letter-spacing:.04em;margin:0}
+.counts{display:flex;gap:24px;margin:8px 0}.counts dd{margin:0;font-size:var(--text-title3);font-weight:var(--weight-semibold)}.counts dt{color:var(--ink-muted);font-size:var(--text-mini)}
+.row{height:44px;border-bottom:var(--hairline-width) solid var(--hairline);display:flex;align-items:center;color:var(--ink-muted)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{height:120px;border:var(--hairline-width) solid var(--hairline);border-radius:var(--radius-md);background:var(--surface-raised)}
+.chart{display:grid;gap:6px}
+.legend{display:flex;gap:16px;font-size:var(--text-mini);color:var(--ink-muted)}
+.legend b{color:var(--ink);font-weight:var(--weight-medium);margin-left:4px}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+svg text{fill:var(--ink-muted);font-size:11px;font-family:var(--font-ui);font-variant-numeric:tabular-nums}
+.empty{color:var(--ink-muted);font-size:var(--text-mini);padding:16px 0}
+.synthetic{color:var(--danger);font-size:var(--text-micro);font-weight:var(--weight-medium)}
+.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+</style></head><body>
+<div class="bar" id="bar"></div>
+<div id="app"></div>
+<script>
+const Q=new URLSearchParams(location.search);
+const S={chart:Q.get('chart')||'A',place:Q.get('place')||'today',data:Q.get('data')||'few',theme:Q.get('theme')||'dark',w:+(Q.get('w')||1440)};
+const OPTS={chart:['A','B','C','D'],place:['today','library','insights'],data:['zero','few','many'],theme:['dark','light'],w:[1440,1024]};
+const NAMES={A:'Saved vs finished per week',B:'Open backlog over time',C:'Age of unread',D:'Finished per day'};
+const Qs={A:'Am I finishing what I save?',B:'Is my backlog growing?',C:'How old is what I have not read?',D:'How much did I read lately?'};
+function applyTheme(){for(const s of document.styleSheets){try{for(const r of s.cssRules){if(r.media&&/prefers-color-scheme/.test(r.media.mediaText)){r.__o=r.__o||r.media.mediaText;r.media.mediaText=(/dark/.test(r.__o)===(S.theme==='dark'))?'all':'not all'}}}catch(e){}}}
+let REAL=null;
+function synth(){ // SYNTHETIC: 52 weeks, 365 days
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const weekly=[],daily=[],backlog=[];let open=12;
+  for(let i=0;i<52;i++){const s=Math.round(3+rnd()*9),r=Math.round(1+rnd()*6),k=Math.round(rnd()*3);open+=s-r-k;weekly.push({week:'w'+i,saved:s,read:r,skimmed:k});backlog.push({week:'w'+i,open:Math.max(0,open)})}
+  for(let i=0;i<365;i++)daily.push({day:'d'+i,read:rnd()<.35?Math.round(1+rnd()*2):0,skimmed:rnd()<.2?1:0});
+  return {weekly,daily,backlog,age:[{bucket:'<1d',n:3},{bucket:'1–7d',n:11},{bucket:'7–30d',n:24},{bucket:'30–90d',n:31},{bucket:'>90d',n:19}],synthetic:true};}
+function data(){if(S.data==='many')return synth();if(S.data==='zero'){const z=JSON.parse(JSON.stringify(REAL));z.weekly.forEach(w=>{w.saved=w.read=w.skimmed=0});z.daily.forEach(d=>{d.read=d.skimmed=0});z.backlog.forEach(b=>b.open=0);z.age.forEach(a=>a.n=0);return z}return REAL}
+const NS='http://www.w3.org/2000/svg';
+function svg(w,h,kids,label){return `<svg role="img" aria-label="${label}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${kids}</svg>`}
+const C1='var(--primary)',C2='var(--ink-subtle)',HL='var(--hairline)';
+function tableOf(rows,cols){return `<table hidden data-equivalent>${'<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>'}${rows.map(r=>'<tr>'+cols.map(c=>`<td>${r[c]}</td>`).join('')+'</tr>').join('')}</table>`}
+function chartA(d,w,h){const rows=d.weekly.slice(-12);const max=Math.max(1,...rows.map(r=>Math.max(r.saved,r.read+r.skimmed)));const bw=(w-24)/rows.length;let k='';rows.forEach((r,i)=>{const x=i*bw+4,f=r.read+r.skimmed,hs=(h-18)*r.saved/max,hf=(h-18)*f/max;k+=`<rect x="${x}" y="${h-18-hs}" width="${bw*.38}" height="${hs}" rx="1" fill="${C2}"/><rect x="${x+bw*.42}" y="${h-18-hf}" width="${bw*.38}" height="${hf}" rx="1" fill="${C1}"/>`});k+=`<line x1="0" x2="${w}" y1="${h-18}" y2="${h-18}" stroke="${HL}" stroke-width="0.5"/><text x="0" y="${h-4}">12 weeks ago</text><text x="${w}" y="${h-4}" text-anchor="end">this week</text>`;const s=rows.reduce((a,r)=>a+r.saved,0),f=rows.reduce((a,r)=>a+r.read+r.skimmed,0);return {legend:`<span><i class="sw" style="background:${C1}"></i>Finished<b>${f}</b></span><span><i class="sw" style="background:${C2}"></i>Saved<b>${s}</b></span>`,svg:svg(w,h,k,`Saved ${s} and finished ${f} over 12 weeks`),empty:s+f===0,table:tableOf(rows,['week','saved','read','skimmed'])}}
+function chartB(d,w,h){const rows=d.backlog.slice(-12);const max=Math.max(1,...rows.map(r=>r.open));const step=(w-8)/(rows.length-1);const pts=rows.map((r,i)=>[4+i*step,(h-18)-(h-26)*r.open/max]);let k=`<line x1="0" x2="${w}" y1="${h-18}" y2="${h-18}" stroke="${HL}" stroke-width="0.5"/><path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="${C1}" stroke-width="1.5"/>`;const l=pts[pts.length-1];k+=`<circle cx="${l[0]}" cy="${l[1]}" r="2.5" fill="${C1}"/><text x="0" y="${h-4}">12 weeks ago</text><text x="${w}" y="${h-4}" text-anchor="end">now</text>`;const now=rows[rows.length-1].open,prev=rows[rows.length-5]?.open??0;return {legend:`<span><i class="sw" style="background:${C1}"></i>Open now<b>${now}</b></span><span>4 weeks ago<b>${prev}</b></span>`,svg:svg(w,h,k,`Open backlog ${now}, 4 weeks ago ${prev}`),empty:rows.every(r=>r.open===0),table:tableOf(rows,['week','open'])}}
+function chartC(d,w,h){const rows=d.age;const max=Math.max(1,...rows.map(r=>r.n));const rh=(h-4)/rows.length;let k='';rows.forEach((r,i)=>{const bw=(w-96)*r.n/max,y=i*rh;k+=`<text x="0" y="${y+rh*.68}">${r.bucket}</text><rect x="56" y="${y+rh*.2}" width="${Math.max(r.n?2:0,bw)}" height="${rh*.6}" rx="1" fill="${i>=3?C1:C2}"/><text x="${60+bw}" y="${y+rh*.68}">${r.n}</text>`});const old=rows.slice(3).reduce((a,r)=>a+r.n,0),all=rows.reduce((a,r)=>a+r.n,0);return {legend:`<span><i class="sw" style="background:${C1}"></i>Older than 30 days<b>${old}</b></span><span>Unread<b>${all}</b></span>`,svg:svg(w,h,k,`${old} of ${all} unread items are older than 30 days`),empty:all===0,table:tableOf(rows,['bucket','n'])}}
+function chartD(d,w,h){const rows=d.daily.slice(-30);const max=Math.max(1,...rows.map(r=>r.read+r.skimmed));const bw=w/rows.length;let k='';rows.forEach((r,i)=>{const t=r.read+r.skimmed,hh=(h-18)*t/max;if(t)k+=`<rect x="${i*bw+1}" y="${h-18-hh}" width="${Math.max(1,bw-2)}" height="${hh}" rx="1" fill="${C1}"/>`});k+=`<line x1="0" x2="${w}" y1="${h-18}" y2="${h-18}" stroke="${HL}" stroke-width="0.5"/><text x="0" y="${h-4}">30 days ago</text><text x="${w}" y="${h-4}" text-anchor="end">today</text>`;const t=rows.reduce((a,r)=>a+r.read+r.skimmed,0);return {legend:`<span><i class="sw" style="background:${C1}"></i>Finished in 30 days<b>${t}</b></span>`,svg:svg(w,h,k,`${t} items finished in 30 days`),empty:t===0,table:tableOf(rows,['day','read','skimmed'])}}
+const CH={A:chartA,B:chartB,C:chartC,D:chartD};
+const EMPTY={A:'Nothing saved or finished yet. Capture an item and finish it to start this chart.',B:'No open items yet. Your backlog appears here once you capture something.',C:'No unread items. Captured items show their age here.',D:'Nothing finished in the last 30 days. Finish an item to start this chart.'};
+function block(id,w,h){const d=data();const c=CH[id](d,w,h);return `<figure class="chart" data-chart="${id}" style="margin:0"><figcaption class="eyebrow">${NAMES[id]} ${d.synthetic?'<span class="synthetic">SYNTHETIC DATA</span>':''}</figcaption>${c.empty?`<p class="empty">${EMPTY[id]}</p>`:`<div class="legend">${c.legend}</div>${c.svg}`}${c.table}</figure>`}
+function render(){applyTheme();document.body.style.width=S.w+'px';
+  document.getElementById('bar').innerHTML=Object.entries(OPTS).map(([k,vs])=>vs.map(v=>`<button class="${S[k]==v?'on':''}" onclick="S['${k}']=${typeof v==='number'?v:`'${v}'`};history.replaceState(0,0,'?'+new URLSearchParams(S));render()">${k}:${v}</button>`).join('')).join('<span>|</span>');
+  const narrow=S.w<1120,mainW=S.w-216-(narrow?0:344)-64;
+  let body='';
+  if(S.place==='today'){body=`<h1>Today</h1><p class="sub">Continue Reading and Shortlist, in your order.</p><section class="strip"><p class="eyebrow">Weekly review</p><dl class="counts"><div><dt>Saved</dt><dd>25</dd></div><div><dt>Finished</dt><dd>1</dd></div><div><dt>Skimmed</dt><dd>1</dd></div><div><dt>Stale</dt><dd>0</dd></div></dl>${block(S.chart,Math.min(mainW-32,560),72)}</section>${'<div class="row">row</div>'.repeat(10)}`}
+  else if(S.place==='library'){body=`<h1>Library</h1><p class="sub">Every capture. One canonical record per item.</p><div class="strip">${block(S.chart,mainW-32,64)}</div><div class="cards">${'<div class="card"></div>'.repeat(6)}</div>`}
+  else {body=`<h1>Insights</h1><p class="sub">How your reading is going. No streaks, no goals.</p><div class="grid3">${['A','B','C','D'].map(id=>`<div class="strip">${block(id,(mainW-16)/2-32,140)}</div>`).join('')}</div>`}
+  document.getElementById('app').innerHTML=`<div class="shell ${narrow?'narrow':''}"><nav class="side"><div>Max Reader</div><div class="${S.place==='today'?'on':''}">Today</div><div>Inbox</div><div>Timeline</div><div class="${S.place==='library'?'on':''}">Library</div><div>Notes</div>${S.place==='insights'?'<div class="on">Insights</div>':''}</nav><main>${body}</main>${narrow?'':'<aside class="detail">Detail panel</aside>'}</div>`;
+  window.__t1=performance.now();}
+fetch('real.json').then(r=>r.json()).then(j=>{REAL=j;const t0=performance.now();render();window.__renderMs=window.__t1-t0;document.documentElement.dataset.ready='1'});
+</script></body></html>

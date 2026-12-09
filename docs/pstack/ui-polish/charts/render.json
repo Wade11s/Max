@@ -1,0 +1,35 @@
+{
+ "svg": {
+  "medianMs": 0.3,
+  "p90Ms": 0.5,
+  "firstMs": 0.2,
+  "tech": "svg",
+  "domNodes": 134,
+  "fillResolves": "oklch(0.567 0.159 275)",
+  "focusable": 0,
+  "ariaLabel": "365 days",
+  "text": ""
+ },
+ "plot": {
+  "medianMs": 1.3,
+  "p90Ms": 2,
+  "firstMs": 0.9,
+  "tech": "svg",
+  "domNodes": 370,
+  "fillResolves": "oklch(0.567 0.159 275)",
+  "focusable": 0,
+  "ariaLabel": "bar",
+  "text": ""
+ },
+ "uplot": {
+  "medianMs": 0.1,
+  "p90Ms": 0.3,
+  "firstMs": 0,
+  "tech": "canvas",
+  "domNodes": 6,
+  "fillResolves": null,
+  "focusable": 0,
+  "ariaLabel": null,
+  "text": ""
+ }
+}

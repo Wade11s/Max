@@ -2,7 +2,7 @@
 
 Source: `internal/store/schema.go` at 88ca9e2 (schema version 4). Every candidate below reads existing tables only. No column or table is added.
 
-Times are `*_ms` epoch milliseconds. Days are bucketed in the user's local timezone at query time, never stored. "First launch" means an empty data directory after migrations.
+Times are `*_ms` epoch milliseconds. Days are bucketed at UTC midnight (`domain.DayStart`, `domain.WeekStart`), the same boundary Review and Timeline use, so a chart never disagrees with the Today weekly strip. For Asia/Shanghai that boundary is 08:00 local. Moving it to local midnight would change existing views and is left for the operator. "First launch" means an empty data directory after migrations.
 
 | # | Question it answers | Source table and columns | Calculation | First launch |
 | --- | --- | --- | --- | --- |

@@ -1,0 +1,14 @@
+{
+ "svg": {
+  "minBytes": 930,
+  "gzipBytes": 566
+ },
+ "plot": {
+  "minBytes": 282016,
+  "gzipBytes": 95233
+ },
+ "uplot": {
+  "minBytes": 52820,
+  "gzipBytes": 23421
+ }
+}
