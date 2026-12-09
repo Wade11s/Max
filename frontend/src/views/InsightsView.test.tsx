@@ -51,6 +51,13 @@ describe("Insights", () => {
     const tables = container.querySelectorAll(".chart-data table");
     expect(tables).toHaveLength(2);
     expect(tables[0]!.querySelectorAll("tbody tr")).toHaveLength(12);
+    // Every week has a tick, empty weeks included, and the plot names its scale.
+    expect(flow!.querySelectorAll("[data-chart-tick]")).toHaveLength(12);
+    expect(container.querySelector("[data-chart-ymax]")?.textContent).toBe("25");
+    // The age legend explains both colours it draws.
+    const ageLegend = container.querySelectorAll(".chart-legend")[1]!;
+    expect(ageLegend.querySelector(".chart-swatch.context")?.parentElement?.textContent).toBe("Up to 30 days 25");
+    expect(ageLegend.querySelector(".chart-swatch.focus")?.parentElement?.textContent).toBe("Older than 30 days 3");
     expect(container.querySelector("[data-empty='insights']")).toBeNull();
   });
 

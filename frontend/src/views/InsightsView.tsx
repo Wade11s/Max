@@ -58,6 +58,10 @@ function WeeklyFlow({ weeks }: { weeks: InsightsData["weeks"] }) {
           Saved <b>{saved}</b>
         </span>
       </div>
+      <div className="chart-plot">
+      <span className="chart-ymax" aria-hidden="true" data-chart-ymax>
+        {max}
+      </span>
       <svg
         className="chart-svg"
         viewBox={`0 0 ${W} ${H}`}
@@ -90,8 +94,21 @@ function WeeklyFlow({ weeks }: { weeks: InsightsData["weeks"] }) {
             </g>
           );
         })}
+        <line x1={0} x2={W} y1={0.5} y2={0.5} className="chart-grid" />
+        {weeks.map((w, i) => (
+          <line
+            key={`tick-${w.start}`}
+            x1={i * slot + slot / 2}
+            x2={i * slot + slot / 2}
+            y1={plot}
+            y2={plot + 4}
+            className="chart-tick"
+            data-chart-tick
+          />
+        ))}
         <line x1={0} x2={W} y1={plot} y2={plot} className="chart-baseline" />
       </svg>
+      </div>
       <div className="chart-axis" aria-hidden="true">
         <span>{weekLabel(weeks[0]?.start ?? "")}</span>
         {active ? (
@@ -148,11 +165,12 @@ function UnreadAge({ ages }: { ages: InsightsData["ages"] }) {
     <>
       <div className="chart-legend">
         <span>
-          <i className="chart-swatch focus" aria-hidden="true" />
-          Older than 30 days <b>{old}</b>
+          <i className="chart-swatch context" aria-hidden="true" />
+          Up to 30 days <b>{total - old}</b>
         </span>
         <span>
-          Unread <b>{total}</b>
+          <i className="chart-swatch focus" aria-hidden="true" />
+          Older than 30 days <b>{old}</b>
         </span>
       </div>
       {/* A list cannot take role=img, so the chart is a div; the table below carries the rows. */}
