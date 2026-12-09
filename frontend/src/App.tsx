@@ -396,15 +396,17 @@ export function App() {
 
   const selectedTargetForRelations = route.view === "reader" ? reader?.item.id ?? "" : selectedId ?? "";
 
-  const agentAction = useCallback(async (work: () => Promise<void>, message?: string) => {
+  const agentAction = useCallback(async (work: () => Promise<void>, message?: string): Promise<boolean> => {
     setError("");
     try {
       await work();
       if (message) {
         setToast({ message });
       }
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     }
   }, []);
 
@@ -437,9 +439,9 @@ export function App() {
     async (question: string) => {
       const id = selectedId;
       if (!id) {
-        return;
+        return false;
       }
-      await agentAction(async () => {
+      return agentAction(async () => {
         await api.submitChat(id, question, agentSelection, agentLanguage);
         setAgentSelection(null);
         await refreshAgent(id);

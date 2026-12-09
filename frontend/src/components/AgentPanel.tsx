@@ -13,7 +13,7 @@ type Props = {
   onEnable: () => void;
   onSummary: (regenerate: boolean) => void;
   onRelations: () => void;
-  onChat: (question: string) => void;
+  onChat: (question: string) => Promise<boolean>;
   onCancel: (taskID: string) => void;
   onSaveSummary: () => void;
   onSaveChat: (messageID: string) => void;
@@ -75,9 +75,11 @@ export function AgentPanel({
 }: Props) {
   const [question, setQuestion] = useState("");
   const [working, setWorking] = useState(false);
+  const [lastAsked, setLastAsked] = useState("");
 
   useEffect(() => {
     setQuestion("");
+    setLastAsked("");
   }, [itemID]);
 
   if (!itemID) {
@@ -89,6 +91,13 @@ export function AgentPanel({
   const chat = state?.chat ?? [];
   const summary = state?.summary ?? null;
   const tasks = (state?.tasks ?? []).slice(0, 3);
+  const lastChat = (state?.tasks ?? []).find((task) => task.kind === "chat") ?? null;
+  const retryable =
+    lastAsked !== "" &&
+    question.trim() === "" &&
+    !active &&
+    lastChat !== null &&
+    ["failed", "cancelled"].includes(lastChat.state);
 
   const run = async (action: () => Promise<unknown>) => {
     setWorking(true);
@@ -201,6 +210,8 @@ export function AgentPanel({
                   type="button"
                   className="ghost small"
                   data-action="agent-cancel"
+                  disabled={working}
+                  aria-busy={working}
                   onClick={() => run(async () => onCancel(active.id))}
                 >
                   Cancel
@@ -315,6 +326,27 @@ export function AgentPanel({
               </ul>
             )}
 
+            {retryable && (
+              <div className="agent-retry" role="status" data-action="agent-retry-row">
+                <span className="muted-copy">
+                  {stateLabel(lastChat?.state ?? "")}. Your question is kept.
+                </span>
+                <button
+                  type="button"
+                  className="secondary small"
+                  data-action="agent-chat-retry"
+                  disabled={disabled || !readable}
+                  onClick={() =>
+                    run(async () => {
+                      await onChat(lastAsked);
+                    })
+                  }
+                >
+                  Ask again
+                </button>
+              </div>
+            )}
+
             {selection && (
               <div className="agent-selection" data-action="agent-selection">
                 <span className="muted-copy">Selected text</span>
@@ -339,8 +371,10 @@ export function AgentPanel({
                   return;
                 }
                 run(async () => {
-                  await onChat(text);
-                  setQuestion("");
+                  if (await onChat(text)) {
+                    setLastAsked(text);
+                    setQuestion("");
+                  }
                 });
               }}
             >

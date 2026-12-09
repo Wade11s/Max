@@ -32,7 +32,7 @@ function render(value: AgentState, extra: { selection?: { blockId: string; quote
       onEnable={() => {}}
       onSummary={() => {}}
         onRelations={() => {}}
-      onChat={() => {}}
+      onChat={async () => true}
       onCancel={() => {}}
       onSaveSummary={() => {}}
       onSaveChat={() => {}}
