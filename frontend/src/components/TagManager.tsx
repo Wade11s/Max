@@ -1,3 +1,4 @@
+import { useRestoreFocus } from "./useRestoreFocus";
 import { useEffect, useRef, useState } from "react";
 import type { Tag, TagDeleteProposal, TagMerge } from "../mygo";
 
@@ -35,6 +36,7 @@ export function TagManager({
   const [mergeSource, setMergeSource] = useState("");
   const [mergeTarget, setMergeTarget] = useState("");
   const [confirmDelete, setConfirmDelete] = useState("");
+  useRestoreFocus();
   const firstInput = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     firstInput.current?.focus();

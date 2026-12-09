@@ -1,3 +1,4 @@
+import { useRestoreFocus } from "./useRestoreFocus";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { CaptureResult } from "../mygo";
@@ -11,6 +12,7 @@ type Props = {
 
 export function CaptureDialog({ onClose, onCaptured }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useRestoreFocus();
   const urlInput = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [contentType, setContentType] = useState("");

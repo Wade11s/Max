@@ -135,6 +135,34 @@ describe("real DOM regressions", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("returns focus to the trigger when the tag manager closes", () => {
+    const trigger = document.createElement("button");
+    trigger.textContent = "Manage tags";
+    document.body.append(trigger);
+    trigger.focus();
+    const manager = (
+      <TagManager
+        tags={[]}
+        merges={[]}
+        proposals={[]}
+        busy={false}
+        onClose={() => {}}
+        onCreate={() => {}}
+        onRename={() => {}}
+        onPin={() => {}}
+        onMerge={() => {}}
+        onUndo={() => {}}
+        onDelete={() => {}}
+        onConfirmProposal={() => {}}
+      />
+    );
+    render(manager);
+    expect(document.activeElement).not.toBe(trigger);
+    render(null);
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
+
   it("keeps a global Notes empty state and opens a note passage source", () => {
     const onOpenSource = vi.fn();
     render(
