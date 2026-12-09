@@ -1,0 +1,270 @@
+[
+ {
+  "place": "A",
+  "w": 1440,
+  "theme": "dark",
+  "bodyW": 1440,
+  "chat": {
+   "x": 1097,
+   "w": 343,
+   "h": 842
+  },
+  "reader": {
+   "x": 216,
+   "w": 880,
+   "h": 1218
+  },
+  "article": 510,
+  "chatVisible": true,
+  "longestLines": 6,
+  "longCiteLines": 4,
+  "msgsScrollable": false,
+  "overflowX": false,
+  "after": {
+   "articleHiddenPct": 0,
+   "markHiddenPx": 0,
+   "markVisible": true,
+   "markCovered": false,
+   "markText": "Duplicates are a product decision, not an error.",
+   "chatStillOpen": true,
+   "answerStillVisible": true
+  },
+  "shots": [
+   "shots/A-1440-dark-chat.png",
+   "shots/A-1440-dark-cited.png"
+  ]
+ },
+ {
+  "place": "A",
+  "w": 1024,
+  "theme": "dark",
+  "bodyW": 1024,
+  "chat": null,
+  "reader": {
+   "x": 216,
+   "w": 808,
+   "h": 1218
+  },
+  "article": 510,
+  "chatVisible": false,
+  "longestLines": 0,
+  "longCiteLines": 0,
+  "msgsScrollable": null,
+  "overflowX": false,
+  "after": null,
+  "shots": [
+   "shots/A-1024-dark-chat.png",
+   null
+  ]
+ },
+ {
+  "place": "B",
+  "w": 1440,
+  "theme": "dark",
+  "bodyW": 1440,
+  "chat": {
+   "x": 1021,
+   "w": 419,
+   "h": 1218
+  },
+  "reader": {
+   "x": 216,
+   "w": 804,
+   "h": 1218
+  },
+  "article": 510,
+  "chatVisible": true,
+  "longestLines": 5,
+  "longCiteLines": 4,
+  "msgsScrollable": false,
+  "overflowX": false,
+  "after": {
+   "articleHiddenPct": 0,
+   "markHiddenPx": 0,
+   "markVisible": true,
+   "markCovered": false,
+   "markText": "Duplicates are a product decision, not an error.",
+   "chatStillOpen": true,
+   "answerStillVisible": true
+  },
+  "shots": [
+   "shots/B-1440-dark-chat.png",
+   "shots/B-1440-dark-cited.png"
+  ]
+ },
+ {
+  "place": "B",
+  "w": 1024,
+  "theme": "dark",
+  "bodyW": 1024,
+  "chat": {
+   "x": 604,
+   "w": 420,
+   "h": 789
+  },
+  "reader": {
+   "x": 216,
+   "w": 808,
+   "h": 1218
+  },
+  "article": 510,
+  "chatVisible": true,
+  "longestLines": 5,
+  "longCiteLines": 4,
+  "msgsScrollable": false,
+  "overflowX": false,
+  "after": {
+   "articleHiddenPct": 53,
+   "markHiddenPx": 82,
+   "markVisible": true,
+   "markCovered": false,
+   "markText": "Duplicates are a product decision, not an error.",
+   "chatStillOpen": true,
+   "answerStillVisible": true
+  },
+  "shots": [
+   "shots/B-1024-dark-chat.png",
+   "shots/B-1024-dark-cited.png"
+  ]
+ },
+ {
+  "place": "C",
+  "w": 1440,
+  "theme": "dark",
+  "bodyW": 1440,
+  "chat": {
+   "x": 771,
+   "w": 640,
+   "h": 977
+  },
+  "reader": {
+   "x": 216,
+   "w": 1224,
+   "h": 1218
+  },
+  "article": 510,
+  "chatVisible": true,
+  "longestLines": 3,
+  "longCiteLines": 3,
+  "msgsScrollable": false,
+  "overflowX": false,
+  "after": {
+   "articleHiddenPct": 0,
+   "markHiddenPx": 0,
+   "markVisible": true,
+   "markCovered": false,
+   "markText": "Duplicates are a product decision, not an error.",
+   "chatStillOpen": false,
+   "answerStillVisible": false
+  },
+  "shots": [
+   "shots/C-1440-dark-chat.png",
+   "shots/C-1440-dark-cited.png"
+  ]
+ },
+ {
+  "place": "C",
+  "w": 1024,
+  "theme": "dark",
+  "bodyW": 1024,
+  "chat": {
+   "x": 771,
+   "w": 640,
+   "h": 977
+  },
+  "reader": {
+   "x": 216,
+   "w": 808,
+   "h": 1218
+  },
+  "article": 510,
+  "chatVisible": true,
+  "longestLines": 3,
+  "longCiteLines": 3,
+  "msgsScrollable": false,
+  "overflowX": false,
+  "after": {
+   "articleHiddenPct": 0,
+   "markHiddenPx": 0,
+   "markVisible": true,
+   "markCovered": false,
+   "markText": "Duplicates are a product decision, not an error.",
+   "chatStillOpen": false,
+   "answerStillVisible": false
+  },
+  "shots": [
+   "shots/C-1024-dark-chat.png",
+   "shots/C-1024-dark-cited.png"
+  ]
+ },
+ {
+  "place": "D",
+  "w": 1440,
+  "theme": "dark",
+  "bodyW": 1440,
+  "chat": {
+   "x": 1021,
+   "w": 419,
+   "h": 1218
+  },
+  "reader": {
+   "x": 216,
+   "w": 804,
+   "h": 1218
+  },
+  "article": 510,
+  "chatVisible": true,
+  "longestLines": 5,
+  "longCiteLines": 4,
+  "msgsScrollable": false,
+  "overflowX": false,
+  "after": {
+   "articleHiddenPct": 0,
+   "markHiddenPx": 0,
+   "markVisible": true,
+   "markCovered": false,
+   "markText": "Duplicates are a product decision, not an error.",
+   "chatStillOpen": true,
+   "answerStillVisible": true
+  },
+  "shots": [
+   "shots/D-1440-dark-chat.png",
+   "shots/D-1440-dark-cited.png"
+  ]
+ },
+ {
+  "place": "D",
+  "w": 1024,
+  "theme": "dark",
+  "bodyW": 1024,
+  "chat": {
+   "x": 665,
+   "w": 359,
+   "h": 1218
+  },
+  "reader": {
+   "x": 216,
+   "w": 448,
+   "h": 1218
+  },
+  "article": 368,
+  "chatVisible": true,
+  "longestLines": 6,
+  "longCiteLines": 4,
+  "msgsScrollable": false,
+  "overflowX": false,
+  "after": {
+   "articleHiddenPct": 0,
+   "markHiddenPx": 0,
+   "markVisible": true,
+   "markCovered": false,
+   "markText": "Duplicates are a product decision, not an error.",
+   "chatStillOpen": true,
+   "answerStillVisible": true
+  },
+  "shots": [
+   "shots/D-1024-dark-chat.png",
+   "shots/D-1024-dark-cited.png"
+  ]
+ }
+]
