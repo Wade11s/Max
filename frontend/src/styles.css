@@ -2565,6 +2565,120 @@ mark[data-cited-quote="true"] {
   text-align: left;
 }
 
+/* Sidebar collapse is a user choice, kept across launches. */
+.app-shell[data-sidebar="collapsed"] {
+  grid-template-columns: var(--control-md) minmax(0, 1fr) var(--detail-width);
+}
+
+.sidebar.collapsed {
+  padding-inline: var(--space-2);
+}
+
+.sidebar.collapsed .brand-name,
+.sidebar.collapsed .brand-sub,
+.sidebar.collapsed .nav-item span,
+.sidebar.collapsed .sidebar-foot {
+  display: none;
+}
+
+.sidebar.collapsed .brand,
+.sidebar.collapsed .nav-item,
+.sidebar.collapsed .sidebar-toggle {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.sidebar-toggle {
+  margin-top: auto;
+}
+
+.agent-page {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+.agent-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+
+.agent-entry {
+  margin-bottom: var(--space-5);
+}
+
+/* The narrow layout keeps details reachable as an overlay, never drops them. */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.detail-overlay {
+  display: contents;
+}
+
+@media (max-width: 1120px) {
+  .detail-overlay {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 20;
+    width: var(--detail-width);
+    max-width: calc(var(--viewport-width) - var(--space-9));
+    background: var(--surface-panel);
+    box-shadow: var(--shadow-high);
+    transform: translateX(100%);
+  }
+
+  .detail-overlay.open {
+    transform: translateX(0);
+  }
+}
+
+/* Progress steps are a menu in the 344px panel, not a wrapping row. */
+.progress-steps {
+  position: relative;
+}
+
+.progress-menu {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  z-index: 10;
+  display: grid;
+  gap: var(--space-1);
+  min-width: var(--control-lg);
+  padding: var(--space-2);
+  border: var(--hairline-width) solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-high);
+}
+
+.today-secondary-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.today-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.today-secondary-actions,
+.today-row .today-secondary-actions {
+  opacity: 0;
+}
+
+.today-row:hover .today-secondary-actions,
+.today-row:focus-within .today-secondary-actions,
+.today-row.selected .today-secondary-actions {
+  opacity: 1;
+}
+
 /* Insights is not about one item, so it has no detail panel and takes the width. */
 .app-shell.no-detail {
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);

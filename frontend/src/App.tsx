@@ -34,7 +34,7 @@ import { ReaderView } from "./views/ReaderView";
 import { TimelineView } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
 
-type ViewName = "today" | "inbox" | "timeline" | "library" | "notes" | "insights";
+type ViewName = "today" | "inbox" | "timeline" | "library" | "notes" | "insights" | "agent";
 type Route =
   | { view: "today" }
   | { view: "inbox" }
@@ -42,6 +42,7 @@ type Route =
   | { view: "library" }
   | { view: "notes" }
   | { view: "insights" }
+  | { view: "agent" }
   | { view: "reader"; itemId: string };
 // `after` is the forward call the Undo reverses; Undo waits for it so the two calls
 // cannot land out of order. `opener` and `focusId` say where focus goes afterwards.
@@ -80,7 +81,7 @@ function parseRoute(hash: string): Route {
   if (head === "item" && tail) {
     return { view: "reader", itemId: decodeURIComponent(tail) };
   }
-  if (head === "inbox" || head === "timeline" || head === "library" || head === "notes" || head === "insights") {
+  if (head === "inbox" || head === "timeline" || head === "library" || head === "notes" || head === "insights" || head === "agent") {
     return { view: head };
   }
   return { view: "today" };
@@ -118,6 +119,10 @@ const HEADINGS: Record<ViewName | "reader", { title: string; subtitle: string }>
   insights: {
     title: "Insights",
     subtitle: "How your reading is going. No streaks, no goals.",
+  },
+  agent: {
+    title: "Agent",
+    subtitle: "Ask about the item you are reading. Answers cite the source text.",
   },
   reader: {
     title: "Reader",
@@ -157,6 +162,11 @@ export function App() {
   const [error, setError] = useState("");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => window.localStorage.getItem("sidebar-collapsed") === "true",
+  );
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [agentOrigin, setAgentOrigin] = useState<Route | null>(null);
   const [focusRange, setFocusRange] = useState<{ blockId: string; start: number; end: number } | null>(null);
   const [agentState, setAgentState] = useState<AgentState | null>(null);
   const [agentSelection, setAgentSelection] = useState<ChatSelection | null>(null);
@@ -232,6 +242,8 @@ export function App() {
             setTimeline(next);
             setLastList("timeline");
           }
+        } else if (route.view === "agent") {
+          // The shared selectedId and AgentState own this page; no second item copy.
         } else if (route.view === "insights") {
           const next = await api.insights();
           if (!cancelled) {
@@ -353,7 +365,7 @@ export function App() {
 
   const openItem = useCallback(
     (id: string) => {
-      if (route.view !== "reader") {
+      if (route.view !== "reader" && route.view !== "agent") {
         setLastList(route.view);
       }
       setSelectedId(id);
@@ -656,6 +668,42 @@ export function App() {
   const back = useCallback(() => {
     navigate({ view: lastList });
   }, [lastList, navigate]);
+
+  const openAgent = useCallback(() => {
+    if (route.view !== "agent") {
+      setAgentOrigin(route);
+      if (route.view !== "reader") {
+        setLastList(route.view);
+      }
+    }
+    navigate({ view: "agent" });
+  }, [navigate, route.view]);
+
+  useEffect(() => {
+    window.localStorage.setItem("sidebar-collapsed", String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && route.view === "agent") {
+        event.preventDefault();
+        if (agentOrigin) {
+          navigate(agentOrigin);
+        } else {
+          back();
+        }
+        window.setTimeout(() => {
+          document.querySelector<HTMLElement>("[data-action='open-agent']")?.focus();
+        }, 0);
+      }
+      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        openAgent();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [back, openAgent, route.view]);
 
   const selected = useMemo<Item | null>(() => {
     if (route.view === "reader") {
@@ -1159,8 +1207,8 @@ export function App() {
   const heading = HEADINGS[route.view === "reader" ? "reader" : route.view];
 
   return (
-    <div className={route.view === "insights" ? "app-shell no-detail" : "app-shell"}>
-      <aside className="sidebar">
+    <div className={route.view === "insights" ? "app-shell no-detail" : "app-shell"} data-sidebar={sidebarCollapsed ? "collapsed" : "expanded"}>
+      <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"}>
         <div className="brand">
           <span className="brand-mark">M</span>
           <div>
@@ -1191,6 +1239,15 @@ export function App() {
             <span>Reader</span>
           </button>
         </nav>
+        <button
+          type="button"
+          className="ghost icon sidebar-toggle"
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!sidebarCollapsed}
+          onClick={() => setSidebarCollapsed((value) => !value)}
+        >
+          {sidebarCollapsed ? "»" : "«"}
+        </button>
         <div className="sidebar-foot">
           <p>Stored on this Mac.</p>
           <p>No account, no sync.</p>
@@ -1205,10 +1262,17 @@ export function App() {
             <h1>{heading.title}</h1>
             <p className="subtitle">{heading.subtitle}</p>
           </div>
-          <button type="button" className="primary capture-button" onClick={() => setCaptureOpen(true)}>
-            Capture
-            <kbd>⌘N</kbd>
-          </button>
+          <div className="topbar-actions">
+            {selectedTarget && route.view !== "agent" && (
+              <button type="button" className="ghost detail-toggle" onClick={() => setDetailOpen((value) => !value)}>
+                Details
+              </button>
+            )}
+            <button type="button" className="primary capture-button" onClick={() => setCaptureOpen(true)}>
+              Capture
+              <kbd>⌘N</kbd>
+            </button>
+          </div>
         </header>
 
         {error && (
@@ -1307,6 +1371,48 @@ export function App() {
         {route.view === "insights" && (
           <InsightsView insights={insights} loading={loading} onCapture={() => setCaptureOpen(true)} />
         )}
+        {route.view === "agent" && (
+          <div className="agent-page" data-agent-page>
+            {selected ? (
+              <>
+                <div className="agent-page-head">
+                  <div>
+                    <p className="eyebrow">Agent Chat</p>
+                    <h2>{selected.title}</h2>
+                    <p className="subtitle">{selected.author} · {selected.source}</p>
+                  </div>
+                  <button type="button" className="secondary" onClick={() => openItem(selected.id)}>
+                    Open in Reader
+                  </button>
+                </div>
+                <AgentPanel
+                  itemID={selected.id}
+                  readable={selected.readable}
+                  state={agentState}
+                  selection={agentSelection}
+                  language={agentLanguage}
+                  onLanguage={setAgentLanguage}
+                  onEnable={enableAgent}
+                  onSummary={generateSummary}
+                  onRelations={discoverRelations}
+                  onChat={askAgentQuestion}
+                  onCancel={cancelAgentTask}
+                  onSaveSummary={saveSummaryNote}
+                  onSaveChat={saveChatNote}
+                  onClearSelection={() => setAgentSelection(null)}
+                  onCitation={(citation) => void openCitation(citation)}
+                  onDefaultAgent={setAgentDefault}
+                  busy={busy}
+                />
+              </>
+            ) : (
+              <div className="empty-state">
+                <p>Select an item first. Its text and citations stay local to this Mac.</p>
+                <button type="button" className="secondary" onClick={back}>Back</button>
+              </div>
+            )}
+          </div>
+        )}
         {route.view === "notes" && (
           <NotesView
             notes={notes}
@@ -1361,6 +1467,7 @@ export function App() {
       </main>
 
       {route.view !== "insights" && (
+        <div className={detailOpen ? "detail-overlay open" : "detail-overlay"} role={detailOpen ? "dialog" : undefined} aria-modal={detailOpen ? true : undefined} aria-label={detailOpen ? "Item details" : undefined}>
         <DetailPanel
           item={selected}
           tags={tags}
@@ -1377,6 +1484,7 @@ export function App() {
           onAssignTag={assignTag}
           onRemoveTag={removeTag}
           onManageTags={() => setTagManagerOpen(true)}
+          onOpenAgent={openAgent}
           relations={relations}
           onOpenRelation={openItem}
           onPinRelation={pinRelation}
@@ -1406,6 +1514,7 @@ export function App() {
             ) : undefined
           }
         />
+        </div>
       )}
 
       {tagManagerOpen && (

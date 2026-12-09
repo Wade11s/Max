@@ -24,6 +24,7 @@ type Props = {
   onAssignTag: (tagID: string) => void;
   onRemoveTag: (assignmentID: string) => void;
   onManageTags: () => void;
+  onOpenAgent: () => void;
   relations: Relation[];
   onOpenRelation: (id: string) => void;
   onPinRelation: (id: string) => void;
@@ -48,6 +49,7 @@ export function DetailPanel({
   onAssignTag,
   onRemoveTag,
   onManageTags,
+  onOpenAgent,
   relations,
   onOpenRelation,
   onPinRelation,
@@ -109,6 +111,16 @@ export function DetailPanel({
         onFinish={onFinish}
         onReopen={onReopen}
       />
+
+      <button
+        type="button"
+        className="secondary agent-entry"
+        data-action="open-agent"
+        disabled={busy}
+        onClick={onOpenAgent}
+      >
+        Ask Agent
+      </button>
 
       <dl className="detail-list">
         <div>
