@@ -7,7 +7,7 @@
 - [x] 05 statecharts for Capture, Agent, Reading, Archive/Undo, Tags with unhandled transitions + line refs (done 2026-12-09T05:27:10Z)
 - [x] 06 path-count baseline script + raw output (done 2026-12-09T05:38:37Z)
 - [x] 07 layout audit baseline at 1440/1024 x light/dark (done 2026-12-09T05:42:31Z)
-- [ ] 08 macOS Mail/Notes/Reminders behavior notes
+- [x] 08 macOS Mail/Notes/Reminders behavior notes (done 2026-12-09T05:43:09Z)
 - [x] 09 chart data inventory from schema.go (done 2026-12-09T05:11:56Z)
 - [x] 10 motion premise retest on visible window (done 2026-12-09T05:42:31Z: restore motion in step 3)
 - [ ] 11 A-class fixes, one commit each, checks green
