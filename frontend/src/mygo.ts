@@ -75,6 +75,7 @@ export interface AgentTask {
   runtimeModel?: string;
   runtimeResponseModel?: string;
   firstResultMs?: number;
+  streamText?: string;
   errorCode?: string;
   errorMessage?: string;
   resultResource?: string;

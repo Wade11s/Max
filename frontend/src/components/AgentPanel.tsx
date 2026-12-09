@@ -286,7 +286,7 @@ export function AgentPanel({
                 Chat sees part of this item. {state.contextCoverage}
               </p>
             )}
-            {chat.length === 0 ? (
+            {chat.length === 0 && active?.kind !== "chat" ? (
               <p className="panel-copy">
                 Ask about this item. Select text in Reader, then choose Ask Agent to add it
                 to the question.
@@ -336,6 +336,27 @@ export function AgentPanel({
                     )}
                   </li>
                 ))}
+                {active?.kind === "chat" && (
+                  <li
+                    className="agent-message assistant streaming"
+                    data-action="agent-chat-stream"
+                    data-message-role="assistant"
+                    aria-busy="true"
+                    aria-live="polite"
+                  >
+                    {active.streamText ? (
+                      <p>{active.streamText}</p>
+                    ) : (
+                      <p className="muted-copy">Waiting for the answer</p>
+                    )}
+                    <div className="agent-meta">
+                      <span>
+                        {active.agentId} · {active.model}
+                      </span>
+                      <span className="muted-copy">Writing. Citations appear when the answer is done.</span>
+                    </div>
+                  </li>
+                )}
               </ul>
             )}
 

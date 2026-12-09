@@ -729,6 +729,58 @@ func TestAgentStateLabelsChatCoverage(t *testing.T) {
 	}
 }
 
+func TestAgentChatStreamsDecodedAnswerWhileRunning(t *testing.T) {
+	dir := t.TempDir()
+	release := make(chan struct{})
+	streamed := make(chan struct{})
+	final := `<final_json>{"message":"渡轮六点出发。","quotes":["The ferry left at six."]}</final_json>`
+	runner := &fakeAgent{run: func(ctx context.Context, spec agent.RunSpec, sink agent.Sink) (agent.RawResult, error) {
+		sink.Emit(agent.Event{Kind: agent.EventFirstText, Elapsed: 5 * time.Millisecond})
+		for _, delta := range []string{"<final", "_json>{\"mess", "age\":\"\\u6e21\\u8f6e", "六点"} {
+			sink.Emit(agent.Event{Kind: agent.EventTextDelta, Text: delta})
+		}
+		close(streamed)
+		select {
+		case <-release:
+		case <-ctx.Done():
+			return agent.RawResult{}, ctx.Err()
+		}
+		return agent.RawResult{Text: final, Provider: spec.Provider, Model: spec.Model, StopReason: "stop",
+			FirstResult: 5 * time.Millisecond, Duration: 10 * time.Millisecond}, nil
+	}}
+	r := agentReader(t, dir, runner)
+	view := seedReadable(t, r, "Streaming", "The ferry left at six.")
+	startReader(t, r)
+	ctx := context.Background()
+	if _, err := r.AcknowledgeProvider(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	task, err := r.SubmitChat(ctx, view.Item.ID, ChatInput{Question: "何时出发？"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-streamed
+	state, err := r.AgentState(ctx, view.Item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Active == nil || state.Active.StreamText != "渡轮六点" {
+		t.Fatalf("active stream = %+v", state.Active)
+	}
+	close(release)
+	waitTask(t, r, task.ID, domain.TaskSucceeded)
+	if got := r.streamText(task.ID); got != "" {
+		t.Fatalf("stream kept after success: %q", got)
+	}
+	state, err = r.AgentState(ctx, view.Item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Active != nil || len(state.Chat) == 0 || state.Chat[len(state.Chat)-1].Text != "渡轮六点出发。" {
+		t.Fatalf("after success active=%+v chat=%+v", state.Active, state.Chat)
+	}
+}
+
 func TestAgentInvalidOutputLeavesNoArtifact(t *testing.T) {
 	dir := t.TempDir()
 	r := agentReader(t, dir, okAgent(`<final_json>{"claims":[{"text":"港口在黎明开放。","quotes":["The ferry left at nine."]}]}</final_json>`))

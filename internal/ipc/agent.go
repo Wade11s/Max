@@ -75,6 +75,7 @@ type AgentTask struct {
 	RuntimeModel    string `json:"runtimeModel,omitempty"`
 	RuntimeResponse string `json:"runtimeResponseModel,omitempty"`
 	FirstResultMS   int64  `json:"firstResultMs,omitempty"`
+	StreamText      string `json:"streamText,omitempty"`
 	ErrorCode       string `json:"errorCode,omitempty"`
 	ErrorMessage    string `json:"errorMessage,omitempty"`
 	ResultResource  string `json:"resultResource,omitempty"`
@@ -294,6 +295,7 @@ func agentTaskDTO(task app.TaskView) AgentTask {
 		RuntimeModel:    task.Runtime.Model,
 		RuntimeResponse: task.Runtime.ResponseModel,
 		FirstResultMS:   task.FirstResultMS,
+		StreamText:      task.StreamText,
 		ErrorCode:       task.ErrorCode,
 		ErrorMessage:    task.ErrorMessage,
 		ResultResource:  string(task.ResultResource),

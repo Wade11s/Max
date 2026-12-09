@@ -49,6 +49,7 @@ type Reader struct {
 	agentWorkers sync.WaitGroup
 	agentMu      sync.Mutex
 	agentCancels map[domain.TaskID]context.CancelFunc
+	agentStreams map[domain.TaskID]*strings.Builder
 }
 
 // CaptureOutcome is one capture result and whether it matched an existing item.
@@ -95,6 +96,7 @@ func Open(ctx context.Context, dir string) (*Reader, error) {
 		agentRunners: runners,
 		agentWake:    make(chan struct{}, 1),
 		agentCancels: map[domain.TaskID]context.CancelFunc{},
+		agentStreams: map[domain.TaskID]*strings.Builder{},
 	}, nil
 }
 

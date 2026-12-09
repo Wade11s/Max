@@ -193,15 +193,18 @@ func idempotencyKey(payload any) (string, error) {
 }
 
 type TaskView struct {
-	ID             domain.TaskID
-	Kind           domain.TaskKind
-	State          domain.TaskState
-	AgentID        string
-	Provider       string
-	Model          string
-	Language       domain.Language
-	Runtime        domain.RuntimeIdentity
-	FirstResultMS  int64
+	ID            domain.TaskID
+	Kind          domain.TaskKind
+	State         domain.TaskState
+	AgentID       string
+	Provider      string
+	Model         string
+	Language      domain.Language
+	Runtime       domain.RuntimeIdentity
+	FirstResultMS int64
+	// StreamText is the decoded Chat answer streamed so far, only on the
+	// active task in AgentState.
+	StreamText     string
 	ErrorCode      string
 	ErrorMessage   string
 	ResultResource domain.ResourceID
@@ -312,6 +315,7 @@ func (r *Reader) AgentState(ctx context.Context, contentID domain.ContentID) (Ag
 		state.Tasks = append(state.Tasks, view)
 		if task.State.Active() && state.Active == nil {
 			active := view
+			active.StreamText = r.streamText(task.ID)
 			state.Active = &active
 		}
 	}

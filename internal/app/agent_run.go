@@ -87,6 +87,10 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 		delete(r.agentCancels, task.ID)
 		r.agentMu.Unlock()
 	}()
+	if task.Kind == domain.TaskChat {
+		r.openStream(task.ID)
+		defer r.closeStream(task.ID)
+	}
 
 	taskBudget := task.Kind.Budget()
 	runCtx, cancelRun := context.WithTimeout(taskCtx, taskBudget)
@@ -115,6 +119,8 @@ func (r *Reader) runAgentTask(parent context.Context, id domain.TaskID) {
 			}, r.now())
 		case agent.EventFirstText:
 			_, _ = r.store.SetFirstResult(runCtx, task.ID, event.Elapsed, r.now())
+		case agent.EventTextDelta:
+			r.appendStream(task.ID, event.Text)
 		}
 	})
 	runner, ok := r.agentRunners[domain.AgentID(task.AgentID)]
