@@ -9,6 +9,7 @@ Measured on the final build of arena/ui-graft, one fresh run per feature, eviden
 | today-queue | 14 | 0 |
 | library-views | 10 | 0 |
 | notes-selections | 14 | 0 |
+| corpus-acceptance | 122 | 0 |
 | relations-tags | 42 | 0 |
 | relations-tags-perf | 4 | 0 |
 | agent-summary-chat (+restart) | 78 | 0 |
