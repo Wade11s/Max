@@ -62,3 +62,17 @@
 4. 深色 APCA：三个选项写在 a11y/contrast.md。
 5. 图表按 UTC 零点还是本地零点分天（decisions.tsv 第 33 行）。
 6. 信息密度档位、默认主题、是否偏离 Linear 的强调色。
+
+## 决定已执行（2026-12-09）
+
+以下事项已经实现，不再等待决定。
+
+- Agent 对话现在是独立 `#/agent` 页面，复用同一 Agent 状态和引用逻辑，Esc 返回来源并恢复焦点。
+- B 类按推荐合入：进度进菜单，Today 次要操作 hover/focus 出现，空周合并且可展开。
+- D1、D2 已立项并完成：Reader 保留块类型，Tag manager 使用原生模态。
+- 深色 APCA 维持现状，WCAG 继续作为门槛。
+- 图表、Review、Timeline 的周/日边界改成本地时间。
+- 强调色没有偏离 Linear。
+- 侧栏有收缩按钮，状态写入 localStorage，窄屏详情可打开为覆盖层。
+
+新阶段记录：`docs/pstack/ui-polish-2/`。真实验证：reader-controls 18/0，agent-summary-chat 78/0（含 restart），corpus-acceptance 122/0（run-092028-90e4），其余功能也通过。
