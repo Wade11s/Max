@@ -16,3 +16,9 @@ Total clicks 313 to 312, keys 3059 to 3059. Every merged change is A class, so n
 | others | unchanged | unchanged |
 
 Off-token spacing is 0 before and after, and no view overflows at 1440 or 1024. The alignment grid did not move. Inbox keeps 22 baseline misses, the largest gap, and it is not fixed in this round.
+
+## Why inbox keeps 22 baseline misses
+
+All 22 sit on `div.reading-row` (plus one on `header.topbar`). The row's Read button is `align-self: center` (`styles.css` `.row-open`) beside a two- or three-line body. The audit anchors on the child with the fewest text lines, which is the button, and a vertically centered control's baseline never lines up with a line of the text block. Spreads are 1.1 px (17 rows), 1.5 to 2.1 px (4), and 9.4 px (one row with a status chip).
+
+This is a choice, not drift. Linear centers trailing row actions the same way (`linear-reference.md`). The fix would be to pin Read to the title baseline, which puts it high on a three-line row. The audit is left unchanged so the number stays comparable; excluding the pattern would only redefine the gauge.
