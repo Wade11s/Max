@@ -2,10 +2,15 @@ import { expect, open, test, type AccessibilityNode } from "nsh/test";
 import type {
   AgentCitationInput,
   CitationAnchor,
+  InsightsSnapshot,
   ItemSummary,
   ReaderSnapshot,
+  ReadingCommandInput,
   SelectionInput,
   TextBlock,
+  TimelineSnapshot,
+  TodayEntry,
+  TodaySnapshot,
 } from "./src/api/types";
 
 const PARA0 = "ALPHA marker 🙂 beta 中文 gamma delta citation target OMEGA.";
@@ -61,6 +66,25 @@ const item2: ItemSummary = {
   currentVersionId: "ver-2",
   updatedAtMs: 1700000001000,
 };
+const item3: ItemSummary = {
+  id: "item-3",
+  title: "Recommended article",
+  canonicalUrl: "https://example.com/recommended",
+  contentType: "html",
+  currentVersionId: "ver-3",
+  updatedAtMs: 1700000002000,
+};
+const recommendedBlock: TextBlock = {
+  id: "block-10",
+  versionId: "ver-3",
+  ordinal: 0,
+  kind: "paragraph",
+  text: "Recommended article body text.",
+  startRune: 0,
+  endRune: Array.from("Recommended article body text.").length,
+  page: null,
+  anchor: "block-10",
+};
 const capturedBlock: TextBlock = {
   id: "block-9",
   versionId: "ver-2",
@@ -82,7 +106,44 @@ function makeFakeCore() {
     capturedUrls: [] as string[],
     saved: [] as SelectionInput[],
     agentSaved: [] as AgentCitationInput[],
+    readingCommands: [] as ReadingCommandInput[],
+    todayMoves: [] as { itemId: string; delta: number }[],
   };
+  const allItems: ItemSummary[] = [item1, item2, item3];
+  const itemState = new Map<string, ItemSummary>([
+    [
+      item1.id,
+      {
+        ...item1,
+        readingState: "reading",
+        progressBps: 2500,
+        acquiredAtMs: 1699900000000,
+      },
+    ],
+  ]);
+  const withState = (item: ItemSummary): ItemSummary =>
+    itemState.get(item.id) ?? { ...item, readingState: "unread", progressBps: 0 };
+  const completionHistory: TimelineSnapshot["history"] = [
+    { item: withState(item2), completion: "read", atMs: 1700100000000 },
+  ];
+  const entryFor = (item: ItemSummary, source: string, reason: string): TodayEntry => ({
+    item: withState(item),
+    source,
+    reason,
+    recommendationId: source === "recommendation" ? "rec-3" : null,
+  });
+  let todayEntries: TodayEntry[] = [
+    entryFor(item1, "manual", "Planned for today"),
+    entryFor(item2, "continue", "Continue reading"),
+  ];
+  let todayHidden: TodayEntry[] = [];
+  const todayNow = (): TodaySnapshot => ({
+    entries: todayEntries.map((entry) => entryFor(entry.item, entry.source, entry.reason)),
+    hidden: todayHidden.map((entry) => entryFor(entry.item, entry.source, entry.reason)),
+    recommendations: [entryFor(item3, "recommendation", "From your shortlist")],
+    totalMinutes: todayEntries.length * 15,
+    staleDays: 4,
+  });
   const normalized = [...runes(PARA0), ...runes("\n\n"), ...runes(PARA1)];
   const anchorFor = (input: SelectionInput): CitationAnchor => ({
     versionId: input.versionId,
@@ -93,9 +154,21 @@ function makeFakeCore() {
     page: null,
   });
   const snapshotFor = (itemId: string): ReaderSnapshot => {
+    if (itemId === item3.id) {
+      return {
+        item: withState(item3),
+        versionId: "ver-3",
+        ordinal: 1,
+        normalizedHash: "fake-hash-3",
+        blocks: [recommendedBlock],
+        passages: [],
+        agentCitations: [],
+        hasMoreBlocks: false,
+      };
+    }
     if (itemId === item2.id) {
       return {
-        item: item2,
+        item: withState(item2),
         versionId: "ver-2",
         ordinal: 1,
         normalizedHash: "fake-hash-2",
@@ -106,7 +179,7 @@ function makeFakeCore() {
       };
     }
     return {
-      item: item1,
+      item: withState(item1),
       versionId: "ver-1",
       ordinal: 1,
       normalizedHash: "fake-hash-1",
@@ -143,7 +216,7 @@ function makeFakeCore() {
       "ReaderCore.capturePdf": async () => {
         throw new Error("capturePdf is not used by these journeys");
       },
-      "ReaderCore.listItems": async () => [...items],
+      "ReaderCore.listItems": async () => items.map(withState),
       "ReaderCore.readerSnapshot": async (itemId: string) => snapshotFor(itemId),
       "ReaderCore.saveSelection": async (input: SelectionInput) => {
         calls.saved.push({ ...input });
@@ -169,6 +242,145 @@ function makeFakeCore() {
       },
       "ReaderCore.retryVersion": async () => {
         throw new Error("retryVersion is not used by these journeys");
+      },
+      "ReaderCore.readingCommand": async (input: ReadingCommandInput) => {
+        calls.readingCommands.push({ ...input });
+        const base = allItems.find((item) => item.id === input.itemId);
+        if (!base) throw new Error(`unknown item ${input.itemId}`);
+        const current = withState(base);
+        const next: ItemSummary = { ...current, updatedAtMs: 1700000010000 };
+        switch (input.action) {
+          case "open":
+            next.readingState =
+              current.readingState === "finished" ? "finished" : "reading";
+            next.lastOpenedAtMs = 1700000010000;
+            break;
+          case "progress":
+            if ((input.progressBps ?? -1) < 0 || (input.progressBps ?? 10001) > 10000) {
+              throw new Error("progress outside 0..10000");
+            }
+            next.progressBps = input.progressBps;
+            break;
+          case "finish":
+            if (current.readingState === "finished") throw new Error("already finished");
+            next.readingState = "finished";
+            next.completionKind = input.completionKind ?? "read";
+            next.progressBps = 10000;
+            next.completedAtMs = 1700000010000;
+            break;
+          case "reopen":
+            if (current.readingState !== "finished") throw new Error("not finished");
+            next.readingState = "reading";
+            next.completionKind = undefined;
+            next.completedAtMs = null;
+            break;
+          case "archive":
+            next.archivedAtMs = input.archived ? 1700000010000 : null;
+            break;
+          case "shortlist":
+            next.shortlistedAtMs = input.shortlisted ? 1700000010000 : null;
+            break;
+          case "plan":
+            next.plannedForMs = input.plannedForMs ?? null;
+            break;
+          case "triage":
+            break;
+        }
+        itemState.set(input.itemId, next);
+        if (input.action === "finish") {
+          completionHistory.push({
+            item: next,
+            completion: input.completionKind ?? "read",
+            atMs: 1700000010000 + completionHistory.length,
+          });
+        }
+        return snapshotFor(input.itemId);
+      },
+      "ReaderCore.todaySnapshot": async () => todayNow(),
+      "ReaderCore.moveTodayItem": async (itemId: string, delta: number) => {
+        calls.todayMoves.push({ itemId, delta });
+        const index = todayEntries.findIndex((entry) => entry.item.id === itemId);
+        const target = index + delta;
+        if (index >= 0 && target >= 0 && target < todayEntries.length) {
+          const [moved] = todayEntries.splice(index, 1);
+          todayEntries.splice(target, 0, moved);
+        }
+        return todayNow();
+      },
+      "ReaderCore.hideTodayItem": async (itemId: string) => {
+        const index = todayEntries.findIndex((entry) => entry.item.id === itemId);
+        if (index >= 0) todayHidden.push(todayEntries.splice(index, 1)[0]);
+        return todayNow();
+      },
+      "ReaderCore.unhideTodayItem": async (itemId: string) => {
+        const index = todayHidden.findIndex((entry) => entry.item.id === itemId);
+        if (index >= 0) todayEntries.push(todayHidden.splice(index, 1)[0]);
+        return todayNow();
+      },
+      "ReaderCore.timelineSnapshot": async (
+        mode: "acquisition" | "completion",
+        weeks?: number,
+        cursor?: string,
+      ): Promise<TimelineSnapshot> => {
+        const weekMs = 7 * 24 * 60 * 60 * 1000;
+        const dayMs = 24 * 60 * 60 * 1000;
+        const startMs = 1700000000000;
+        if (mode === "acquisition") {
+          const count = weeks ?? 12;
+          return {
+            mode,
+            fromMs: startMs,
+            toMs: startMs + count * weekMs,
+            weeks: [
+              {
+                startMs,
+                saved: 2,
+                remaining: 1,
+                days: [
+                  {
+                    dayMs: startMs,
+                    saved: 2,
+                    remaining: 1,
+                    entries: [withState(item1), withState(item2)],
+                  },
+                  { dayMs: startMs + dayMs, saved: 0, remaining: 1, entries: [] },
+                ],
+              },
+              { startMs: startMs + weekMs, saved: 0, remaining: 0, days: [] },
+            ],
+            history: [],
+            nextCursor: null,
+          };
+        }
+        if (cursor === "page-2") {
+          return {
+            mode,
+            fromMs: startMs,
+            toMs: startMs + weekMs,
+            weeks: [],
+            history: [{ item: withState(item1), completion: "skimmed", atMs: 1700200000000 }],
+            nextCursor: null,
+          };
+        }
+        return {
+          mode,
+          fromMs: startMs,
+          toMs: startMs + weekMs,
+          weeks: [],
+          history: [...completionHistory],
+          nextCursor: "page-2",
+        };
+      },
+      "ReaderCore.insightsSnapshot": async (): Promise<InsightsSnapshot> => {
+        const weekMs = 7 * 24 * 60 * 60 * 1000;
+        const startMs = 1700000000000;
+        const weeks = Array.from({ length: 12 }, (_, index) => ({
+          startMs: startMs + index * weekMs,
+          saved: index === 0 ? 1 : index === 11 ? 2 : 0,
+          read: index === 11 ? 1 : 0,
+          skimmed: index === 11 ? 1 : 0,
+        }));
+        return { nowMs: startMs + 12 * weekMs, weeks, ages: [1, 2, 3, 4, 5] };
       },
     },
   };
@@ -462,6 +674,206 @@ test(
     await app.waitUntil(() => !hasText(app, "Capture a URL"), {
       timeout: 10000,
     });
+  },
+  60000,
+);
+
+test(
+  "boot and snapshot refresh send no open; explicit selection sends exactly one",
+  async () => {
+    const fake = makeFakeCore();
+    const app = await open("./App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      modules: fake.modules,
+    });
+    await waitForText(app, PARA0);
+    expect(fake.calls.readingCommands).toEqual([]);
+    await app.press("id:item-item-1");
+    await waitForPrefix(app, "Opened: Selection probe article");
+    expect(fake.calls.readingCommands).toEqual([
+      { itemId: "item-1", action: "open" },
+    ]);
+  },
+  60000,
+);
+
+test(
+  "reading controls send finish, reopen, archive, shortlist, plan and triage",
+  async () => {
+    const fake = makeFakeCore();
+    const app = await open("./App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      modules: fake.modules,
+    });
+    await waitForText(app, PARA0);
+    await app.waitUntil(() => app.layout("id:reading-controls") !== null, {
+      timeout: 10000,
+    });
+    expect(hasText(app, "reading · 25% read")).toBe(true);
+
+    await app.press("id:reading-finish-read-button");
+    await waitForPrefix(app, "Finished: read");
+    await app.press("id:reading-reopen-button");
+    await waitForPrefix(app, "Reopened");
+    await app.press("id:reading-finish-skimmed-button");
+    await waitForPrefix(app, "Finished: skimmed");
+    await app.press("id:reading-reopen-button");
+    await waitForPrefix(app, "Reopened");
+
+    await app.press("id:reading-archive-button");
+    await waitForPrefix(app, "Archived");
+    await app.press("id:reading-archive-button");
+    await waitForPrefix(app, "Unarchived");
+    await app.press("id:reading-shortlist-button");
+    await waitForPrefix(app, "Shortlisted");
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    await app.press("id:reading-plan-button");
+    await waitForPrefix(app, "Planned for today");
+    await app.press("id:reading-plan-button");
+    await waitForPrefix(app, "Plan cleared");
+
+    await app.press("id:reading-triage-button");
+    await waitForPrefix(app, "Triaged");
+
+    const byAction = (action: string) =>
+      fake.calls.readingCommands.filter((c) => c.action === action);
+    expect(byAction("finish")).toEqual([
+      { itemId: "item-1", action: "finish", completionKind: "read" },
+      { itemId: "item-1", action: "finish", completionKind: "skimmed" },
+    ]);
+    expect(byAction("reopen").length).toBe(2);
+    expect(byAction("archive")).toEqual([
+      { itemId: "item-1", action: "archive", archived: true },
+      { itemId: "item-1", action: "archive", archived: false },
+    ]);
+    expect(byAction("shortlist")).toEqual([
+      { itemId: "item-1", action: "shortlist", shortlisted: true },
+    ]);
+    expect(byAction("plan")).toEqual([
+      { itemId: "item-1", action: "plan", plannedForMs: startOfToday.getTime() },
+      { itemId: "item-1", action: "plan", plannedForMs: null },
+    ]);
+    expect(byAction("triage")).toEqual([{ itemId: "item-1", action: "triage" }]);
+  },
+  60000,
+);
+
+test(
+  "Today moves, hides and unhides entries and opens recommendations in the reader",
+  async () => {
+    const fake = makeFakeCore();
+    const app = await open("./App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      modules: fake.modules,
+    });
+    await waitForText(app, PARA0);
+    await app.press("id:nav-today-button");
+    await app.waitUntil(() => app.layout("id:today-open-item-1") !== null, {
+      timeout: 10000,
+    });
+    expect(hasText(app, "30 minutes · 2 items")).toBe(true);
+    expect(app.layout("id:today-recommendation-item-3")).toBeTruthy();
+
+    await app.press("id:today-move-down-item-1");
+    await app.waitUntil(() => fake.calls.todayMoves.length === 1, {
+      timeout: 10000,
+    });
+    expect(fake.calls.todayMoves).toEqual([{ itemId: "item-1", delta: 1 }]);
+    const nodes: AccessibilityNode[] = [];
+    flatten(app.accessibility(), nodes);
+    expect(
+      nodes.some(
+        (n) =>
+          n.role === "button" &&
+          n.name === "Move Selection probe article down" &&
+          n.disabled,
+      ),
+    ).toBe(true);
+
+    await app.press("id:today-hide-item-2");
+    await app.waitUntil(() => app.layout("id:today-unhide-item-2") !== null, {
+      timeout: 10000,
+    });
+    await app.press("id:today-unhide-item-2");
+    await app.waitUntil(() => app.layout("id:today-open-item-2") !== null, {
+      timeout: 10000,
+    });
+
+    await app.press("id:today-recommendation-item-3");
+    await waitForText(app, "Recommended article body text.");
+    expect(fake.calls.readingCommands).toEqual([
+      { itemId: "item-3", action: "open" },
+    ]);
+  },
+  60000,
+);
+
+test(
+  "Timeline acquisition groups by week and day; completion pages and opens history",
+  async () => {
+    const fake = makeFakeCore();
+    const app = await open("./App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      modules: fake.modules,
+    });
+    await waitForText(app, PARA0);
+    await app.press("id:nav-timeline-button");
+    await app.waitUntil(() => app.layout("id:timeline-item-item-1") !== null, {
+      timeout: 10000,
+    });
+    expect(app.texts().some((t) => t.startsWith("Week of "))).toBe(true);
+
+    await app.press("id:timeline-completion-button");
+    await app.waitUntil(
+      () => app.layout("id:timeline-history-0") !== null,
+      { timeout: 10000 },
+    );
+    await app.press("id:timeline-load-more-button");
+    await app.waitUntil(
+      () => app.layout("id:timeline-history-1") !== null,
+      { timeout: 10000 },
+    );
+
+    await app.press("id:timeline-history-1");
+    await waitForText(app, PARA0);
+    expect(fake.calls.readingCommands).toEqual([
+      { itemId: "item-1", action: "open" },
+    ]);
+  },
+  60000,
+);
+
+test(
+  "Insights data tables match the snapshot",
+  async () => {
+    const fake = makeFakeCore();
+    const app = await open("./App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      modules: fake.modules,
+    });
+    await waitForText(app, PARA0);
+    await app.press("id:nav-insights-button");
+    await app.waitUntil(() => app.layout("id:insights-chart") !== null, {
+      timeout: 10000,
+    });
+    expect(hasText(app, "You saved 3 and finished 2 over 12 weeks.")).toBe(true);
+    expect(hasText(app, "Over 90 days")).toBe(true);
+    expect(app.layout("id:insights-weeks-table")).toBeTruthy();
+    expect(app.layout("id:insights-ages-table")).toBeTruthy();
+    expect(hasText(app, "Nov 15")).toBe(true);
+    expect(hasText(app, "Jan 31")).toBe(true);
   },
   60000,
 );

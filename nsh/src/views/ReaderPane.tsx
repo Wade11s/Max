@@ -53,6 +53,7 @@ export function ReaderPane(props: {
   onClearSelection: () => void;
   registerBlockView: (blockId: string, view: ViewRef) => void;
   headerAccessory?: import("nsh").JSX.Element;
+  readingControls?: import("nsh").JSX.Element;
 }) {
   const pendingCount = () => props.pending()?.length ?? 0;
   return (
@@ -88,6 +89,7 @@ export function ReaderPane(props: {
           {props.headerAccessory}
         </View>
       </View>
+      {props.readingControls}
 
       <Scroll testID="reader-scroll" class="flex-1">
         <If when={props.snapshot()}>

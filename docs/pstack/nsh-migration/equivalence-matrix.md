@@ -17,17 +17,17 @@
 | Capture failure | Long PDF is not truncated | PENDING | MISSING | |
 | Capture security | Prompt-injection text remains untrusted content | PENDING | MISSING | |
 | Corpus | 20 real items imported twice create no duplicates | PENDING | MISSING | |
-| Reading | Open moves unread to reading and appends one event | PENDING | MISSING | |
-| Reading | Progress appends history and stays within basis-point bounds | PENDING | MISSING | |
-| Reading | Finish read or skimmed records completion and history | PENDING | MISSING | |
-| Reading | Reopen clears current completion but preserves prior events | PENDING | MISSING | |
-| Reading | Archive is independent of reading state and supports undo | PENDING | MISSING | |
+| Reading | Open moves unread to reading and appends one event | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust transition tests and real macOS explicit-open journeys |
+| Reading | Progress appends history and stays within basis-point bounds | PENDING | BLOCKED | Rust bounds/history tests pass; slider input is not verified (`evidence/slice2/report.md`) |
+| Reading | Finish read or skimmed records completion and history | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust and real macOS finish/reopen journeys |
+| Reading | Reopen clears current completion but preserves prior events | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust history tests and real macOS reopen |
+| Reading | Archive is independent of reading state and supports undo | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; real macOS archive/unarchive |
 | Reading | Summary and Chat never finish or triage an item | PENDING | MISSING | |
-| Today | Continue, Shortlist, and recommendations stay separate | PENDING | MISSING | |
-| Today | Manual order, hide, restore, and stale threshold persist | PENDING | MISSING | |
-| Today | Today works without an Agent | PENDING | MISSING | |
-| Timeline | Acquisition and completion counts match reading events | PENDING | MISSING | |
-| Insights | Weekly flow and age buckets match source rows and tables | PENDING | MISSING | |
+| Today | Continue, Shortlist, and recommendations stay separate | PENDING | PASS (slice 2 core) | `evidence/slice2/report.md`; projection tests; complete packaged journey remains blocked |
+| Today | Manual order, hide, restore, and stale threshold persist | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projection tests and real macOS move/hide/unhide |
+| Today | Today works without an Agent | PENDING | PASS (slice 2 real target) | `evidence/slice2/report.md`; real macOS Today journey uses no Agent |
+| Timeline | Acquisition and completion counts match reading events | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projections, headless paging and real macOS history open |
+| Insights | Weekly flow and age buckets match source rows and tables | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projections, headless tables and real macOS chart/data-table journey |
 | Library | Type, state, tag, sort, and saved-view operations persist | PENDING | MISSING | |
 | Notes | Create, edit, revision conflict, and source links preserve data | PENDING | MISSING | |
 | Selections | Save passage and highlight retain exact version-bound quotes | PENDING | MISSING | |

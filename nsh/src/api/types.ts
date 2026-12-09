@@ -14,6 +14,17 @@ export type ItemSummary = {
   contentType: string;
   currentVersionId: string;
   updatedAtMs: number;
+  readingState?: string;
+  completionKind?: string;
+  progressBps?: number;
+  acquiredAtMs?: number;
+  lastOpenedAtMs?: number | null;
+  completedAtMs?: number | null;
+  archivedAtMs?: number | null;
+  shortlistedAtMs?: number | null;
+  triagedAtMs?: number | null;
+  plannedForMs?: number | null;
+  normalizedSize?: number;
 };
 
 export type CaptureOutcome = {
@@ -75,4 +86,75 @@ export type SelectionOutcome = {
   anchor: CitationAnchor;
   revision: number;
   invalidations: string[];
+};
+
+export type ReadingAction =
+  | "open"
+  | "progress"
+  | "finish"
+  | "reopen"
+  | "archive"
+  | "shortlist"
+  | "plan"
+  | "triage";
+
+export type ReadingCommandInput = {
+  itemId: string;
+  action: ReadingAction;
+  progressBps?: number;
+  completionKind?: "read" | "skimmed";
+  plannedForMs?: number | null;
+  archived?: boolean;
+  shortlisted?: boolean;
+};
+
+export type TodayEntry = {
+  item: ItemSummary;
+  source: string;
+  reason: string;
+  recommendationId: string | null;
+};
+
+export type TodaySnapshot = {
+  entries: TodayEntry[];
+  hidden: TodayEntry[];
+  recommendations: TodayEntry[];
+  totalMinutes: number;
+  staleDays: number;
+};
+
+export type TimelineDay = {
+  dayMs: number;
+  saved: number;
+  remaining: number;
+  entries: ItemSummary[];
+};
+
+export type TimelineWeek = {
+  startMs: number;
+  saved: number;
+  remaining: number;
+  days: TimelineDay[];
+};
+
+export type TimelineSnapshot = {
+  mode: "acquisition" | "completion";
+  fromMs: number;
+  toMs: number;
+  weeks: TimelineWeek[];
+  history: { item: ItemSummary; completion: string; atMs: number }[];
+  nextCursor: string | null;
+};
+
+export type InsightWeek = {
+  startMs: number;
+  saved: number;
+  read: number;
+  skimmed: number;
+};
+
+export type InsightsSnapshot = {
+  nowMs: number;
+  weeks: InsightWeek[];
+  ages: number[];
 };

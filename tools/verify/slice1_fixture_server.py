@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 ARTICLE = b"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>NSH slice one fixture</title></head>
@@ -19,9 +20,12 @@ class Handler(BaseHTTPRequestHandler):
     pdf_path: Path | None = None
 
     def do_GET(self) -> None:  # noqa: N802 - stdlib handler name
-        if self.path == "/article":
-            body, content_type = ARTICLE, "text/html; charset=utf-8"
-        elif self.path == "/fixture.pdf" and self.pdf_path:
+        path = urlsplit(self.path).path
+        if path == "/article":
+            case = parse_qs(urlsplit(self.path).query).get("case", ["1"])[0]
+            body = ARTICLE.replace(b"NSH slice one fixture", f"NSH slice one fixture case {case}".encode())
+            content_type = "text/html; charset=utf-8"
+        elif path == "/fixture.pdf" and self.pdf_path:
             body, content_type = self.pdf_path.read_bytes(), "application/pdf"
         else:
             self.send_error(404)

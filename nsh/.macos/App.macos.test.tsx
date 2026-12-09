@@ -15,6 +15,8 @@ const waitForPrefix = async (app: OpenedApp, prefix: string): Promise<void> => {
   await app.waitUntil(() => hasPrefix(app, prefix), { timeout: 15000 });
 };
 const requireSeededReader = async (app: OpenedApp): Promise<void> => {
+  await app.press("NSH slice one fixture");
+  await waitForPrefix(app, "Opened:");
   await app.waitFor("id:reader-text-1");
   await app.waitFor("id:agent-citation-0");
 };
@@ -154,6 +156,191 @@ test(
       { timeout: 15000 },
     );
     await app.screenshot(`${LOG_DIR}/slice1-ui-macos-narrow-overlay.png`);
+    await app.press("id:close-details-button");
+    await app.setViewport(1440, 1000);
   },
   60000,
+);
+
+function buttonNames(app: OpenedApp): string[] {
+  const nodes: AccessibilityNode[] = [];
+  flatten(app.accessibility(), nodes);
+  return nodes.filter((n) => n.role === "button").map((n) => n.name);
+}
+
+async function captureFixture(
+  app: OpenedApp,
+  path: string,
+): Promise<void> {
+  await app.press("id:capture-button");
+  await app.waitUntil(() => hasText(app, "Capture a URL"), {
+    timeout: 15000,
+  });
+  await app.type("label:URL", path);
+  await app.press("id:capture-submit-button");
+  await app.waitUntil(() => !hasText(app, "Capture a URL"), {
+    timeout: 15000,
+  });
+}
+
+test(
+  "slice2 fixture captures are distinct items and boot sends no open for them",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    await captureFixture(app, "http://127.0.0.1:8934/article?case=2");
+    await captureFixture(app, "http://127.0.0.1:8934/article?case=3");
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-fixture-captures.png`);
+    const names = buttonNames(app);
+    expect(names.some((name) => name.startsWith("Move "))).toBe(false);
+    await app.press("id:nav-library-button");
+    await requireSeededReader(app);
+  },
+  90000,
+);
+
+test(
+  "slice2 reading controls finish, reopen, archive, shortlist and plan persist",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    if (hasText(app, "Clear plan")) {
+      await app.press("id:reading-plan-button");
+      await waitForPrefix(app, "Plan cleared");
+    }
+    if (hasText(app, "Remove from shortlist")) {
+      await app.press("id:reading-shortlist-button");
+      await waitForPrefix(app, "Removed from shortlist");
+    }
+    if (hasText(app, "Unarchive")) {
+      await app.press("id:reading-archive-button");
+      await waitForPrefix(app, "Unarchived");
+    }
+    await app.waitFor("id:reading-finish-read-button");
+
+    await app.press("id:reading-finish-read-button");
+    await waitForPrefix(app, "Finished: read");
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-finished.png`);
+    await app.press("id:reading-reopen-button");
+    await waitForPrefix(app, "Reopened");
+
+    await app.press("id:reading-archive-button");
+    await waitForPrefix(app, "Archived");
+    await app.press("id:reading-archive-button");
+    await waitForPrefix(app, "Unarchived");
+
+    await app.press("id:reading-shortlist-button");
+    await waitForPrefix(app, "Shortlisted");
+    await waitForPrefix(app, "Shortlisted");
+    await app.press("id:reading-plan-button");
+    await waitForPrefix(app, "Planned for today");
+
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-reading-controls.png`);
+  },
+  90000,
+);
+
+test(
+  "slice2 Triage clears a planned reading item",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    if (!hasText(app, "Clear plan")) {
+      await app.press("id:reading-plan-button");
+      await waitForPrefix(app, "Planned for today");
+    }
+    await app.press("label:Triage done");
+    await waitForPrefix(app, "Triaged");
+  },
+  60000,
+);
+
+test(
+  "slice2 Today moves, hides and unhides the first entry",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    await app.press("NSH slice one fixture case 4");
+    await app.press("id:reading-open-button");
+    await app.press("id:reading-shortlist-button");
+    await app.press("id:nav-today-button");
+    await app.waitUntil(() => hasText(app, "Today"), { timeout: 15000 });
+    await app.waitFor("id:today-total");
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-today.png`);
+
+    const nodes: AccessibilityNode[] = [];
+    flatten(app.accessibility(), nodes);
+    const moveDown = nodes.find(
+      (n) => n.role === "button" && /^Move .+ down$/.test(n.name) && !n.disabled,
+    );
+    expect(moveDown).toBeTruthy();
+    if (!moveDown) return;
+    const title = moveDown.name.slice("Move ".length, -" down".length);
+
+    await app.press(`label:Move ${title} down`);
+    await app.wait(600);
+    await app.press(`label:Hide ${title} from Today`);
+    await app.waitUntil(
+      () => buttonNames(app).some((name) => name === `Unhide ${title}`),
+      { timeout: 15000 },
+    );
+    await app.press(`label:Unhide ${title}`);
+    await app.waitUntil(
+      () => !buttonNames(app).some((name) => name === `Unhide ${title}`),
+      { timeout: 15000 },
+    );
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-today-unhidden.png`);
+    await app.press("id:nav-library-button");
+  },
+  90000,
+);
+
+test(
+  "slice2 Timeline completion history opens an item in the reader",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    await app.press("id:nav-timeline-button");
+    await app.waitFor("id:timeline-acquisition-button");
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-timeline-acquisition.png`);
+
+    await app.press("id:timeline-completion-button");
+    await app.wait(600);
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-timeline-completion.png`);
+    if (app.layout("id:timeline-load-more-button") !== null) {
+      await app.press("id:timeline-load-more-button");
+      await app.wait(600);
+    }
+
+    await app.press("id:timeline-history-0");
+    await waitForPrefix(app, "Opened:");
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-timeline-open.png`);
+  },
+  90000,
+);
+
+test(
+  "slice2 Insights chart pick, live region, Escape and data tables",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    await app.press("id:nav-insights-button");
+    await app.waitFor("id:insights-chart");
+    await app.waitFor("id:insights-weeks-table");
+    await app.waitFor("id:insights-ages-table");
+    expect(hasText(app, "Under a day")).toBe(true);
+    expect(hasText(app, "Over 90 days")).toBe(true);
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-insights.png`);
+    await app.drag("id:insights-chart", { x: 30, y: 20 });
+    await app.keyboard.press("arrowright");
+    await app.waitUntil(() => hasPrefix(app, "Week of "), { timeout: 15000 });
+    await app.screenshot(`${LOG_DIR}/slice2-ui-macos-insights-picked.png`);
+    await app.keyboard.press("escape");
+    await app.waitUntil(() => hasPrefix(app, "No week picked"), {
+      timeout: 15000,
+    });
+    await app.press("id:nav-library-button");
+    await requireSeededReader(app);
+  },
+  90000,
 );

@@ -1,23 +1,38 @@
 import { keymap, signal, Text, View, windowSize, type ViewRef } from "nsh";
 import {
   captureUrl,
+  hideTodayItem,
+  insightsSnapshot as fetchInsights,
   listItems,
+  moveTodayItem,
   open as openReaderCore,
+  readingCommand,
   readerSnapshot,
   saveAgentCitation,
   saveSelection,
+  timelineSnapshot as fetchTimeline,
+  todaySnapshot as fetchToday,
+  unhideTodayItem,
 } from "./api/reader-core";
 import type {
   CitationAnchor,
+  InsightsSnapshot,
   ItemSummary,
   ReaderSnapshot,
+  ReadingCommandInput,
+  TimelineSnapshot,
+  TodaySnapshot,
 } from "./api/types";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
 import { DetailPane } from "./views/DetailPane";
+import { InsightsView } from "./views/InsightsView";
 import { ItemList } from "./views/ItemList";
 import { ReaderPane } from "./views/ReaderPane";
+import { ReadingControls } from "./views/ReadingControls";
+import { TimelineView, type TimelineMode } from "./views/TimelineView";
+import { TodayView } from "./views/TodayView";
 import {
   segmentsForSelection,
   type PendingSegment,
@@ -39,6 +54,42 @@ function resolveDataDir(): string | null {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+type ShellView = "library" | "today" | "timeline" | "insights";
+
+function normalizeSnapshot(snapshot: ReaderSnapshot): ReaderSnapshot {
+  const anchor = (value: CitationAnchor): CitationAnchor => ({
+    ...value,
+    page: value.page ?? null,
+  });
+  return {
+    ...snapshot,
+    blocks: snapshot.blocks.map((block) => ({ ...block, page: block.page ?? null })),
+    passages: snapshot.passages.map(anchor),
+    agentCitations: snapshot.agentCitations.map(anchor),
+  };
+}
+
+function readingSuccess(input: ReadingCommandInput, next: ReaderSnapshot): string {
+  switch (input.action) {
+    case "open":
+      return `Opened: ${next.item.title}`;
+    case "progress":
+      return `Progress saved: ${Math.round((input.progressBps ?? 0) / 100)}%`;
+    case "finish":
+      return `Finished: ${input.completionKind ?? "read"}`;
+    case "reopen":
+      return "Reopened";
+    case "archive":
+      return input.archived ? "Archived" : "Unarchived";
+    case "shortlist":
+      return input.shortlisted ? "Shortlisted" : "Removed from shortlist";
+    case "plan":
+      return input.plannedForMs != null ? "Planned for today" : "Plan cleared";
+    case "triage":
+      return "Triaged";
+  }
 }
 
 function CaptureDialog(props: {
@@ -131,6 +182,22 @@ export function Shell() {
   const savingSelection = signal(false);
   const activeCitation = signal<CitationAnchor | null>(null);
   const detailOpen = signal(false);
+  const view = signal<ShellView>("library");
+  const readingBusy = signal(false);
+  const today = signal<TodaySnapshot | null>(null);
+  const todayLoading = signal(false);
+  const todayError = signal<string | null>(null);
+  const todayBusy = signal(false);
+  const timeline = signal<TimelineSnapshot | null>(null);
+  const timelineMode = signal<TimelineMode>("acquisition");
+  const timelineLoading = signal(false);
+  const timelineError = signal<string | null>(null);
+  const insights = signal<InsightsSnapshot | null>(null);
+  const insightsLoading = signal(false);
+  const insightsError = signal<string | null>(null);
+  let todayVisited = false;
+  let timelineVisited = false;
+  let insightsVisited = false;
 
   let booting = false;
   let snapshotGeneration = 0;
@@ -157,11 +224,132 @@ export function Shell() {
     }
   };
 
-  const selectItem = (itemId: string): void => {
+  const loadToday = async (): Promise<void> => {
+    todayVisited = true;
+    todayLoading.set(true);
+    todayError.set(null);
+    try {
+      today.set(await fetchToday());
+    } catch (error) {
+      todayError.set(`Could not load Today: ${errorMessage(error)}`);
+    } finally {
+      todayLoading.set(false);
+    }
+  };
+
+  const loadTimeline = async (cursor?: string): Promise<void> => {
+    timelineVisited = true;
+    timelineLoading.set(true);
+    timelineError.set(null);
+    const mode = timelineMode();
+    try {
+      const next =
+        mode === "acquisition"
+          ? await fetchTimeline("acquisition", 12)
+          : await fetchTimeline("completion", 0, cursor);
+      if (mode !== timelineMode()) return;
+      if (cursor && timeline()) {
+        const previous = timeline();
+        timeline.set({
+          ...next,
+          weeks: previous?.weeks ?? next.weeks,
+          history: [...(previous?.history ?? []), ...next.history],
+        });
+      } else {
+        timeline.set(next);
+      }
+    } catch (error) {
+      timelineError.set(`Could not load Timeline: ${errorMessage(error)}`);
+    } finally {
+      timelineLoading.set(false);
+    }
+  };
+
+  const loadInsights = async (): Promise<void> => {
+    insightsVisited = true;
+    insightsLoading.set(true);
+    insightsError.set(null);
+    try {
+      insights.set(await fetchInsights());
+    } catch (error) {
+      insightsError.set(`Could not load Insights: ${errorMessage(error)}`);
+    } finally {
+      insightsLoading.set(false);
+    }
+  };
+
+  const refreshProjections = (): void => {
+    if (todayVisited) void loadToday();
+    if (timelineVisited) void loadTimeline();
+    if (insightsVisited) void loadInsights();
+  };
+
+  let readingTail: Promise<void> = Promise.resolve();
+  const runReadingCommand = (input: ReadingCommandInput): Promise<void> => {
+    const execute = async (): Promise<void> => {
+      const generation = ++snapshotGeneration;
+      readingBusy.set(true);
+      snapshotLoading.set(true);
+      try {
+        const next = normalizeSnapshot(await readingCommand(input));
+        readingBusy.set(false);
+        if (generation !== snapshotGeneration) return;
+        snapshot.set(next);
+        items.update((list) =>
+          list.map((item) => (item.id === next.item.id ? next.item : item)),
+        );
+        status.set(readingSuccess(input, next));
+        refreshProjections();
+      } catch (error) {
+        if (generation !== snapshotGeneration) return;
+        status.set(`Could not update reading state: ${errorMessage(error)}`);
+        await reloadSnapshot().catch(() => undefined);
+      } finally {
+        readingBusy.set(false);
+        if (generation === snapshotGeneration) snapshotLoading.set(false);
+      }
+    };
+    const result = readingTail.then(execute, execute);
+    readingTail = result.catch(() => undefined);
+    return result;
+  };
+
+  const selectItem = (itemId: string, explicit = false): void => {
     selectedItemId.set(itemId);
     activeCitation.set(null);
     pendingSelection.set(null);
-    void reloadSnapshot();
+    if (explicit) {
+      void runReadingCommand({ itemId, action: "open" });
+    } else {
+      void reloadSnapshot();
+    }
+  };
+
+  const openItem = (itemId: string): void => {
+    view.set("library");
+    selectItem(itemId, true);
+  };
+
+  const showView = (next: ShellView): void => {
+    view.set(next);
+    if (next === "today") void loadToday();
+    if (next === "timeline") void loadTimeline();
+    if (next === "insights") void loadInsights();
+  };
+
+  const runTodayMutation = async (
+    operation: () => Promise<TodaySnapshot>,
+    failure: string,
+  ): Promise<void> => {
+    if (todayBusy()) return;
+    todayBusy.set(true);
+    try {
+      today.set(await operation());
+    } catch (error) {
+      todayError.set(`${failure}: ${errorMessage(error)}`);
+    } finally {
+      todayBusy.set(false);
+    }
   };
 
   const reloadItems = async (preferItemId?: string): Promise<void> => {
@@ -345,6 +533,48 @@ export function Shell() {
             <Text class="text-primary-foreground">Capture</Text>
           </Button>
         </View>
+        <View class="gap-1 px-3 pb-3">
+          <Button
+            variant="ghost"
+            selected={view() === "today"}
+            testID="nav-today-button"
+            accessibilityLabel="Today"
+            onPress={() => showView("today")}
+            class="w-full justify-start"
+          >
+            <Text class="text-foreground">Today</Text>
+          </Button>
+          <Button
+            variant="ghost"
+            selected={view() === "library"}
+            testID="nav-library-button"
+            accessibilityLabel="Library"
+            onPress={() => showView("library")}
+            class="w-full justify-start"
+          >
+            <Text class="text-foreground">Library</Text>
+          </Button>
+          <Button
+            variant="ghost"
+            selected={view() === "timeline"}
+            testID="nav-timeline-button"
+            accessibilityLabel="Timeline"
+            onPress={() => showView("timeline")}
+            class="w-full justify-start"
+          >
+            <Text class="text-foreground">Timeline</Text>
+          </Button>
+          <Button
+            variant="ghost"
+            selected={view() === "insights"}
+            testID="nav-insights-button"
+            accessibilityLabel="Insights"
+            onPress={() => showView("insights")}
+            class="w-full justify-start"
+          >
+            <Text class="text-foreground">Insights</Text>
+          </Button>
+        </View>
         <Text
           role="header"
           class="px-4 pb-1 text-sm font-semibold text-sidebar-foreground"
@@ -354,7 +584,7 @@ export function Shell() {
         <ItemList
           items={items}
           selectedId={selectedItemId}
-          onSelect={selectItem}
+          onSelect={(itemId) => selectItem(itemId, true)}
         />
       </View>
 
@@ -363,6 +593,42 @@ export function Shell() {
           <BootError
             message={bootError() ?? ""}
             onRetry={() => void boot()}
+          />
+        ) : view() === "today" ? (
+          <TodayView
+            snapshot={today}
+            loading={todayLoading}
+            error={todayError}
+            busy={todayBusy}
+            onOpen={openItem}
+            onMove={(itemId, delta) =>
+              void runTodayMutation(() => moveTodayItem(itemId, delta), "Could not move item")
+            }
+            onHide={(itemId) =>
+              void runTodayMutation(() => hideTodayItem(itemId), "Could not hide item")
+            }
+            onUnhide={(itemId) =>
+              void runTodayMutation(() => unhideTodayItem(itemId), "Could not unhide item")
+            }
+          />
+        ) : view() === "timeline" ? (
+          <TimelineView
+            snapshot={timeline}
+            mode={timelineMode}
+            loading={timelineLoading}
+            error={timelineError}
+            onModeChange={(mode) => {
+              timelineMode.set(mode);
+              void loadTimeline();
+            }}
+            onLoadMore={() => void loadTimeline(timeline()?.nextCursor ?? undefined)}
+            onOpen={openItem}
+          />
+        ) : view() === "insights" ? (
+          <InsightsView
+            snapshot={insights}
+            loading={insightsLoading}
+            error={insightsError}
           />
         ) : (
           <ReaderPane
@@ -400,11 +666,18 @@ export function Shell() {
                 </Button>
               ) : null
             }
+            readingControls={
+              <ReadingControls
+                snapshot={snapshot}
+                busy={readingBusy}
+                onCommand={(input) => void runReadingCommand(input)}
+              />
+            }
           />
         )}
       </View>
 
-      {isWide() ? (
+      {isWide() && view() === "library" ? (
         <View
           testID="details-pane"
           style={{ width: DETAIL_PANE_WIDTH }}
@@ -417,7 +690,7 @@ export function Shell() {
           />
         </View>
       ) : null}
-      {!isWide() && detailOpen() ? (
+      {!isWide() && detailOpen() && view() === "library" ? (
         <View
           testID="details-overlay"
           style={{

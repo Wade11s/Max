@@ -6,6 +6,17 @@ function itemDate(item: ItemSummary): string {
   return new Date(item.updatedAtMs).toISOString().slice(0, 10);
 }
 
+function itemState(item: ItemSummary): string {
+  const progress = item.progressBps ?? 0;
+  if (item.readingState === "finished") {
+    return item.completionKind ? ` · finished ${item.completionKind}` : " · finished";
+  }
+  if (progress > 0 && progress < 10000) {
+    return ` · ${Math.round(progress / 100)}% read`;
+  }
+  return "";
+}
+
 function ItemRow(props: {
   item: () => ItemSummary;
   selectedId: () => string | null;
@@ -27,7 +38,7 @@ function ItemRow(props: {
         {props.item().title}
       </Text>
       <Text class="text-xs text-muted-foreground">
-        {`${props.item().contentType} · ${itemDate(props.item())}`}
+        {`${props.item().contentType} · ${itemDate(props.item())}${itemState(props.item())}`}
       </Text>
     </Button>
   );

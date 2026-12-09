@@ -1,4 +1,6 @@
 mod capture;
+mod projections;
+mod reading;
 mod selection;
 
 use std::path::{Component, Path, PathBuf};
@@ -215,7 +217,12 @@ impl Store {
     pub fn list_items(&self) -> Result<Vec<ItemSummary>> {
         let conn = self.connect()?;
         let mut statement = conn.prepare(
-            "SELECT content_id, title, canonical_url, content_type, current_version_id, updated_at_ms
+            "SELECT content_id, title, canonical_url, content_type, current_version_id, updated_at_ms,
+                    reading_state, completion_kind, progress_bps, acquired_at_ms,
+                    last_opened_at_ms, completed_at_ms, archived_at_ms, shortlisted_at_ms,
+                    triaged_at_ms, planned_for_ms,
+                    COALESCE((SELECT normalized_size FROM content_versions
+                              WHERE version_id = content_items.current_version_id), 0)
              FROM content_items ORDER BY acquired_at_ms DESC, content_id DESC LIMIT 30",
         )?;
         let rows = statement.query_map([], item_summary_row)?;
@@ -225,7 +232,12 @@ impl Store {
 
     pub(crate) fn item(&self, conn: &Connection, item_id: &str) -> Result<ItemSummary> {
         conn.query_row(
-            "SELECT content_id, title, canonical_url, content_type, current_version_id, updated_at_ms
+            "SELECT content_id, title, canonical_url, content_type, current_version_id, updated_at_ms,
+                    reading_state, completion_kind, progress_bps, acquired_at_ms,
+                    last_opened_at_ms, completed_at_ms, archived_at_ms, shortlisted_at_ms,
+                    triaged_at_ms, planned_for_ms,
+                    COALESCE((SELECT normalized_size FROM content_versions
+                              WHERE version_id = content_items.current_version_id), 0)
              FROM content_items WHERE content_id = ?1",
             params![item_id],
             item_summary_row,
@@ -388,7 +400,7 @@ impl Store {
     }
 }
 
-fn item_summary_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ItemSummary> {
+pub(crate) fn item_summary_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ItemSummary> {
     Ok(ItemSummary {
         id: row.get(0)?,
         title: row.get(1)?,
@@ -396,6 +408,17 @@ fn item_summary_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ItemSummary> {
         content_type: row.get(3)?,
         current_version_id: row.get(4)?,
         updated_at_ms: row.get(5)?,
+        reading_state: row.get(6)?,
+        completion_kind: row.get(7)?,
+        progress_bps: row.get(8)?,
+        acquired_at_ms: row.get(9)?,
+        last_opened_at_ms: row.get(10)?,
+        completed_at_ms: row.get(11)?,
+        archived_at_ms: row.get(12)?,
+        shortlisted_at_ms: row.get(13)?,
+        triaged_at_ms: row.get(14)?,
+        planned_for_ms: row.get(15)?,
+        normalized_size: row.get(16)?,
     })
 }
 

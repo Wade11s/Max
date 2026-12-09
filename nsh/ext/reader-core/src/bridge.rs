@@ -32,6 +32,17 @@ pub struct ItemSummaryDto {
     pub content_type: String,
     pub current_version_id: String,
     pub updated_at_ms: i64,
+    pub reading_state: String,
+    pub completion_kind: String,
+    pub progress_bps: i64,
+    pub acquired_at_ms: i64,
+    pub last_opened_at_ms: Option<i64>,
+    pub completed_at_ms: Option<i64>,
+    pub archived_at_ms: Option<i64>,
+    pub shortlisted_at_ms: Option<i64>,
+    pub triaged_at_ms: Option<i64>,
+    pub planned_for_ms: Option<i64>,
+    pub normalized_size: i64,
 }
 
 impl From<domain::ItemSummary> for ItemSummaryDto {
@@ -43,6 +54,17 @@ impl From<domain::ItemSummary> for ItemSummaryDto {
             content_type: value.content_type,
             current_version_id: value.current_version_id,
             updated_at_ms: value.updated_at_ms,
+            reading_state: value.reading_state,
+            completion_kind: value.completion_kind,
+            progress_bps: value.progress_bps,
+            acquired_at_ms: value.acquired_at_ms,
+            last_opened_at_ms: value.last_opened_at_ms,
+            completed_at_ms: value.completed_at_ms,
+            archived_at_ms: value.archived_at_ms,
+            shortlisted_at_ms: value.shortlisted_at_ms,
+            triaged_at_ms: value.triaged_at_ms,
+            planned_for_ms: value.planned_for_ms,
+            normalized_size: value.normalized_size,
         }
     }
 }
@@ -242,6 +264,212 @@ fn message(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, PropEnum)]
+pub enum ReadingActionDto {
+    Open,
+    Progress,
+    Finish,
+    Reopen,
+    Archive,
+    Shortlist,
+    Plan,
+    Triage,
+}
+
+impl From<ReadingActionDto> for domain::ReadingAction {
+    fn from(value: ReadingActionDto) -> Self {
+        match value {
+            ReadingActionDto::Open => Self::Open,
+            ReadingActionDto::Progress => Self::Progress,
+            ReadingActionDto::Finish => Self::Finish,
+            ReadingActionDto::Reopen => Self::Reopen,
+            ReadingActionDto::Archive => Self::Archive,
+            ReadingActionDto::Shortlist => Self::Shortlist,
+            ReadingActionDto::Plan => Self::Plan,
+            ReadingActionDto::Triage => Self::Triage,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct ReadingCommandInputDto {
+    pub item_id: String,
+    pub action: ReadingActionDto,
+    pub progress_bps: Option<i64>,
+    pub completion_kind: Option<String>,
+    pub planned_for_ms: Option<i64>,
+    pub archived: Option<bool>,
+    pub shortlisted: Option<bool>,
+}
+
+impl From<ReadingCommandInputDto> for domain::ReadingCommandInput {
+    fn from(value: ReadingCommandInputDto) -> Self {
+        Self {
+            item_id: value.item_id,
+            action: value.action.into(),
+            progress_bps: value.progress_bps,
+            completion_kind: value.completion_kind,
+            planned_for_ms: value.planned_for_ms,
+            archived: value.archived,
+            shortlisted: value.shortlisted,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct TodayEntryDto {
+    pub item: ItemSummaryDto,
+    pub source: String,
+    pub reason: String,
+    pub recommendation_id: Option<String>,
+}
+
+impl From<domain::TodayEntry> for TodayEntryDto {
+    fn from(value: domain::TodayEntry) -> Self {
+        Self {
+            item: value.item.into(),
+            source: value.source,
+            reason: value.reason,
+            recommendation_id: value.recommendation_id,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct TodaySnapshotDto {
+    pub entries: Vec<TodayEntryDto>,
+    pub hidden: Vec<TodayEntryDto>,
+    pub recommendations: Vec<TodayEntryDto>,
+    pub total_minutes: i64,
+    pub stale_days: i64,
+}
+
+impl From<domain::TodaySnapshot> for TodaySnapshotDto {
+    fn from(value: domain::TodaySnapshot) -> Self {
+        Self {
+            entries: value.entries.into_iter().map(Into::into).collect(),
+            hidden: value.hidden.into_iter().map(Into::into).collect(),
+            recommendations: value.recommendations.into_iter().map(Into::into).collect(),
+            total_minutes: value.total_minutes,
+            stale_days: value.stale_days,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct TimelineDayDto {
+    pub day_ms: i64,
+    pub saved: i64,
+    pub remaining: i64,
+    pub entries: Vec<ItemSummaryDto>,
+}
+
+impl From<domain::TimelineDay> for TimelineDayDto {
+    fn from(value: domain::TimelineDay) -> Self {
+        Self {
+            day_ms: value.day_ms,
+            saved: value.saved,
+            remaining: value.remaining,
+            entries: value.entries.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct TimelineWeekDto {
+    pub start_ms: i64,
+    pub saved: i64,
+    pub remaining: i64,
+    pub days: Vec<TimelineDayDto>,
+}
+
+impl From<domain::TimelineWeek> for TimelineWeekDto {
+    fn from(value: domain::TimelineWeek) -> Self {
+        Self {
+            start_ms: value.start_ms,
+            saved: value.saved,
+            remaining: value.remaining,
+            days: value.days.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct CompletionEntryDto {
+    pub item: ItemSummaryDto,
+    pub completion: String,
+    pub at_ms: i64,
+}
+
+impl From<domain::CompletionEntry> for CompletionEntryDto {
+    fn from(value: domain::CompletionEntry) -> Self {
+        Self {
+            item: value.item.into(),
+            completion: value.completion,
+            at_ms: value.at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct TimelineSnapshotDto {
+    pub mode: String,
+    pub from_ms: i64,
+    pub to_ms: i64,
+    pub weeks: Vec<TimelineWeekDto>,
+    pub history: Vec<CompletionEntryDto>,
+    pub next_cursor: Option<String>,
+}
+
+impl From<domain::TimelineSnapshot> for TimelineSnapshotDto {
+    fn from(value: domain::TimelineSnapshot) -> Self {
+        Self {
+            mode: value.mode,
+            from_ms: value.from_ms,
+            to_ms: value.to_ms,
+            weeks: value.weeks.into_iter().map(Into::into).collect(),
+            history: value.history.into_iter().map(Into::into).collect(),
+            next_cursor: value.next_cursor,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct InsightWeekDto {
+    pub start_ms: i64,
+    pub saved: i64,
+    pub read: i64,
+    pub skimmed: i64,
+}
+
+impl From<domain::InsightWeek> for InsightWeekDto {
+    fn from(value: domain::InsightWeek) -> Self {
+        Self {
+            start_ms: value.start_ms,
+            saved: value.saved,
+            read: value.read,
+            skimmed: value.skimmed,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct InsightsSnapshotDto {
+    pub now_ms: i64,
+    pub weeks: Vec<InsightWeekDto>,
+    pub ages: Vec<i64>,
+}
+
+impl From<domain::InsightsSnapshot> for InsightsSnapshotDto {
+    fn from(value: domain::InsightsSnapshot) -> Self {
+        Self {
+            now_ms: value.now_ms,
+            weeks: value.weeks.into_iter().map(Into::into).collect(),
+            ages: value.ages,
+        }
+    }
+}
+
 static DATA_DIR: OnceLock<RwLock<Option<PathBuf>>> = OnceLock::new();
 
 fn data_dir_slot() -> &'static RwLock<Option<PathBuf>> {
@@ -363,5 +591,88 @@ impl ReaderCore {
         .await
         .map_err(message)??;
         Ok(outcome.into())
+    }
+
+    /// Applies one reading transition and its event in one transaction.
+    pub async fn reading_command(
+        input: ReadingCommandInputDto,
+    ) -> Result<ReaderSnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.reading_command(&input.into())
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Reads the current Today queue and agent recommendations.
+    pub async fn today_snapshot() -> Result<TodaySnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.today_snapshot()
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Moves one visible Today item by one visible slot.
+    pub async fn move_today_item(item_id: String, delta: i64) -> Result<TodaySnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.move_today_item(&item_id, delta)
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Hides one Today item without changing its stored position.
+    pub async fn hide_today_item(item_id: String) -> Result<TodaySnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.hide_today_item(&item_id)
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Restores one hidden Today item to its stored position.
+    pub async fn unhide_today_item(item_id: String) -> Result<TodaySnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.unhide_today_item(&item_id)
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Reads acquisition or completion history in Monday-start weeks.
+    pub async fn timeline_snapshot(
+        mode: String,
+        weeks: i64,
+        cursor: Option<String>,
+    ) -> Result<TimelineSnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.timeline_snapshot(&mode, weeks, cursor.as_deref().unwrap_or_default())
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Reads twelve weekly flow rows and five unread-age buckets.
+    pub async fn insights_snapshot() -> Result<InsightsSnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.insights_snapshot()
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
     }
 }

@@ -115,6 +115,21 @@ export function DetailPane(props: {
                 <Text class="text-xs text-muted-foreground">
                   {`${snapshot().item.contentType} · Version ${snapshot().ordinal}`}
                 </Text>
+                <Text
+                  testID="detail-reading-state"
+                  class="text-xs text-muted-foreground"
+                >
+                  {`Reading: ${snapshot().item.readingState ?? "unread"}${snapshot().item.completionKind ? ` · ${snapshot().item.completionKind}` : ""} · ${Math.round((snapshot().item.progressBps ?? 0) / 100)}%`}
+                </Text>
+                <If when={(snapshot().item.archivedAtMs ?? null) !== null}>
+                  <Text class="text-xs text-muted-foreground">Archived</Text>
+                </If>
+                <If when={(snapshot().item.shortlistedAtMs ?? null) !== null}>
+                  <Text class="text-xs text-muted-foreground">Shortlisted</Text>
+                </If>
+                <If when={(snapshot().item.plannedForMs ?? null) !== null}>
+                  <Text class="text-xs text-muted-foreground">Planned for today</Text>
+                </If>
               </View>
               <AnchorSection
                 title="Saved selections"

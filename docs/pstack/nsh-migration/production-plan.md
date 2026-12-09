@@ -60,6 +60,10 @@ Only `bridge` and the crate root may import `nsh_core`. Domain, store, ingest an
 - Migration v1-v4, v6 refusal, forced migration failure and second-open idempotency are tested before the compatibility claim closes.
 - The evidence matrix records `PASS`, `FAIL`, or `BLOCKED` for every row. Unmeasured rows never count as passes.
 
+## Slice 2 evidence
+
+Reading commands, `reading_events`, Today, Timeline and Insights are implemented in Rust and exposed through the native bridge. The final verification run passed 63/63 headless checks, 17 direct Rust tests per crate target, and 11/11 real-macOS journeys. A local 55.41 MiB ad-hoc `.app` builds and passes strict codesign verification. Progress-slider input is still BLOCKED, and the packaged regression launch was rejected by desktop interaction policy; neither is a behavioral pass. See `evidence/slice2/report.md` for commands, logs, fixed defects and remaining gates.
+
 ## Later units
 
 S2 covers reading state, Today, Timeline, Insights and responsive layout. S3 covers notes, selections, tags and saved views. S4 adds the native PDF picker and large-PDF fixture. S5-S7 add real packaged Pi/fx Summary, Chat, Relations and recovery. S8 finishes all routes, themes, keyboard and reduced-motion journeys. Legacy deletion is one wave only after the complete frame passes.

@@ -3,11 +3,16 @@ import type {
   AgentCitationInput,
   CaptureOutcome,
   CitationAnchor,
+  InsightsSnapshot,
   ItemSummary,
   OpenReport,
   ReaderSnapshot,
+  ReadingCommandInput,
   SelectionInput,
   SelectionOutcome,
+  TimelineSnapshot,
+  TodayEntry,
+  TodaySnapshot,
 } from "./types";
 
 type BridgeAnchor = Awaited<
@@ -36,16 +41,24 @@ export const readerSnapshot = async (
   itemId: string,
 ): Promise<ReaderSnapshot> => {
   const snapshot = await ReaderCore.readerSnapshot(itemId);
-  return {
-    ...snapshot,
-    blocks: snapshot.blocks.map((block) => ({
-      ...block,
-      page: block.page ?? null,
-    })),
-    passages: snapshot.passages.map(normalizeAnchor),
-    agentCitations: snapshot.agentCitations.map(normalizeAnchor),
-  };
+  return normalizeReaderSnapshot(snapshot);
 };
+
+type BridgeReaderSnapshot = Awaited<
+  ReturnType<typeof ReaderCore.readerSnapshot>
+>;
+
+const normalizeReaderSnapshot = (
+  snapshot: BridgeReaderSnapshot,
+): ReaderSnapshot => ({
+  ...snapshot,
+  blocks: snapshot.blocks.map((block) => ({
+    ...block,
+    page: block.page ?? null,
+  })),
+  passages: snapshot.passages.map(normalizeAnchor),
+  agentCitations: snapshot.agentCitations.map(normalizeAnchor),
+});
 
 export const saveSelection = async (
   input: SelectionInput,
@@ -63,3 +76,69 @@ export const saveAgentCitation = async (
 
 export const retryVersion = (itemId: string): Promise<CaptureOutcome> =>
   ReaderCore.retryVersion(itemId);
+
+export const readingCommand = async (
+  input: ReadingCommandInput,
+): Promise<ReaderSnapshot> => {
+  const snapshot = await ReaderCore.readingCommand(input);
+  return normalizeReaderSnapshot(snapshot);
+};
+
+type BridgeTodaySnapshot = Awaited<ReturnType<typeof ReaderCore.todaySnapshot>>;
+type BridgeTodayEntry = BridgeTodaySnapshot["entries"][number];
+
+const normalizeTodayEntry = (entry: BridgeTodayEntry): TodayEntry => ({
+  ...entry,
+  recommendationId: entry.recommendationId ?? null,
+});
+
+const normalizeTodaySnapshot = (
+  snapshot: BridgeTodaySnapshot,
+): TodaySnapshot => ({
+  ...snapshot,
+  entries: snapshot.entries.map(normalizeTodayEntry),
+  hidden: snapshot.hidden.map(normalizeTodayEntry),
+  recommendations: snapshot.recommendations.map(normalizeTodayEntry),
+});
+
+export const todaySnapshot = async (): Promise<TodaySnapshot> => {
+  const snapshot = await ReaderCore.todaySnapshot();
+  return normalizeTodaySnapshot(snapshot);
+};
+
+export const moveTodayItem = async (
+  itemId: string,
+  delta: -1 | 1,
+): Promise<TodaySnapshot> => {
+  const snapshot = await ReaderCore.moveTodayItem(itemId, delta);
+  return normalizeTodaySnapshot(snapshot);
+};
+
+export const hideTodayItem = async (
+  itemId: string,
+): Promise<TodaySnapshot> => {
+  const snapshot = await ReaderCore.hideTodayItem(itemId);
+  return normalizeTodaySnapshot(snapshot);
+};
+
+export const unhideTodayItem = async (
+  itemId: string,
+): Promise<TodaySnapshot> => {
+  const snapshot = await ReaderCore.unhideTodayItem(itemId);
+  return normalizeTodaySnapshot(snapshot);
+};
+
+export const timelineSnapshot = async (
+  mode: "acquisition" | "completion",
+  weeks?: number,
+  cursor?: string,
+): Promise<TimelineSnapshot> => {
+  const snapshot = await ReaderCore.timelineSnapshot(mode, weeks ?? 8, cursor);
+  if (snapshot.mode !== mode) {
+    throw new Error(`Timeline mode mismatch: ${snapshot.mode}`);
+  }
+  return { ...snapshot, mode, nextCursor: snapshot.nextCursor ?? null };
+};
+
+export const insightsSnapshot = (): Promise<InsightsSnapshot> =>
+  ReaderCore.insightsSnapshot();

@@ -100,6 +100,7 @@ branded_id!(VersionId, "cv_");
 branded_id!(BlockId, "tb_");
 branded_id!(ResourceId, "rs_");
 branded_id!(TaskId, "tk_");
+branded_id!(EventId, "ev_");
 
 pub fn new_id(prefix: &str) -> Result<String> {
     const ALPHABET: &[u8] = b"0123456789abcdefghjkmnpqrstvwxyz";
@@ -198,6 +199,17 @@ pub struct ItemSummary {
     pub content_type: String,
     pub current_version_id: String,
     pub updated_at_ms: i64,
+    pub reading_state: String,
+    pub completion_kind: String,
+    pub progress_bps: i64,
+    pub acquired_at_ms: i64,
+    pub last_opened_at_ms: Option<i64>,
+    pub completed_at_ms: Option<i64>,
+    pub archived_at_ms: Option<i64>,
+    pub shortlisted_at_ms: Option<i64>,
+    pub triaged_at_ms: Option<i64>,
+    pub planned_for_ms: Option<i64>,
+    pub normalized_size: i64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -313,6 +325,94 @@ pub fn rfc3339(now_ms: i64) -> Result<String> {
     chrono::DateTime::from_timestamp_millis(now_ms)
         .map(|time| time.to_rfc3339())
         .ok_or_else(|| CoreError::invalid(format!("timestamp {now_ms} is out of range")))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadingAction {
+    Open,
+    Progress,
+    Finish,
+    Reopen,
+    Archive,
+    Shortlist,
+    Plan,
+    Triage,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReadingCommandInput {
+    pub item_id: String,
+    pub action: ReadingAction,
+    pub progress_bps: Option<i64>,
+    pub completion_kind: Option<String>,
+    pub planned_for_ms: Option<i64>,
+    pub archived: Option<bool>,
+    pub shortlisted: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TodayEntry {
+    pub item: ItemSummary,
+    pub source: String,
+    pub reason: String,
+    pub recommendation_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TodaySnapshot {
+    pub entries: Vec<TodayEntry>,
+    pub hidden: Vec<TodayEntry>,
+    pub recommendations: Vec<TodayEntry>,
+    pub total_minutes: i64,
+    pub stale_days: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimelineDay {
+    pub day_ms: i64,
+    pub saved: i64,
+    pub remaining: i64,
+    pub entries: Vec<ItemSummary>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimelineWeek {
+    pub start_ms: i64,
+    pub saved: i64,
+    pub remaining: i64,
+    pub days: Vec<TimelineDay>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CompletionEntry {
+    pub item: ItemSummary,
+    pub completion: String,
+    pub at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimelineSnapshot {
+    pub mode: String,
+    pub from_ms: i64,
+    pub to_ms: i64,
+    pub weeks: Vec<TimelineWeek>,
+    pub history: Vec<CompletionEntry>,
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct InsightWeek {
+    pub start_ms: i64,
+    pub saved: i64,
+    pub read: i64,
+    pub skimmed: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct InsightsSnapshot {
+    pub now_ms: i64,
+    pub weeks: Vec<InsightWeek>,
+    pub ages: Vec<i64>,
 }
 
 #[cfg(test)]
