@@ -79,10 +79,12 @@ export function AgentPanel({
   // same tick still sees false. The ref is the synchronous single-flight guard.
   const inFlight = useRef(false);
   const [lastAsked, setLastAsked] = useState("");
+  const [copied, setCopied] = useState("");
 
   useEffect(() => {
     setQuestion("");
     setLastAsked("");
+    setCopied("");
   }, [itemID]);
 
   if (!itemID) {
@@ -95,6 +97,10 @@ export function AgentPanel({
   const summary = state?.summary ?? null;
   const tasks = (state?.tasks ?? []).slice(0, 3);
   const lastChat = (state?.tasks ?? []).find((task) => task.kind === "chat") ?? null;
+  // Regenerate re-asks the question that produced the newest answer.
+  const lastAnswerIndex = chat.map((m) => m.role).lastIndexOf("assistant");
+  const regenerateQuestion =
+    lastAnswerIndex > 0 && chat[lastAnswerIndex - 1]?.role === "user" ? chat[lastAnswerIndex - 1]!.text : "";
   const retryable =
     lastAsked !== "" &&
     question.trim() === "" &&
@@ -293,7 +299,7 @@ export function AgentPanel({
               </p>
             ) : (
               <ul className="agent-messages">
-                {chat.map((message) => (
+                {chat.map((message, index) => (
                   <li
                     key={message.id}
                     className={`agent-message ${message.role}`}
@@ -315,6 +321,36 @@ export function AgentPanel({
                         >
                           Save to Note
                         </button>
+                        <button
+                          type="button"
+                          className="ghost small"
+                          data-action="agent-copy-chat"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(message.text);
+                              setCopied(message.id);
+                            } catch {
+                              setCopied("");
+                            }
+                          }}
+                        >
+                          {copied === message.id ? "Copied" : "Copy"}
+                        </button>
+                        {index === lastAnswerIndex && regenerateQuestion !== "" && (
+                          <button
+                            type="button"
+                            className="ghost small"
+                            data-action="agent-chat-regenerate"
+                            disabled={disabled || !readable}
+                            onClick={() =>
+                              run(async () => {
+                                await onChat(regenerateQuestion);
+                              })
+                            }
+                          >
+                            Regenerate
+                          </button>
+                        )}
                       </div>
                     )}
                     {message.citations.length > 0 && (
