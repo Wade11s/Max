@@ -1,0 +1,25 @@
+# pstack todo: Migrate Max to native NSH with evidence-based equivalence
+<!-- pstack:todo v1 -->
+- [x] 01 read Principles and operator gates - done means no main, other worktree, user data, PR, push, merge, or release writes (done 2026-12-09T11:43:00Z: Principles supplied and operator gates fixed; push, PR, merge and release steps are explicitly out of scope.)
+- [x] 02 Phase A frame - inspect requirements, architecture, DESIGN, source, schema, corpus, verification; quantify scope and falsifiable done predicate (done 2026-12-09T11:52:28Z: Read requirements, architecture, DESIGN, NSH and design guides, verify-reader, source, schema, corpus cache and verification source. Frame records falsifiable done predicate and high rigor.)
+- [x] 03 Phase B executable legacy baseline - isolated tests and real-app journeys, normalized SQLite, screenshots, accessibility, performance and package data (done 2026-12-09T12:12:16Z: Baseline commit 8e5a47a. Parent revalidated notes and corpus evidence, expected fx failure, and byte-identical normalized notes dump.)
+- [x] 04 Phase B behavior equivalence matrix - normal, failure, cancel, restart, migration and keyboard rows; every unmeasured row marked (done 2026-12-09T12:12:16Z: Baseline matrix has PASS, FAIL and UNMEASURED rows with evidence. Final matrix still needs NSH results.)
+- [x] 05 Phase C NSH capability matrix - match project .nsh/types and crates for TSX, TSX plus Rust, and Rust (done 2026-12-09T11:53:42Z: Version-matched matrix saved. Mixed and pure Rust require same-fixture probes and generated declarations.)
+- [ ] 06 Phase C same-fixture mode probes - riskiest native layout, SQLite, extraction, Pi/fx streaming, startup, long list, memory and packaging
+- [ ] 07 Phase C choose mode from evidence - preserve raw artifacts, failures, tradeoffs and decision table
+- [ ] 08 Phase C riskiest thin vertical slice - domain-owned state, transactional persistence and native UI verified end to end
+- [ ] 09 Phase C domain migration units - capture, reading, events, notes, citations, tags, relations, Today, Timeline, Agent and recovery
+- [ ] 10 Phase C data compatibility and rollback - versioned backup, idempotent migration, real database copies, read-only verification
+- [ ] 11 Phase C remove legacy only after takeover - final runtime has no Go, MyGo, React WebView or Node sidecar fallback
+- [ ] 12 Phase C native UI finishing - semantic theme, app-owned controls, motion, layout, accessibility and screenshot evidence
+- [ ] 13 Phase D audit trail - append decisions and raw evidence as each unit lands; commit each verified unit locally
+- [ ] 14 Phase E full acceptance - nsh and cargo checks, corpus twice, anomalies, real Pi/fx, packaged app, visuals and comparable performance
+- [ ] 15 Autopilot independent swarm - non-author verifiers audit committed diff, gates and real NSH behavior; record each verdict
+- [ ] 16 Autopilot root audit and handoff - verify trail against transcript, cross-model review, close delegates, list unresolved risks without claiming unverified completion
+- [x] 17 Delegate baseline-owner handle 0d64a8 - active; stuck after 45 min without new evidence or trail; owns docs/pstack/nsh-migration/baseline only (done 2026-12-09T12:12:16Z: Baseline owner result and commit verified; Rex tab removed. Raw artifacts remain under .scratch/nsh-migration/baseline.)
+- [x] 18 Delegate domain-inventory handle 6767d0 - active read-only; stuck after 20 min without progress; report domain invariants and riskiest slice (done 2026-12-09T11:52:28Z: Domain report verified with source review and targeted store tests. Rex tab removed. Guard-after-commit and citation-store gaps recorded.)
+- [x] 19 Delegate capability-inventory handle 5f2e54 - active read-only; stuck after 20 min without progress; report NSH 0.8.1 capability matrix (done 2026-12-09T11:53:42Z: NSH 0.8.1 crate capabilities checked. Pure TSX lacks SQLite and PDF. Rust guide list differs from virtual_list. Rex tab removed.)
+- [x] 20 Delegate ui-inventory handle 0f73e9 - active read-only; stuck after 20 min without progress; report UI preservation and control foundations (done 2026-12-09T11:47:57Z: UI inventory result read, source spot checks passed, Rex tab removed. Drift and unproven rows must remain explicit.)
+- [x] 21 Delegate mixed-probe-author handle fb60da - active preparation only; stuck after 25 min; owns .scratch/nsh-migration/mode-probes/mixed; no builds until baseline completes (done 2026-12-09T14:39:50Z: Mixed source and parent verification complete: 14 headless, 8 macOS, six packaged journeys. Rex tab removed.)
+- [x] 22 Delegate rust-probe-author handle 6ea972 - active preparation only; stuck after 25 min; owns .scratch/nsh-migration/mode-probes/rust; no builds until baseline completes (done 2026-12-09T14:39:50Z: Pure Rust source and parent verification complete: 19 headless, 3 macOS, four packaged journeys. Rex tab removed.)
+- [ ] 23 Delegate live-protocol-probe handle f3cc9a - active; stuck after 45 min without new live evidence; owns live and docs/pstack/nsh-migration/mode-experiments/live-protocol

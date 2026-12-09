@@ -1,0 +1,4 @@
+✓ built the Rust crate nsh-app-maxmoderust (645ms)
+warn app id `com.example.maxmoderust` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+✓ built the macOS runner of nsh-app-maxmoderust (8m 31s)
+✓ packaged .nsh/out/MaxModeRust.app (257ms)

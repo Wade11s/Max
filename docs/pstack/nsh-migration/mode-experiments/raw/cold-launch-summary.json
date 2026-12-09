@@ -1,0 +1,47 @@
+{
+  "samplesPerMode": 5,
+  "uptimeBefore": "22:29  up 12 days, 23:05, 7 users, load averages: 8.09 17.31 48.15",
+  "uptimeAfter": "22:30  up 12 days, 23:06, 7 users, load averages: 27.50 20.63 47.09",
+  "cores": 8,
+  "modes": {
+    "mixed": {
+      "secondsMedian": 3.111254,
+      "secondsRange": [
+        2.782077,
+        4.051117
+      ],
+      "rssIdleMedianKiB": 112416,
+      "rssIdleRangeKiB": [
+        103968,
+        118096
+      ],
+      "packageBytes": 51962339,
+      "allWorkConfirmed": true,
+      "allStartedEmpty": true
+    },
+    "rust": {
+      "secondsMedian": 3.247901,
+      "secondsRange": [
+        2.755926,
+        4.274237
+      ],
+      "rssIdleMedianKiB": 104176,
+      "rssIdleRangeKiB": [
+        97424,
+        107552
+      ],
+      "packageBytes": 33768899,
+      "allWorkConfirmed": true,
+      "allStartedEmpty": true
+    }
+  },
+  "errors": [],
+  "comparison": {
+    "coldLaunchVerdict": "INCONCLUSIVE: medians overlap wide inter-run spread",
+    "secondsMedianDelta": -0.13664699999999996,
+    "rssIdleMedianDeltaKiB": 8240,
+    "rssIdleMedianDeltaPercent": 7.909691291660259,
+    "packageDeltaBytes": 18193440,
+    "packageDeltaPercent": 53.876319746166445
+  }
+}
