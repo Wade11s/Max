@@ -1642,7 +1642,7 @@ def journey_reader(ctx: DriveContext) -> dict:
     ctx.check("Finished" in app.text(".reading-state-line"), "Reader shows the Finished state")
     ctx.shot("02-reader-finished.png")
 
-    app.click("[data-action='reopen']")
+    click_enabled(app, "[data-action='reopen']", "Reopen control rendered")
     reopened = H.wait_api(
         app,
         "ReaderService.GetItem",
@@ -1653,7 +1653,7 @@ def journey_reader(ctx: DriveContext) -> dict:
     ctx.check(reopened["readingState"] == "reading" and not reopened["completion"],
               "Reopen clears the current completion")
 
-    app.click("[data-action='finish-skimmed']")
+    click_enabled(app, "[data-action='finish-skimmed']", "Finish skimmed control rendered")
     skimmed = H.wait_api(
         app,
         "ReaderService.GetItem",
@@ -2201,15 +2201,15 @@ def journey_corpus(ctx: DriveContext) -> dict:
     read = H.wait_api(app, "ReaderService.GetItem", (first_item,),
                       lambda value: value["completion"] == "read", "finish read", timeout=20)
     ctx.check(read["completion"] == "read", "Finish read records the Read completion")
-    app.click("[data-action='reopen']")
+    click_enabled(app, "[data-action='reopen']", "Reopen control rendered")
     H.wait_api(app, "ReaderService.GetItem", (first_item,),
                lambda value: value["readingState"] == "reading" and not value["completion"],
                "reopen after read", timeout=20)
-    app.click("[data-action='finish-skimmed']")
+    click_enabled(app, "[data-action='finish-skimmed']", "Finish skimmed control rendered")
     skimmed = H.wait_api(app, "ReaderService.GetItem", (first_item,),
                          lambda value: value["completion"] == "skimmed", "finish skimmed", timeout=20)
     ctx.check(skimmed["completion"] == "skimmed", "Finish skimmed records the Skimmed completion")
-    app.click("[data-action='reopen']")
+    click_enabled(app, "[data-action='reopen']", "Reopen control rendered")
     reopened = H.wait_api(app, "ReaderService.GetItem", (first_item,),
                           lambda value: value["readingState"] == "reading" and not value["completion"],
                           "reopen after skim", timeout=20)
@@ -2503,7 +2503,7 @@ def journey_corpus(ctx: DriveContext) -> dict:
     app.eval(
         "(function(){const card=document.querySelector(\".item-card[data-item-id='"
         + keyboard_item
-        + "']\"); if(!card) throw new Error('missing card'); card.focus();"
+        + "'] .card-select\"); if(!card) throw new Error('missing card'); card.focus();"
         " card.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); return true;})()"
     )
     app.wait("!!document.querySelector('.reading-column')", lambda value: value is True, 20,
