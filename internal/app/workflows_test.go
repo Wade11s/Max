@@ -809,3 +809,26 @@ func TestNotesListReturnsTypedPassageSources(t *testing.T) {
 		}
 	}
 }
+
+func TestInsightsEndsOnThisUTCWeekAndCountsOpenItems(t *testing.T) {
+	ctx := context.Background()
+	r := workflowReader(t)
+	seedContent(t, r, "Fresh", "Fresh text for insights.", workflowNow.Add(-time.Hour))
+	view, err := r.Insights(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Weeks) != InsightWeeks {
+		t.Fatalf("weeks = %d", len(view.Weeks))
+	}
+	last := view.Weeks[len(view.Weeks)-1]
+	if want := time.Date(2026, time.February, 9, 0, 0, 0, 0, time.UTC); !last.Start.Equal(want) {
+		t.Fatalf("last week starts %v, want %v", last.Start, want)
+	}
+	if last.Saved != 1 {
+		t.Fatalf("this week saved = %d", last.Saved)
+	}
+	if len(view.Ages) != 5 || view.Ages[0] != 1 {
+		t.Fatalf("ages = %v", view.Ages)
+	}
+}

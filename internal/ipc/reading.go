@@ -20,6 +20,7 @@ type ReadingBackend interface {
 	Review(context.Context) (app.ReviewView, error)
 	SetStaleDays(context.Context, int) (app.ReviewView, error)
 	Timeline(context.Context, string, int, string) (app.TimelineView, error)
+	Insights(context.Context) (app.InsightsView, error)
 	OpenItem(context.Context, domain.ContentID) (app.ItemView, error)
 	RecordProgress(context.Context, domain.ContentID, int) (app.ItemView, error)
 	FinishReading(context.Context, domain.ContentID, string) (app.ItemView, error)
@@ -431,6 +432,49 @@ func (s *ReadingService) Timeline(ctx context.Context, mode string, weeks int, c
 		return TimelineView{}, mapError(err)
 	}
 	return timelineView(view), nil
+}
+
+type InsightWeek struct {
+	Start   string `json:"start"`
+	Saved   int    `json:"saved"`
+	Read    int    `json:"read"`
+	Skimmed int    `json:"skimmed"`
+}
+
+type InsightAge struct {
+	Bucket string `json:"bucket"`
+	Count  int    `json:"count"`
+}
+
+type InsightsView struct {
+	Now   string        `json:"now"`
+	Weeks []InsightWeek `json:"weeks"`
+	Ages  []InsightAge  `json:"ages"`
+}
+
+var insightAgeLabels = []string{"lt1d", "1to7d", "7to30d", "30to90d", "gt90d"}
+
+func (s *ReadingService) Insights(ctx context.Context) (InsightsView, error) {
+	backend, err := s.use()
+	if err != nil {
+		return InsightsView{}, err
+	}
+	view, err := backend.Insights(ctx)
+	if err != nil {
+		return InsightsView{}, mapError(err)
+	}
+	out := InsightsView{Now: formatTime(view.Now), Weeks: make([]InsightWeek, len(view.Weeks)), Ages: make([]InsightAge, len(view.Ages))}
+	for i, w := range view.Weeks {
+		out.Weeks[i] = InsightWeek{Start: formatTime(w.Start), Saved: w.Saved, Read: w.Read, Skimmed: w.Skimmed}
+	}
+	for i, n := range view.Ages {
+		label := ""
+		if i < len(insightAgeLabels) {
+			label = insightAgeLabels[i]
+		}
+		out.Ages[i] = InsightAge{Bucket: label, Count: n}
+	}
+	return out, nil
 }
 
 func (s *ReadingService) OpenItem(ctx context.Context, id string) (Item, error) {

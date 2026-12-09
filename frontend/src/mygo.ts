@@ -110,6 +110,24 @@ export interface CompletionEntry {
   at: string;
 }
 
+export interface InsightAge {
+  bucket: string;
+  count: number;
+}
+
+export interface InsightWeek {
+  start: string;
+  saved: number;
+  read: number;
+  skimmed: number;
+}
+
+export interface InsightsView {
+  now: string;
+  weeks: InsightWeek[];
+  ages: InsightAge[];
+}
+
 /** Item is one canonical item as the page renders it. */
 export interface Item {
   id: string;
@@ -392,6 +410,7 @@ export const ReadingService = {
   editNote: bind<[string, number, string, string], NoteEditResult>("ReadingService.EditNote", (noteID: string, expected: number, title: string, markdown: string) => [noteID, expected, title, markdown]),
   finishReading: bind<[string, string], Item>("ReadingService.FinishReading", (id: string, kind: string) => [id, kind]),
   hideTodayItem: bind<[string], TodayView>("ReadingService.HideTodayItem", (id: string) => [id]),
+  insights: bind<[], InsightsView>("ReadingService.Insights", () => []),
   listLibrary: bind<[string, string, string, string, string], ItemPage>("ReadingService.ListLibrary", (cursor: string, contentType: string, readingState: string, tagID: string, sort: string) => [cursor, contentType, readingState, tagID, sort]),
   listNoteRevisions: bind<[string, string], NoteRevisionPage>("ReadingService.ListNoteRevisions", (noteID: string, cursor: string) => [noteID, cursor]),
   listNotes: bind<[string, string], NotePage>("ReadingService.ListNotes", (contentID: string, cursor: string) => [contentID, cursor]),

@@ -80,6 +80,10 @@ func (f *fakeReading) Review(context.Context) (app.ReviewView, error) {
 	return f.review, nil
 }
 
+func (f *fakeReading) Insights(context.Context) (app.InsightsView, error) {
+	return app.InsightsView{}, nil
+}
+
 func (f *fakeReading) SetStaleDays(_ context.Context, days int) (app.ReviewView, error) {
 	f.staleDays = days
 	return f.review, nil

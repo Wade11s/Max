@@ -153,6 +153,30 @@ func (r *Reader) Review(ctx context.Context) (ReviewView, error) {
 	}, nil
 }
 
+// InsightWeeks is how many weeks the Insights flow chart shows, ending with this week.
+const InsightWeeks = 12
+
+// InsightsView feeds the Insights charts. Weeks start at the same UTC Monday as Review.
+type InsightsView struct {
+	Now   time.Time
+	Weeks []store.WeekFlow
+	Ages  []int
+}
+
+func (r *Reader) Insights(ctx context.Context) (InsightsView, error) {
+	now := r.now()
+	from := domain.WeekStart(now).AddDate(0, 0, -7*(InsightWeeks-1))
+	weeks, err := r.store.WeeklyFlow(ctx, from, InsightWeeks)
+	if err != nil {
+		return InsightsView{}, err
+	}
+	ages, err := r.store.UnreadAges(ctx, now)
+	if err != nil {
+		return InsightsView{}, err
+	}
+	return InsightsView{Now: now, Weeks: weeks, Ages: ages}, nil
+}
+
 type todayCandidate struct {
 	content domain.ContentItem
 	source  string
