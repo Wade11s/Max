@@ -85,8 +85,8 @@ The mapped features are below. Read the matching file in `features/` before driv
 | `today-queue` | `features/today-queue.md` | Continue and Shortlist sources, manual order, hide and restore, stale threshold |
 | `library-views` | `features/library-views.md` | type filter, saved view save/apply/pin/delete |
 | `notes-selections` | `features/notes-selections.md` | note creation, passages, highlights, note from selection, open cited passage |
-| `corpus-acceptance` | `features/corpus-acceptance.md` | empty first launch, 20-item corpus twice, six anomaly paths, reading history, Today without Agent, Timeline counts, human Tag provenance, PDFium, corpus relation, themes, keyboard, mixed-language |
-| `agent-summary-chat` | `features/agent-summary-chat.md` | provider disclosure, Chinese Summary and Chat, exact citations, regenerate, save to Note, cancel, fail-closed defaults |
+| `corpus-acceptance` | `features/corpus-acceptance.md` | empty first launch, 20-item corpus twice, six anomaly paths, reading history, Today without Agent, Timeline counts, Insights totals, chart names and data tables, human Tag provenance, PDFium, corpus relation, themes, keyboard, mixed-language |
+| `agent-summary-chat` | `features/agent-summary-chat.md` | provider disclosure, Chinese Summary and Chat, exact citations, regenerate, save to Note, Chat coverage label, streaming answer, cancel, fail-closed defaults |
 | `relations-tags` | `features/relations-tags.md` | relation discovery with the target model, both-side citations, Pin and Dismiss, later-version suggestions, recommendation separation, Agent Tag create/merge/undo, confirmed deletion |
 | `relations-tags-perf` | `features/relations-tags.md` | 1,000 Tag assignments, five merge and undo samples, median under 2 seconds |
 
