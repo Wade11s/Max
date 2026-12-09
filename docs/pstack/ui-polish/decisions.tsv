@@ -68,3 +68,5 @@ ts	phase	decision	why	evidence	result
 2026-12-09T08:47:38Z	stepD1	Block kinds shipped with schema v5	old blocks remain paragraph; ingest, store, IPC and Reader carry kind; 61 vitest and go test green	frontend/src/views/ReaderView.tsx internal/store/schema.go	merged
 2026-12-09T08:49:45Z	stepD2	Tag manager is native modal	showModal replaces open; cancel/backdrop close through React; 61 vitest green	frontend/src/components/TagManager.tsx	merged
 2026-12-09T09:23:07Z	phase2	Approved decisions implemented and verified	Agent separate page, B controls, D1/D2, local time, sidebar toggle; real reader 18/0, agent 78/0, corpus 122/0; typecheck 62 vitest go test lint green	docs/pstack/ui-polish-2/evidence/	done
+ts	phase	decision	why	evidence	result
+2026-12-09T05:30:43Z	step1.4	path counter counts real DOM clicks, keys and pointer travel by wrapping driver eval after launch; smoke on capture-inbox: 8 clicks, 97 keys, 2166 px	first two attempts failed on my wrapper (statement prefix broke appReady, reused run ids), fixed before the full baseline	tools/ui-audit/pathcount.py	baseline running
