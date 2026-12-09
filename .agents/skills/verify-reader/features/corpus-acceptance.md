@@ -75,3 +75,15 @@ The drive starts a local corpus server. `/item/<id>` serves the collected text a
 - The system appearance is a real machine setting. The journey restores the previous value even when a check fails.
 - A relation task can fail output validation when the model quotes a candidate passage outside the supplied blocks, or proposes deleting an unknown Tag. The journey records each attempt and tries up to four tagged pairs. Do not weaken the validator to make this pass.
 - The PDF source defaults to the PR-03 100-page GPT-4 fixture under `.scratch`; without it the driver writes a generated one-page PDF into the evidence directory.
+
+## Insights
+
+After the Timeline checks the driver reads `ReadingService.Insights` and opens `#/insights`.
+
+- Insights `saved` over 12 weeks equals the Timeline acquisition total, and finished (read plus skimmed) is at least 2.
+- The flow chart (`[data-chart='flow']`, `role=img`) names the same saved and finished totals. The unread-age chart (`[data-chart='age']`) names the same unread count.
+- `.chart-data tbody tr` has one row per week plus one per age bucket, so every chart has an equivalent table.
+- `.app-shell` carries `no-detail` and has two grid columns, so Insights uses the width of the detail panel.
+- `13-insights.png` records the view with real corpus data.
+
+Gotcha: the capture toast can still be visible in `13-insights.png` when the step runs within six seconds of the last capture. It does not affect the checks.

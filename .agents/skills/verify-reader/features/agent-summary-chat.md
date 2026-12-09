@@ -16,6 +16,10 @@ The selected Agent generates a Chinese Summary and item Chat answers with exact 
 - `agent-fx` runs the same Summary and Chat journey through fx when the drive selects it.
 - `agent-restart` marks a running task interrupted after relaunch and does not retry it.
 - `agent-partial` labels a Summary that sees only part of a long item.
+- `agent-chat-partial` labels Chat with `[data-action='agent-chat-coverage']` when the item is longer than the context budget. The label comes from `AgentState.contextPartial`, derived from the same block selection the prompt uses.
+- `agent-stream` shows the answer while it is written in `[data-action='agent-chat-stream']`, after the question it answers. It shows only the decoded `message` text, never envelope JSON. Citations appear when the answer is done.
+- `agent-answer-actions` offers Copy on every answer and Regenerate on the newest one. The driver does not click them yet; DOM tests cover them (`frontend/src/components/AgentPanel.actions.test.tsx`).
+- `agent-input` sends on Enter, keeps Shift+Enter as a newline, and does not send while a pinyin IME is composing. Covered by `frontend/src/components/AgentPanel.input.test.tsx`; IME composition is a manual check in the app.
 
 ## How to get to it (user POV)
 
@@ -45,7 +49,8 @@ Preconditions:
 - **Regenerate.** It clicks `[data-action='agent-summary-regenerate']`. The second Summary must be version 2 with a new resource and a new task. SQLite must hold two `summaries` rows.
 - **Chat.** It opens Reader, selects `Capture should be boring`, clicks `Ask Agent`, requires the selection in `[data-action='agent-selection']`, asks a question, and waits for the reply. The visible history must be one user and one assistant message. The assistant message must be Chinese, carry Agent and model identity, and cite a locatable quote. Submitting the question consumes the selected passage, so the next turn is asked without it. The driver opens every citation on each assistant reply and checks the marked quote. A second question must append two more messages, carry citations, and resolve and open every citation.
 - **Save to Note.** It clicks `agent-save-summary` and waits for `Summary v2` in `ReadingService.ListNotes`, then clicks `agent-save-chat` and waits for a `Chat answer` note. Both Markdown bodies must contain the model id.
-- **Cancel.** It asks for a long answer, waits for a `running` task, captures `06-running.png`, clicks `[data-action='agent-cancel']`, and waits for a `cancelled` task with no result resource. The cancelled question stays as one user turn, and no assistant reply or Summary is written. `07-cancelled.png` records the result.
+- **Chat coverage.** After the first reply, `[data-action='agent-chat-coverage']` must exist exactly when `AgentState.contextPartial` is true.
+- **Cancel.** It asks for a long answer, waits for a `running` task, waits for `[data-action='agent-chat-stream']`, requires the last two rows to be user then assistant and the streamed text to hold no `final_json` or `{"`, captures `06-running.png`, clicks `[data-action='agent-cancel']`, and waits for a `cancelled` task with no result resource. The cancelled question stays as one user turn, and no assistant reply or Summary is written. `07-cancelled.png` records the result.
 - **Agent switch.** It sets `[data-action='agent-default-summarize']` to the other Agent and requires the task count to stay unchanged, so changing a default starts no run. `08-agent-switch.png` records it. The tested default returns.
 - **Artifacts.** Stored Summary claims, Chat replies, and relation rationales contain no `<final_json>` envelope. An fx run also rejects its bootstrap notices there.
 - **Timing samples.** It runs four more regenerations, each with valid citations and under 120 seconds. `facts.agentPerf` records first-result, total, and wall seconds for five Summary requests. The report table is not a model speed comparison.
@@ -59,7 +64,7 @@ python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"
 python3 tools/verify/reader_verify.py cleanup --run-dir "$RUN_DIR"
 ```
 
-`restart` stops the owned app with the task still running, relaunches on the same data directory, and requires the task to be `failed` with `interrupted`, no result resource, the same runtime model identity, and no new Summary, Chat, or task rows. `evidence/restart/` gets `01-running.png`, `02-after-restart.png`, `evidence.json`, and `report.md`. The panel must show the interrupted reason.
+`restart` stops the owned app with the task still running, relaunches on the same data directory, and requires the task to be `failed` with `interrupted`, no result resource, the same runtime model identity, and no new Summary, Chat, or task rows. `evidence/restart/` gets `01-running.png`, `02-after-restart.png`, `evidence.json`, and `report.md`. The panel must say `Interrupted when Max quit` and must not say `Failed`.
 
 ## Gotchas
 

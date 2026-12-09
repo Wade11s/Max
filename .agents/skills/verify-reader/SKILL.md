@@ -128,7 +128,7 @@ A drive proves one session. `restart` proves recovery on the same data directory
 python3 tools/verify/reader_verify.py restart --run-dir "$RUN_DIR"
 ```
 
-It records the running task and its runtime model identity, closes the owned process through its own socket, relaunches the app on the same `data` directory, and checks the task row. The task must be `failed` with `interrupted`, carry no result resource, keep `runtime_provider` and `runtime_model`, and add no Summary, Chat, or task rows. The detail panel must show the interrupted reason. Evidence goes to `<runDir>/evidence/restart/`. The session's pid and socket ownership move to the relaunched process, so `cleanup` still owns only this run. A run that was already restarted, or has no running task, is refused with exit `2`.
+It records the running task and its runtime model identity, closes the owned process through its own socket, relaunches the app on the same `data` directory, and checks the task row. The task must be `failed` with `interrupted`, carry no result resource, keep `runtime_provider` and `runtime_model`, and add no Summary, Chat, or task rows. The detail panel must say `Interrupted when Max quit`, not `Failed`. Evidence goes to `<runDir>/evidence/restart/`. The session's pid and socket ownership move to the relaunched process, so `cleanup` still owns only this run. A run that was already restarted, or has no running task, is refused with exit `2`.
 
 ## Cleanup
 

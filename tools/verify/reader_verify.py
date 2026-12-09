@@ -1235,7 +1235,8 @@ def command_restart(args) -> dict:
             "interrupted task visible",
         )
         detail = app_view.text(".agent-tasks")
-        check("interrupted" in detail, "the interrupted reason is visible in the panel", detail[:160])
+        check("Interrupted when Max quit" in detail and "Failed" not in detail,
+              "the panel says the run was interrupted by quitting, not that the Agent failed", detail[:160])
         shot = app_view.shot(out / "02-after-restart.png")
         shot["sha256"] = sha256_file(out / "02-after-restart.png")
         shot["path"] = str(out / "02-after-restart.png")
@@ -2312,6 +2313,35 @@ def journey_corpus(ctx: DriveContext) -> dict:
               "Timeline completion history keeps read and skimmed after Reopen", completions)
     ctx.shot("07-timeline.png")
 
+    insights = app.go("ReadingService.Insights", timeout=30)
+    api_saved = sum(week["saved"] for week in insights["weeks"])
+    api_finished = sum(week["read"] + week["skimmed"] for week in insights["weeks"])
+    api_unread = sum(age["count"] for age in insights["ages"])
+    ctx.check(api_saved == saved, "Insights saved totals match Timeline acquisitions",
+              {"insights": api_saved, "timeline": saved})
+    ctx.check(api_finished >= 2, "Insights counts the read and skimmed completions", api_finished)
+    app.goto("#/insights")
+    app.wait("!!document.querySelector('[data-chart=\"age\"]')", lambda value: value is True, 20,
+             "insights rendered")
+    names = app.eval(
+        "[...document.querySelectorAll('[role=\"img\"][aria-label]')].map(e => e.getAttribute('aria-label'))"
+    ) or []
+    ctx.check(any(f"saved {api_saved} and finished {api_finished}" in name for name in names),
+              "the flow chart's accessible name states the same totals as the service", names)
+    ctx.check(any(f"of {api_unread} unread" in name for name in names),
+              "the unread-age chart's accessible name states the same unread count", names)
+    rows = app.eval("document.querySelectorAll('.chart-data tbody tr').length")
+    ctx.check(rows == len(insights["weeks"]) + len(insights["ages"]),
+              "every chart carries an equivalent data table", rows)
+    layout = app.eval(
+        "(() => { const s = document.querySelector('.app-shell');"
+        " return { noDetail: s.classList.contains('no-detail'),"
+        " columns: getComputedStyle(s).gridTemplateColumns.split(' ').length }; })()"
+    ) or {}
+    ctx.check(layout.get("noDetail") is True and layout.get("columns") == 2,
+              "Insights takes the full width without the item detail panel", layout)
+    ctx.shot("13-insights.png")
+
     pdf_source = Path(os.environ.get(
         "MAX_READER_VERIFY_PDF",
         str(ROOT / ".scratch" / "stack-spikes" / "extraction" / "fixtures" / "gpt4-2303.08774.pdf"),
@@ -2875,6 +2905,9 @@ def journey_agent(ctx: DriveContext) -> dict:
     ctx.check(not problems, "every Chat citation resolves to its exact source slice", problems[:4])
     app.wait("!!document.querySelector('.agent-message.assistant')", lambda value: value is True, 15,
              "chat rendered")
+    ctx.check((app.count("[data-action='agent-chat-coverage']") == 1) == bool(state.get("contextPartial")),
+              "the Chat coverage label appears exactly when Chat sees part of the item",
+              {"contextPartial": state.get("contextPartial")})
     ctx.shot("05-agent-chat.png")
 
     artifacts = " ".join(
@@ -2961,6 +2994,15 @@ def journey_agent(ctx: DriveContext) -> dict:
     )
     app.wait("!!document.querySelector('[data-action=\"agent-cancel\"]')", lambda value: value is True,
              15, "cancel control")
+    app.wait("!!document.querySelector('[data-action=\"agent-chat-stream\"]')", lambda value: value is True,
+             15, "streaming answer row")
+    stream_roles = app.eval(
+        "[...document.querySelectorAll('.agent-messages > li')].map(e => e.dataset.messageRole)") or []
+    ctx.check(stream_roles[-2:] == ["user", "assistant"],
+              "the answer being written renders after the question it answers", stream_roles)
+    stream_text = app.text("[data-action='agent-chat-stream']")
+    ctx.check("final_json" not in stream_text and '{"' not in stream_text,
+              "the streamed answer shows no envelope syntax", stream_text[:160])
     ctx.shot("06-running.png")
     app.click("[data-action='agent-cancel']")
     state = wait_agent(
