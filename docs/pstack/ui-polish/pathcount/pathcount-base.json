@@ -1,0 +1,149 @@
+[
+ {
+  "feature": "capture-inbox",
+  "ok": true,
+  "code": 0,
+  "attempt": 1,
+  "seconds": 2.9,
+  "checks": 13,
+  "failed": [],
+  "clicks": 8,
+  "keys": 97,
+  "pointerPx": 2167,
+  "hashNav": 1
+ },
+ {
+  "feature": "reader-controls",
+  "ok": true,
+  "code": 0,
+  "attempt": 1,
+  "seconds": 1.4,
+  "checks": 18,
+  "failed": [],
+  "clicks": 10,
+  "keys": 32,
+  "pointerPx": 2817,
+  "hashNav": 0
+ },
+ {
+  "feature": "today-queue",
+  "ok": true,
+  "code": 0,
+  "attempt": 1,
+  "seconds": 1.5,
+  "checks": 14,
+  "failed": [],
+  "clicks": 14,
+  "keys": 68,
+  "pointerPx": 5274,
+  "hashNav": 0
+ },
+ {
+  "feature": "library-views",
+  "ok": true,
+  "code": 0,
+  "attempt": 1,
+  "seconds": 1.7,
+  "checks": 10,
+  "failed": [],
+  "clicks": 12,
+  "keys": 79,
+  "pointerPx": 2094,
+  "hashNav": 0
+ },
+ {
+  "feature": "notes-selections",
+  "ok": true,
+  "code": 0,
+  "attempt": 1,
+  "seconds": 1.4,
+  "checks": 14,
+  "failed": [],
+  "clicks": 11,
+  "keys": 187,
+  "pointerPx": 7871,
+  "hashNav": 0
+ },
+ {
+  "feature": "corpus-acceptance",
+  "ok": true,
+  "code": 0,
+  "attempt": 2,
+  "seconds": 147.0,
+  "checks": 116,
+  "failed": [],
+  "clicks": 168,
+  "keys": 2306,
+  "pointerPx": 70187,
+  "hashNav": 3,
+  "firstAttempt": {
+   "feature": "corpus-acceptance",
+   "ok": false,
+   "code": 1,
+   "attempt": 1,
+   "seconds": 35.4,
+   "checks": 86,
+   "failed": [
+    "drive completed without an exception: Summary task failed: invalid_output claim 4: quotes text that is not in the supplied blocks"
+   ],
+   "clicks": 157,
+   "keys": 2227,
+   "pointerPx": 57301,
+   "hashNav": 3
+  }
+ },
+ {
+  "feature": "agent-summary-chat",
+  "ok": true,
+  "code": 0,
+  "attempt": 2,
+  "seconds": 120.3,
+  "checks": 72,
+  "failed": [],
+  "clicks": 56,
+  "keys": 126,
+  "pointerPx": 51012,
+  "hashNav": 3,
+  "firstAttempt": {
+   "feature": "agent-summary-chat",
+   "ok": false,
+   "code": 1,
+   "attempt": 1,
+   "seconds": 34.0,
+   "checks": 22,
+   "failed": [
+    "drive completed without an exception: Summary task failed: invalid_output claim 4: quotes text that is not in the supplied blocks"
+   ],
+   "clicks": 19,
+   "keys": 32,
+   "pointerPx": 14765,
+   "hashNav": 0
+  }
+ },
+ {
+  "feature": "relations-tags",
+  "ok": true,
+  "code": 0,
+  "attempt": 1,
+  "seconds": 91.0,
+  "checks": 42,
+  "failed": [],
+  "clicks": 34,
+  "keys": 164,
+  "pointerPx": 13150,
+  "hashNav": 2
+ },
+ {
+  "feature": "relations-tags-perf",
+  "ok": true,
+  "code": 0,
+  "attempt": 1,
+  "seconds": 5.5,
+  "checks": 4,
+  "failed": [],
+  "clicks": 0,
+  "keys": 0,
+  "pointerPx": 0,
+  "hashNav": 0
+ }
+]

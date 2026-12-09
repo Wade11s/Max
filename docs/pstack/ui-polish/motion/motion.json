@@ -1,0 +1,2792 @@
+[
+ {
+  "condition": "front",
+  "kind": "selection",
+  "rafFrames": 60,
+  "frameMedianMs": 17,
+  "frameMaxMs": 19,
+  "animations": {
+   "background-color": [
+    [
+     20,
+     "running",
+     0
+    ],
+    [
+     20,
+     "running",
+     0
+    ],
+    [
+     37,
+     "running",
+     17
+    ],
+    [
+     37,
+     "running",
+     17
+    ],
+    [
+     53,
+     "running",
+     33
+    ],
+    [
+     53,
+     "running",
+     33
+    ],
+    [
+     70,
+     "running",
+     50
+    ],
+    [
+     70,
+     "running",
+     50
+    ],
+    [
+     86,
+     "running",
+     66
+    ],
+    [
+     86,
+     "running",
+     66
+    ],
+    [
+     103,
+     "running",
+     83
+    ],
+    [
+     103,
+     "running",
+     83
+    ]
+   ]
+  },
+  "rafValues": [
+   [
+    1,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    20,
+    "oklab(0 0 0 / 0)",
+    "1",
+    "none"
+   ],
+   [
+    37,
+    "oklab(0 0 0 / 0.018974)",
+    "1",
+    "none"
+   ],
+   [
+    53,
+    "oklab(0 0 0 / 0.03446)",
+    "1",
+    "none"
+   ],
+   [
+    70,
+    "oklab(0 0 0 / 0.046279)",
+    "1",
+    "none"
+   ],
+   [
+    86,
+    "oklab(0 0 0 / 0.053455)",
+    "1",
+    "none"
+   ],
+   [
+    103,
+    "oklab(0 0 0 / 0.05792)",
+    "1",
+    "none"
+   ],
+   [
+    120,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    136,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    153,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    170,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    186,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    203,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    220,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    236,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    253,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    269,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    286,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    303,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    320,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    336,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    353,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    370,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    386,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    403,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    420,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    436,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    453,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    470,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    486,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ]
+  ],
+  "polls": [
+   [
+    110,
+    {
+     "anims": [
+      [
+       "background-color",
+       "running",
+       83
+      ],
+      [
+       "background-color",
+       "running",
+       83
+      ]
+     ],
+     "bg": "oklab(0 0 0 / 0.05792)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    212,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    318,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    423,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    525,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    629,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    735,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    837,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    942,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1043,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1149,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1251,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ]
+  ],
+  "finalAt1200ms": {
+   "anims": [],
+   "bg": "oklch(0 0 0 / 0.06)",
+   "opacity": "1",
+   "transform": "none"
+  }
+ },
+ {
+  "condition": "front",
+  "kind": "dialog",
+  "rafFrames": 61,
+  "frameMedianMs": 17,
+  "frameMaxMs": 22,
+  "animations": {
+   "sheet-in": [
+    [
+     12,
+     "running",
+     0
+    ],
+    [
+     29,
+     "running",
+     17
+    ],
+    [
+     45,
+     "running",
+     33
+    ],
+    [
+     62,
+     "running",
+     50
+    ],
+    [
+     79,
+     "running",
+     67
+    ],
+    [
+     96,
+     "running",
+     84
+    ],
+    [
+     115,
+     "running",
+     103
+    ],
+    [
+     133,
+     "running",
+     121
+    ],
+    [
+     155,
+     "running",
+     143
+    ],
+    [
+     167,
+     "running",
+     155
+    ]
+   ],
+   "fade-in": [
+    [
+     12,
+     "running",
+     0
+    ],
+    [
+     29,
+     "running",
+     17
+    ],
+    [
+     45,
+     "running",
+     33
+    ],
+    [
+     62,
+     "running",
+     50
+    ],
+    [
+     79,
+     "running",
+     67
+    ],
+    [
+     96,
+     "running",
+     84
+    ],
+    [
+     115,
+     "running",
+     103
+    ],
+    [
+     133,
+     "running",
+     121
+    ],
+    [
+     155,
+     "running",
+     143
+    ],
+    [
+     167,
+     "running",
+     155
+    ]
+   ]
+  },
+  "rafValues": [
+   [
+    12,
+    "oklch(1 0 265)",
+    "0",
+    "matrix(0.98, 0, 0, 0.98, 0, 4)"
+   ],
+   [
+    29,
+    "oklch(1 0 265)",
+    "0.312547",
+    "matrix(0.986251, 0, 0, 0.986251, 0, 2.74981)"
+   ],
+   [
+    45,
+    "oklch(1 0 265)",
+    "0.675715",
+    "matrix(0.993514, 0, 0, 0.993514, 0, 1.297141)"
+   ],
+   [
+    62,
+    "oklch(1 0 265)",
+    "0.859485",
+    "matrix(0.99719, 0, 0, 0.99719, 0, 0.56206)"
+   ],
+   [
+    79,
+    "oklch(1 0 265)",
+    "0.926986",
+    "matrix(0.99854, 0, 0, 0.99854, 0, 0.292057)"
+   ],
+   [
+    96,
+    "oklch(1 0 265)",
+    "0.961125",
+    "matrix(0.999223, 0, 0, 0.999223, 0, 0.1555)"
+   ],
+   [
+    115,
+    "oklch(1 0 265)",
+    "0.982823",
+    "matrix(0.999656, 0, 0, 0.999656, 0, 0.06871)"
+   ],
+   [
+    133,
+    "oklch(1 0 265)",
+    "0.992783",
+    "matrix(0.999856, 0, 0, 0.999856, 0, 0.028867)"
+   ],
+   [
+    155,
+    "oklch(1 0 265)",
+    "0.998829",
+    "matrix(0.999977, 0, 0, 0.999977, 0, 0.004685)"
+   ],
+   [
+    167,
+    "oklch(1 0 265)",
+    "0.999906",
+    "matrix(0.999998, 0, 0, 0.999998, 0, 0.000376)"
+   ],
+   [
+    180,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    196,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    213,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    229,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    246,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    263,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    280,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    296,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    313,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    328,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    346,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    363,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    379,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    396,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    412,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    429,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    446,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    463,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    479,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    496,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ]
+  ],
+  "polls": [
+   [
+    109,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       84
+      ],
+      [
+       "fade-in",
+       "running",
+       84
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "0.978636",
+     "transform": "matrix(0.999573, 0, 0, 0.999573, 0, 0.085457)"
+    }
+   ],
+   [
+    213,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    319,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    425,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    528,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    633,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    740,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    842,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    944,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1047,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1149,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1254,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ]
+  ],
+  "finalAt1200ms": {
+   "anims": [],
+   "bg": "oklch(1 0 265)",
+   "opacity": "1",
+   "transform": "none"
+  }
+ },
+ {
+  "condition": "hidden",
+  "kind": "selection",
+  "rafFrames": 0,
+  "frameMedianMs": null,
+  "frameMaxMs": null,
+  "animations": {},
+  "rafValues": [],
+  "polls": [
+   [
+    104,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    208,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    312,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    417,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    518,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    624,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    731,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    837,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    941,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1047,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1154,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1260,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ]
+  ],
+  "finalAt1200ms": {
+   "anims": [
+    [
+     "border-bottom-color",
+     "running",
+     0
+    ],
+    [
+     "border-left-color",
+     "running",
+     0
+    ],
+    [
+     "border-right-color",
+     "running",
+     0
+    ],
+    [
+     "border-top-color",
+     "running",
+     0
+    ],
+    [
+     "background-color",
+     "running",
+     0
+    ],
+    [
+     "border-bottom-color",
+     "running",
+     0
+    ],
+    [
+     "border-left-color",
+     "running",
+     0
+    ],
+    [
+     "border-right-color",
+     "running",
+     0
+    ],
+    [
+     "border-top-color",
+     "running",
+     0
+    ],
+    [
+     "color",
+     "running",
+     0
+    ],
+    [
+     "opacity",
+     "running",
+     0
+    ]
+   ],
+   "bg": "oklch(0 0 0 / 0.06)",
+   "opacity": "1",
+   "transform": "none"
+  }
+ },
+ {
+  "condition": "hidden",
+  "kind": "dialog",
+  "rafFrames": 0,
+  "frameMedianMs": null,
+  "frameMaxMs": null,
+  "animations": {},
+  "rafValues": [],
+  "polls": [
+   [
+    112,
+    {
+     "anims": [
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "background-color",
+       "running",
+       0
+      ],
+      [
+       "border-bottom-color",
+       "running",
+       0
+      ],
+      [
+       "border-left-color",
+       "running",
+       0
+      ],
+      [
+       "border-right-color",
+       "running",
+       0
+      ],
+      [
+       "border-top-color",
+       "running",
+       0
+      ],
+      [
+       "color",
+       "running",
+       0
+      ],
+      [
+       "opacity",
+       "running",
+       0
+      ],
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    217,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    320,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    425,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    527,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    633,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    735,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    840,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    944,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1049,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1153,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1260,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       0
+      ],
+      [
+       "fade-in",
+       "running",
+       0
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ]
+  ],
+  "finalAt1200ms": {
+   "anims": [
+    [
+     "sheet-in",
+     "running",
+     0
+    ],
+    [
+     "fade-in",
+     "running",
+     0
+    ]
+   ],
+   "bg": "oklch(1 0 265)",
+   "opacity": "1",
+   "transform": "none"
+  }
+ },
+ {
+  "condition": "front",
+  "kind": "selection",
+  "rafFrames": 60,
+  "frameMedianMs": 17,
+  "frameMaxMs": 18,
+  "animations": {
+   "background-color": [
+    [
+     12,
+     "running",
+     0
+    ],
+    [
+     12,
+     "running",
+     0
+    ],
+    [
+     26,
+     "running",
+     14
+    ],
+    [
+     26,
+     "running",
+     14
+    ],
+    [
+     43,
+     "running",
+     31
+    ],
+    [
+     43,
+     "running",
+     31
+    ],
+    [
+     59,
+     "running",
+     47
+    ],
+    [
+     59,
+     "running",
+     47
+    ],
+    [
+     76,
+     "running",
+     64
+    ],
+    [
+     76,
+     "running",
+     64
+    ],
+    [
+     92,
+     "running",
+     80
+    ],
+    [
+     92,
+     "running",
+     80
+    ],
+    [
+     109,
+     "running",
+     97
+    ],
+    [
+     109,
+     "running",
+     97
+    ]
+   ]
+  },
+  "rafValues": [
+   [
+    12,
+    "oklab(0 0 0 / 0)",
+    "1",
+    "none"
+   ],
+   [
+    26,
+    "oklab(0 0 0 / 0.0157)",
+    "1",
+    "none"
+   ],
+   [
+    43,
+    "oklab(0 0 0 / 0.032746)",
+    "1",
+    "none"
+   ],
+   [
+    59,
+    "oklab(0 0 0 / 0.044536)",
+    "1",
+    "none"
+   ],
+   [
+    76,
+    "oklab(0 0 0 / 0.052735)",
+    "1",
+    "none"
+   ],
+   [
+    92,
+    "oklab(0 0 0 / 0.057327)",
+    "1",
+    "none"
+   ],
+   [
+    109,
+    "oklab(0 0 0 / 0.059776)",
+    "1",
+    "none"
+   ],
+   [
+    126,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    142,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    159,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    176,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    192,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    209,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    226,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    242,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    259,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    275,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    292,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    309,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    326,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    341,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    359,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    376,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    392,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    409,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    426,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    443,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    459,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    476,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ],
+   [
+    492,
+    "oklch(0 0 0 / 0.06)",
+    "1",
+    "none"
+   ]
+  ],
+  "polls": [
+   [
+    108,
+    {
+     "anims": [
+      [
+       "background-color",
+       "running",
+       96
+      ],
+      [
+       "background-color",
+       "running",
+       96
+      ]
+     ],
+     "bg": "oklab(0 0 0 / 0.057327)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    214,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    319,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    423,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    529,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    636,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    742,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    848,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    954,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1058,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1162,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1268,
+    {
+     "anims": [],
+     "bg": "oklch(0 0 0 / 0.06)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ]
+  ],
+  "finalAt1200ms": {
+   "anims": [],
+   "bg": "oklch(0 0 0 / 0.06)",
+   "opacity": "1",
+   "transform": "none"
+  }
+ },
+ {
+  "condition": "front",
+  "kind": "dialog",
+  "rafFrames": 60,
+  "frameMedianMs": 17,
+  "frameMaxMs": 23,
+  "animations": {
+   "sheet-in": [
+    [
+     23,
+     "running",
+     0
+    ],
+    [
+     42,
+     "running",
+     19
+    ],
+    [
+     57,
+     "running",
+     34
+    ],
+    [
+     73,
+     "running",
+     50
+    ],
+    [
+     90,
+     "running",
+     67
+    ],
+    [
+     107,
+     "running",
+     84
+    ],
+    [
+     130,
+     "running",
+     107
+    ],
+    [
+     140,
+     "running",
+     117
+    ],
+    [
+     156,
+     "running",
+     133
+    ],
+    [
+     173,
+     "running",
+     150
+    ]
+   ],
+   "fade-in": [
+    [
+     23,
+     "running",
+     0
+    ],
+    [
+     42,
+     "running",
+     19
+    ],
+    [
+     57,
+     "running",
+     34
+    ],
+    [
+     73,
+     "running",
+     50
+    ],
+    [
+     90,
+     "running",
+     67
+    ],
+    [
+     107,
+     "running",
+     84
+    ],
+    [
+     130,
+     "running",
+     107
+    ],
+    [
+     140,
+     "running",
+     117
+    ],
+    [
+     156,
+     "running",
+     133
+    ],
+    [
+     173,
+     "running",
+     150
+    ]
+   ]
+  },
+  "rafValues": [
+   [
+    23,
+    "oklch(1 0 265)",
+    "0",
+    "matrix(0.98, 0, 0, 0.98, 0, 4)"
+   ],
+   [
+    42,
+    "oklch(1 0 265)",
+    "0.334949",
+    "matrix(0.987161, 0, 0, 0.987161, 0, 2.567724)"
+   ],
+   [
+    57,
+    "oklch(1 0 265)",
+    "0.694265",
+    "matrix(0.993885, 0, 0, 0.993885, 0, 1.222941)"
+   ],
+   [
+    73,
+    "oklch(1 0 265)",
+    "0.865157",
+    "matrix(0.997303, 0, 0, 0.997303, 0, 0.539372)"
+   ],
+   [
+    90,
+    "oklch(1 0 265)",
+    "0.926986",
+    "matrix(0.99854, 0, 0, 0.99854, 0, 0.292057)"
+   ],
+   [
+    107,
+    "oklch(1 0 265)",
+    "0.961125",
+    "matrix(0.999223, 0, 0, 0.999223, 0, 0.1555)"
+   ],
+   [
+    130,
+    "oklch(1 0 265)",
+    "0.985025",
+    "matrix(0.9997, 0, 0, 0.9997, 0, 0.059901)"
+   ],
+   [
+    140,
+    "oklch(1 0 265)",
+    "0.990944",
+    "matrix(0.999819, 0, 0, 0.999819, 0, 0.036225)"
+   ],
+   [
+    156,
+    "oklch(1 0 265)",
+    "0.996836",
+    "matrix(0.999937, 0, 0, 0.999937, 0, 0.012654)"
+   ],
+   [
+    173,
+    "oklch(1 0 265)",
+    "0.999613",
+    "matrix(0.999992, 0, 0, 0.999992, 0, 0.00155)"
+   ],
+   [
+    190,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    207,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    223,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    240,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    257,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    273,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    290,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    307,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    323,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    340,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    358,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    374,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    390,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    407,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    423,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    439,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    457,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    473,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    490,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ],
+   [
+    507,
+    "oklch(1 0 265)",
+    "1",
+    "none"
+   ]
+  ],
+  "polls": [
+   [
+    106,
+    {
+     "anims": [
+      [
+       "sheet-in",
+       "running",
+       84
+      ],
+      [
+       "fade-in",
+       "running",
+       84
+      ]
+     ],
+     "bg": "oklch(1 0 265)",
+     "opacity": "0.962577",
+     "transform": "matrix(0.999252, 0, 0, 0.999252, 0, 0.149693)"
+    }
+   ],
+   [
+    208,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    310,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    415,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    520,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    623,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    727,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    832,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    935,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1038,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1143,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ],
+   [
+    1250,
+    {
+     "anims": [],
+     "bg": "oklch(1 0 265)",
+     "opacity": "1",
+     "transform": "none"
+    }
+   ]
+  ],
+  "finalAt1200ms": {
+   "anims": [],
+   "bg": "oklch(1 0 265)",
+   "opacity": "1",
+   "transform": "none"
+  }
+ }
+]
