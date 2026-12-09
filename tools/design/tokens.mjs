@@ -60,6 +60,12 @@ const COLORS = [
   ["danger", danger(0.7), danger(0.55)],
   ["danger-line", danger(0.7, 0.45), danger(0.55, 0.4)],
   ["danger-tint", danger(0.6, 0.12), danger(0.55, 0.07)],
+  // Charts: one accent series per chart, every other series neutral (linear-reference.md,
+  // project progress chart). Both clear 3:1 (WCAG non-text) on the card surface.
+  // Focus sits clearly apart from context in lightness too, so grayscale still separates them.
+  ["chart-focus", accent(0.7, 1, 0.13), accent(0.47)],
+  ["chart-context", neutral(0.52), neutral(0.66)],
+  ["chart-baseline", white(0.14), black(0.15)],
   ["backdrop", black(0.5), black(0.28)],
   ["shadow-color", black(0.36), black(0.1)],
 ];
@@ -80,6 +86,9 @@ const CONTRAST = [
   ["on-primary", "primary", 4.5],
   ["on-primary", "primary-hover", 4.5],
   ["on-primary", "primary-active", 4.5],
+  ["chart-focus", "surface-raised", 3],
+  ["chart-context", "surface-raised", 3],
+  ["chart-focus", "chart-context", 1.5],
   ["danger", "canvas", 4.5],
   ["danger", "surface-panel", 4.5],
 ];
