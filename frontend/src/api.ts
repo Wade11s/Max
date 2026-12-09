@@ -5,6 +5,7 @@ import type {
   Assignment,
   CaptureResult,
   Item,
+  InsightsView,
   ItemPage,
   MergeResult,
   Note,
@@ -55,6 +56,9 @@ export const api = {
   },
   today(): Promise<TodayView> {
     return ReadingService.today();
+  },
+  insights(): Promise<InsightsView> {
+    return ReadingService.insights();
   },
   review(): Promise<ReviewView> {
     return ReadingService.review();

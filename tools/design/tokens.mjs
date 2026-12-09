@@ -185,6 +185,7 @@ const STATIC = {
   "col-card": "260px",
   "col-day": "240px",
   "col-note": "220px",
+  "col-age-label": "96px",
   "col-tags": "240px",
   "card-min": "158px",
   "input-stale": "64px",

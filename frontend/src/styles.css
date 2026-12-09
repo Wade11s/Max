@@ -2323,3 +2323,165 @@ mark[data-cited-quote="true"] {
     animation: none;
   }
 }
+
+/* Insights: one accent series per chart, neutral context, hairline baseline only. */
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--col-note), 1fr));
+  gap: var(--space-5);
+}
+
+.chart-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5);
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-ring);
+}
+
+.chart-question {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+}
+
+.chart-legend,
+.chart-axis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  color: var(--ink-muted);
+  font-size: var(--text-mini);
+}
+
+.chart-axis {
+  justify-content: space-between;
+}
+
+.chart-legend b {
+  margin-left: var(--space-1);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.chart-swatch {
+  display: inline-block;
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-right: var(--space-2);
+  border-radius: var(--radius-xs);
+}
+
+.chart-swatch.focus,
+.chart-bar.focus,
+.age-fill.focus {
+  background: var(--chart-focus);
+  fill: var(--chart-focus);
+}
+
+.chart-swatch.context,
+.chart-bar.context,
+.age-fill.context {
+  background: var(--chart-context);
+  fill: var(--chart-context);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-svg:focus-visible {
+  outline-offset: var(--focus-offset);
+}
+
+.chart-hit {
+  fill: transparent;
+}
+
+.chart-crosshair {
+  fill: var(--fill-hover);
+}
+
+.chart-baseline {
+  stroke: var(--chart-baseline);
+  stroke-width: var(--hairline-width);
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-chip {
+  padding: 0 var(--space-2);
+  border: var(--hairline-width) solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface-overlay);
+  color: var(--ink);
+}
+
+.chart-empty {
+  margin: 0;
+  padding: var(--space-5) 0;
+  color: var(--ink-muted);
+  font-size: var(--text-mini);
+  line-height: var(--leading-relaxed);
+}
+
+.age-bars {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.age-bars li {
+  display: grid;
+  grid-template-columns: var(--col-age-label) 1fr var(--space-8);
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-mini);
+}
+
+.age-track {
+  display: block;
+  height: var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--fill-subtle);
+}
+
+.age-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-xs);
+}
+
+.age-count {
+  color: var(--ink);
+  text-align: right;
+}
+
+.chart-data summary {
+  color: var(--ink-muted);
+  font-size: var(--text-mini);
+  cursor: pointer;
+}
+
+.chart-data table {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+  font-size: var(--text-mini);
+}
+
+.chart-data th,
+.chart-data td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline-width) solid var(--hairline);
+  text-align: left;
+}

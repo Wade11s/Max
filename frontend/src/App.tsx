@@ -28,18 +28,20 @@ import { DetailPanel } from "./components/DetailPanel";
 import { TagManager } from "./components/TagManager";
 import { InboxView } from "./views/InboxView";
 import { LibraryView } from "./views/LibraryView";
+import { InsightsView } from "./views/InsightsView";
 import { NotesView } from "./views/NotesView";
 import { ReaderView } from "./views/ReaderView";
 import { TimelineView } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
 
-type ViewName = "today" | "inbox" | "timeline" | "library" | "notes";
+type ViewName = "today" | "inbox" | "timeline" | "library" | "notes" | "insights";
 type Route =
   | { view: "today" }
   | { view: "inbox" }
   | { view: "timeline" }
   | { view: "library" }
   | { view: "notes" }
+  | { view: "insights" }
   | { view: "reader"; itemId: string };
 // `after` is the forward call the Undo reverses; Undo waits for it so the two calls
 // cannot land out of order. `opener` and `focusId` say where focus goes afterwards.
@@ -72,7 +74,7 @@ function parseRoute(hash: string): Route {
   if (head === "item" && tail) {
     return { view: "reader", itemId: decodeURIComponent(tail) };
   }
-  if (head === "inbox" || head === "timeline" || head === "library" || head === "notes") {
+  if (head === "inbox" || head === "timeline" || head === "library" || head === "notes" || head === "insights") {
     return { view: head };
   }
   return { view: "today" };
@@ -107,6 +109,10 @@ const HEADINGS: Record<ViewName | "reader", { title: string; subtitle: string }>
     title: "Notes",
     subtitle: "Markdown notes with source links and revisions.",
   },
+  insights: {
+    title: "Insights",
+    subtitle: "How your reading is going. No streaks, no goals.",
+  },
   reader: {
     title: "Reader",
     subtitle: "Clean local text, separate from the original page.",
@@ -123,6 +129,7 @@ export function App() {
   const [timelineWeeks, setTimelineWeeks] = useState(8);
   const [reader, setReader] = useState<import("./mygo").ReaderPage | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [insights, setInsights] = useState<import("./mygo").InsightsView | null>(null);
   const [readerNotes, setReaderNotes] = useState<Note[]>([]);
   const [selections, setSelections] = useState<Selection[]>([]);
   const [relations, setRelations] = useState<Relation[]>([]);
@@ -218,6 +225,12 @@ export function App() {
           if (!cancelled) {
             setTimeline(next);
             setLastList("timeline");
+          }
+        } else if (route.view === "insights") {
+          const next = await api.insights();
+          if (!cancelled) {
+            setInsights(next);
+            setLastList("insights");
           }
         } else if (route.view === "notes") {
           const next = await api.notes();
@@ -1150,7 +1163,7 @@ export function App() {
           </div>
         </div>
         <nav className="nav" aria-label="Views">
-          {(["today", "inbox", "timeline", "library", "notes"] as ViewName[]).map((view) => (
+          {(["today", "inbox", "timeline", "library", "notes", "insights"] as ViewName[]).map((view) => (
             <button
               key={view}
               type="button"
@@ -1285,6 +1298,9 @@ export function App() {
           />
         )}
 
+        {route.view === "insights" && (
+          <InsightsView insights={insights} loading={loading} onCapture={() => setCaptureOpen(true)} />
+        )}
         {route.view === "notes" && (
           <NotesView
             notes={notes}
