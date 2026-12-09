@@ -432,6 +432,11 @@ kbd {
   background: var(--fill-hover);
 }
 
+.reading-row:active,
+.today-row:active {
+  background: var(--fill-active);
+}
+
 .reading-row.selected,
 .today-row.selected {
   background: var(--fill-selected);
@@ -785,6 +790,11 @@ textarea::placeholder {
 .item-card:hover {
   border-color: var(--hairline-strong);
   background-image: linear-gradient(var(--fill-hover), var(--fill-hover));
+}
+
+.item-card:active,
+.note-item:active {
+  background-image: linear-gradient(var(--fill-active), var(--fill-active));
 }
 
 .item-card.selected {
@@ -1505,6 +1515,11 @@ textarea::placeholder {
   color: var(--ink);
 }
 
+.hidden-today summary:active,
+.agent-settings summary:active {
+  background: var(--fill-active);
+}
+
 .hidden-today ul {
   display: grid;
   gap: var(--space-2);
@@ -1696,6 +1711,10 @@ textarea::placeholder {
 
 .pin-button.active {
   color: var(--primary-ink);
+}
+
+.pin-button:active:not(:disabled) {
+  background: var(--fill-active);
 }
 
 .save-view-form input {

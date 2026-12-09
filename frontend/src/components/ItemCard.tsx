@@ -13,6 +13,7 @@ export function ItemCard({ item, onOpen, onSelect, selected }: Props) {
     <article
       className={`item-card${selected ? " selected" : ""}`}
       data-item-id={item.id}
+      role="button"
       tabIndex={0}
       onClick={() => onSelect(item.id)}
       onDoubleClick={() => onOpen(item.id)}
