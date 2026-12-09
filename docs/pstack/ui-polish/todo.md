@@ -11,12 +11,12 @@
 - [x] 09 chart data inventory from schema.go (done 2026-12-09T05:11:56Z)
 - [x] 10 motion premise retest on visible window (done 2026-12-09T05:42:31Z: restore motion in step 3)
 - [x] 11 A-class fixes, one commit each, checks green (done 2026-12-09T06:33:15Z)
-- [ ] 12 B-class prototypes with evidence and recommendation
+- [x] 12 B-class prototypes with evidence and recommendation (done 2026-12-09T08:34:08Z)
 - [x] 13 chart prototypes, metric/placement/renderer decided with measurements (done 2026-12-09T06:13:06Z)
 - [x] 14 chart build: Go read API + behavior tests + UI + tokens + DESIGN.md (done 2026-12-09T06:13:06Z: verify-reader feature for charts pending in step 16)
 - [x] 15 agent dialog placement prototype + content/input design built (done 2026-12-09T06:33:15Z)
 - [x] 16 verify-reader extended for charts and agent dialog; 9 features pass (done 2026-12-09T06:54:51Z)
 - [x] 17 typecheck/test/go test/lint-literals green; axe zero; APCA+WCAG (done 2026-12-09T07:36:21Z)
 - [x] 18 after numbers for path count and layout audit; benchmark report (done 2026-12-09T07:36:21Z)
-- [ ] 19 side-by-side screenshots + cross-provider blind review
+- [x] 19 side-by-side screenshots + cross-provider blind review (done 2026-12-09T08:29:03Z)
 - [ ] 20 Linear objects deleted; final report

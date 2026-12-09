@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Throwaway B-class prototype. Not production code. Real seed rows from real.json (export.py).
+     ?item=L5|ROW|D3|D4&v=a|b|c&w=1440|1024&theme=dark|light
+     L5 detail-panel progress controls, ROW Today row actions, D3 detail panel below 1120px, D4 empty Timeline weeks.
+     window.__measure() returns the numbers shoot.mjs records. -->
+<html><head><meta charset="utf-8"><title>B-class prototype</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;font:var(--text-small)/1.5 var(--font-ui);background:var(--canvas);color:var(--ink);overflow:hidden}
+.bar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;background:var(--surface-overlay);border-bottom:var(--hairline-width) solid var(--hairline);font-size:var(--text-mini)}
+.bar button{font:inherit;padding:2px 8px;border:var(--hairline-width) solid var(--hairline);border-radius:var(--radius-sm);background:transparent;color:var(--ink-muted)}
+.bar button.on{color:var(--ink);background:var(--fill-selected)}
+.bar .name{color:var(--ink);padding:2px 8px}
+.shell{position:relative;display:grid;height:calc(100vh - 34px);margin-top:34px}
+.side{background:var(--sidebar);border-right:var(--hairline-width) solid var(--hairline);padding:16px 12px;color:var(--ink-muted);overflow:hidden;white-space:nowrap}
+.side div{padding:4px 8px;border-radius:var(--radius-sm)}
+.side .on{background:var(--fill-selected);color:var(--ink)}
+.main{overflow-y:auto;padding:32px 40px;min-width:0}
+.main h1{font-size:var(--text-title2);font-weight:var(--weight-semibold);margin:0 0 16px}
+.detail{border-left:var(--hairline-width) solid var(--hairline);background:var(--surface-panel);padding:20px;overflow-y:auto;min-width:0}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:344px;box-shadow:var(--shadow-high);z-index:10}
+.eyebrow{font-size:var(--text-micro);color:var(--ink-muted);margin:0 0 4px}
+.btn{font:inherit;font-size:var(--text-mini);padding:3px 9px;border:var(--hairline-width) solid var(--hairline-strong);border-radius:var(--radius-sm);background:transparent;color:var(--ink);white-space:nowrap}
+.btn.ghost{border-color:transparent;color:var(--ink-muted)}
+.rowc{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.steps{display:inline-flex;border:var(--hairline-width) solid var(--hairline);border-radius:var(--radius-sm);padding:1px}
+.steps .btn{border-color:transparent}
+.menu{position:absolute;left:0;top:100%;margin-top:4px;background:var(--surface-raised);border:var(--hairline-width) solid var(--hairline-strong);border-radius:var(--radius-sm);box-shadow:var(--shadow-high);padding:4px;display:grid;min-width:160px;z-index:5}
+.menu .btn{border-color:transparent;text-align:left}
+.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:8px 0}
+.meter button{border:0;border-radius:2px;padding:3px 0;background:var(--fill-subtle);font:inherit;font-size:var(--text-micro);color:var(--ink-muted)}
+.meter button.fill{background:var(--fill-selected);color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;border:var(--hairline-width) solid var(--hairline);border-radius:var(--radius-md)}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-top:var(--hairline-width) solid var(--hairline)}
+.row:first-child{border-top:0}
+.row:hover{background:var(--fill-hover)}
+.row.sel{background:var(--fill-selected)}
+.row .t{font-weight:var(--weight-medium);margin:2px 0}
+.m{color:var(--ink-muted);font-size:var(--text-mini)}
+.acts{display:flex;gap:6px}
+.v-b .row .acts .opt{opacity:0}
+.v-b .row:hover .acts .opt,.v-b .row:focus-within .acts .opt,.v-b .row.sel .acts .opt{opacity:1}
+.v-c .row:not(.sel) .acts .opt{display:none}
+.week{border-top:var(--hairline-width) solid var(--hairline);padding:12px 0}
+.week h2{font-size:var(--text-regular);margin:0}
+.muted{color:var(--ink-muted)}
+</style></head><body><div class="bar" id="bar"></div><div id="app"></div>
+<script>
+const Q=new URLSearchParams(location.search);
+const S={item:Q.get('item')||'L5',v:Q.get('v')||'a',w:+(Q.get('w')||1440),theme:Q.get('theme')||'dark'};
+const OPTS={item:['L5','ROW','D3','D4'],v:['a','b','c'],w:[1440,1024],theme:['dark','light']};
+const NAMES={L5:{a:'inline steps (current)',b:'Progress menu',c:'segmented meter'},ROW:{a:'always visible (current)',b:'hover or focus reveals',c:'selected row only'},D3:{a:'hidden below 1120 (current)',b:'overlay drawer',c:'icon sidebar keeps detail'},D4:{a:'every week listed (current)',b:'collapse empty runs',c:'hide empty weeks'}};
+let D,MENU=false;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function applyTheme(){for(const s of document.styleSheets){try{for(const r of s.cssRules){if(r.media&&/prefers-color-scheme/.test(r.media.mediaText)){r.__o=r.__o||r.media.mediaText;r.media.mediaText=(/dark/.test(r.__o)===(S.theme==='dark'))?'all':'not all'}}}catch(e){}}}
+const TYPE={blog:'Blog',paper:'Paper',tech_report:'Report',x_post:'Post'};
+const STATE={unread:'Unread',reading:'Reading',finished:'Finished'};
+const queue=()=>D.items.filter(i=>i.reading_state==='reading').concat(D.items.filter(i=>i.shortlisted_at_ms&&i.reading_state!=='reading'));
+function rowHTML(it,sel){return `<li class="row${sel?' sel':''}" data-row="${it.content_id}"><div class="muted">↑<br>↓</div><div><div class="m">${it.reading_state==='reading'?'Continue reading':'Shortlist'} · ${TYPE[it.content_type]} · ${esc(it.source)} · ${STATE[it.reading_state]}</div><div class="t" data-title>${esc(it.title)}</div><div class="m">${esc(it.author)}</div></div><div class="acts"><button class="btn opt" data-act>${it.shortlisted_at_ms?'Unshortlist':'Shortlist'}</button><button class="btn ghost opt" data-act>Remove</button><button class="btn" data-act data-read>Read</button></div></li>`}
+const todayHTML=sel=>`<h1>Today</h1><ul class="list v-${S.item==='ROW'?S.v:'a'}" data-list>${queue().map(it=>rowHTML(it,it.content_id===sel)).join('')}</ul>`;
+function controlsHTML(it){const p=Math.round(it.progress_bps/100),v=S.item==='L5'?S.v:'a';
+ const head=`<div class="m">${STATE[it.reading_state]} · ${p}% read${it.shortlisted_at_ms?' · Shortlist':''}</div>`;
+ const sa=`<button class="btn">${it.shortlisted_at_ms?'Remove Shortlist':'Shortlist'}</button><button class="btn">Archive</button>`;
+ const fin=`<div class="rowc"><button class="btn">Finish read</button><button class="btn">Finish skimmed</button></div>`;
+ if(v==='a')return head+`<div class="rowc">${sa}<span class="steps">${[25,50,75].map(s=>`<button class="btn">${s}%</button>`).join('')}</span></div>`+fin;
+ if(v==='b')return head+`<div class="rowc">${sa}<span style="position:relative"><button class="btn" data-progress-menu aria-haspopup="menu" aria-expanded="${MENU}">Progress ${p}% ▾</button>${MENU?`<div class="menu" role="menu" data-menu>${[25,50,75].map(s=>`<button class="btn" role="menuitem">Set ${s}%</button>`).join('')}<button class="btn" role="menuitem">Finish skimmed</button></div>`:''}</span><button class="btn">Finish read</button></div>`;
+ return head+`<div class="rowc">${sa}</div><div class="meter" role="group" aria-label="Progress">${[25,50,75].map(s=>`<button class="${p>=s?'fill':''}" aria-label="Set ${s}%">${s}%</button>`).join('')}</div>`+fin}
+const detailHTML=it=>`<p class="eyebrow">Details</p><h2 style="font-size:var(--text-large);margin:0 0 4px">${esc(it.title)}</h2><div class="m">${esc(it.author)}</div><div data-ctl>${controlsHTML(it)}</div><p class="eyebrow" style="margin-top:16px">Tags</p><div class="muted">None yet</div>`;
+function timelineHTML(){const DAY=864e5,WK=7*DAY,last=Math.max(...D.items.map(i=>i.acquired_at_ms)),d=new Date(last),dow=(d.getUTCDay()+6)%7;
+ const mon=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-dow*DAY,weeks=[];
+ for(let i=0;i<12;i++){const s=mon-i*WK;weeks.push({s,items:D.items.filter(it=>it.acquired_at_ms>=s&&it.acquired_at_ms<s+WK)})}
+ const fmt=ms=>new Date(ms).toLocaleDateString('en',{month:'short',day:'numeric',timeZone:'UTC'});
+ const full=w=>`<section class="week" data-week><p class="eyebrow">Week of ${fmt(w.s)}</p><h2>${w.items.length} saved · ${w.items.filter(i=>i.reading_state!=='finished').length} remaining</h2>${w.items.length?`<ul class="list" style="margin-top:8px">${w.items.map(it=>`<li class="row" data-titem style="grid-template-columns:56px minmax(0,1fr)"><span class="m">${TYPE[it.content_type]}</span><span class="t">${esc(it.title)}</span></li>`).join('')}</ul>`:'<p class="muted" style="margin:4px 0 0">No captures this week.</p>'}</section>`;
+ let body='',hidden=0,run=[];
+ const flush=()=>{if(!run.length)return;if(S.v==='b')body+=`<section class="week" data-week data-empty-run><p class="muted" style="margin:0">${run.length} ${run.length===1?'week':'weeks'} with no captures · ${fmt(run[run.length-1].s)} – ${fmt(run[0].s)}</p></section>`;else hidden+=run.length;run=[]};
+ if(S.v==='a')body=weeks.map(full).join('');
+ else{for(const w of weeks){if(w.items.length){flush();body+=full(w)}else run.push(w)}flush();if(S.v==='c'&&hidden)body+=`<p class="muted" data-hidden-note>${hidden} empty weeks hidden. <button class="btn ghost">Show all 12 weeks</button></p>`}
+ return `<h1>Timeline</h1><p class="muted">Last 12 weeks, newest first.</p>${body}`}
+const sideHTML=(compact,on)=>`<nav class="side" data-side>${['Today','Inbox','Timeline','Library','Notes','Insights'].map(n=>`<div class="${n===on?'on':''}">${compact?n[0]:n}</div>`).join('')}</nav>`;
+function render(){applyTheme();document.body.style.width=S.w+'px';
+ document.getElementById('bar').innerHTML=Object.entries(OPTS).map(([k,vs])=>vs.map(v=>`<button class="${S[k]==v?'on':''}" onclick="S['${k}']=${typeof v==='number'?v:`'${v}'`};MENU=false;history.replaceState(0,0,'?'+new URLSearchParams(S));render()">${k}:${v}</button>`).join('')).join('<span>|</span>')+`<span class="name" data-name>${NAMES[S.item][S.v]}</span>`;
+ const narrow=S.w<1120,q=queue(),sel=(S.item==='L5'?(q.find(i=>i.reading_state==='reading')||q[0]):q[0]).content_id,it=D.items.find(i=>i.content_id===sel);
+ const det=(cls='')=>`<aside class="detail ${cls}" data-detail ${cls?'data-drawer':''}>${detailHTML(it)}</aside>`;
+ let side=216,cols=`216px minmax(0,1fr)`,extra='',main=S.item==='D4'?timelineHTML():todayHTML(sel),compact=false;
+ if(S.item==='L5'){cols+=' 344px';extra=det()}
+ else if(S.item==='ROW'){if(!narrow){cols+=' 344px';extra=det()}}
+ else if(S.item==='D3'){if(!narrow){cols+=' 344px';extra=det()}else if(S.v==='b'){extra=det('drawer')}else if(S.v==='c'){compact=true;cols='56px minmax(0,1fr) 344px';extra=det()}}
+ document.getElementById('app').innerHTML=`<div class="shell" style="grid-template-columns:${cols}">${sideHTML(compact,S.item==='D4'?'Timeline':'Today')}<main class="main" data-main>${main}</main>${extra}</div>`;
+ const pm=document.querySelector('[data-progress-menu]');if(pm)pm.onclick=()=>{MENU=!MENU;render()};}
+window.__open=()=>{MENU=true;render()};
+window.__measure=()=>{const r=e=>e.getBoundingClientRect();const vis=e=>{if(!e)return false;const s=getComputedStyle(e),b=r(e);return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0.01&&b.width>0};
+ const out={item:S.item,v:S.v,name:NAMES[S.item][S.v],w:S.w,overflowX:document.documentElement.scrollWidth>innerWidth+1};
+ const main=document.querySelector('[data-main]');out.mainW=Math.round(r(main).width);
+ const det=document.querySelector('[data-detail]');out.detailVisible=vis(det);out.detailW=det?Math.round(r(det).width):0;
+ if(det&&det.hasAttribute('data-drawer')){const a=r(main),b=r(det);out.mainHiddenPct=Math.round(100*Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))/a.width)}
+ const ctl=document.querySelector('[data-ctl]');if(ctl&&S.item==='L5'){const bs=[...ctl.querySelectorAll('button')].filter(vis);out.ctlButtons=bs.length;out.ctlRows=new Set(bs.map(b=>Math.round(r(b).top))).size;out.ctlH=Math.round(r(ctl).height);const m=document.querySelector('[data-menu]');if(m){out.menuInsideDetail=r(m).right<=r(det).right+0.5&&r(m).left>=r(det).left-0.5}}
+ const rows=[...document.querySelectorAll('[data-row]')];if(rows.length){const t=rows.map(x=>x.querySelector('[data-title]'));const lh=parseFloat(getComputedStyle(t[0]).lineHeight);out.titleW=Math.round(r(t[0]).width);out.titleLines=t.map(e=>Math.round(r(e).height/lh));out.maxTitleLines=Math.max(...out.titleLines);out.rowsInView=rows.filter(x=>r(x).bottom<=innerHeight).length;out.visibleActsPerRow=rows.map(x=>[...x.querySelectorAll('[data-act]')].filter(vis).length)}
+ if(S.item==='D4'){out.weekBlocks=document.querySelectorAll('[data-week]').length;const f=document.querySelector('[data-titem]');out.firstItemY=f?Math.round(r(f).top-r(main).top+main.scrollTop):null;out.firstItemInView=f?r(f).bottom<=innerHeight:false;out.mainScrollH=main.scrollHeight}
+ return out};
+fetch('real.json').then(r=>r.json()).then(j=>{D=j;render();document.documentElement.dataset.ready='1'});
+</script></body></html>
