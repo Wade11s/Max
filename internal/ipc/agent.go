@@ -123,6 +123,9 @@ type AgentState struct {
 	Chat     []AgentChatMessage `json:"chat"`
 	Tasks    []AgentTask        `json:"tasks"`
 	Active   *AgentTask         `json:"active"`
+	// ContextPartial says Chat on this item sees only part of it.
+	ContextPartial  bool   `json:"contextPartial"`
+	ContextCoverage string `json:"contextCoverage,omitempty"`
 }
 
 func (s *AgentService) State(ctx context.Context, contentID string) (AgentState, error) {
@@ -326,9 +329,11 @@ func agentSettingsDTO(settings app.AgentSettings) AgentSettings {
 
 func agentStateDTO(state app.AgentState) AgentState {
 	out := AgentState{
-		Settings: agentSettingsDTO(state.Settings),
-		Chat:     make([]AgentChatMessage, 0, len(state.Chat)),
-		Tasks:    make([]AgentTask, 0, len(state.Tasks)),
+		Settings:        agentSettingsDTO(state.Settings),
+		Chat:            make([]AgentChatMessage, 0, len(state.Chat)),
+		Tasks:           make([]AgentTask, 0, len(state.Tasks)),
+		ContextPartial:  state.ContextPartial,
+		ContextCoverage: state.ContextCoverage,
 	}
 	if state.Summary != nil {
 		summary := AgentSummary{

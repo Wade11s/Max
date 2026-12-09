@@ -44,6 +44,9 @@ export interface AgentState {
   chat: AgentChatMessage[];
   tasks: AgentTask[];
   active: AgentTask | null;
+  /** ContextPartial says Chat on this item sees only part of it. */
+  contextPartial: boolean;
+  contextCoverage?: string;
 }
 
 export interface AgentSummary {

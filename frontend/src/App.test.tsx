@@ -49,6 +49,7 @@ const agentAssignment: Assignment = {
 const agentState: AgentState = {
   settings: { provider: "magpie", acknowledged: true } as AgentState["settings"],
   active: null,
+  contextPartial: false,
   tasks: [
     {
       id: "tk_relations",

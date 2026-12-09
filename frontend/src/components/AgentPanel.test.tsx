@@ -16,6 +16,7 @@ function state(overrides: Partial<AgentState> = {}): AgentState {
     chat: [],
     tasks: [],
     active: null,
+    contextPartial: false,
     ...overrides,
   };
 }

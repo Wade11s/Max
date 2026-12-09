@@ -281,6 +281,11 @@ export function AgentPanel({
 
           <div className="agent-chat" aria-label="Agent Chat">
             <p className="eyebrow">Chat</p>
+            {state?.contextPartial && (
+              <p className="agent-coverage" data-action="agent-chat-coverage">
+                Chat sees part of this item. {state.contextCoverage}
+              </p>
+            )}
             {chat.length === 0 ? (
               <p className="panel-copy">
                 Ask about this item. Select text in Reader, then choose Ask Agent to add it

@@ -707,6 +707,28 @@ func TestAgentPartialCoverageIsVisible(t *testing.T) {
 	}
 }
 
+func TestAgentStateLabelsChatCoverage(t *testing.T) {
+	dir := t.TempDir()
+	r := agentReader(t, dir, okAgent(summaryEnvelope("The ferry left at six.")))
+	long := seedReadable(t, r, "Long chat", "The ferry left at six.", strings.Repeat("Filler sentence. ", 4000))
+	short := seedReadable(t, r, "Short chat", "The ferry left at six.", "It returned at nine.")
+	ctx := context.Background()
+	state, err := r.AgentState(ctx, long.Item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !state.ContextPartial || !strings.Contains(state.ContextCoverage, "1 of 2 blocks") {
+		t.Fatalf("long item coverage = %v %q", state.ContextPartial, state.ContextCoverage)
+	}
+	state, err = r.AgentState(ctx, short.Item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.ContextPartial || state.ContextCoverage != "" {
+		t.Fatalf("short item coverage = %v %q", state.ContextPartial, state.ContextCoverage)
+	}
+}
+
 func TestAgentInvalidOutputLeavesNoArtifact(t *testing.T) {
 	dir := t.TempDir()
 	r := agentReader(t, dir, okAgent(`<final_json>{"claims":[{"text":"港口在黎明开放。","quotes":["The ferry left at nine."]}]}</final_json>`))

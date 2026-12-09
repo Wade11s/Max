@@ -57,40 +57,11 @@ func (r *Reader) packAgentContext(ctx context.Context, view ItemView, task domai
 		ContentType: string(view.Item.Type),
 		Question:    input.Question,
 	}
-	used := 0
-	total := 0
-	cursor := ""
-	for {
-		page, err := r.store.ListBlocks(ctx, version.ID, store.Page{Size: agentBlockPage, Cursor: cursor})
-		if err != nil {
-			return agent.ContextPack{}, err
-		}
-		for _, block := range page.Blocks {
-			total++
-			if block.StartChar < 0 || block.EndChar > len(runes) || block.EndChar <= block.StartChar {
-				return agent.ContextPack{}, fmt.Errorf("%w: block %s is outside the normalized text", domain.ErrInvalid, block.ID)
-			}
-			text := string(runes[block.StartChar:block.EndChar])
-			if strings.TrimSpace(text) == "" {
-				continue
-			}
-			size := len([]rune(text))
-			if used+size > r.agentCfg.ContextRunes && len(pack.Blocks) > 0 {
-				continue
-			}
-			pack.Blocks = append(pack.Blocks, agent.SourceBlock{
-				ID:        block.ID,
-				StartChar: block.StartChar,
-				Page:      block.Page,
-				Text:      text,
-			})
-			used += size
-		}
-		if !page.Page.HasMore {
-			break
-		}
-		cursor = page.Page.NextCursor
+	blocks, total, err := r.contextBlocks(ctx, version, runes)
+	if err != nil {
+		return agent.ContextPack{}, err
 	}
+	pack.Blocks = blocks
 	if len(pack.Blocks) == 0 {
 		return agent.ContextPack{}, fmt.Errorf("%w: the item has no readable blocks", domain.ErrInvalid)
 	}
@@ -101,11 +72,8 @@ func (r *Reader) packAgentContext(ctx context.Context, view ItemView, task domai
 		}
 		pack.Selection = selection
 	}
-	if total > len(pack.Blocks) {
-		pack.Partial = true
-		percent := (len(pack.Blocks) * 100) / total
-		pack.Coverage = fmt.Sprintf("The prompt includes %d of %d blocks, about %d%% of the item.",
-			len(pack.Blocks), total, percent)
+	if partial, coverage := coverageOf(len(pack.Blocks), total); partial {
+		pack.Partial, pack.Coverage = true, coverage
 	}
 	notes, err := r.store.ListNotes(ctx, &view.Item.ID, store.Page{Size: AgentNoteLimit})
 	if err != nil {
@@ -143,6 +111,49 @@ func (r *Reader) packAgentContext(ctx context.Context, view ItemView, task domai
 		pack.History = turns
 	}
 	return pack, nil
+}
+
+// contextBlocks picks, in order and within the rune budget, the blocks an Agent
+// prompt carries. total counts every block of the version. Both the prompt and
+// the coverage label in AgentState use it, so the label cannot drift from what
+// the model saw.
+func (r *Reader) contextBlocks(ctx context.Context, version domain.ContentVersion, runes []rune) ([]agent.SourceBlock, int, error) {
+	var blocks []agent.SourceBlock
+	used, total := 0, 0
+	cursor := ""
+	for {
+		page, err := r.store.ListBlocks(ctx, version.ID, store.Page{Size: agentBlockPage, Cursor: cursor})
+		if err != nil {
+			return nil, 0, err
+		}
+		for _, block := range page.Blocks {
+			total++
+			if block.StartChar < 0 || block.EndChar > len(runes) || block.EndChar <= block.StartChar {
+				return nil, 0, fmt.Errorf("%w: block %s is outside the normalized text", domain.ErrInvalid, block.ID)
+			}
+			text := string(runes[block.StartChar:block.EndChar])
+			if strings.TrimSpace(text) == "" {
+				continue
+			}
+			size := len([]rune(text))
+			if used+size > r.agentCfg.ContextRunes && len(blocks) > 0 {
+				continue
+			}
+			blocks = append(blocks, agent.SourceBlock{ID: block.ID, StartChar: block.StartChar, Page: block.Page, Text: text})
+			used += size
+		}
+		if !page.Page.HasMore {
+			return blocks, total, nil
+		}
+		cursor = page.Page.NextCursor
+	}
+}
+
+func coverageOf(sent, total int) (bool, string) {
+	if total <= sent {
+		return false, ""
+	}
+	return true, fmt.Sprintf("The prompt includes %d of %d blocks, about %d%% of the item.", sent, total, (sent*100)/total)
 }
 
 func (r *Reader) packSelection(ctx context.Context, version domain.ContentVersion, runes []rune, input domain.TaskInput, pack *agent.ContextPack) (*agent.Selection, error) {

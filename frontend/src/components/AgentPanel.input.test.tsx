@@ -13,6 +13,7 @@ const state: AgentState = {
   chat: [],
   tasks: [],
   active: null,
+  contextPartial: false,
 };
 
 let container: HTMLDivElement;

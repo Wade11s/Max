@@ -251,6 +251,11 @@ type AgentState struct {
 	Chat     []domain.ChatMessage
 	Tasks    []TaskView
 	Active   *TaskView
+	// ContextPartial says a Chat on this item sees only part of it. Chat rows
+	// do not store coverage, so it is derived from the same block selection
+	// the prompt uses.
+	ContextPartial  bool
+	ContextCoverage string
 }
 
 func (r *Reader) AgentState(ctx context.Context, contentID domain.ContentID) (AgentState, error) {
@@ -262,6 +267,21 @@ func (r *Reader) AgentState(ctx context.Context, contentID domain.ContentID) (Ag
 		return AgentState{}, err
 	}
 	state := AgentState{Settings: settings}
+	view, err := r.GetItem(ctx, contentID)
+	if err != nil {
+		return AgentState{}, err
+	}
+	if view.Readable != nil {
+		runes, err := r.normalizedRunes(ctx, *view.Readable)
+		if err != nil {
+			return AgentState{}, err
+		}
+		blocks, total, err := r.contextBlocks(ctx, *view.Readable, runes)
+		if err != nil {
+			return AgentState{}, err
+		}
+		state.ContextPartial, state.ContextCoverage = coverageOf(len(blocks), total)
+	}
 	summary, found, err := r.store.LatestSummary(ctx, contentID)
 	if err != nil {
 		return AgentState{}, err
