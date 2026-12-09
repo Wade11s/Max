@@ -4,8 +4,9 @@ Script: `contrast_table.py frontend/src/tokens.css contrast-after.json`. Raw out
 
 ## Result
 
-- WCAG 2: every pair passes in both themes (measured).
-- APCA, light: every pair passes after two 0.005 L moves (ink-subtle 0.63 to 0.625, danger 0.55 to 0.545). Both were WCAG misses on the light sidebar (2.96 and 4.45). The generator now checks danger on the rendered sidebar too.
+- WCAG 2: every pair passes in both themes (measured, 0 fails in `contrast-after.txt`). Three were WCAG misses on the rendered sidebar before this commit: light ink-subtle 2.96, light danger 4.45, dark ink-subtle 2.91. An earlier draft of this file claimed WCAG passed everywhere while dark ink-subtle still failed; the recheck caught it.
+- Fixes: light ink-subtle L 0.63 to 0.625, light danger 0.55 to 0.545, dark ink-subtle 0.53 to 0.545 (#6b6c6e to #707173, 3.09:1). The generator now checks ink-subtle and danger on the rendered sidebar, so these cannot regress quietly.
+- APCA, light: every pair passes.
 - APCA, dark: 20 pairs below floor. Every one passes WCAG with margin (ink-muted 4.74 to 6.2). APCA scores light-on-dark text lower than WCAG does.
 
 ## Pending your decision
@@ -15,7 +16,7 @@ Clearing dark APCA needs these moves (computed, smallest OKLCH lightness that cl
 | Token | Now | Needed | Cost |
 |---|---|---|---|
 | ink-muted | L 0.65 #8e8f92 | L 0.78 #b6b7ba | uses 59% of the step to ink-secondary; metadata gets close to secondary text |
-| ink-subtle | L 0.53 #6b6c6e | L 0.59 #7c7d80 | uses 50% of the step to ink-muted |
+| ink-subtle | L 0.545 (after the WCAG fix) | L 0.59 #7c7d80 | uses about 43% of the remaining step to ink-muted |
 | primary-ink | L 0.72 #8f9eef | L 0.785 #a3b2ff | accent text lighter than Linear's #828fff family |
 | danger | L 0.70 #f46f68 | L 0.84 #ff9c93 | error text turns pink |
 

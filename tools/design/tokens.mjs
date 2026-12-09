@@ -44,8 +44,9 @@ const COLORS = [
   ["ink-secondary", neutral(0.87), neutral(0.37)],
   ["ink-muted", neutral(0.65), neutral(0.52)],
   // Disabled, placeholder and icon-only controls: 3:1 (non-text) on every surface.
-  // Light 0.625, not 0.63: the light sidebar as rendered (#ebecee) needs it for 3:1.
-  ["ink-subtle", neutral(0.53), neutral(0.625)],
+  // Dark 0.545 and light 0.625: the sidebar as rendered (#252526 dark, #ebecee light)
+  // needs them for 3:1. Checked in MEASURED below.
+  ["ink-subtle", neutral(0.545), neutral(0.625)],
   ["primary", accent(0.567), accent(0.567)],
   // White text must clear 4.5:1 on hover and press too, so the dark ramp darkens on
   // interaction instead of lightening as Linear's #828fff does (white on it is ~3.3:1).
@@ -102,6 +103,7 @@ const MEASURED = [
   ["ink-muted", "sidebar as rendered", { dark: "#252526", light: "#ebecee" }, 4.5],
   ["ink", "sidebar as rendered", { dark: "#252526", light: "#ebecee" }, 4.5],
   ["danger", "sidebar as rendered", { dark: "#252526", light: "#ebecee" }, 4.5],
+  ["ink-subtle", "sidebar as rendered", { dark: "#252526", light: "#ebecee" }, 3],
 ];
 
 function hexLuminance(value) {
