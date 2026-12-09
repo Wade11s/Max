@@ -1391,7 +1391,9 @@ class DriveContext:
 
     def shot(self, name: str) -> dict:
         path = self.out / name
+        settled = front_and_settle(self.app, self.session.get("pid"))
         shot = self.app.shot(path)
+        shot["settled"] = settled
         shot["sha256"] = sha256_file(path)
         shot["path"] = str(path)
         self.screenshots.append(shot)
@@ -1400,6 +1402,34 @@ class DriveContext:
     def facts_now(self) -> dict:
         self.facts = read_facts(Path(self.session["dataDir"]))
         return self.facts
+
+
+SETTLED_JS = (
+    "document.getAnimations().every(a => a.playState !== 'running'"
+    " || (a.effect && a.effect.getTiming().iterations === Infinity))"
+)
+
+
+def front_and_settle(app: H.AppRun, pid, timeout: float = 2.0) -> bool:
+    """Bring the app window to the front, then wait for finite animations to finish.
+
+    An occluded window pauses WebKit's animation clock (docs/pstack/ui-polish/motion.md), so a
+    capture from a background window can freeze mid-motion. Returns whether motion settled.
+    """
+    if pid:
+        with contextlib.suppress(Exception):
+            subprocess.run(
+                ["osascript", "-e",
+                 f'tell application "System Events" to set frontmost of (first process whose unix id is {int(pid)}) to true'],
+                capture_output=True, text=True, timeout=10,
+            )
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        with contextlib.suppress(Exception):
+            if app.eval(SETTLED_JS) is True:
+                return True
+        time.sleep(0.05)
+    return False
 
 
 def capture_via_dialog(app: H.AppRun, url: str, content_type: str = "") -> None:
