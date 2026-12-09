@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Item } from "../mygo";
 import { completionLabel, progressLabel, readingStateLabel } from "../format";
 
@@ -25,8 +26,25 @@ export function ReadingControls({
   onReopen,
 }: Props) {
   const finished = item.readingState === "finished";
+  const root = useRef<HTMLDivElement>(null);
+  // Finish and Reopen replace the pressed button. When that drops focus to the
+  // body, move it to the button that took its place.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) {
+      return;
+    }
+    pressed.current = false;
+    if (document.activeElement && document.activeElement !== document.body) {
+      return;
+    }
+    const next = root.current?.querySelector<HTMLButtonElement>(
+      finished ? "[data-action='reopen']" : "[data-action='finish-read']",
+    );
+    next?.focus();
+  }, [finished]);
   return (
-    <div className="reading-controls" aria-label="Reading actions">
+    <div className="reading-controls" aria-label="Reading actions" ref={root}>
       <div className="reading-state-line">
         <span className="state-label" data-state={item.readingState}>
           {readingStateLabel(item.readingState)}
@@ -82,7 +100,10 @@ export function ReadingControls({
                 className="secondary small"
                 data-action="finish-read"
                 disabled={busy}
-                onClick={() => onFinish("read")}
+                onClick={() => {
+                  pressed.current = true;
+                  onFinish("read");
+                }}
               >
                 Finish read
               </button>
@@ -91,7 +112,10 @@ export function ReadingControls({
                 className="secondary small"
                 data-action="finish-skimmed"
                 disabled={busy}
-                onClick={() => onFinish("skimmed")}
+                onClick={() => {
+                  pressed.current = true;
+                  onFinish("skimmed");
+                }}
               >
                 Finish skimmed
               </button>
@@ -104,7 +128,10 @@ export function ReadingControls({
             className="secondary small"
             data-action="reopen"
             disabled={busy}
-            onClick={onReopen}
+            onClick={() => {
+              pressed.current = true;
+              onReopen();
+            }}
           >
             Reopen
           </button>

@@ -7,6 +7,7 @@ import { DetailPanel } from "../components/DetailPanel";
 import { NotesPanel } from "../components/NotesPanel";
 import { TagChips } from "../components/TagChips";
 import { TagManager } from "../components/TagManager";
+import { ReadingControls } from "../components/ReadingControls";
 import { ReaderView } from "./ReaderView";
 import { TimelineView } from "./TimelineView";
 import { TodayView } from "./TodayView";
@@ -161,6 +162,30 @@ describe("real DOM regressions", () => {
     render(null);
     expect(document.activeElement).toBe(trigger);
     trigger.remove();
+  });
+
+  it("moves focus to Reopen after Finish, and back to Finish read after Reopen", () => {
+    const controls = (state: Item) => (
+      <ReadingControls
+        item={state}
+        busy={false}
+        onShortlist={() => {}}
+        onArchive={() => {}}
+        onProgress={() => {}}
+        onFinish={() => {}}
+        onReopen={() => {}}
+      />
+    );
+    render(controls(item));
+    const finish = container.querySelector<HTMLButtonElement>("[data-action='finish-read']");
+    if (!finish) throw new Error("finish missing");
+    finish.focus();
+    act(() => finish.click());
+    render(controls({ ...item, readingState: "finished", completion: "read" }));
+    expect(document.activeElement?.getAttribute("data-action")).toBe("reopen");
+    act(() => (document.activeElement as HTMLButtonElement).click());
+    render(controls(item));
+    expect(document.activeElement?.getAttribute("data-action")).toBe("finish-read");
   });
 
   it("keeps a global Notes empty state and opens a note passage source", () => {
