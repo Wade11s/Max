@@ -29,7 +29,7 @@
 | Timeline | Acquisition and completion counts match reading events | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projections, headless paging and real macOS history open |
 | Insights | Weekly flow and age buckets match source rows and tables | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projections, headless tables and real macOS chart/data-table journey |
 | Library | Type, state, tag, sort, and saved-view operations persist | PENDING | MISSING | |
-| Notes | Create, edit, revision conflict, and source links preserve data | PENDING | MISSING | |
+| Notes | Create, edit, revision conflict, and source links preserve data | PENDING | PASS (slice 3A) | `evidence/slice3-notes/report.md`; Rust rollback/reopen tests, headless conflict and real macOS create/link/edit/reload |
 | Selections | Save passage and highlight retain exact version-bound quotes | PENDING | MISSING | |
 | Citations | Summary, Chat, and Relation citations open the exact passage | PENDING | MISSING | |
 | Relations | Directed version pair is never sorted or collapsed | PENDING | MISSING | |

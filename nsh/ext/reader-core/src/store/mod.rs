@@ -1,4 +1,5 @@
 mod capture;
+mod notes;
 mod projections;
 mod reading;
 mod selection;

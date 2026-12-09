@@ -5,9 +5,13 @@ import type {
   CitationAnchor,
   InsightsSnapshot,
   ItemSummary,
+  LinkNoteInput,
+  Note,
+  NotesSnapshot,
   OpenReport,
   ReaderSnapshot,
   ReadingCommandInput,
+  SaveNoteInput,
   SelectionInput,
   SelectionOutcome,
   TimelineSnapshot,
@@ -142,3 +146,27 @@ export const timelineSnapshot = async (
 
 export const insightsSnapshot = (): Promise<InsightsSnapshot> =>
   ReaderCore.insightsSnapshot();
+
+type BridgeNotesSnapshot = Awaited<ReturnType<typeof ReaderCore.notesSnapshot>>;
+
+const normalizeNotesSnapshot = (
+  snapshot: BridgeNotesSnapshot,
+): NotesSnapshot => ({
+  ...snapshot,
+  links: snapshot.links.map((link) => ({ ...link, page: link.page ?? null })),
+});
+
+export const saveNote = (input: SaveNoteInput): Promise<Note> =>
+  ReaderCore.saveNote(input);
+
+export const notesSnapshot = async (contentId: string): Promise<NotesSnapshot> => {
+  const snapshot = await ReaderCore.notesSnapshot(contentId);
+  return normalizeNotesSnapshot(snapshot);
+};
+
+export const linkNoteToPassage = async (
+  input: LinkNoteInput,
+): Promise<NotesSnapshot> => {
+  const snapshot = await ReaderCore.linkNoteToPassage(input);
+  return normalizeNotesSnapshot(snapshot);
+};

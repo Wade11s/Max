@@ -496,6 +496,131 @@ fn current_store() -> domain::Result<Store> {
     ))
 }
 
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct NoteDto {
+    pub id: String,
+    pub resource_id: String,
+    pub content_id: String,
+    pub title: String,
+    pub markdown: String,
+    pub revision: i64,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+impl From<domain::Note> for NoteDto {
+    fn from(value: domain::Note) -> Self {
+        Self {
+            id: value.id,
+            resource_id: value.resource_id,
+            content_id: value.content_id,
+            title: value.title,
+            markdown: value.markdown,
+            revision: value.revision,
+            created_at_ms: value.created_at_ms,
+            updated_at_ms: value.updated_at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct NoteLinkDto {
+    pub note_id: String,
+    pub resource_id: String,
+    pub kind: String,
+    pub content_id: String,
+    pub version_id: String,
+    pub block_id: String,
+    pub quote: String,
+    pub start_rune: i64,
+    pub end_rune: i64,
+    pub page: Option<i64>,
+    pub created_at_ms: i64,
+}
+
+impl From<domain::NoteLink> for NoteLinkDto {
+    fn from(value: domain::NoteLink) -> Self {
+        Self {
+            note_id: value.note_id,
+            resource_id: value.resource_id,
+            kind: value.kind,
+            content_id: value.content_id,
+            version_id: value.version_id,
+            block_id: value.block_id,
+            quote: value.quote,
+            start_rune: value.start_rune,
+            end_rune: value.end_rune,
+            page: value.page,
+            created_at_ms: value.created_at_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct NotesSnapshotDto {
+    pub notes: Vec<NoteDto>,
+    pub links: Vec<NoteLinkDto>,
+    pub has_more_notes: bool,
+    pub has_more_links: bool,
+}
+
+impl From<domain::NotesSnapshot> for NotesSnapshotDto {
+    fn from(value: domain::NotesSnapshot) -> Self {
+        Self {
+            notes: value.notes.into_iter().map(Into::into).collect(),
+            links: value.links.into_iter().map(Into::into).collect(),
+            has_more_notes: value.has_more_notes,
+            has_more_links: value.has_more_links,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct SaveNoteInputDto {
+    pub note_id: Option<String>,
+    pub content_id: String,
+    pub title: String,
+    pub markdown: String,
+    pub expected_revision: Option<i64>,
+}
+
+impl From<SaveNoteInputDto> for domain::SaveNoteInput {
+    fn from(value: SaveNoteInputDto) -> Self {
+        Self {
+            note_id: value.note_id,
+            content_id: value.content_id,
+            title: value.title,
+            markdown: value.markdown,
+            expected_revision: value.expected_revision,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct LinkNoteInputDto {
+    pub note_id: String,
+    pub item_id: String,
+    pub version_id: String,
+    pub block_id: String,
+    pub start_rune: u32,
+    pub end_rune: u32,
+}
+
+impl From<LinkNoteInputDto> for domain::LinkNoteInput {
+    fn from(value: LinkNoteInputDto) -> Self {
+        Self {
+            note_id: value.note_id,
+            selection: SelectionInput {
+                item_id: value.item_id,
+                version_id: value.version_id,
+                block_id: value.block_id,
+                start_rune: value.start_rune as usize,
+                end_rune: value.end_rune as usize,
+            },
+        }
+    }
+}
+
 /// Native storage, capture and citation boundary for the TSX shell.
 #[module]
 pub struct ReaderCore;
@@ -670,6 +795,39 @@ impl ReaderCore {
         let snapshot = blocking(move || {
             let store = current_store()?;
             store.insights_snapshot()
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Saves a new note or an expected-revision edit in one transaction.
+    pub async fn save_note(input: SaveNoteInputDto) -> Result<NoteDto, String> {
+        let note = blocking(move || {
+            let store = current_store()?;
+            store.save_note(&input.into())
+        })
+        .await
+        .map_err(message)??;
+        Ok(note.into())
+    }
+
+    /// Reads bounded notes and source links for one content item.
+    pub async fn notes_snapshot(content_id: String) -> Result<NotesSnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.notes_snapshot(&content_id)
+        })
+        .await
+        .map_err(message)??;
+        Ok(snapshot.into())
+    }
+
+    /// Links a note to an existing stored passage selected by exact coordinates.
+    pub async fn link_note_to_passage(input: LinkNoteInputDto) -> Result<NotesSnapshotDto, String> {
+        let snapshot = blocking(move || {
+            let store = current_store()?;
+            store.link_note_to_passage(&input.into())
         })
         .await
         .map_err(message)??;

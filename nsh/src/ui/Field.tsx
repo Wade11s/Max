@@ -11,6 +11,9 @@ export function Field(props: {
   testID?: string;
   keyboardType?: "default" | "decimal-pad" | "email-address" | "url";
   returnKeyType?: "next" | "done";
+  multiline?: boolean;
+  autoFocus?: boolean;
+  maxLength?: number;
   onSubmit?: () => void;
 }) {
   const line = signal<ViewRef>();
@@ -28,7 +31,10 @@ export function Field(props: {
         accessibilityDescribedBy={message() ? line() ?? null : null}
         keyboardType={props.keyboardType}
         returnKeyType={props.returnKeyType}
-        class={`h-8 rounded-md border px-3 text-sm text-foreground ${
+        multiline={props.multiline}
+        autoFocus={props.autoFocus}
+        maxLength={props.maxLength}
+        class={`${props.multiline ? "min-h-24 py-2" : "h-8"} rounded-md border px-3 text-sm text-foreground ${
           props.error ? "border-destructive" : "border-input focus-visible:border-ring"
         }`}
       />

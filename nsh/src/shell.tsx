@@ -4,11 +4,14 @@ import {
   hideTodayItem,
   insightsSnapshot as fetchInsights,
   listItems,
+  linkNoteToPassage,
   moveTodayItem,
+  notesSnapshot as fetchNotes,
   open as openReaderCore,
   readingCommand,
   readerSnapshot,
   saveAgentCitation,
+  saveNote,
   saveSelection,
   timelineSnapshot as fetchTimeline,
   todaySnapshot as fetchToday,
@@ -18,6 +21,8 @@ import type {
   CitationAnchor,
   InsightsSnapshot,
   ItemSummary,
+  Note,
+  NotesSnapshot,
   ReaderSnapshot,
   ReadingCommandInput,
   TimelineSnapshot,
@@ -182,6 +187,16 @@ export function Shell() {
   const savingSelection = signal(false);
   const activeCitation = signal<CitationAnchor | null>(null);
   const detailOpen = signal(false);
+  const notes = signal<NotesSnapshot | null>(null);
+  const notesLoading = signal(false);
+  const notesError = signal<string | null>(null);
+  const noteEditorOpen = signal(false);
+  const noteEditing = signal<Note | null>(null);
+  const noteTitle = signal("");
+  const noteMarkdown = signal("");
+  const noteError = signal<string | null>(null);
+  const noteBusy = signal(false);
+  const noteLinkOnSave = signal(false);
   const view = signal<ShellView>("library");
   const readingBusy = signal(false);
   const today = signal<TodaySnapshot | null>(null);
@@ -201,11 +216,33 @@ export function Shell() {
 
   let booting = false;
   let snapshotGeneration = 0;
+  let notesGeneration = 0;
   let surfaceView: ViewRef | null = null;
   let captureTrigger: ViewRef | null = null;
   const blockViews = new Map<string, ViewRef>();
 
   const isWide = () => windowSize().width > WIDE_MIN_WIDTH;
+
+  const loadNotes = async (): Promise<void> => {
+    const contentId = selectedItemId();
+    if (!contentId) {
+      notes.set(null);
+      return;
+    }
+    const generation = ++notesGeneration;
+    notesLoading.set(true);
+    notesError.set(null);
+    try {
+      const next = await fetchNotes(contentId);
+      if (generation !== notesGeneration) return;
+      notes.set(next);
+    } catch (error) {
+      if (generation !== notesGeneration) return;
+      notesError.set(`Could not load notes: ${errorMessage(error)}`);
+    } finally {
+      if (generation === notesGeneration) notesLoading.set(false);
+    }
+  };
 
   const reloadSnapshot = async (): Promise<void> => {
     const itemId = selectedItemId();
@@ -216,6 +253,7 @@ export function Shell() {
       const next = await readerSnapshot(itemId);
       if (generation !== snapshotGeneration) return;
       snapshot.set(next);
+      void loadNotes();
     } catch (error) {
       if (generation !== snapshotGeneration) return;
       status.set(`Could not load this item: ${errorMessage(error)}`);
@@ -299,6 +337,7 @@ export function Shell() {
           list.map((item) => (item.id === next.item.id ? next.item : item)),
         );
         status.set(readingSuccess(input, next));
+        if (input.action === "open") void loadNotes();
         refreshProjections();
       } catch (error) {
         if (generation !== snapshotGeneration) return;
@@ -318,6 +357,9 @@ export function Shell() {
     selectedItemId.set(itemId);
     activeCitation.set(null);
     pendingSelection.set(null);
+    notes.set(null);
+    noteEditorOpen.set(false);
+    noteError.set(null);
     if (explicit) {
       void runReadingCommand({ itemId, action: "open" });
     } else {
@@ -476,6 +518,103 @@ export function Shell() {
       setTimeout(() => {
         view.reveal({ vertical: "center" });
       }, 0);
+    }
+  };
+
+  const activePassage = (): CitationAnchor | null => {
+    const active = activeCitation();
+    const current = snapshot();
+    if (!active || !current) return null;
+    return (
+      current.passages.find(
+        (anchor) =>
+          anchor.blockId === active.blockId &&
+          anchor.versionId === active.versionId &&
+          anchor.startRune === active.startRune &&
+          anchor.endRune === active.endRune,
+      ) ?? null
+    );
+  };
+
+  const linkInput = (noteId: string, anchor: CitationAnchor) => {
+    const current = snapshot();
+    if (!current) throw new Error("Open an item before linking a note");
+    return {
+      noteId,
+      itemId: current.item.id,
+      versionId: anchor.versionId,
+      blockId: anchor.blockId,
+      startRune: anchor.startRune,
+      endRune: anchor.endRune,
+    };
+  };
+
+  const openNewNote = (linkSelection: boolean): void => {
+    noteEditing.set(null);
+    noteTitle.set("");
+    noteMarkdown.set("");
+    noteError.set(null);
+    noteLinkOnSave.set(linkSelection && activePassage() !== null);
+    noteEditorOpen.set(true);
+  };
+
+  const openEditNote = (note: Note): void => {
+    noteEditing.set(note);
+    noteTitle.set(note.title);
+    noteMarkdown.set(note.markdown);
+    noteError.set(null);
+    noteLinkOnSave.set(false);
+    noteEditorOpen.set(true);
+  };
+
+  const saveNoteEditor = async (): Promise<void> => {
+    const current = snapshot();
+    if (!current || noteBusy()) return;
+    if (!noteTitle().trim() && !noteMarkdown().trim()) {
+      noteError.set("Enter a title or Markdown before saving.");
+      return;
+    }
+    noteBusy.set(true);
+    noteError.set(null);
+    try {
+      const editing = noteEditing();
+      const saved = await saveNote({
+        noteId: editing?.id ?? null,
+        contentId: current.item.id,
+        title: noteTitle(),
+        markdown: noteMarkdown(),
+        expectedRevision: editing?.revision ?? null,
+      });
+      if (noteLinkOnSave()) {
+        const passage = activePassage();
+        if (!passage) throw new Error("The selected passage is no longer available");
+        notes.set(await linkNoteToPassage(linkInput(saved.id, passage)));
+      } else {
+        await loadNotes();
+      }
+      noteEditorOpen.set(false);
+      noteEditing.set(null);
+      noteLinkOnSave.set(false);
+      status.set(editing ? "Note updated" : "Note saved");
+    } catch (error) {
+      noteError.set(errorMessage(error));
+    } finally {
+      noteBusy.set(false);
+    }
+  };
+
+  const linkNote = async (note: Note): Promise<void> => {
+    const passage = activePassage();
+    if (!passage || noteBusy()) return;
+    noteBusy.set(true);
+    noteError.set(null);
+    try {
+      notes.set(await linkNoteToPassage(linkInput(note.id, passage)));
+      status.set("Passage linked to note");
+    } catch (error) {
+      noteError.set(errorMessage(error));
+    } finally {
+      noteBusy.set(false);
     }
   };
 
@@ -687,6 +826,25 @@ export function Shell() {
             snapshot={snapshot}
             active={activeCitation}
             onActivate={activateCitation}
+            notes={notes}
+            notesLoading={notesLoading}
+            notesError={notesError}
+            noteEditorOpen={noteEditorOpen}
+            noteEditing={noteEditing}
+            noteTitle={noteTitle}
+            noteMarkdown={noteMarkdown}
+            noteError={noteError}
+            noteBusy={noteBusy}
+            onNoteTitle={(value) => noteTitle.set(value)}
+            onNoteMarkdown={(value) => noteMarkdown.set(value)}
+            onSaveNote={() => void saveNoteEditor()}
+            onCancelNote={() => {
+              noteEditorOpen.set(false);
+              noteError.set(null);
+            }}
+            onNewNote={openNewNote}
+            onEditNote={openEditNote}
+            onLinkNote={(note) => void linkNote(note)}
           />
         </View>
       ) : null}
@@ -706,6 +864,25 @@ export function Shell() {
             snapshot={snapshot}
             active={activeCitation}
             onActivate={activateCitation}
+            notes={notes}
+            notesLoading={notesLoading}
+            notesError={notesError}
+            noteEditorOpen={noteEditorOpen}
+            noteEditing={noteEditing}
+            noteTitle={noteTitle}
+            noteMarkdown={noteMarkdown}
+            noteError={noteError}
+            noteBusy={noteBusy}
+            onNoteTitle={(value) => noteTitle.set(value)}
+            onNoteMarkdown={(value) => noteMarkdown.set(value)}
+            onSaveNote={() => void saveNoteEditor()}
+            onCancelNote={() => {
+              noteEditorOpen.set(false);
+              noteError.set(null);
+            }}
+            onNewNote={openNewNote}
+            onEditNote={openEditNote}
+            onLinkNote={(note) => void linkNote(note)}
             onClose={() => detailOpen.set(false)}
           />
         </View>

@@ -64,6 +64,10 @@ Only `bridge` and the crate root may import `nsh_core`. Domain, store, ingest an
 
 Reading commands, `reading_events`, Today, Timeline and Insights are implemented in Rust and exposed through the native bridge. The final verification run passed 63/63 headless checks, 17 direct Rust tests per crate target, and 11/11 real-macOS journeys. A local 55.41 MiB ad-hoc `.app` builds and passes strict codesign verification. Progress-slider input is still BLOCKED, and the packaged regression launch was rejected by desktop interaction policy; neither is a behavioral pass. See `evidence/slice2/report.md` for commands, logs, fixed defects and remaining gates.
 
+## Slice 3A evidence
+
+Native Notes now create and edit through guarded revision transactions, retain `note_revisions`, and link to stored passages by coordinates without accepting quote text from TSX. The inline Details editor passed the full 70-check headless suite and a real macOS create/link/edit/fresh-app-reload journey; the complete real suite is 12/12. See `slice3-notes-api.md` and `evidence/slice3-notes/report.md`. Tags, Relations, deletion and packaged Notes behavior remain open.
+
 ## Later units
 
 S2 covers reading state, Today, Timeline, Insights and responsive layout. S3 covers notes, selections, tags and saved views. S4 adds the native PDF picker and large-PDF fixture. S5-S7 add real packaged Pi/fx Summary, Chat, Relations and recovery. S8 finishes all routes, themes, keyboard and reduced-motion journeys. Legacy deletion is one wave only after the complete frame passes.

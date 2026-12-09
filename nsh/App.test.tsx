@@ -4,8 +4,12 @@ import type {
   CitationAnchor,
   InsightsSnapshot,
   ItemSummary,
+  LinkNoteInput,
+  Note,
+  NotesSnapshot,
   ReaderSnapshot,
   ReadingCommandInput,
+  SaveNoteInput,
   SelectionInput,
   TextBlock,
   TimelineSnapshot,
@@ -137,6 +141,15 @@ function makeFakeCore() {
     entryFor(item2, "continue", "Continue reading"),
   ];
   let todayHidden: TodayEntry[] = [];
+  let noteRows: Note[] = [];
+  let noteLinks: NotesSnapshot["links"] = [];
+  let noteSerial = 0;
+  const notesNow = (): NotesSnapshot => ({
+    notes: noteRows,
+    links: noteLinks,
+    hasMoreNotes: false,
+    hasMoreLinks: false,
+  });
   const todayNow = (): TodaySnapshot => ({
     entries: todayEntries.map((entry) => entryFor(entry.item, entry.source, entry.reason)),
     hidden: todayHidden.map((entry) => entryFor(entry.item, entry.source, entry.reason)),
@@ -295,6 +308,86 @@ function makeFakeCore() {
           });
         }
         return snapshotFor(input.itemId);
+      },
+      "ReaderCore.saveNote": async (input: SaveNoteInput): Promise<Note> => {
+        if (input.noteId) {
+          const index = noteRows.findIndex((note) => note.id === input.noteId);
+          const current = noteRows[index];
+          if (!current || input.expectedRevision !== current.revision) {
+            throw new Error(
+              `conflict: note revision ${input.expectedRevision} != ${current?.revision}`,
+            );
+          }
+          const next = {
+            ...current,
+            title: input.title,
+            markdown: input.markdown,
+            revision: current.revision + 1,
+            updatedAtMs: current.updatedAtMs + 1,
+          };
+          noteRows[index] = next;
+          return next;
+        }
+        const now = 1700000002000 + noteSerial;
+        noteSerial += 1;
+        const note: Note = {
+          id: `note-${noteSerial}`,
+          resourceId: `resource-note-${noteSerial}`,
+          contentId: input.contentId,
+          title: input.title,
+          markdown: input.markdown,
+          revision: 1,
+          createdAtMs: now,
+          updatedAtMs: now,
+        };
+        noteRows = [note, ...noteRows];
+        return note;
+      },
+      "ReaderCore.notesSnapshot": async (contentId: string): Promise<NotesSnapshot> => ({
+        ...notesNow(),
+        notes: noteRows.filter((note) => note.contentId === contentId),
+        links: noteLinks.filter((link) =>
+          noteRows.some(
+            (note) => note.id === link.noteId && note.contentId === contentId,
+          ),
+        ),
+      }),
+      "ReaderCore.linkNoteToPassage": async (
+        input: LinkNoteInput,
+      ): Promise<NotesSnapshot> => {
+        const note = noteRows.find((candidate) => candidate.id === input.noteId);
+        if (!note) throw new Error("not_found: note");
+        const block = input.blockId === block0.id ? block0 : block1;
+        const quote = runes(block.text)
+          .slice(
+            input.startRune - block.startRune,
+            input.endRune - block.startRune,
+          )
+          .join("");
+        if (
+          !noteLinks.some(
+            (link) =>
+              link.noteId === input.noteId &&
+              link.blockId === input.blockId &&
+              link.startRune === input.startRune &&
+              link.endRune === input.endRune,
+          )
+        ) {
+          noteLinks.push({
+            noteId: input.noteId,
+            resourceId: `resource-link-${noteLinks.length + 1}`,
+            kind: "passage",
+            contentId: input.itemId,
+            versionId: input.versionId,
+            blockId: input.blockId,
+            quote,
+            startRune: input.startRune,
+            endRune: input.endRune,
+            page: null,
+            createdAtMs: 1700000003000,
+          });
+        }
+        return notesNow();
       },
       "ReaderCore.todaySnapshot": async () => todayNow(),
       "ReaderCore.moveTodayItem": async (itemId: string, delta: number) => {
@@ -760,6 +853,62 @@ test(
       { itemId: "item-1", action: "plan", plannedForMs: null },
     ]);
     expect(byAction("triage")).toEqual([{ itemId: "item-1", action: "triage" }]);
+  },
+  60000,
+);
+
+test(
+  "Notes create, link a passage, edit with revisions and reject stale writes",
+  async () => {
+    const fake = makeFakeCore();
+    const app = await open("./App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      modules: fake.modules,
+    });
+    await waitForText(app, PARA0);
+    await app.keyboard.press("mod+a");
+    await app.press("id:save-selection-button");
+    await waitForPrefix(app, "Selection saved");
+    await app.press("id:saved-selection-0");
+    await waitForPrefix(app, "Showing citation:");
+    await app.press("id:note-from-selection-button");
+    await app.waitFor("id:note-editor");
+    await app.type("label:Note title", "Native note");
+    await app.type("label:Markdown", "First native revision");
+    await app.press("id:note-save-button");
+    await waitForPrefix(app, "Note saved");
+    await waitForText(app, "Native note");
+    expect(hasText(app, "Revision 1 · 1 source link")).toBe(true);
+
+    await app.press("id:note-edit-0");
+    await app.waitFor("id:note-editor");
+    await app.keyboard.press("mod+a");
+    await app.type("label:Note title", "Native note edited");
+    await app.press("id:note-save-button");
+    await waitForPrefix(app, "Note updated");
+    await waitForText(app, "Native note edited");
+    expect(hasText(app, "Revision 2 · 1 source link")).toBe(true);
+
+    await app.press("id:note-edit-0");
+    await fake.modules["reader-core"]["ReaderCore.saveNote"]({
+      noteId: "note-1",
+      contentId: "item-1",
+      title: "External revision",
+      markdown: "Written elsewhere",
+      expectedRevision: 2,
+    });
+    await app.keyboard.press("mod+a");
+    await app.type("label:Note title", "Stale revision");
+    await app.press("id:note-save-button");
+    await waitForPrefix(app, "conflict: note revision 2 != 3");
+    expect(app.layout("id:note-editor")).not.toBeNull();
+    const stored = await fake.modules["reader-core"]["ReaderCore.notesSnapshot"](
+      "item-1",
+    );
+    expect(stored.notes[0].title).toBe("External revision");
+    expect(stored.notes[0].revision).toBe(3);
   },
   60000,
 );

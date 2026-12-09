@@ -14,6 +14,9 @@ const hasText = (app: OpenedApp, text: string): boolean =>
 const waitForPrefix = async (app: OpenedApp, prefix: string): Promise<void> => {
   await app.waitUntil(() => hasPrefix(app, prefix), { timeout: 15000 });
 };
+const waitForText = async (app: OpenedApp, text: string): Promise<void> => {
+  await app.waitUntil(() => hasText(app, text), { timeout: 15000 });
+};
 const requireSeededReader = async (app: OpenedApp): Promise<void> => {
   await app.press("NSH slice one fixture");
   await waitForPrefix(app, "Opened:");
@@ -253,6 +256,41 @@ test(
     await waitForPrefix(app, "Triaged");
   },
   60000,
+);
+
+test(
+  "slice3 Notes create, link, edit and reload from SQLite",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    await app.press("id:saved-selection-0");
+    await waitForPrefix(app, "Showing citation:");
+    await app.press("id:note-from-selection-button");
+    await app.waitFor("id:note-editor");
+    const title = `Native macOS note ${Date.now()}`;
+    await app.type("label:Note title", title);
+    await app.type("label:Markdown", "Persisted native Markdown with a source link.");
+    await app.press("id:note-save-button");
+    await waitForPrefix(app, "Note saved");
+    await waitForText(app, title);
+    expect(hasText(app, "Revision 1 · 1 source link")).toBe(true);
+
+    await app.press("id:note-edit-0");
+    await app.waitFor("id:note-editor");
+    await app.keyboard.press("mod+a");
+    await app.type("label:Note title", `${title} edited`);
+    await app.press("id:note-save-button");
+    await waitForPrefix(app, "Note updated");
+    await waitForText(app, `${title} edited`);
+    expect(hasText(app, "Revision 2 · 1 source link")).toBe(true);
+    await app.screenshot(`${LOG_DIR}/slice3-ui-macos-notes.png`);
+
+    const reopened = await openReal();
+    await requireSeededReader(reopened);
+    await waitForText(reopened, `${title} edited`);
+    expect(hasText(reopened, "Revision 2 · 1 source link")).toBe(true);
+  },
+  90000,
 );
 
 test(

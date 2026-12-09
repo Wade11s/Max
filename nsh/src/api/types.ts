@@ -158,3 +158,47 @@ export type InsightsSnapshot = {
   weeks: InsightWeek[];
   ages: number[];
 };
+
+export type Note = {
+  id: string;
+  resourceId: string;
+  contentId: string;
+  title: string;
+  markdown: string;
+  revision: number;
+  createdAtMs: number;
+  updatedAtMs: number;
+};
+
+export type NoteLink = {
+  noteId: string;
+  resourceId: string;
+  kind: string;
+  contentId: string;
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startRune: number;
+  endRune: number;
+  page: number | null;
+  createdAtMs: number;
+};
+
+export type NotesSnapshot = {
+  notes: Note[];
+  links: NoteLink[];
+  hasMoreNotes: boolean;
+  hasMoreLinks: boolean;
+};
+
+export type SaveNoteInput = {
+  noteId?: string | null;
+  contentId: string;
+  title: string;
+  markdown: string;
+  expectedRevision?: number | null;
+};
+
+export type LinkNoteInput = SelectionInput & {
+  noteId: string;
+};

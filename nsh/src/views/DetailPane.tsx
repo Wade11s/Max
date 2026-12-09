@@ -1,6 +1,7 @@
 import { computed, Scroll, Text, View } from "nsh";
-import type { CitationAnchor, ReaderSnapshot } from "../api/types";
+import type { CitationAnchor, Note, NotesSnapshot, ReaderSnapshot } from "../api/types";
 import { Button } from "../ui/Button";
+import { NotesPanel } from "./NotesPanel";
 
 function sameAnchor(a: CitationAnchor | null, b: CitationAnchor): boolean {
   return (
@@ -80,8 +81,32 @@ export function DetailPane(props: {
   snapshot: () => ReaderSnapshot | null;
   active: () => CitationAnchor | null;
   onActivate: (anchor: CitationAnchor) => void;
+  notes: () => NotesSnapshot | null;
+  notesLoading: () => boolean;
+  notesError: () => string | null;
+  noteEditorOpen: () => boolean;
+  noteEditing: () => Note | null;
+  noteTitle: () => string;
+  noteMarkdown: () => string;
+  noteError: () => string | null;
+  noteBusy: () => boolean;
+  onNoteTitle: (value: string) => void;
+  onNoteMarkdown: (value: string) => void;
+  onSaveNote: () => void;
+  onCancelNote: () => void;
+  onNewNote: (linkSelection: boolean) => void;
+  onEditNote: (note: Note) => void;
+  onLinkNote: (note: Note) => void;
   onClose?: () => void;
 }) {
+  const activePassage = computed(() => {
+    const active = props.active();
+    if (!active) return null;
+    return (
+      props.snapshot()?.passages.find((anchor) => sameAnchor(active, anchor)) ??
+      null
+    );
+  });
   return (
     <Scroll class="flex-1">
       <View class="gap-4 p-4">
@@ -148,6 +173,25 @@ export function DetailPane(props: {
                 testIDPrefix="agent-citation"
                 emptyText="No Agent citations yet."
                 onActivate={props.onActivate}
+              />
+              <NotesPanel
+                snapshot={props.notes}
+                loading={props.notesLoading}
+                error={props.notesError}
+                activePassage={activePassage}
+                onNew={props.onNewNote}
+                onEdit={props.onEditNote}
+                onLink={props.onLinkNote}
+                editorOpen={props.noteEditorOpen}
+                editing={props.noteEditing}
+                title={props.noteTitle}
+                markdown={props.noteMarkdown}
+                editorError={props.noteError}
+                editorBusy={props.noteBusy}
+                onTitle={props.onNoteTitle}
+                onMarkdown={props.onNoteMarkdown}
+                onSave={props.onSaveNote}
+                onCancel={props.onCancelNote}
               />
             </View>
           )}

@@ -101,6 +101,7 @@ branded_id!(BlockId, "tb_");
 branded_id!(ResourceId, "rs_");
 branded_id!(TaskId, "tk_");
 branded_id!(EventId, "ev_");
+branded_id!(NoteId, "nt_");
 
 pub fn new_id(prefix: &str) -> Result<String> {
     const ALPHABET: &[u8] = b"0123456789abcdefghjkmnpqrstvwxyz";
@@ -189,6 +190,56 @@ impl BlockKind {
             other => Err(CoreError::store(format!("unknown block kind {other:?}"))),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Note {
+    pub id: String,
+    pub resource_id: String,
+    pub content_id: String,
+    pub title: String,
+    pub markdown: String,
+    pub revision: i64,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NoteLink {
+    pub note_id: String,
+    pub resource_id: String,
+    pub kind: String,
+    pub content_id: String,
+    pub version_id: String,
+    pub block_id: String,
+    pub quote: String,
+    pub start_rune: i64,
+    pub end_rune: i64,
+    pub page: Option<i64>,
+    pub created_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NotesSnapshot {
+    pub notes: Vec<Note>,
+    pub links: Vec<NoteLink>,
+    pub has_more_notes: bool,
+    pub has_more_links: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SaveNoteInput {
+    pub note_id: Option<String>,
+    pub content_id: String,
+    pub title: String,
+    pub markdown: String,
+    pub expected_revision: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct LinkNoteInput {
+    pub note_id: String,
+    pub selection: SelectionInput,
 }
 
 #[derive(Debug, Clone, PartialEq)]
