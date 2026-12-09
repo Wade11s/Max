@@ -1,0 +1,40 @@
+
+>>> 01-diff-check
+
+>>> 02-gofmt
+
+>>> 03-go-vet
+
+>>> 04-go-test
+
+>>> 05-frontend-typecheck
+
+>>> 06-frontend-test
+
+>>> 07-python-verifier
+
+>>> 08-python-comparator
+
+>>> 09-python-compile
+
+>>> 10-cargo-fmt
+
+>>> 10-cargo-fmt
+
+>>> 11-cargo-check
+
+>>> 12-cargo-test
+
+>>> 13-boundary
+
+>>> 13-boundary
+
+>>> 14-nsh-check
+
+>>> 15-nsh-build
+
+>>> 16-nsh-test
+
+>>> 17-macos
+
+ALL PRE-COMMIT CHECKS PASSED

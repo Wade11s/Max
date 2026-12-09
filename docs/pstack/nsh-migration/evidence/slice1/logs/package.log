@@ -1,0 +1,4 @@
+✓ built the Rust crate reader-core (705ms)
+✓ built App.tsx (19.2 KB js, 27.1 KB bytecode, 49ms)
+✓ built the release runner for macOS (8m 44s)
+✓ packaged /Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/apps/slice1/Max Reader.app (411ms)

@@ -1,0 +1,48 @@
+{
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "schemaVersion": 5,
+  "items": [
+    {
+      "id": "ci_kcmrq3g6vweh058an8srd2n5z9",
+      "currentVersionId": "cv_edgsq4a79447fe1x0my40aryqn",
+      "title": "NSH slice one fixture"
+    }
+  ],
+  "versions": [
+    {
+      "id": "cv_edgsq4a79447fe1x0my40aryqn",
+      "itemId": "ci_kcmrq3g6vweh058an8srd2n5z9",
+      "ordinal": 1,
+      "state": "succeeded",
+      "normalizedHash": "78b64d77225b3b1d295576366bc5a6082e3214b5ce1b75fc3f91f07131539cff"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "tb_e23r7pezh3nnyxvzv12v0bkdxp",
+      "versionId": "cv_edgsq4a79447fe1x0my40aryqn",
+      "ordinal": 0,
+      "startRune": 0,
+      "endRune": 57,
+      "kind": "paragraph"
+    },
+    {
+      "id": "tb_y8e9453xhpb38cxrrzpkyv4jn1",
+      "versionId": "cv_edgsq4a79447fe1x0my40aryqn",
+      "ordinal": 1,
+      "startRune": 59,
+      "endRune": 318,
+      "kind": "paragraph"
+    }
+  ],
+  "agentCitations": [
+    {
+      "versionId": "cv_edgsq4a79447fe1x0my40aryqn",
+      "blockId": "tb_e23r7pezh3nnyxvzv12v0bkdxp",
+      "quote": "citation target",
+      "startRune": 35,
+      "endRune": 50
+    }
+  ]
+}

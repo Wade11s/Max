@@ -1,0 +1,13 @@
+$ vitest run
+
+ RUN  v5.1.2 /Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/frontend
+
+Not implemented: Window's scrollTo() method
+
+ Test Files  16 passed (16)
+      Tests  62 passed (62)
+   Start at  04:07:23
+   Duration  1.62s (environment 65%, tests 22%, import 10%, transform 3%, worker 1%)
+
+    Isolate  16 workers spawned · ~468ms startup each (spawn + environment, per file)
+             at least ~602ms faster with isolate: false — reuses workers across files instead of one per file

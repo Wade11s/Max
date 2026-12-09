@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "reader-core",
+      "version": "0.1.0",
+      "path": "ext/reader-core",
+      "module": "reader-core"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+✓ built the Rust crate reader-core (198ms)
+✓ built the development host for macOS (314ms)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+✓ .macos/App.macos.test.tsx › pointer drag selects in the reader surface and saves the selection (6.1s)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+✓ .macos/App.macos.test.tsx › keyboard select-all crosses blocks and saves both paragraphs (1.6s)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+✓ .macos/App.macos.test.tsx › Agent citation activation paints exactly its range and reveals its block (2.2s)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+✓ .macos/App.macos.test.tsx › capture dialog: Escape closes it and focus returns to the Capture button (2.8s)
+warn macos: Tokens(Tokens is not supported on this platform and is ignored
+✓ .macos/App.macos.test.tsx › three-pane layout, overlay below 1120, and accessibility roles (1.8s)
+✓ 5 tests: 5 passed, 0 failed (14.9s)

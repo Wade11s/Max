@@ -1,0 +1,143 @@
+import { computed, Scroll, Text, View } from "nsh";
+import type { CitationAnchor, ReaderSnapshot } from "../api/types";
+import { Button } from "../ui/Button";
+
+function sameAnchor(a: CitationAnchor | null, b: CitationAnchor): boolean {
+  return (
+    !!a &&
+    a.blockId === b.blockId &&
+    a.startRune === b.startRune &&
+    a.endRune === b.endRune
+  );
+}
+
+function AnchorButton(props: {
+  anchor: () => CitationAnchor;
+  active: () => CitationAnchor | null;
+  label: string;
+  testID: string;
+  onActivate: (anchor: CitationAnchor) => void;
+}) {
+  const selected = computed(() => sameAnchor(props.active(), props.anchor()));
+  return (
+    <Button
+      variant="ghost"
+      selected={selected()}
+      testID={props.testID}
+      accessibilityLabel={`${props.label}: ${props.anchor().quote}`}
+      onPress={() => props.onActivate(props.anchor())}
+      class="w-full items-start justify-start px-2 py-2"
+    >
+      <Text
+        class={`text-left text-sm ${selected() ? "text-secondary-foreground" : "text-foreground"}`}
+      >
+        {props.anchor().quote}
+      </Text>
+    </Button>
+  );
+}
+
+function AnchorSection(props: {
+  title: string;
+  anchors: () => CitationAnchor[];
+  active: () => CitationAnchor | null;
+  label: string;
+  testIDPrefix: string;
+  emptyText: string;
+  onActivate: (anchor: CitationAnchor) => void;
+}) {
+  return (
+    <View class="gap-1">
+      <Text role="header" class="text-sm font-semibold text-foreground">
+        {props.title}
+      </Text>
+      <If
+        when={props.anchors().length > 0}
+        else={<Text class="text-sm text-muted-foreground">{props.emptyText}</Text>}
+      >
+        <Each
+          of={props.anchors()}
+          key={(anchor, index) =>
+            `${anchor.blockId}:${anchor.startRune}-${anchor.endRune}:${index}`
+          }
+        >
+          {(anchor, index) => (
+            <AnchorButton
+              anchor={anchor}
+              active={props.active}
+              label={props.label}
+              testID={`${props.testIDPrefix}-${index()}`}
+              onActivate={props.onActivate}
+            />
+          )}
+        </Each>
+      </If>
+    </View>
+  );
+}
+
+export function DetailPane(props: {
+  snapshot: () => ReaderSnapshot | null;
+  active: () => CitationAnchor | null;
+  onActivate: (anchor: CitationAnchor) => void;
+  onClose?: () => void;
+}) {
+  return (
+    <Scroll class="flex-1">
+      <View class="gap-4 p-4">
+        <View class="flex-row items-center justify-between gap-2">
+          <Text role="header" class="text-base font-semibold text-foreground">
+            Details
+          </Text>
+          <If when={props.onClose}>
+            <Button
+              variant="ghost"
+              size="sm"
+              testID="close-details-button"
+              accessibilityLabel="Close details"
+              onPress={() => props.onClose?.()}
+            >
+              <Text class="text-foreground">Close details</Text>
+            </Button>
+          </If>
+        </View>
+
+        <If when={props.snapshot()}>
+          {(snapshot) => (
+            <View class="gap-4">
+              <View class="gap-1">
+                <Text class="text-base font-semibold text-foreground">
+                  {snapshot().item.title}
+                </Text>
+                <Text class="text-xs text-muted-foreground">
+                  {snapshot().item.canonicalUrl}
+                </Text>
+                <Text class="text-xs text-muted-foreground">
+                  {`${snapshot().item.contentType} · Version ${snapshot().ordinal}`}
+                </Text>
+              </View>
+              <AnchorSection
+                title="Saved selections"
+                anchors={() => snapshot().passages}
+                active={props.active}
+                label="Show saved selection"
+                testIDPrefix="saved-selection"
+                emptyText="No saved selections yet."
+                onActivate={props.onActivate}
+              />
+              <AnchorSection
+                title="Agent citations"
+                anchors={() => snapshot().agentCitations}
+                active={props.active}
+                label="Show Agent citation"
+                testIDPrefix="agent-citation"
+                emptyText="No Agent citations yet."
+                onActivate={props.onActivate}
+              />
+            </View>
+          )}
+        </If>
+      </View>
+    </Scroll>
+  );
+}

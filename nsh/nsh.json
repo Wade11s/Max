@@ -1,0 +1,26 @@
+{
+  "name": "Max Reader",
+  "id": "com.max.reader",
+  "version": "0.1.0",
+  "build": 1,
+  "dataDir": "${homeDir}/Library/Application Support/Max Reader",
+  "capabilities": {
+    "application": true,
+    "windows": true,
+    "process": {
+      "env": ["MAX_READER_DATA_DIR", "MAX_READER_FIXTURE_URL"]
+    },
+    "network": {
+      "hosts": ["*"]
+    },
+    "fs": {
+      "read": ["${homeDir}/Library/Application Support/Max Reader"],
+      "write": ["${homeDir}/Library/Application Support/Max Reader"]
+    }
+  },
+  "dependencies": {
+    "reader-core": {
+      "path": "ext/reader-core"
+    }
+  }
+}

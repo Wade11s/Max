@@ -9,6 +9,7 @@ dist/
 frontend/dist/*
 !frontend/dist/.gitkeep
 bin/
+!nsh/ext/reader-core/src/bin/
 *.sock
 __pycache__/
 *.pyc
@@ -16,3 +17,6 @@ __pycache__/
 .agents/skills/pstack-*
 .mygo/
 build/
+.nsh/
+target/
+.runtime/

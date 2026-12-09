@@ -22,18 +22,20 @@ Ranges are half-open Unicode scalar-value offsets. A citation is valid only agai
 
 Rust owns every durable value and all projection results. TSX owns route, selected item, pane presentation, drafts, focus, scroll offsets, hover and one-shot toasts. TSX never writes back a cached domain record. Commands return a revision and typed invalidations; views reread bounded snapshots.
 
+The app reads `process.env.MAX_READER_DATA_DIR ?? process.dataDir` and fails visibly when neither exists. NSH 0.8.1 resolves `${homeDir}` in `nsh.json` and the capability roots through `HOME`. Every verification launch therefore sets `HOME` to a fresh scratch home and `MAX_READER_DATA_DIR` to `$HOME/Library/Application Support/Max Reader`. The real home and real database are never valid test targets.
+
 ## Production layout
 
-- `nsh.json`: mixed manifest, capabilities and the legacy-compatible data location.
-- `App.tsx`: mounts the native shell.
-- `src/`: TSX shell, views, controls and typed bridge client.
-- `ext/reader-core/`: native module, domain, store, blobs, ingest and projections.
-- `*.test.tsx`: headless and real-macOS journeys.
+- `nsh/nsh.json`: mixed manifest, capabilities and the legacy-compatible data location.
+- `nsh/App.tsx`: mounts the native shell.
+- `nsh/src/`: TSX shell, views, controls and typed bridge client.
+- `nsh/ext/reader-core/`: native module, domain, store, blobs, ingest and projections.
+- `nsh/*.test.tsx` and `nsh/.macos/`: headless and real-macOS journeys.
 - `tools/verify/boundary_check.sh`: rejects framework imports outside the native-module boundary.
 - `tools/verify/nsh_slice1.py`: isolated packaged-app evidence, normalized SQLite facts, screenshots and cleanup.
 - `docs/pstack/nsh-migration/evidence/slice1/`: license-safe evidence and reports.
 
-Only `bridge` and the crate root may import `nsh_core`. Domain, store, ingest and projections remain ordinary Rust and testable without an engine. All external data is parsed into branded identifiers and typed commands at the boundary.
+Only `bridge` and the crate root may import `nsh_core`. Domain, store, ingest and projections remain ordinary Rust and testable without an engine. All external data is parsed into branded identifiers and typed commands at the boundary. The app lives under `nsh/` so NSH test discovery never collects the legacy React suite.
 
 ## Slice 1 behavior
 
