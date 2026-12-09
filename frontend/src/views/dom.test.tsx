@@ -353,7 +353,7 @@ describe("real DOM regressions", () => {
   it("marks the exact cited quote inside its block", () => {
     render(
       <ReaderView
-        reader={{ item, blocks: [{ id: "tb_1", anchor: "html-0000", startChar: 0, endChar: 49, text: "The harbor opened at dawn. The ferry left at six." }], hasMore: false }}
+        reader={{ item, blocks: [{ id: "tb_1", anchor: "html-0000", startChar: 0, endChar: 49, text: "The harbor opened at dawn. The ferry left at six.", kind: "paragraph" }], hasMore: false }}
         loading={false}
         busy={false}
         onBack={() => {}}

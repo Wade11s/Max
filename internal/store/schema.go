@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-const schemaVersion = 4
+const schemaVersion = 5
 
 type migration struct {
 	version int
@@ -448,6 +448,13 @@ var migrations = []migration{
 				UNIQUE (task_id, tag_id)
 			)`),
 			stmt(`CREATE INDEX tag_delete_proposals_open ON tag_delete_proposals(resolved_at_ms, created_at_ms DESC)`),
+		},
+	},
+	{
+		// Existing blocks were flattened to plain text before this column existed.
+		version: 5,
+		stmts: []Stmt{
+			stmt(`ALTER TABLE text_blocks ADD COLUMN kind TEXT NOT NULL DEFAULT 'paragraph' CHECK (kind IN ('paragraph','heading','quote','code','list_item'))`),
 		},
 	},
 }

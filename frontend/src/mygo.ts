@@ -100,6 +100,7 @@ export interface Block {
   startChar: number;
   endChar: number;
   text: string;
+  kind: string;
 }
 
 export interface CaptureResult {

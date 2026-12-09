@@ -97,6 +97,7 @@ type Block struct {
 	StartChar int    `json:"startChar"`
 	EndChar   int    `json:"endChar"`
 	Text      string `json:"text"`
+	Kind      string `json:"kind"`
 }
 
 type ReaderPage struct {
@@ -187,7 +188,7 @@ func (s *Service) ReadItem(ctx context.Context, id, cursor string) (ReaderPage, 
 			text = view.BlockText[i]
 		}
 		out.Blocks[i] = Block{ID: string(block.ID), Anchor: block.Anchor, Page: block.Page,
-			StartChar: block.StartChar, EndChar: block.EndChar, Text: text}
+			StartChar: block.StartChar, EndChar: block.EndChar, Text: text, Kind: string(block.Kind)}
 	}
 	out.NextCursor = view.Page.NextCursor
 	out.HasMore = view.Page.HasMore

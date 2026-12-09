@@ -237,6 +237,27 @@ func (v *ContentVersion) Fail(code, message string, now time.Time) error {
 	return nil
 }
 
+// BlockKind is the semantic role of one normalized block. It changes rendering,
+// never the stored text or its rune offsets, so citations keep their identity.
+type BlockKind string
+
+const (
+	BlockParagraph BlockKind = "paragraph"
+	BlockHeading   BlockKind = "heading"
+	BlockQuote     BlockKind = "quote"
+	BlockCode      BlockKind = "code"
+	BlockListItem  BlockKind = "list_item"
+)
+
+func (k BlockKind) Valid() bool {
+	switch k {
+	case BlockParagraph, BlockHeading, BlockQuote, BlockCode, BlockListItem:
+		return true
+	default:
+		return false
+	}
+}
+
 // TextBlock locates a normalized passage in a version. Character offsets are
 // rune indexes into the normalized text. Page is zero when extraction has none.
 type TextBlock struct {
@@ -248,6 +269,7 @@ type TextBlock struct {
 	EndChar   int
 	Page      int
 	Anchor    string
+	Kind      BlockKind
 }
 
 func (b TextBlock) Validate() error {
@@ -265,6 +287,13 @@ func (b TextBlock) Validate() error {
 	}
 	if b.Anchor == "" {
 		return invalidf("text block anchor is empty")
+	}
+	kind := b.Kind
+	if kind == "" {
+		kind = BlockParagraph
+	}
+	if !kind.Valid() {
+		return invalidf("text block kind %q", b.Kind)
 	}
 	return nil
 }

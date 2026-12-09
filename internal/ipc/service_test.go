@@ -167,7 +167,7 @@ func TestReaderPageMapsBlockText(t *testing.T) {
 		Item: view,
 		Blocks: []domain.TextBlock{{
 			ID: "tb_1", VersionID: "cv_1", ContentID: "ci_1", Index: 0, StartChar: 0, EndChar: 7,
-			Page: 3, Anchor: "pdf-0000-abcd",
+			Page: 3, Anchor: "pdf-0000-abcd", Kind: domain.BlockQuote,
 		}},
 		BlockText: []string{"A quote"},
 		Page:      store.PageInfo{HasMore: true, NextCursor: "next"},
@@ -178,7 +178,7 @@ func TestReaderPageMapsBlockText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Blocks) != 1 || page.Blocks[0].Text != "A quote" || page.Blocks[0].Page != 3 {
+	if len(page.Blocks) != 1 || page.Blocks[0].Text != "A quote" || page.Blocks[0].Page != 3 || page.Blocks[0].Kind != "quote" {
 		t.Fatalf("blocks = %+v", page.Blocks)
 	}
 	if page.Item.ID != "ci_1" || !page.HasMore || page.NextCursor != "next" {

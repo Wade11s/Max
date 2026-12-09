@@ -848,6 +848,7 @@ func domainBlocks(version domain.ContentVersion, doc ingest.Document) ([]domain.
 			EndChar:   block.EndChar,
 			Page:      block.Page,
 			Anchor:    block.Anchor,
+			Kind:      domain.BlockKind(block.Kind),
 		}
 		blocks = append(blocks, mapped)
 		chunks = append(chunks, domain.BuildChunks(mapped, block.Text)...)

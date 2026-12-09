@@ -124,6 +124,23 @@ func TestBuildDocumentOffsets(t *testing.T) {
 	if blocks[1].Page != 2 || !strings.HasPrefix(blocks[1].Anchor, "pdf-0001-") {
 		t.Fatalf("block = %+v", blocks[1])
 	}
+	for i, b := range blocks {
+		if b.Kind != domain.BlockParagraph {
+			t.Fatalf("plain block %d kind = %q", i, b.Kind)
+		}
+	}
+}
+
+func TestDocumentKindsKeepExactTextAndOffsets(t *testing.T) {
+	text, blocks := BuildDocument([]Paragraph{{Text: "# Heading", Kind: domain.BlockHeading}, {Text: "> Quote", Kind: domain.BlockQuote}, {Text: "- item", Kind: domain.BlockListItem}, {Text: "```go\nfmt.Println(1)\n```", Kind: domain.BlockCode}, {Text: "ordinary"}}, "html")
+	for i, want := range []domain.BlockKind{domain.BlockHeading, domain.BlockQuote, domain.BlockListItem, domain.BlockCode, domain.BlockParagraph} {
+		if blocks[i].Kind != want {
+			t.Fatalf("block %d kind = %q", i, blocks[i].Kind)
+		}
+		if got := string([]rune(text)[blocks[i].StartChar:blocks[i].EndChar]); got != blocks[i].Text {
+			t.Fatalf("block %d text = %q", i, got)
+		}
+	}
 }
 
 func TestCheckQuality(t *testing.T) {

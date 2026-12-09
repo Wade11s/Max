@@ -5,6 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/Wade11s/Max/internal/domain"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -59,6 +60,7 @@ func Sanitize(raw string) string {
 type Paragraph struct {
 	Text string
 	Page int
+	Kind domain.BlockKind
 }
 
 // SplitParagraphs splits normalized text on blank lines. A paragraph that is
@@ -71,7 +73,19 @@ func SplitParagraphs(text string) []Paragraph {
 		if block == "" {
 			continue
 		}
-		out = append(out, Paragraph{Text: block})
+		kind := domain.BlockParagraph
+		// A normalizer keeps paragraph text intact. Only the source's explicit
+		// markers carry a kind; ordinary prose must remain a paragraph.
+		if strings.HasPrefix(block, "> ") {
+			kind = domain.BlockQuote
+		} else if strings.HasPrefix(block, "```") {
+			kind = domain.BlockCode
+		} else if strings.HasPrefix(block, "# ") {
+			kind = domain.BlockHeading
+		} else if strings.HasPrefix(block, "- ") {
+			kind = domain.BlockListItem
+		}
+		out = append(out, Paragraph{Text: block, Kind: kind})
 	}
 	return out
 }
@@ -83,6 +97,9 @@ func BuildDocument(paragraphs []Paragraph, anchorPrefix string) (string, []Block
 	blocks := make([]Block, 0, len(paragraphs))
 	offset := 0
 	for _, paragraph := range paragraphs {
+		if paragraph.Kind == "" {
+			paragraph.Kind = domain.BlockParagraph
+		}
 		text.WriteString(paragraph.Text)
 		runes := utf8.RuneCountInString(paragraph.Text)
 		index := len(blocks)
@@ -93,6 +110,7 @@ func BuildDocument(paragraphs []Paragraph, anchorPrefix string) (string, []Block
 			Page:      paragraph.Page,
 			Anchor:    anchor(anchorPrefix, index, paragraph.Text),
 			Text:      paragraph.Text,
+			Kind:      paragraph.Kind,
 		})
 		offset += runes
 		text.WriteString("\n\n")

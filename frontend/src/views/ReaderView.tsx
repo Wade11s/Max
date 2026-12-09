@@ -356,14 +356,56 @@ export function ReaderView({
                     Page {block.page}
                   </p>
                 )}
-                <p
-                  data-block-id={block.id}
-                  data-block-start={block.startChar}
-                  data-block-end={block.endChar}
-                  data-cited={citedBlock === block.id ? "true" : undefined}
-                >
-                  {citedText(block.text, block.startChar, citedBlock === block.id ? focusRange : null)}
-                </p>
+                {block.kind === "heading" ? (
+                  <h2
+                    className="reader-heading"
+                    data-block-id={block.id}
+                    data-block-start={block.startChar}
+                    data-block-end={block.endChar}
+                    data-cited={citedBlock === block.id ? "true" : undefined}
+                  >
+                    {citedText(block.text, block.startChar, citedBlock === block.id ? focusRange : null)}
+                  </h2>
+                ) : block.kind === "quote" ? (
+                  <blockquote
+                    className="reader-quote"
+                    data-block-id={block.id}
+                    data-block-start={block.startChar}
+                    data-block-end={block.endChar}
+                    data-cited={citedBlock === block.id ? "true" : undefined}
+                  >
+                    {citedText(block.text, block.startChar, citedBlock === block.id ? focusRange : null)}
+                  </blockquote>
+                ) : block.kind === "code" ? (
+                  <pre
+                    className="reader-code"
+                    data-block-id={block.id}
+                    data-block-start={block.startChar}
+                    data-block-end={block.endChar}
+                    data-cited={citedBlock === block.id ? "true" : undefined}
+                  >
+                    {citedText(block.text, block.startChar, citedBlock === block.id ? focusRange : null)}
+                  </pre>
+                ) : block.kind === "list_item" ? (
+                  <li
+                    className="reader-list-item"
+                    data-block-id={block.id}
+                    data-block-start={block.startChar}
+                    data-block-end={block.endChar}
+                    data-cited={citedBlock === block.id ? "true" : undefined}
+                  >
+                    {citedText(block.text, block.startChar, citedBlock === block.id ? focusRange : null)}
+                  </li>
+                ) : (
+                  <p
+                    data-block-id={block.id}
+                    data-block-start={block.startChar}
+                    data-block-end={block.endChar}
+                    data-cited={citedBlock === block.id ? "true" : undefined}
+                  >
+                    {citedText(block.text, block.startChar, citedBlock === block.id ? focusRange : null)}
+                  </p>
+                )}
               </div>
             );
           })}

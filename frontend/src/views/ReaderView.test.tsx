@@ -30,6 +30,11 @@ function page(blocks: ReaderPage["blocks"]): ReaderPage {
   return { item, blocks, hasMore: false };
 }
 
+// Fixtures written before D1 keep the paragraph behavior of legacy blocks.
+function legacyBlock(block: Omit<ReaderPage["blocks"][number], "kind">): ReaderPage["blocks"][number] {
+  return { ...block, kind: "paragraph" };
+}
+
 function render(reader: ReaderPage) {
   return renderToStaticMarkup(
     <ReaderView
@@ -119,7 +124,7 @@ function render(reader: ReaderPage) {
 
 describe("ReaderView", () => {
   it("does not render a page marker for HTML blocks", () => {
-    const html = render(page([{ id: "tb_1", anchor: "html-0000", startChar: 0, endChar: 14, text: "One paragraph." }]));
+    const html = render(page([legacyBlock({ id: "tb_1", anchor: "html-0000", startChar: 0, endChar: 14, text: "One paragraph." })]));
     expect(html).toContain("One paragraph.");
     expect(html).not.toContain("Page ");
     expect(html).not.toContain(">0<");
@@ -128,13 +133,26 @@ describe("ReaderView", () => {
   it("renders one marker per PDF page", () => {
     const html = render(
       page([
-        { id: "tb_1", anchor: "pdf-0000", page: 3, startChar: 0, endChar: 15, text: "First PDF page." },
-        { id: "tb_2", anchor: "pdf-0001", page: 3, startChar: 15, endChar: 32, text: "Still page three." },
-        { id: "tb_3", anchor: "pdf-0002", page: 4, startChar: 32, endChar: 42, text: "Next page." },
+        legacyBlock({ id: "tb_1", anchor: "pdf-0000", page: 3, startChar: 0, endChar: 15, text: "First PDF page." }),
+        legacyBlock({ id: "tb_2", anchor: "pdf-0001", page: 3, startChar: 15, endChar: 32, text: "Still page three." }),
+        legacyBlock({ id: "tb_3", anchor: "pdf-0002", page: 4, startChar: 32, endChar: 42, text: "Next page." }),
       ]),
     );
     expect(html.match(/>Page 3</g)).toHaveLength(1);
     expect(html).toContain("Page 4");
+  });
+
+  it("renders semantic block kinds with the same text and citation handles", () => {
+    const html = render(page([
+      { id: "h", anchor: "h", startChar: 0, endChar: 8, text: "A heading", kind: "heading" },
+      { id: "q", anchor: "q", startChar: 9, endChar: 17, text: "A quote", kind: "quote" },
+      { id: "c", anchor: "c", startChar: 18, endChar: 25, text: "code();", kind: "code" },
+      { id: "l", anchor: "l", startChar: 26, endChar: 32, text: "A item", kind: "list_item" },
+    ]));
+    expect(html).toContain("<h2 class=\"reader-heading\" data-block-id=\"h\"");
+    expect(html).toContain("<blockquote class=\"reader-quote\" data-block-id=\"q\"");
+    expect(html).toContain("<pre class=\"reader-code\" data-block-id=\"c\"");
+    expect(html).toContain("<li class=\"reader-list-item\" data-block-id=\"l\"");
   });
 
   it("shows extraction failure without body text", () => {

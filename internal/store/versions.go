@@ -340,11 +340,15 @@ func (s *Store) FinalizeVersion(ctx context.Context, input FinalizeVersionInput)
 			if block.Page > 0 {
 				page = int64(block.Page)
 			}
+			kind := block.Kind
+			if kind == "" {
+				kind = domain.BlockParagraph
+			}
 			stmts = append(stmts, Stmt{
-				SQL: `INSERT INTO text_blocks(block_id, version_id, content_id, block_index, start_char, end_char, page, anchor)
-					VALUES (?,?,?,?,?,?,?,?)`,
+				SQL: `INSERT INTO text_blocks(block_id, version_id, content_id, block_index, start_char, end_char, page, anchor, kind)
+					VALUES (?,?,?,?,?,?,?,?,?)`,
 				Args: []any{string(block.ID), string(block.VersionID), string(block.ContentID),
-					int64(block.Index), int64(block.StartChar), int64(block.EndChar), page, block.Anchor},
+					int64(block.Index), int64(block.StartChar), int64(block.EndChar), page, block.Anchor, string(kind)},
 			})
 		}
 		for _, chunk := range input.Chunks {
@@ -410,7 +414,7 @@ func (s *Store) FailVersion(ctx context.Context, input FailVersionInput) error {
 	return err
 }
 
-const blockColumns = `block_id, version_id, content_id, block_index, start_char, end_char, page, anchor`
+const blockColumns = `block_id, version_id, content_id, block_index, start_char, end_char, page, anchor, kind`
 
 type BlockPage struct {
 	Blocks []domain.TextBlock
@@ -517,6 +521,10 @@ func scanBlock(row Row) (domain.TextBlock, error) {
 	if err != nil {
 		return domain.TextBlock{}, err
 	}
+	kind, err := row.String(8)
+	if err != nil {
+		return domain.TextBlock{}, err
+	}
 	block := domain.TextBlock{
 		ID:        domain.BlockID(id),
 		VersionID: domain.VersionID(version),
@@ -526,6 +534,7 @@ func scanBlock(row Row) (domain.TextBlock, error) {
 		EndChar:   int(end),
 		Page:      page,
 		Anchor:    anchor,
+		Kind:      domain.BlockKind(kind),
 	}
 	if err := block.Validate(); err != nil {
 		return domain.TextBlock{}, fmt.Errorf("%w: %v", ErrCorrupt, err)

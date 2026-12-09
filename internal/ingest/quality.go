@@ -19,6 +19,7 @@ type Block struct {
 	Page      int
 	Anchor    string
 	Text      string
+	Kind      domain.BlockKind
 }
 
 // Failure is an extraction outcome with a stable code the UI can render.

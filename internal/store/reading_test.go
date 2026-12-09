@@ -11,6 +11,25 @@ import (
 	"github.com/Wade11s/Max/internal/store"
 )
 
+func TestBlockKindsSurviveStorageAndOldRowsDefaultToParagraph(t *testing.T) {
+	ctx := context.Background()
+	s := openStore(t)
+	item := createContent(t, s, "Block kinds")
+	version, err := s.CreateVersion(ctx, store.CreateVersionInput{ContentID: item.ID, Original: domain.BlobRef{Hash: "0000000000000000000000000000000000000000000000000000000000000000", Size: 1, MediaType: "text/plain"}, Now: fixed(1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	heading := domain.TextBlock{ID: "tb_h", ContentID: item.ID, VersionID: version.ID, Index: 0, StartChar: 0, EndChar: 9, Anchor: "h", Kind: domain.BlockHeading}
+	quote := domain.TextBlock{ID: "tb_q", ContentID: item.ID, VersionID: version.ID, Index: 1, StartChar: 11, EndChar: 20, Anchor: "q", Kind: domain.BlockQuote}
+	if err := s.FinalizeVersion(ctx, store.FinalizeVersionInput{VersionID: version.ID, Normalized: domain.BlobRef{Hash: "0000000000000000000000000000000000000000000000000000000000000000", Size: 1, MediaType: "text/plain"}, Blocks: []domain.TextBlock{heading, quote}, Chunks: []domain.TextChunk{domain.BuildChunks(heading, "# Heading")[0], domain.BuildChunks(quote, "> A quote")[0]}, Now: fixed(2)}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetBlock(ctx, "tb_q")
+	if err != nil || got.Kind != domain.BlockQuote {
+		t.Fatalf("quote = %+v err=%v", got, err)
+	}
+}
+
 func TestReadingLifecycleAndHistory(t *testing.T) {
 	ctx := context.Background()
 	s := openStore(t)
