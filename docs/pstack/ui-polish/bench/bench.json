@@ -1,0 +1,115 @@
+{
+ "runs": [
+  {
+   "run": 0,
+   "seeded": 900,
+   "loadMoreClicks": 16,
+   "rows": 510,
+   "scrollHeight": 45858,
+   "frames": 181,
+   "medianFrameMs": 17,
+   "p95FrameMs": 18,
+   "fps": 60.1,
+   "longFrames": 0,
+   "charts": 2,
+   "insightsMs": [
+    64,
+    48,
+    33,
+    51,
+    49
+   ]
+  },
+  {
+   "run": 1,
+   "seeded": 900,
+   "loadMoreClicks": 16,
+   "rows": 510,
+   "scrollHeight": 45858,
+   "frames": 181,
+   "medianFrameMs": 17,
+   "p95FrameMs": 18,
+   "fps": 60.1,
+   "longFrames": 0,
+   "charts": 2,
+   "insightsMs": [
+    61,
+    50,
+    38,
+    37,
+    38
+   ]
+  },
+  {
+   "run": 2,
+   "seeded": 900,
+   "loadMoreClicks": 16,
+   "rows": 510,
+   "scrollHeight": 45858,
+   "frames": 181,
+   "medianFrameMs": 17,
+   "p95FrameMs": 18,
+   "fps": 60.1,
+   "longFrames": 0,
+   "charts": 2,
+   "insightsMs": [
+    64,
+    49,
+    30,
+    48,
+    46
+   ]
+  },
+  {
+   "run": 3,
+   "seeded": 900,
+   "loadMoreClicks": 16,
+   "rows": 510,
+   "scrollHeight": 45858,
+   "frames": 181,
+   "medianFrameMs": 17,
+   "p95FrameMs": 18,
+   "fps": 60.0,
+   "longFrames": 0,
+   "charts": 2,
+   "insightsMs": [
+    64,
+    36,
+    29,
+    45,
+    48
+   ]
+  },
+  {
+   "run": 4,
+   "seeded": 900,
+   "loadMoreClicks": 16,
+   "rows": 510,
+   "scrollHeight": 45858,
+   "frames": 181,
+   "medianFrameMs": 17,
+   "p95FrameMs": 18,
+   "fps": 60.2,
+   "longFrames": 0,
+   "charts": 2,
+   "insightsMs": [
+    50,
+    48,
+    28,
+    45,
+    46
+   ]
+  }
+ ],
+ "fpsMedian": 60.1,
+ "fpsRange": [
+  60.0,
+  60.2
+ ],
+ "p95FrameMsMedian": 18,
+ "insightsMsMedian": 48,
+ "insightsMsRange": [
+  28,
+  64
+ ]
+}
