@@ -15,6 +15,7 @@ import {
   newContentId,
   newEventId,
   newNoteId,
+  newRelationId,
   newResourceId,
   newTagAssignmentId,
   newTagAuditId,
@@ -24,9 +25,11 @@ import {
   newVersionId,
   newRuneRange,
   normalizeTagName,
+  isRelationType,
   nowMs,
   parseContentId,
   parseNoteId,
+  parseRelationId,
   parseTagAssignmentId,
   parseTagId,
   parseTagMergeId,
@@ -44,26 +47,40 @@ import {
   type CreateTagInput,
   type CreateTagOutcome,
   type DeleteTagInput,
+  type DismissRelationInput,
   type Document,
   type InsightsSnapshot,
   type ItemSummary,
   type LibraryStateV1,
   type LinkNoteInput,
+  type ListRelationCitationsInput,
+  type ListRelationDismissalsInput,
+  type ListRelationsInput,
   type ListTagAssignmentsInput,
   type ListTagsInput,
   type MergeTagsInput,
   type MergeTagsOutcome,
+  MAX_RELATION_EVIDENCE_PER_SIDE,
   type Note,
   type NoteLinkRecord,
   type NotesSnapshot,
   type OpenReport,
+  type PinRelationInput,
   type ReaderSnapshot,
   type ReadingAction,
   type ReadingCommandInput,
+  type Relation,
+  type RelationCitationInput,
+  type RelationCitationRecord,
+  type RelationDismissal,
+  type RelationOrigin,
+  type RelationRecord,
   type RenameTagInput,
   type SaveNoteInput,
   type SelectionInput,
   type SelectionOutcome,
+  type SuggestRelationInput,
+  type SuggestRelationOutcome,
   type Tag,
   type TagAssignment,
   type TagAuditAction,
@@ -96,6 +113,7 @@ const MAX_TIMELINE_ACQUISITION_ROWS = 5001;
 const MAX_NOTES = 50;
 const MAX_NOTE_LINKS = 200;
 const MAX_TAG_LIST_READS = 200;
+const MAX_RELATION_LIST_READS = 200;
 const MAX_MERGE_ASSIGNMENTS = 10000;
 const DEFAULT_STALE_DAYS = 30;
 
@@ -111,6 +129,38 @@ function resolveTagOrigin(origin: TagOrigin | undefined): TagOrigin {
     throw CoreError.invalid(`tag origin ${String(origin)} is invalid`);
   }
   return origin;
+}
+
+function resolveRelationOrigin(
+  origin: RelationOrigin | undefined,
+): RelationOrigin {
+  if (origin === undefined) return "human";
+  if (origin !== "human" && origin !== "agent") {
+    throw CoreError.invalid(`relation origin ${String(origin)} is invalid`);
+  }
+  return origin;
+}
+
+type RelationKeyFields = {
+  fromResourceId: string;
+  toResourceId: string;
+  relationType: RelationRecord["relationType"];
+  fromVersionId: string;
+  toVersionId: string;
+};
+
+function relationKeyOf(fields: RelationKeyFields): string {
+  return JSON.stringify([
+    fields.fromResourceId,
+    fields.toResourceId,
+    fields.relationType,
+    fields.fromVersionId,
+    fields.toVersionId,
+  ]);
+}
+
+function compareDesc(a: string, b: string): number {
+  return a < b ? 1 : a > b ? -1 : 0;
 }
 
 type ReadingTransition = (
@@ -2046,6 +2096,414 @@ export class ReaderService {
           (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
       )
       .slice(0, MAX_TAG_LIST_READS)
+      .map((row) => ({ ...row }));
+  }
+
+  private findRelationRecord(
+    state: LibraryStateV1,
+    relationId: string,
+  ): RelationRecord {
+    const relation = state.relations.find((row) => row.id === relationId);
+    if (!relation) throw CoreError.notFound(`relation ${relationId}`);
+    return relation;
+  }
+
+  private relationDismissalForKey(
+    state: LibraryStateV1,
+    key: RelationKeyFields,
+  ): RelationDismissal | undefined {
+    const wanted = relationKeyOf(key);
+    const dismissal = state.relationDismissals.find(
+      (row) => relationKeyOf(row) === wanted,
+    );
+    return dismissal ? { ...dismissal } : undefined;
+  }
+
+  private checkRelationVersionOwnership(
+    state: LibraryStateV1,
+    versionId: string,
+    endpointId: string,
+    side: string,
+  ): void {
+    if (versionId === "") return;
+    const version = this.findVersion(state, versionId);
+    if (version.contentId !== endpointId) {
+      throw CoreError.invalid(
+        `relation ${side} version ${versionId} belongs to ${version.contentId}, not ${endpointId}`,
+      );
+    }
+  }
+
+  private async prepareRelationCitations(
+    state: LibraryStateV1,
+    input: {
+      fromResourceId: string;
+      toResourceId: string;
+      evidence?: string;
+      citations?: RelationCitationInput[];
+    },
+  ): Promise<{
+    evidenceText: string;
+    citations: Omit<RelationCitationRecord, "relationId">[];
+  }> {
+    if (input.citations === undefined) {
+      if (input.evidence === undefined || input.evidence.trim() === "") {
+        throw CoreError.invalid("relation evidence is empty");
+      }
+      return { evidenceText: input.evidence, citations: [] };
+    }
+    if (!Array.isArray(input.citations) || input.citations.length === 0) {
+      throw CoreError.invalid("relation needs evidence citations");
+    }
+    const endpoints: Record<string, string> = {
+      from: input.fromResourceId,
+      to: input.toResourceId,
+    };
+    const counts: Record<string, number> = { from: 0, to: 0 };
+    const prepared: Omit<RelationCitationRecord, "relationId">[] = [];
+    const blobCache = new Map<string, string>();
+    for (const raw of input.citations) {
+      if (!raw || typeof raw !== "object") {
+        throw CoreError.invalid("relation citation is not an object");
+      }
+      const side = raw.side as string;
+      if (side !== "from" && side !== "to") {
+        throw CoreError.invalid(`relation citation side ${side} is invalid`);
+      }
+      counts[side] += 1;
+      if (counts[side] > MAX_RELATION_EVIDENCE_PER_SIDE) {
+        throw CoreError.invalid(
+          `relation ${side} citations exceed ${MAX_RELATION_EVIDENCE_PER_SIDE}`,
+        );
+      }
+      if (typeof raw.versionId !== "string" || typeof raw.blockId !== "string") {
+        throw CoreError.invalid("relation citation version and block must be strings");
+      }
+      parseVersionId(raw.versionId);
+      parseBlockId(raw.blockId);
+      const endpointId = endpoints[side];
+      const version = this.findVersion(state, raw.versionId);
+      if (version.contentId !== endpointId) {
+        throw CoreError.invalid(
+          `relation citation version ${raw.versionId} belongs to ${version.contentId}, not ${endpointId}`,
+        );
+      }
+      if (version.state !== "succeeded") {
+        throw CoreError.conflict(
+          "relation citations require a finalized successful version",
+        );
+      }
+      const block = state.blocks.find((candidate) => candidate.id === raw.blockId);
+      if (!block) throw CoreError.notFound(`block ${raw.blockId}`);
+      if (block.versionId !== raw.versionId || block.contentId !== endpointId) {
+        throw CoreError.invalid(
+          `relation citation block ${raw.blockId} does not belong to its version and endpoint`,
+        );
+      }
+      const range = newRuneRange(raw.startRune, raw.endRune);
+      if (range.start < block.startRune || range.end > block.endRune) {
+        throw CoreError.invalid(
+          `relation citation range ${range.start}..${range.end} is outside block ${block.startRune}..${block.endRune}`,
+        );
+      }
+      const page = raw.page === undefined ? block.page : raw.page;
+      if (page !== block.page) {
+        throw CoreError.invalid(
+          `relation citation page ${String(page)} does not match block page ${String(block.page)}`,
+        );
+      }
+      if (typeof raw.quote !== "string" || raw.quote === "") {
+        throw CoreError.invalid("relation citation quote is empty");
+      }
+      if (runeCount(raw.quote) !== range.end - range.start) {
+        throw CoreError.invalid("relation citation quote does not match its range");
+      }
+      let normalized = blobCache.get(version.id);
+      if (normalized === undefined) {
+        normalized = await this.requireStore().blobText(version.normalizedHash);
+        blobCache.set(version.id, normalized);
+      }
+      const slice = sliceRuneArray(runeArray(normalized), range.start, range.end);
+      if (slice !== raw.quote) {
+        throw CoreError.invalid(
+          "relation citation quote does not match the normalized range",
+        );
+      }
+      prepared.push({
+        side: side as RelationCitationRecord["side"],
+        ordinal: counts[side] - 1,
+        versionId: raw.versionId,
+        blockId: raw.blockId,
+        quote: raw.quote,
+        startRune: range.start,
+        endRune: range.end,
+        page,
+      });
+    }
+    if (counts.from === 0 || counts.to === 0) {
+      throw CoreError.invalid(
+        "relation needs at least one evidence citation on each side",
+      );
+    }
+    const firstFrom = prepared.find((row) => row.side === "from");
+    const firstTo = prepared.find((row) => row.side === "to");
+    if (!firstFrom || !firstTo) {
+      throw CoreError.invalid(
+        "relation needs at least one evidence citation on each side",
+      );
+    }
+    const evidenceText =
+      input.evidence !== undefined
+        ? input.evidence
+        : `From ${input.fromResourceId}: ${firstFrom.quote}\nTo ${input.toResourceId}: ${firstTo.quote}`;
+    return { evidenceText, citations: prepared };
+  }
+
+  async suggestRelation(
+    input: SuggestRelationInput,
+  ): Promise<SuggestRelationOutcome> {
+    this.requireStore();
+    parseContentId(input.fromResourceId);
+    parseContentId(input.toResourceId);
+    if (input.fromResourceId === input.toResourceId) {
+      throw CoreError.invalid(
+        `relation connects ${input.fromResourceId} to itself`,
+      );
+    }
+    if (typeof input.relationType !== "string" || !isRelationType(input.relationType)) {
+      throw CoreError.invalid(`relation type ${String(input.relationType)} is invalid`);
+    }
+    if (typeof input.rationale !== "string" || input.rationale.trim() === "") {
+      throw CoreError.invalid("relation rationale is empty");
+    }
+    const origin = resolveRelationOrigin(input.origin);
+    const fromVersionId = input.fromVersionId ?? "";
+    const toVersionId = input.toVersionId ?? "";
+    if (typeof fromVersionId !== "string" || typeof toVersionId !== "string") {
+      throw CoreError.invalid("relation version ids must be strings");
+    }
+    if (fromVersionId !== "") parseVersionId(fromVersionId);
+    if (toVersionId !== "") parseVersionId(toVersionId);
+    const taskId = input.taskId ?? "";
+    if (typeof taskId !== "string") {
+      throw CoreError.invalid("relation taskId must be a string");
+    }
+    if (input.evidence !== undefined && (typeof input.evidence !== "string" || input.evidence.trim() === "")) {
+      throw CoreError.invalid("relation evidence is empty");
+    }
+    if (input.citations !== undefined && !Array.isArray(input.citations)) {
+      throw CoreError.invalid("relation citations must be an array");
+    }
+    const relationType = input.relationType;
+    const key: RelationKeyFields = {
+      fromResourceId: input.fromResourceId,
+      toResourceId: input.toResourceId,
+      relationType,
+      fromVersionId,
+      toVersionId,
+    };
+    const wantedKey = relationKeyOf(key);
+    return this.enqueue(async () => {
+      const state = this.state();
+      this.findItem(state, input.fromResourceId);
+      this.findItem(state, input.toResourceId);
+      this.checkRelationVersionOwnership(state, fromVersionId, input.fromResourceId, "from");
+      this.checkRelationVersionOwnership(state, toVersionId, input.toResourceId, "to");
+      const existing = state.relations.find(
+        (row) => relationKeyOf(row) === wantedKey,
+      );
+      const dismissal = this.relationDismissalForKey(state, key);
+      if (existing && existing.status !== "dismissed" && dismissal === undefined) {
+        return { relation: { ...existing }, created: false };
+      }
+      if (dismissal !== undefined || (existing && existing.status === "dismissed")) {
+        throw CoreError.conflict(
+          "relation suggestion was dismissed for this version pair",
+        );
+      }
+      const prepared = await this.prepareRelationCitations(state, {
+        fromResourceId: input.fromResourceId,
+        toResourceId: input.toResourceId,
+        evidence: input.evidence,
+        citations: input.citations,
+      });
+      const now = this.clock();
+      let outcome: SuggestRelationOutcome | null = null;
+      await this.requireStore().transact((draft) => {
+        this.findItem(draft, input.fromResourceId);
+        this.findItem(draft, input.toResourceId);
+        this.checkRelationVersionOwnership(draft, fromVersionId, input.fromResourceId, "from");
+        this.checkRelationVersionOwnership(draft, toVersionId, input.toResourceId, "to");
+        const racedDismissal = this.relationDismissalForKey(draft, key);
+        const raced = draft.relations.find(
+          (row) => relationKeyOf(row) === wantedKey,
+        );
+        if (raced && raced.status !== "dismissed" && racedDismissal === undefined) {
+          outcome = { relation: { ...raced }, created: false };
+          return;
+        }
+        if (racedDismissal !== undefined || (raced && raced.status === "dismissed")) {
+          throw CoreError.conflict(
+            "relation suggestion was dismissed for this version pair",
+          );
+        }
+        const relation: RelationRecord = {
+          id: newRelationId(),
+          ...key,
+          rationale: input.rationale,
+          evidence: prepared.evidenceText,
+          origin,
+          status: "suggested",
+          taskId,
+          createdAtMs: now,
+          updatedAtMs: now,
+        };
+        draft.relations.push(relation);
+        for (const citation of prepared.citations) {
+          draft.relationCitations.push({ relationId: relation.id, ...citation });
+        }
+        outcome = { relation: { ...relation }, created: true };
+      });
+      if (!outcome) {
+        throw CoreError.store("suggestRelation transaction produced no relation");
+      }
+      return outcome;
+    });
+  }
+
+  async pinRelation(input: PinRelationInput): Promise<Relation> {
+    this.requireStore();
+    parseRelationId(input.relationId);
+    return this.enqueue(async () => {
+      const current = this.findRelationRecord(this.state(), input.relationId);
+      if (current.status === "pinned") return { ...current };
+      if (current.status === "dismissed") {
+        throw CoreError.conflict(`relation ${current.id} is dismissed`);
+      }
+      const now = this.clock();
+      let pinned: Relation | null = null;
+      await this.requireStore().transact((draft) => {
+        const relation = this.findRelationRecord(draft, input.relationId);
+        if (relation.status === "pinned") {
+          pinned = { ...relation };
+          return;
+        }
+        if (relation.status === "dismissed") {
+          throw CoreError.conflict(`relation ${relation.id} is dismissed`);
+        }
+        relation.status = "pinned";
+        relation.updatedAtMs = now;
+        pinned = { ...relation };
+      });
+      if (!pinned) throw CoreError.store("pinRelation transaction produced no relation");
+      return pinned;
+    });
+  }
+
+  async dismissRelation(input: DismissRelationInput): Promise<RelationDismissal> {
+    this.requireStore();
+    parseRelationId(input.relationId);
+    return this.enqueue(async () => {
+      const current = this.findRelationRecord(this.state(), input.relationId);
+      if (current.status === "dismissed") {
+        const existing = this.relationDismissalForKey(this.state(), current);
+        if (existing) return existing;
+      }
+      const now = this.clock();
+      let dismissal: RelationDismissal | null = null;
+      await this.requireStore().transact((draft) => {
+        const relation = this.findRelationRecord(draft, input.relationId);
+        const key: RelationKeyFields = {
+          fromResourceId: relation.fromResourceId,
+          toResourceId: relation.toResourceId,
+          relationType: relation.relationType,
+          fromVersionId: relation.fromVersionId,
+          toVersionId: relation.toVersionId,
+        };
+        const existing = this.relationDismissalForKey(draft, key);
+        if (existing) {
+          dismissal = existing;
+        } else {
+          const createdDismissal: RelationDismissal = { ...key, dismissedAtMs: now };
+          dismissal = createdDismissal;
+          draft.relationDismissals.push({ ...createdDismissal });
+        }
+        if (relation.status !== "dismissed") {
+          relation.status = "dismissed";
+          relation.updatedAtMs = now;
+        }
+      });
+      if (!dismissal) throw CoreError.store("dismissRelation transaction produced no dismissal");
+      return dismissal;
+    });
+  }
+
+  async getRelation(relationId: string): Promise<Relation> {
+    this.requireStore();
+    parseRelationId(relationId);
+    return { ...this.findRelationRecord(this.state(), relationId) };
+  }
+
+  async listRelations(input: ListRelationsInput): Promise<Relation[]> {
+    this.requireStore();
+    if (typeof input?.resourceId !== "string" || input.resourceId === "") {
+      throw CoreError.invalid("relation resource filter is empty");
+    }
+    parseContentId(input.resourceId);
+    return this.state()
+      .relations.filter(
+        (row) =>
+          row.fromResourceId === input.resourceId ||
+          row.toResourceId === input.resourceId,
+      )
+      .sort(
+        (a, b) =>
+          b.updatedAtMs - a.updatedAtMs || compareDesc(a.id, b.id),
+      )
+      .slice(0, MAX_RELATION_LIST_READS)
+      .map((row) => ({ ...row }));
+  }
+
+  async listRelationCitations(
+    input: ListRelationCitationsInput,
+  ): Promise<RelationCitationRecord[]> {
+    this.requireStore();
+    parseRelationId(input.relationId);
+    return this.state()
+      .relationCitations.filter((row) => row.relationId === input.relationId)
+      .sort(
+        (a, b) =>
+          (a.side < b.side ? -1 : a.side > b.side ? 1 : 0) ||
+          a.ordinal - b.ordinal,
+      )
+      .slice(0, MAX_RELATION_LIST_READS)
+      .map((row) => ({ ...row }));
+  }
+
+  async listRelationDismissals(
+    input: ListRelationDismissalsInput,
+  ): Promise<RelationDismissal[]> {
+    this.requireStore();
+    if (typeof input?.resourceId !== "string" || input.resourceId === "") {
+      throw CoreError.invalid("relation dismissal resource filter is empty");
+    }
+    parseContentId(input.resourceId);
+    return this.state()
+      .relationDismissals.filter(
+        (row) =>
+          row.fromResourceId === input.resourceId ||
+          row.toResourceId === input.resourceId,
+      )
+      .sort(
+        (a, b) =>
+          b.dismissedAtMs - a.dismissedAtMs ||
+          compareDesc(a.fromResourceId, b.fromResourceId) ||
+          compareDesc(a.toResourceId, b.toResourceId) ||
+          compareDesc(a.relationType, b.relationType) ||
+          compareDesc(a.fromVersionId, b.fromVersionId) ||
+          compareDesc(a.toVersionId, b.toVersionId),
+      )
+      .slice(0, MAX_RELATION_LIST_READS)
       .map((row) => ({ ...row }));
   }
 }

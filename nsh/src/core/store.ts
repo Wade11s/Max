@@ -17,7 +17,11 @@ import {
   CoreError,
   emptyLibraryState,
   isBlockKind,
+  isRelationStatus,
+  isRelationType,
+  MAX_RELATION_EVIDENCE_PER_SIDE,
   normalizeTagName,
+  runeCount,
   type BlobRef,
   type LibraryStateV1,
   type OpenMode,
@@ -75,6 +79,9 @@ export function validateLibraryState(state: LibraryStateV1): void {
     "tagAssignments",
     "tagMerges",
     "tagAuditRows",
+    "relations",
+    "relationCitations",
+    "relationDismissals",
   ] as const) {
     if (!Array.isArray(state[key])) fail(`${key} is not an array`);
   }
@@ -610,6 +617,261 @@ export function validateLibraryState(state: LibraryStateV1): void {
       fail(`tag audit ${audit.id} before and after must be strings`);
     }
     if (!isInt(audit.createdAtMs)) fail(`tag audit ${audit.id} createdAtMs is not an integer`);
+  }
+
+  // Relations. The directed key is the full five-field tuple; it is
+  // never sorted, so the reverse direction is a different key.
+  // Citations are checked against the stored blocks here (the
+  // validator has no blob access): the block must belong to the
+  // citation version and its side's endpoint, the range must lie
+  // inside the block, the page must equal the block page, and the
+  // quote rune count must equal the half-open range length. The
+  // exact normalized-blob slice is checked by the service, which
+  // can read the blob, at write time.
+  const relationKey = (
+    fromResourceId: unknown,
+    toResourceId: unknown,
+    relationType: unknown,
+    fromVersionId: unknown,
+    toVersionId: unknown,
+  ): string =>
+    JSON.stringify([
+      fromResourceId,
+      toResourceId,
+      relationType,
+      fromVersionId,
+      toVersionId,
+    ]);
+  const checkRelationEndpointVersion = (
+    owner: string,
+    versionId: unknown,
+    endpointId: string,
+  ): void => {
+    if (typeof versionId !== "string") {
+      fail(`${owner} version id is not a string`);
+    }
+    if (versionId === "") return;
+    const version = versionsById.get(versionId);
+    if (!version) fail(`${owner} references missing version ${versionId}`);
+    if (version.contentId !== endpointId) {
+      fail(
+        `${owner} version ${versionId} belongs to ${version.contentId}, not ${endpointId}`,
+      );
+    }
+  };
+
+  const relationsById = new Map<string, LibraryStateV1["relations"][number]>();
+  const relationKeys = new Set<string>();
+  for (const relation of state.relations) {
+    if (
+      !isRecord(relation) ||
+      typeof relation.id !== "string" ||
+      !relation.id.startsWith("rl_")
+    ) {
+      fail("relation id is malformed");
+    }
+    if (relationsById.has(relation.id)) {
+      fail(`duplicate relation ${relation.id}`);
+    }
+    relationsById.set(relation.id, relation);
+    for (const field of ["fromResourceId", "toResourceId"] as const) {
+      if (typeof relation[field] !== "string" || relation[field] === "") {
+        fail(`relation ${relation.id} field ${field} is empty`);
+      }
+      if (!itemIds.has(relation[field])) {
+        fail(
+          `relation ${relation.id} references missing item ${relation[field]}`,
+        );
+      }
+    }
+    if (relation.fromResourceId === relation.toResourceId) {
+      fail(`relation ${relation.id} connects a resource to itself`);
+    }
+    if (
+      typeof relation.relationType !== "string" ||
+      !isRelationType(relation.relationType)
+    ) {
+      fail(
+        `relation ${relation.id} type ${String(relation.relationType)} is invalid`,
+      );
+    }
+    if (
+      typeof relation.status !== "string" ||
+      !isRelationStatus(relation.status)
+    ) {
+      fail(
+        `relation ${relation.id} status ${String(relation.status)} is invalid`,
+      );
+    }
+    tagOrigin(relation.origin, `relation ${relation.id}`);
+    for (const field of ["rationale", "evidence"] as const) {
+      if (typeof relation[field] !== "string" || relation[field].trim() === "") {
+        fail(`relation ${relation.id} field ${field} is empty`);
+      }
+    }
+    if (typeof relation.taskId !== "string") {
+      fail(`relation ${relation.id} taskId is not a string`);
+    }
+    if (!isInt(relation.createdAtMs) || !isInt(relation.updatedAtMs)) {
+      fail(`relation ${relation.id} timestamps must be integers`);
+    }
+    checkRelationEndpointVersion(
+      `relation ${relation.id} from`,
+      relation.fromVersionId,
+      relation.fromResourceId,
+    );
+    checkRelationEndpointVersion(
+      `relation ${relation.id} to`,
+      relation.toVersionId,
+      relation.toResourceId,
+    );
+    const key = relationKey(
+      relation.fromResourceId,
+      relation.toResourceId,
+      relation.relationType,
+      relation.fromVersionId,
+      relation.toVersionId,
+    );
+    if (relationKeys.has(key)) {
+      fail(
+        `duplicate relation key for ${relation.fromResourceId} to ${relation.toResourceId} (${relation.relationType})`,
+      );
+    }
+    relationKeys.add(key);
+  }
+
+  const citationKeys = new Set<string>();
+  const citationCounts = new Map<string, number>();
+  for (const citation of state.relationCitations) {
+    if (!isRecord(citation)) fail("relation citation is not an object");
+    if (typeof citation.relationId !== "string") {
+      fail("relation citation relationId is not a string");
+    }
+    const relation = relationsById.get(citation.relationId);
+    if (!relation) {
+      fail(
+        `relation citation references missing relation ${citation.relationId}`,
+      );
+    }
+    if (citation.side !== "from" && citation.side !== "to") {
+      fail(
+        `relation citation ${citation.relationId} side ${String(citation.side)} is invalid`,
+      );
+    }
+    const endpointId =
+      citation.side === "from"
+        ? relation.fromResourceId
+        : relation.toResourceId;
+    const owner = `relation citation ${citation.relationId} ${citation.side}`;
+    if (!isInt(citation.ordinal) || citation.ordinal < 0) {
+      fail(`${owner} ordinal is invalid`);
+    }
+    const citationKey = `${citation.relationId}#${citation.side}#${citation.ordinal}`;
+    if (citationKeys.has(citationKey)) {
+      fail(`duplicate relation citation ${citationKey}`);
+    }
+    citationKeys.add(citationKey);
+    const sideKey = `${citation.relationId}#${citation.side}`;
+    const sideCount = (citationCounts.get(sideKey) ?? 0) + 1;
+    if (sideCount > MAX_RELATION_EVIDENCE_PER_SIDE) {
+      fail(
+        `${owner} exceeds ${MAX_RELATION_EVIDENCE_PER_SIDE} citations per side`,
+      );
+    }
+    citationCounts.set(sideKey, sideCount);
+    if (typeof citation.versionId !== "string" || citation.versionId === "") {
+      fail(`${owner} versionId is empty`);
+    }
+    const version = versionsById.get(citation.versionId);
+    if (!version) {
+      fail(`${owner} references missing version ${citation.versionId}`);
+    }
+    if (version.contentId !== endpointId) {
+      fail(
+        `${owner} version ${citation.versionId} belongs to ${version.contentId}, not ${endpointId}`,
+      );
+    }
+    if (typeof citation.blockId !== "string" || citation.blockId === "") {
+      fail(`${owner} blockId is empty`);
+    }
+    const block = blocksById.get(citation.blockId);
+    if (!block) fail(`${owner} references missing block ${citation.blockId}`);
+    if (block.versionId !== citation.versionId || block.contentId !== endpointId) {
+      fail(`${owner} block does not belong to its version and endpoint`);
+    }
+    if (
+      !isInt(citation.startRune) ||
+      !isInt(citation.endRune) ||
+      citation.startRune < block.startRune ||
+      citation.endRune > block.endRune ||
+      citation.endRune <= citation.startRune
+    ) {
+      fail(`${owner} range is outside its block`);
+    }
+    if (typeof citation.quote !== "string" || citation.quote === "") {
+      fail(`${owner} quote is empty`);
+    }
+    if (runeCount(citation.quote) !== citation.endRune - citation.startRune) {
+      fail(`${owner} quote does not match its range`);
+    }
+    if (citation.page !== null && (!isInt(citation.page) || citation.page < 1)) {
+      fail(`${owner} page is invalid`);
+    }
+    if (citation.page !== block.page) {
+      fail(
+        `${owner} page ${String(citation.page)} does not match block page ${String(block.page)}`,
+      );
+    }
+  }
+
+  const dismissalKeys = new Set<string>();
+  for (const dismissal of state.relationDismissals) {
+    if (!isRecord(dismissal)) fail("relation dismissal is not an object");
+    for (const field of ["fromResourceId", "toResourceId"] as const) {
+      if (typeof dismissal[field] !== "string" || dismissal[field] === "") {
+        fail(`relation dismissal field ${field} is empty`);
+      }
+      if (!itemIds.has(dismissal[field])) {
+        fail(
+          `relation dismissal references missing item ${dismissal[field]}`,
+        );
+      }
+    }
+    if (dismissal.fromResourceId === dismissal.toResourceId) {
+      fail("relation dismissal connects a resource to itself");
+    }
+    if (
+      typeof dismissal.relationType !== "string" ||
+      !isRelationType(dismissal.relationType)
+    ) {
+      fail(
+        `relation dismissal type ${String(dismissal.relationType)} is invalid`,
+      );
+    }
+    if (!isInt(dismissal.dismissedAtMs)) {
+      fail("relation dismissal dismissedAtMs is not an integer");
+    }
+    checkRelationEndpointVersion(
+      "relation dismissal from",
+      dismissal.fromVersionId,
+      dismissal.fromResourceId,
+    );
+    checkRelationEndpointVersion(
+      "relation dismissal to",
+      dismissal.toVersionId,
+      dismissal.toResourceId,
+    );
+    const key = relationKey(
+      dismissal.fromResourceId,
+      dismissal.toResourceId,
+      dismissal.relationType,
+      dismissal.fromVersionId,
+      dismissal.toVersionId,
+    );
+    if (dismissalKeys.has(key)) {
+      fail("duplicate relation dismissal key");
+    }
+    dismissalKeys.add(key);
   }
 }
 

@@ -38,6 +38,7 @@ export type TagId = Branded<string, "TagId">;
 export type TagMergeId = Branded<string, "TagMergeId">;
 export type TagAssignmentId = Branded<string, "TagAssignmentId">;
 export type TagAuditId = Branded<string, "TagAuditId">;
+export type RelationId = Branded<string, "RelationId">;
 
 const ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
 
@@ -91,6 +92,8 @@ export const parseTagAssignmentId = (value: string): TagAssignmentId =>
   parseBranded(value, "ta_", "TagAssignmentId") as TagAssignmentId;
 export const parseTagAuditId = (value: string): TagAuditId =>
   parseBranded(value, "au_", "TagAuditId") as TagAuditId;
+export const parseRelationId = (value: string): RelationId =>
+  parseBranded(value, "rl_", "RelationId") as RelationId;
 
 export const newContentId = (): ContentId => newId("ci_") as ContentId;
 export const newVersionId = (): VersionId => newId("cv_") as VersionId;
@@ -104,6 +107,7 @@ export const newTagMergeId = (): TagMergeId => newId("tm_") as TagMergeId;
 export const newTagAssignmentId = (): TagAssignmentId =>
   newId("ta_") as TagAssignmentId;
 export const newTagAuditId = (): TagAuditId => newId("au_") as TagAuditId;
+export const newRelationId = (): RelationId => newId("rl_") as RelationId;
 
 export type RuneRange = { start: number; end: number };
 
@@ -525,6 +529,130 @@ export function isTagActive(tag: TagRecord): boolean {
   return tag.mergedInto === "";
 }
 
+export const RELATION_TYPES = ["related", "extends", "contradicts"] as const;
+export type RelationType = (typeof RELATION_TYPES)[number];
+
+export const RELATION_STATUSES = [
+  "suggested",
+  "pinned",
+  "dismissed",
+] as const;
+export type RelationStatus = (typeof RELATION_STATUSES)[number];
+
+export type RelationOrigin = "human" | "agent";
+
+export type RelationEvidenceSide = "from" | "to";
+
+export const MAX_RELATION_EVIDENCE_PER_SIDE = 2;
+
+export function isRelationType(value: string): value is RelationType {
+  return (RELATION_TYPES as readonly string[]).includes(value);
+}
+
+export function isRelationStatus(value: string): value is RelationStatus {
+  return (RELATION_STATUSES as readonly string[]).includes(value);
+}
+
+// Stored relation shape. The directed key is (fromResourceId,
+// toResourceId, relationType, fromVersionId, toVersionId) and is
+// never sorted or collapsed: the reverse direction is a different
+// key. Version ids are "" when the suggestion is not scoped to a
+// version on that side. `evidence` is the free-text evidence (the
+// legacy SuggestRelation text); when structured citations are
+// supplied without it, the service derives it from the first
+// citation on each side. Converted legacy rows may carry no
+// citations at all.
+export type RelationRecord = {
+  id: string;
+  fromResourceId: string;
+  toResourceId: string;
+  relationType: RelationType;
+  fromVersionId: string;
+  toVersionId: string;
+  rationale: string;
+  evidence: string;
+  origin: RelationOrigin;
+  status: RelationStatus;
+  taskId: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+};
+
+export type RelationCitationRecord = {
+  relationId: string;
+  side: RelationEvidenceSide;
+  ordinal: number;
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startRune: number;
+  endRune: number;
+  page: number | null;
+};
+
+export type RelationDismissalRecord = {
+  fromResourceId: string;
+  toResourceId: string;
+  relationType: RelationType;
+  fromVersionId: string;
+  toVersionId: string;
+  dismissedAtMs: number;
+};
+
+// Boundary DTOs are the stored records plus operation inputs and
+// outcomes. Service methods return copies, never draft references.
+export type Relation = RelationRecord;
+export type RelationCitation = RelationCitationRecord;
+export type RelationDismissal = RelationDismissalRecord;
+
+export type RelationCitationInput = {
+  side: RelationEvidenceSide;
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startRune: number;
+  endRune: number;
+  page?: number | null;
+};
+
+export type SuggestRelationInput = {
+  fromResourceId: string;
+  toResourceId: string;
+  relationType: RelationType;
+  fromVersionId?: string;
+  toVersionId?: string;
+  rationale: string;
+  evidence?: string;
+  citations?: RelationCitationInput[];
+  origin?: RelationOrigin;
+  taskId?: string;
+};
+
+export type SuggestRelationOutcome = {
+  relation: Relation;
+  created: boolean;
+};
+
+export type PinRelationInput = {
+  relationId: string;
+};
+
+export type DismissRelationInput = {
+  relationId: string;
+};
+
+export type ListRelationsInput = {
+  resourceId: string;
+};
+
+export type ListRelationCitationsInput = {
+  relationId: string;
+};
+
+export type ListRelationDismissalsInput = {
+  resourceId: string;
+};
+
 export type LibraryStateV1 = {
   schemaVersion: 1;
   generation: number;
@@ -543,6 +671,9 @@ export type LibraryStateV1 = {
   tagAssignments: TagAssignmentRecord[];
   tagMerges: TagMergeRecord[];
   tagAuditRows: TagAuditRecord[];
+  relations: RelationRecord[];
+  relationCitations: RelationCitationRecord[];
+  relationDismissals: RelationDismissalRecord[];
 };
 
 export function emptyLibraryState(): LibraryStateV1 {
@@ -564,6 +695,9 @@ export function emptyLibraryState(): LibraryStateV1 {
     tagAssignments: [],
     tagMerges: [],
     tagAuditRows: [],
+    relations: [],
+    relationCitations: [],
+    relationDismissals: [],
   };
 }
 

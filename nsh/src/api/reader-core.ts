@@ -23,11 +23,21 @@ import type {
   CreateTagInput,
   CreateTagOutcome,
   DeleteTagInput,
+  DismissRelationInput,
+  ListRelationCitationsInput,
+  ListRelationDismissalsInput,
+  ListRelationsInput,
   ListTagAssignmentsInput,
   ListTagsInput,
   MergeTagsInput,
   MergeTagsOutcome,
+  PinRelationInput,
+  Relation,
+  RelationCitation,
+  RelationDismissal,
   RenameTagInput,
+  SuggestRelationInput,
+  SuggestRelationOutcome,
   Tag,
   TagAssignment,
   TagAudit,
@@ -250,3 +260,51 @@ export const listTagMerges = async (): Promise<TagMerge[]> =>
 
 export const listTagAuditRows = async (): Promise<TagAudit[]> =>
   (await ensureService()).listTagAuditRows();
+
+// Relation types live in the pure TS core until the shell boundary
+// in ./types gains the matching shapes; re-export them here so
+// callers only need this module.
+export type {
+  DismissRelationInput,
+  ListRelationCitationsInput,
+  ListRelationDismissalsInput,
+  ListRelationsInput,
+  PinRelationInput,
+  Relation,
+  RelationCitation,
+  RelationCitationInput,
+  RelationDismissal,
+  RelationEvidenceSide,
+  RelationOrigin,
+  RelationStatus,
+  RelationType,
+  SuggestRelationInput,
+  SuggestRelationOutcome,
+} from "../core/types";
+
+export const suggestRelation = async (
+  input: SuggestRelationInput,
+): Promise<SuggestRelationOutcome> => (await ensureService()).suggestRelation(input);
+
+export const pinRelation = async (
+  input: PinRelationInput,
+): Promise<Relation> => (await ensureService()).pinRelation(input);
+
+export const dismissRelation = async (
+  input: DismissRelationInput,
+): Promise<RelationDismissal> => (await ensureService()).dismissRelation(input);
+
+export const getRelation = async (relationId: string): Promise<Relation> =>
+  (await ensureService()).getRelation(relationId);
+
+export const listRelations = async (
+  input: ListRelationsInput,
+): Promise<Relation[]> => (await ensureService()).listRelations(input);
+
+export const listRelationCitations = async (
+  input: ListRelationCitationsInput,
+): Promise<RelationCitation[]> => (await ensureService()).listRelationCitations(input);
+
+export const listRelationDismissals = async (
+  input: ListRelationDismissalsInput,
+): Promise<RelationDismissal[]> => (await ensureService()).listRelationDismissals(input);

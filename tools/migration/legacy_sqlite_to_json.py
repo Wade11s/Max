@@ -765,6 +765,9 @@ def convert(db_path, out_dir, blobs_root, generation):
         "tagAssignments": tag_assignments,
         "tagMerges": tag_merges,
         "tagAuditRows": tag_audit,
+        "relations": relations,
+        "relationCitations": relation_citations,
+        "relationDismissals": relation_dismissals,
     }
 
     report = {
