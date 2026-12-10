@@ -17,6 +17,7 @@ __pycache__/
 .agents/skills/pstack-*
 .mygo/
 build/
+nsh/vendor/
 .nsh/
 target/
 .runtime/

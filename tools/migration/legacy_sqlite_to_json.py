@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+"""Offline, read-only conversion of a preserved schema-5 SQLite copy to LibraryStateV1.
+
+Reads the source database with mode=ro, verifies every referenced
+content-addressed blob, then publishes generations/<zero-padded>/state.json,
+blobs/sha256/<two hex>/<rest>, migration-report.json and current.json into a
+caller-selected output directory. Validation completes before anything is
+written, so an invalid source leaves a previous valid output untouched.
+Re-running with the same source and generation produces identical bytes.
+Tables without a LibraryStateV1 mapping are listed in the report as
+unconverted. Unknown tables are never dropped silently.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import sqlite3
+import sys
+from pathlib import Path
+from urllib.parse import quote
+
+SUPPORTED_SCHEMA_VERSION = 5
+HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+
+COLUMNS = {
+    "content_items": ["content_id", "content_type", "title", "author", "source", "canonical_url", "current_version_id", "reading_state", "completion_kind", "progress_bps", "acquired_at_ms", "last_opened_at_ms", "completed_at_ms", "archived_at_ms", "triaged_at_ms", "shortlisted_at_ms", "planned_for_ms", "updated_at_ms"],
+    "content_versions": ["version_id", "content_id", "ordinal", "extraction_state", "original_hash", "original_size", "original_media_type", "normalized_hash", "normalized_size", "normalized_media_type", "parser", "sanitizer", "retrieval", "failure_code", "failure_message", "created_at_ms", "finalized_at_ms"],
+    "content_version_aliases": ["version_id", "alias"],
+    "text_blocks": ["block_id", "version_id", "content_id", "block_index", "start_char", "end_char", "page", "anchor", "kind"],
+    "passages": ["resource_id", "content_id", "version_id", "block_id", "quote", "start_char", "end_char", "page", "created_at_ms"],
+    "highlights": ["resource_id", "content_id", "version_id", "block_id", "quote", "start_char", "end_char", "page", "created_at_ms"],
+    "summary_citations": ["summary_resource_id", "claim_ordinal", "ordinal", "version_id", "block_id", "quote", "start_char", "end_char", "page"],
+    "summary_claims": ["summary_resource_id", "ordinal", "text"],
+    "summaries": ["summary_resource_id", "content_id", "task_id", "version", "agent_id", "model_id", "language", "partial", "coverage", "created_at_ms"],
+    "reading_events": ["event_id", "content_id", "kind", "at_ms", "state", "completion_kind", "progress_bps", "archived", "shortlisted"],
+    "today_overrides": ["content_id", "position", "hidden_at_ms", "updated_at_ms"],
+    "notes": ["note_id", "resource_id", "content_id", "title", "markdown", "revision", "created_at_ms", "updated_at_ms"],
+    "note_revisions": ["note_id", "revision", "parent_revision", "title", "markdown", "origin", "task_id", "created_at_ms"],
+    "note_links": ["note_id", "resource_id", "created_at_ms"],
+    "schema_migrations": ["version", "applied_at_ms"],
+}
+
+CONVERTED_TABLES = {
+    "content_items", "content_versions", "content_version_aliases", "text_blocks",
+    "passages", "highlights", "summary_citations", "reading_events",
+    "today_overrides", "notes", "note_revisions", "note_links",
+}
+FOLDED_TABLES = {"summaries", "summary_claims"}
+VALIDATED_ONLY_TABLES = {"schema_migrations"}
+
+UNCONVERTED_REASONS = {
+    "agent_task_inputs": "later Agent slice; no LibraryStateV1 collection yet",
+    "agent_tasks": "later Agent slice; no LibraryStateV1 collection yet",
+    "chat_citations": "later Agent slice; no LibraryStateV1 collection yet",
+    "chat_messages": "later Agent slice; no LibraryStateV1 collection yet",
+    "reading_recommendations": "later Agent/Today slice; no LibraryStateV1 collection yet",
+    "relation_citations": "later Relations slice; no LibraryStateV1 collection yet",
+    "relation_dismissals": "later Relations slice; no LibraryStateV1 collection yet",
+    "relations": "later Relations slice; no LibraryStateV1 collection yet",
+    "resources": "legacy resource-kind registry; owning records carry their IDs, no V1 collection yet",
+    "saved_views": "later saved-views slice; no LibraryStateV1 collection yet",
+    "settings": "later settings slice; no LibraryStateV1 collection yet",
+    "tag_aliases": "later Tags slice; no LibraryStateV1 collection yet",
+    "tag_assignments": "later Tags slice; no LibraryStateV1 collection yet",
+    "tag_audit": "later Tags slice; no LibraryStateV1 collection yet",
+    "tag_delete_proposals": "later Tags slice; no LibraryStateV1 collection yet",
+    "tag_merges": "later Tags slice; no LibraryStateV1 collection yet",
+    "tag_pins": "later Tags slice; no LibraryStateV1 collection yet",
+    "tags": "later Tags slice; no LibraryStateV1 collection yet",
+}
+
+
+class ConversionError(Exception):
+    pass
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    size = 0
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+            size += len(chunk)
+    return digest.hexdigest(), size
+
+
+def blob_rel(hash_value):
+    return Path("blobs") / "sha256" / hash_value[:2] / hash_value[2:]
+
+
+def check_range(start, end, where):
+    if not isinstance(start, int) or not isinstance(end, int) or start < 0 or end <= start:
+        raise ConversionError(f"invalid range {start}..{end} in {where}")
+
+
+def check_page(page, where):
+    if page is not None and (not isinstance(page, int) or page <= 0):
+        raise ConversionError(f"invalid page {page!r} in {where}")
+
+
+def as_bool(value, where):
+    if value not in (0, 1):
+        raise ConversionError(f"invalid boolean {value!r} in {where}")
+    return bool(value)
+
+
+def atomic_write(dest, data):
+    tmp = dest.with_name(dest.name + ".tmp")
+    with open(tmp, "wb") as handle:
+        handle.write(data)
+    tmp.replace(dest)
+
+
+def convert(db_path, out_dir, blobs_root, generation):
+    db_path = Path(db_path).resolve()
+    out_dir = Path(out_dir).resolve()
+    if not db_path.is_file():
+        raise ConversionError(f"source database not found: {db_path}")
+    if out_dir == db_path or db_path.is_relative_to(out_dir):
+        raise ConversionError("output directory must not contain the source database")
+    if out_dir.exists() and not out_dir.is_dir():
+        raise ConversionError(f"output path exists and is not a directory: {out_dir}")
+    if blobs_root is None:
+        candidate = db_path.parent / "blobs"
+        blobs_root = candidate if candidate.is_dir() else None
+    else:
+        blobs_root = Path(blobs_root).resolve()
+        if not blobs_root.is_dir():
+            raise ConversionError(f"blobs root not found: {blobs_root}")
+        if blobs_root == out_dir or blobs_root.is_relative_to(out_dir):
+            raise ConversionError("blobs root must not be inside the output directory")
+
+    source_sha256, source_bytes = sha256_file(db_path)
+
+    conn = sqlite3.connect(f"file:{quote(str(db_path))}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        integrity = [row[0] for row in conn.execute("PRAGMA integrity_check")]
+        if integrity != ["ok"]:
+            raise ConversionError(f"source integrity_check failed: {integrity[:3]}")
+        fk_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+        if fk_violations:
+            raise ConversionError(f"source foreign_key_check failed: {len(fk_violations)} violation(s)")
+
+        tables = sorted(
+            row[0] for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        )
+        for table, expected in COLUMNS.items():
+            if table not in tables:
+                raise ConversionError(f"required schema-5 table missing: {table}")
+            actual = [row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')]
+            if sorted(actual) != sorted(expected):
+                raise ConversionError(
+                    f"schema mismatch for {table}: expected columns {expected}, found {actual}"
+                )
+
+        versions_seen = [row[0] for row in conn.execute("SELECT version FROM schema_migrations ORDER BY version")]
+        if versions_seen != list(range(1, SUPPORTED_SCHEMA_VERSION + 1)):
+            raise ConversionError(
+                f"unsupported schema migrations {versions_seen}; "
+                f"only schema {SUPPORTED_SCHEMA_VERSION} is convertible (newer schemas fail closed)"
+            )
+
+        def select(table, order_by):
+            cols = ", ".join(COLUMNS[table])
+            return conn.execute(f'SELECT {cols} FROM "{table}" ORDER BY {order_by}').fetchall()
+
+        item_rows = select("content_items", "content_id")
+        version_rows = select("content_versions", "content_id, ordinal")
+        alias_rows = select("content_version_aliases", "version_id, alias")
+        block_rows = select("text_blocks", "version_id, block_index")
+        passage_rows = select("passages", "created_at_ms, resource_id")
+        highlight_rows = select("highlights", "created_at_ms, resource_id")
+        event_rows = select("reading_events", "at_ms, event_id")
+        override_rows = select("today_overrides", "position, content_id")
+        note_rows = select("notes", "created_at_ms, note_id")
+        note_revision_rows = select("note_revisions", "note_id, revision")
+        note_link_rows = select("note_links", "note_id, resource_id, created_at_ms")
+        summary_rows = {row["summary_resource_id"]: row for row in select("summaries", "summary_resource_id")}
+        claim_rows = {
+            (row["summary_resource_id"], row["ordinal"]): row["text"]
+            for row in select("summary_claims", "summary_resource_id, ordinal")
+        }
+        citation_rows = select("summary_citations", "summary_resource_id, claim_ordinal, ordinal")
+
+        resource_kinds = {}
+        if "resources" in tables:
+            resource_columns = [row[1] for row in conn.execute('PRAGMA table_info("resources")')]
+            if {"resource_id", "kind"} <= set(resource_columns):
+                resource_kinds = {
+                    row[0]: row[1]
+                    for row in conn.execute("SELECT resource_id, kind FROM resources")
+                }
+        table_counts = {}
+        for table in tables:
+            table_counts[table] = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+    finally:
+        conn.close()
+
+    aliases_by_version = {}
+    for row in alias_rows:
+        aliases_by_version.setdefault(row["version_id"], []).append(row["alias"])
+
+    referenced = {}
+    version_by_id = {}
+    versions = []
+    for row in version_rows:
+        if not isinstance(row["ordinal"], int) or row["ordinal"] < 1:
+            raise ConversionError(f"invalid ordinal in content_versions {row['version_id']}")
+        for label, hash_value, size in (
+            ("original", row["original_hash"], row["original_size"]),
+            ("normalized", row["normalized_hash"], row["normalized_size"]),
+        ):
+            if hash_value:
+                if not HASH_RE.match(hash_value):
+                    raise ConversionError(f"malformed {label} hash in content_versions {row['version_id']}")
+                if not isinstance(size, int) or size <= 0:
+                    raise ConversionError(f"invalid {label} size in content_versions {row['version_id']}")
+                if hash_value in referenced and referenced[hash_value] != size:
+                    raise ConversionError(f"conflicting sizes for blob {hash_value}")
+                referenced[hash_value] = size
+            elif size != 0:
+                raise ConversionError(f"{label} size without hash in content_versions {row['version_id']}")
+        record = {
+            "id": row["version_id"],
+            "contentId": row["content_id"],
+            "ordinal": row["ordinal"],
+            "state": row["extraction_state"],
+            "originalHash": row["original_hash"],
+            "originalSize": row["original_size"],
+            "originalMediaType": row["original_media_type"],
+            "normalizedHash": row["normalized_hash"],
+            "normalizedSize": row["normalized_size"],
+            "normalizedMediaType": row["normalized_media_type"],
+            "parser": row["parser"],
+            "sanitizer": row["sanitizer"],
+            "retrieval": row["retrieval"],
+            "createdAtMs": row["created_at_ms"],
+            "finalizedAtMs": row["finalized_at_ms"],
+            "aliases": sorted(aliases_by_version.get(row["version_id"], [])),
+        }
+        for source, target in (("failure_code", "failureCode"), ("failure_message", "failureMessage")):
+            if row[source] is not None:
+                record[target] = row[source]
+        versions.append(record)
+        version_by_id[row["version_id"]] = record
+
+    blob_paths = {}
+    missing = []
+    for hash_value in sorted(referenced):
+        source_blob = None
+        if blobs_root is not None:
+            candidate = blobs_root / "sha256" / hash_value[:2] / hash_value[2:]
+            if candidate.is_file():
+                source_blob = candidate
+        if source_blob is None:
+            missing.append(hash_value)
+            continue
+        actual_hash, actual_size = sha256_file(source_blob)
+        if actual_hash != hash_value:
+            raise ConversionError(f"blob content hash mismatch for {hash_value}")
+        if actual_size != referenced[hash_value]:
+            raise ConversionError(
+                f"blob size mismatch for {hash_value}: database says {referenced[hash_value]}, file has {actual_size}"
+            )
+        blob_paths[hash_value] = source_blob
+    if missing:
+        where = f"under {blobs_root}" if blobs_root is not None else "no blobs root found beside the database"
+        raise ConversionError(f"{len(missing)} referenced blob(s) missing {where}")
+
+    unreferenced_blobs = 0
+    if blobs_root is not None and (blobs_root / "sha256").is_dir():
+        for entry in (blobs_root / "sha256").glob("*/*"):
+            if entry.is_file() and entry.parent.name + entry.name not in referenced:
+                unreferenced_blobs += 1
+
+    text_cache = {}
+
+    def normalized_text(version):
+        hash_value = version["normalizedHash"]
+        if hash_value not in text_cache:
+            text_cache.clear()
+            text_cache[hash_value] = blob_paths[hash_value].read_bytes().decode("utf-8")
+        return text_cache[hash_value]
+
+    def check_quote(version_id, quote_text, start, end, where):
+        version = version_by_id.get(version_id)
+        if version is None:
+            raise ConversionError(f"{where} references unknown version {version_id}")
+        if not version["normalizedHash"]:
+            return
+        text = normalized_text(version)
+        if end > len(text) or text[start:end] != quote_text:
+            raise ConversionError(f"quote does not match normalized blob range in {where}")
+
+    items = [
+        {
+            "id": row["content_id"],
+            "contentType": row["content_type"],
+            "title": row["title"],
+            "author": row["author"],
+            "source": row["source"],
+            "canonicalUrl": row["canonical_url"],
+            "currentVersionId": row["current_version_id"],
+            "readingState": row["reading_state"],
+            "completionKind": row["completion_kind"],
+            "progressBps": row["progress_bps"],
+            "acquiredAtMs": row["acquired_at_ms"],
+            "lastOpenedAtMs": row["last_opened_at_ms"],
+            "completedAtMs": row["completed_at_ms"],
+            "archivedAtMs": row["archived_at_ms"],
+            "triagedAtMs": row["triaged_at_ms"],
+            "shortlistedAtMs": row["shortlisted_at_ms"],
+            "plannedForMs": row["planned_for_ms"],
+            "updatedAtMs": row["updated_at_ms"],
+        }
+        for row in item_rows
+    ]
+
+    item_ids = {item["id"] for item in items}
+    for item in items:
+        current = item["currentVersionId"]
+        if current:
+            version = version_by_id.get(current)
+            if version is None or version["contentId"] != item["id"]:
+                raise ConversionError(
+                    f"content_items {item['id']} has invalid currentVersionId {current}"
+                )
+
+    blocks = []
+    for row in block_rows:
+        where = f"text_blocks {row['block_id']}"
+        check_range(row["start_char"], row["end_char"], where)
+        check_page(row["page"], where)
+        version = version_by_id.get(row["version_id"])
+        if version is None or version["contentId"] != row["content_id"]:
+            raise ConversionError(f"{where} references an invalid version")
+        if row["content_id"] not in item_ids:
+            raise ConversionError(f"{where} references an unknown content item")
+        if version["normalizedHash"]:
+            if row["end_char"] > len(normalized_text(version)):
+                raise ConversionError(f"{where} range exceeds normalized blob")
+        blocks.append({
+            "id": row["block_id"],
+            "versionId": row["version_id"],
+            "contentId": row["content_id"],
+            "ordinal": row["block_index"],
+            "startRune": row["start_char"],
+            "endRune": row["end_char"],
+            "page": row["page"],
+            "anchor": row["anchor"],
+            "kind": row["kind"],
+        })
+
+    passages = []
+    for kind, rows in (("passage", passage_rows), ("highlight", highlight_rows)):
+        for row in rows:
+            where = f"{kind} {row['resource_id']}"
+            check_range(row["start_char"], row["end_char"], where)
+            check_page(row["page"], where)
+            check_quote(row["version_id"], row["quote"], row["start_char"], row["end_char"], where)
+            passages.append({
+                "resourceId": row["resource_id"],
+                "kind": kind,
+                "contentId": row["content_id"],
+                "versionId": row["version_id"],
+                "blockId": row["block_id"],
+                "quote": row["quote"],
+                "startRune": row["start_char"],
+                "endRune": row["end_char"],
+                "page": row["page"],
+                "createdAtMs": row["created_at_ms"],
+            })
+    passages.sort(key=lambda record: (record["createdAtMs"], record["resourceId"]))
+
+    agent_citations = []
+    for row in citation_rows:
+        where = f"summary_citation {row['summary_resource_id']}:{row['claim_ordinal']}:{row['ordinal']}"
+        check_range(row["start_char"], row["end_char"], where)
+        check_page(row["page"], where)
+        check_quote(row["version_id"], row["quote"], row["start_char"], row["end_char"], where)
+        summary = summary_rows.get(row["summary_resource_id"])
+        if summary is None:
+            raise ConversionError(f"{where} references unknown summary")
+        claim_key = (row["summary_resource_id"], row["claim_ordinal"])
+        if claim_key not in claim_rows:
+            raise ConversionError(f"{where} references unknown summary claim")
+        agent_citations.append({
+            "resourceId": row["summary_resource_id"],
+            "taskId": summary["task_id"],
+            "contentId": summary["content_id"],
+            "versionId": row["version_id"],
+            "blockId": row["block_id"],
+            "quote": row["quote"],
+            "startRune": row["start_char"],
+            "endRune": row["end_char"],
+            "page": row["page"],
+            "claimText": claim_rows[claim_key],
+            "createdAtMs": summary["created_at_ms"],
+            "claimOrdinal": row["claim_ordinal"],
+            "ordinal": row["ordinal"],
+            "summaryVersion": summary["version"],
+            "agentId": summary["agent_id"],
+            "modelId": summary["model_id"],
+            "language": summary["language"],
+            "partial": as_bool(summary["partial"], where),
+            "coverage": summary["coverage"],
+        })
+
+    reading_events = [
+        {
+            "id": row["event_id"],
+            "contentId": row["content_id"],
+            "kind": row["kind"],
+            "atMs": row["at_ms"],
+            "state": row["state"],
+            "completionKind": row["completion_kind"],
+            "progressBps": row["progress_bps"],
+            "archived": as_bool(row["archived"], f"reading_events {row['event_id']}"),
+            "shortlisted": as_bool(row["shortlisted"], f"reading_events {row['event_id']}"),
+        }
+        for row in event_rows
+    ]
+
+    today_overrides = [
+        {
+            "contentId": row["content_id"],
+            "position": row["position"],
+            "hiddenAtMs": row["hidden_at_ms"],
+            "updatedAtMs": row["updated_at_ms"],
+        }
+        for row in override_rows
+    ]
+
+    notes = [
+        {
+            "id": row["note_id"],
+            "resourceId": row["resource_id"],
+            "contentId": row["content_id"],
+            "title": row["title"],
+            "markdown": row["markdown"],
+            "revision": row["revision"],
+            "createdAtMs": row["created_at_ms"],
+            "updatedAtMs": row["updated_at_ms"],
+        }
+        for row in note_rows
+    ]
+
+    note_revisions = [
+        {
+            "noteId": row["note_id"],
+            "revision": row["revision"],
+            "parentRevision": row["parent_revision"],
+            "title": row["title"],
+            "markdown": row["markdown"],
+            "origin": row["origin"],
+            "taskId": row["task_id"],
+            "createdAtMs": row["created_at_ms"],
+        }
+        for row in note_revision_rows
+    ]
+
+    anchors_by_resource = {record["resourceId"]: record for record in passages}
+    note_links = []
+    for row in note_link_rows:
+        anchor = anchors_by_resource.get(row["resource_id"])
+        if anchor is not None:
+            note_links.append({
+                "noteId": row["note_id"],
+                "resourceId": row["resource_id"],
+                "kind": resource_kinds.get(row["resource_id"], anchor["kind"]),
+                "contentId": anchor["contentId"],
+                "versionId": anchor["versionId"],
+                "blockId": anchor["blockId"],
+                "quote": anchor["quote"],
+                "startRune": anchor["startRune"],
+                "endRune": anchor["endRune"],
+                "page": anchor["page"],
+                "createdAtMs": row["created_at_ms"],
+            })
+        else:
+            note_links.append({
+                "noteId": row["note_id"],
+                "resourceId": row["resource_id"],
+                "kind": resource_kinds.get(row["resource_id"], "unknown"),
+                "contentId": "",
+                "versionId": "",
+                "blockId": "",
+                "quote": "",
+                "startRune": 0,
+                "endRune": 0,
+                "page": None,
+                "createdAtMs": row["created_at_ms"],
+            })
+
+    converted = {}
+    for table in sorted(CONVERTED_TABLES & set(tables)):
+        converted[table] = {"rows": table_counts[table]}
+    converted["content_version_aliases"] = {"rows": table_counts.get("content_version_aliases", 0), "foldedInto": "versions[].aliases"}
+    converted["highlights"] = {"rows": table_counts.get("highlights", 0), "foldedInto": "passages[] with kind=highlight"}
+    converted["summary_citations"] = {"rows": table_counts.get("summary_citations", 0), "foldedInto": "agentCitations[]"}
+
+    folded = [
+        {
+            "table": table,
+            "rows": table_counts[table],
+            "foldedInto": "agentCitations[]",
+            "detail": "summary provenance and claim text are carried on each agentCitation; no dedicated V1 collection yet",
+        }
+        for table in sorted(FOLDED_TABLES & set(tables))
+    ]
+
+    unconverted = []
+    unknown_tables = []
+    for table in tables:
+        if table in CONVERTED_TABLES or table in FOLDED_TABLES or table in VALIDATED_ONLY_TABLES:
+            continue
+        if table.startswith("search_chunks"):
+            reason = "derived FTS5 search index; rebuildable from blocks, not durable state"
+        elif table in UNCONVERTED_REASONS:
+            reason = UNCONVERTED_REASONS[table]
+        else:
+            reason = "unknown table; no schema-5 mapping defined"
+            unknown_tables.append(table)
+        unconverted.append({"table": table, "rows": table_counts[table], "reason": reason})
+
+    state = {
+        "schemaVersion": 1,
+        "generation": generation,
+        "items": items,
+        "versions": versions,
+        "blocks": blocks,
+        "passages": passages,
+        "agentCitations": agent_citations,
+        "readingEvents": reading_events,
+        "todayOverrides": today_overrides,
+        "notes": notes,
+        "noteRevisions": note_revisions,
+        "noteLinks": note_links,
+    }
+
+    report = {
+        "tool": "legacy_sqlite_to_json.py",
+        "source": {
+            "db": db_path.name,
+            "sha256": source_sha256,
+            "bytes": source_bytes,
+            "schemaVersion": SUPPORTED_SCHEMA_VERSION,
+            "schemaMigrations": versions_seen,
+        },
+        "generation": generation,
+        "counts": {
+            "items": len(items),
+            "versions": len(versions),
+            "blocks": len(blocks),
+            "passages": len(passages),
+            "agentCitations": len(agent_citations),
+            "readingEvents": len(reading_events),
+            "todayOverrides": len(today_overrides),
+            "notes": len(notes),
+            "noteRevisions": len(note_revisions),
+            "noteLinks": len(note_links),
+            "blobs": len(blob_paths),
+            "blobBytes": sum(referenced.values()),
+        },
+        "converted": converted,
+        "folded": folded,
+        "validatedOnly": [
+            {"table": table, "rows": table_counts[table], "detail": "proves schema version; no V1 collection"}
+            for table in sorted(VALIDATED_ONLY_TABLES & set(tables))
+        ],
+        "unconverted": unconverted,
+        "unknownTables": unknown_tables,
+        "blobs": {
+            "referenced": len(referenced),
+            "verified": len(blob_paths),
+            "sourceUnreferenced": unreferenced_blobs,
+            "hashes": sorted(blob_paths),
+        },
+    }
+
+    generation_dir = out_dir / "generations" / str(generation).zfill(8)
+    generation_dir.mkdir(parents=True, exist_ok=True)
+    for hash_value in sorted(blob_paths):
+        dest = out_dir / blob_rel(hash_value)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.is_file() and sha256_file(dest)[0] == hash_value:
+            continue
+        tmp = dest.with_name(dest.name + ".tmp")
+        shutil.copyfile(blob_paths[hash_value], tmp)
+        tmp.replace(dest)
+
+    state_bytes = (json.dumps(state, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    atomic_write(generation_dir / "state.json", state_bytes)
+    report_bytes = (json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    atomic_write(out_dir / "migration-report.json", report_bytes)
+    pointer = {"schemaVersion": 1, "generation": generation}
+    atomic_write(
+        out_dir / "current.json",
+        (json.dumps(pointer, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Convert a read-only schema-5 SQLite copy to LibraryStateV1 JSON plus blobs.")
+    parser.add_argument("--db", required=True, help="preserved reader.db copy (opened mode=ro)")
+    parser.add_argument("--out", required=True, help="caller-selected output directory (scratch)")
+    parser.add_argument("--blobs-root", default=None, help="directory containing sha256/<two>/<rest> blobs; defaults to <db parent>/blobs")
+    parser.add_argument("--generation", type=int, default=1, help="generation number to publish (default 1)")
+    args = parser.parse_args(argv)
+    if args.generation < 1:
+        parser.error("--generation must be >= 1")
+    try:
+        report = convert(args.db, args.out, args.blobs_root, args.generation)
+    except ConversionError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    except (OSError, sqlite3.Error, UnicodeDecodeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps({
+        "generation": report["generation"],
+        "counts": report["counts"],
+        "unconvertedTables": [entry["table"] for entry in report["unconverted"]],
+        "unknownTables": report["unknownTables"],
+    }, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

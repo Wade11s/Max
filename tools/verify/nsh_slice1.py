@@ -36,12 +36,12 @@ EXIT_ENV = 3
 
 ROWS = (
     ("launch-isolated-data-dir", "Launch in scratch HOME at exact MAX_READER_DATA_DIR"),
-    ("schema5-integrity", "Schema 5 database opens read-only, integrity and foreign keys clean"),
+    ("schema5-integrity", "Generation store opens with integrity and relationship checks"),
     ("capture-immutable-version", "Capture finalizes one immutable version"),
     ("reader-blocks", "Reader blocks cover the version without overlap"),
     ("saved-selection", "One saved selection stores its rune range and quote"),
     ("citation-same-rune-range", "One citation resolves to the same rune range as the selection"),
-    ("reopen-persistence", "Close and reopen render the same facts from SQLite"),
+    ("reopen-persistence", "Close and reopen render the same facts from the generation store"),
 )
 ROW_IDS = tuple(row_id for row_id, _ in ROWS)
 
@@ -642,6 +642,16 @@ def prepare_launch_bundle(paths: dict[str, Path], bundle: dict) -> dict:
         }
         with plist_path.open("wb") as handle:
             plistlib.dump(plist, handle)
+        capabilities_path = clone / "Contents" / "Resources" / "nsh" / "capabilities.json"
+        if capabilities_path.is_file():
+            capabilities = read_json(capabilities_path)
+            fs = capabilities.setdefault("fs", {})
+            for permission in ("read", "write"):
+                roots = fs.setdefault(permission, [])
+                for root in (paths["dataDir"], paths["dataDir"] / "override-probe"):
+                    if str(root) not in roots:
+                        roots.append(str(root))
+            write_json(capabilities_path, capabilities)
         checked_process(
             ["codesign", "--force", "--deep", "--sign", "-", str(clone)],
             60,
@@ -659,10 +669,18 @@ def prepare_launch_bundle(paths: dict[str, Path], bundle: dict) -> dict:
     }
 
 
-def prove_data_dir_override(paths: dict[str, Path], bundle: dict, timeout_s: float) -> bool:
+def storage_path_proven(data_dir: Path, store_format: str) -> bool:
+    if store_format == "json":
+        return (data_dir / "generations").is_dir() and (data_dir / "blobs" / "tmp").is_dir()
+    return database_file_present(data_dir)
+
+
+def prove_data_dir_override(
+    paths: dict[str, Path], bundle: dict, timeout_s: float, store_format: str = "sqlite"
+) -> bool:
     alternate = dict(paths)
     alternate["runDir"] = paths["runDir"] / "override-probe"
-    alternate["dataDir"] = paths["homeDir"] / "override-probe-data"
+    alternate["dataDir"] = paths["dataDir"] / "override-probe"
     alternate["evidenceDir"] = alternate["runDir"] / "evidence"
     identity = {
         key: bundle.get(key)
@@ -673,7 +691,20 @@ def prove_data_dir_override(paths: dict[str, Path], bundle: dict, timeout_s: flo
         process = launch_run(
             alternate, bundle, timeout_s=timeout_s, prove_override=False
         )
-        if not database_file_present(alternate["dataDir"]):
+        if not storage_path_proven(alternate["dataDir"], store_format):
+            append_agent_log(
+                paths,
+                "override-proof-failed",
+                {
+                    "dataDir": str(alternate["dataDir"]),
+                    "dataDirExists": alternate["dataDir"].is_dir(),
+                    "generationsExists": (alternate["dataDir"] / "generations").exists(),
+                    "blobsTmpExists": (alternate["dataDir"] / "blobs" / "tmp").exists(),
+                    "openFiles": open_files(process["pid"]),
+                },
+            )
+            with _suppress(AgentError):
+                capture_screenshot(paths, bundle["appName"], "override-probe-failure")
             raise CliError(
                 "MAX_READER_DATA_DIR override did not create the alternate isolated database",
                 EXIT_ENV,
@@ -699,6 +730,7 @@ def launch_run(
     bundle: dict,
     timeout_s: float = 30,
     prove_override: bool = False,
+    store_format: str = "sqlite",
 ) -> dict:
     home = paths["homeDir"]
     data_dir = paths["dataDir"]
@@ -730,7 +762,7 @@ def launch_run(
     env_proven = env_proves_paths(env_text, home, data_dir)
     files = open_files(pid)
     open_under_data = [name for name in files if _is_under(Path(name), data_dir)]
-    database_present = database_file_present(data_dir)
+    database_present = storage_path_proven(data_dir, store_format)
     deadline = time.monotonic() + min(timeout_s, 15)
     while (
         not open_under_data
@@ -741,7 +773,7 @@ def launch_run(
         time.sleep(0.25)
         files = open_files(pid)
         open_under_data = [name for name in files if _is_under(Path(name), data_dir)]
-        database_present = database_file_present(data_dir)
+        database_present = storage_path_proven(data_dir, store_format)
     record = {
         "pid": pid,
         "psLstart": info["lstart"],
@@ -757,7 +789,7 @@ def launch_run(
     if prove_override and not record["pathProven"]:
         try:
             record["environmentOverrideProven"] = prove_data_dir_override(
-                paths, bundle, timeout_s
+                paths, bundle, timeout_s, store_format
             )
             record["pathProven"] = record["environmentOverrideProven"]
         except Exception:
@@ -951,6 +983,158 @@ def read_sqlite_facts(database: Path, data_dir: Path) -> dict:
     }
 
 
+def _read_json_facts_unchecked(data_dir: Path) -> dict:
+    try:
+        pointer = read_json(data_dir / "current.json")
+        generation = pointer["generation"]
+        if pointer.get("schemaVersion") != 1 or not isinstance(generation, int) or generation < 1:
+            raise FactsError("invalid JSON generation pointer")
+        state_path = data_dir / "generations" / str(generation).zfill(8) / "state.json"
+        state = read_json(state_path)
+    except (OSError, KeyError, ValueError) as err:
+        raise FactsError(f"cannot read JSON generation: {err}")
+    if state.get("schemaVersion") != 1 or state.get("generation") != generation:
+        raise FactsError("JSON state does not match its generation pointer")
+    collections = (
+        "items", "versions", "blocks", "passages", "agentCitations",
+        "readingEvents", "todayOverrides", "notes", "noteRevisions", "noteLinks",
+    )
+    if any(not isinstance(state.get(key), list) for key in collections):
+        raise FactsError("JSON generation is missing a required collection")
+
+    item_ids = {item.get("id") for item in state["items"]}
+    version_items = {version.get("id"): version.get("contentId") for version in state["versions"]}
+    block_versions = {block.get("id"): block.get("versionId") for block in state["blocks"]}
+    if any(version.get("contentId") not in item_ids for version in state["versions"]):
+        raise FactsError("version references an unknown content item")
+    if any(block.get("versionId") not in version_items for block in state["blocks"]):
+        raise FactsError("block references an unknown version")
+    if any(block.get("contentId") != version_items.get(block.get("versionId")) for block in state["blocks"]):
+        raise FactsError("block content does not match its version")
+    anchors = [*state["passages"], *state["agentCitations"]]
+    for anchor in anchors:
+        if anchor.get("versionId") not in version_items:
+            raise FactsError("citation references an unknown version")
+        if anchor.get("blockId") not in block_versions:
+            raise FactsError("citation references an unknown block")
+        if block_versions.get(anchor.get("blockId")) != anchor.get("versionId"):
+            raise FactsError("citation block does not belong to its version")
+
+    versions = sorted(
+        [
+            {
+                "version_id": version["id"],
+                "content_id": version["contentId"],
+                "ordinal": version["ordinal"],
+                "extraction_state": version["state"],
+                "normalized_hash": version["normalizedHash"],
+                "normalized_size": version["normalizedSize"],
+                "finalized_at_ms": version.get("finalizedAtMs"),
+            }
+            for version in state["versions"]
+        ],
+        key=lambda version: (version["content_id"], version["ordinal"], version["version_id"]),
+    )
+    blob_texts: dict[str, str] = {}
+    for version in versions:
+        blob_hash = version["normalized_hash"]
+        blob_path = resolve_blob(data_dir, blob_hash) if blob_hash else None
+        blob_info = {"found": blob_path is not None, "sha256": None, "bytes": None}
+        if blob_path is not None:
+            raw = blob_path.read_bytes()
+            blob_info = {"found": True, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+            try:
+                blob_texts[version["version_id"]] = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                blob_info["decodeError"] = True
+        version["blob"] = blob_info
+    for anchor in anchors:
+        text = blob_texts.get(anchor.get("versionId"))
+        if text is not None and text[anchor["startRune"]:anchor["endRune"]] != anchor["quote"]:
+            raise FactsError("citation quote does not match its normalized rune range")
+
+    return {
+        "database": str(state_path),
+        "storeKind": "json",
+        "generation": generation,
+        "userVersion": 1,
+        "integrity": "ok",
+        "foreignKeyViolations": 0,
+        "tables": sorted(collections),
+        "missingTables": [],
+        "items": sorted(
+            [
+                {
+                    "content_id": item["id"],
+                    "canonical_url": item["canonicalUrl"],
+                    "current_version_id": item["currentVersionId"],
+                    "content_type": item["contentType"],
+                }
+                for item in state["items"]
+            ],
+            key=lambda item: item["content_id"],
+        ),
+        "versions": versions,
+        "blocks": sorted(
+            [
+                {
+                    "block_id": block["id"],
+                    "version_id": block["versionId"],
+                    "content_id": block["contentId"],
+                    "block_index": block["ordinal"],
+                    "start_char": block["startRune"],
+                    "end_char": block["endRune"],
+                    "page": block.get("page"),
+                    "kind": block["kind"],
+                }
+                for block in state["blocks"]
+            ],
+            key=lambda block: (block["version_id"], block["start_char"], block["end_char"], block["block_index"]),
+        ),
+        "passages": sorted(
+            [
+                {
+                    "resource_id": passage["resourceId"],
+                    "content_id": passage["contentId"],
+                    "version_id": passage["versionId"],
+                    "block_id": passage["blockId"],
+                    "quote": passage["quote"],
+                    "start_char": passage["startRune"],
+                    "end_char": passage["endRune"],
+                    "page": passage.get("page"),
+                }
+                for passage in state["passages"]
+            ],
+            key=lambda passage: (passage["version_id"], passage["block_id"], passage["start_char"], passage["resource_id"]),
+        ),
+        "citations": sorted(
+            [
+                {
+                    "sourceTable": "agentCitations",
+                    "version_id": citation["versionId"],
+                    "block_id": citation["blockId"],
+                    "quote": citation["quote"],
+                    "start_char": citation["startRune"],
+                    "end_char": citation["endRune"],
+                    "page": citation.get("page"),
+                }
+                for citation in state["agentCitations"]
+            ],
+            key=lambda citation: (citation["version_id"], citation["block_id"], citation["start_char"]),
+        ),
+        "blobTexts": blob_texts,
+    }
+
+
+def read_json_facts(data_dir: Path) -> dict:
+    try:
+        return _read_json_facts_unchecked(data_dir)
+    except FactsError:
+        raise
+    except (KeyError, TypeError, AttributeError, ValueError, IndexError) as err:
+        raise FactsError(f"invalid JSON generation: {err}")
+
+
 def _text_fact(value) -> dict:
     text = value if isinstance(value, str) else "" if value is None else str(value)
     return {"sha256": sha256_text(text), "runes": len(text)}
@@ -1094,9 +1278,9 @@ def evaluate_rows(*, launch: dict | None, facts: dict | None, reopen_facts: dict
         return "journey not driven: no measured UI evidence for this row"
 
     if facts is None:
-        rows.append(_row("schema5-integrity", "BLOCKED", "no SQLite facts collected"))
+        rows.append(_row("schema5-integrity", "BLOCKED", "no storage facts collected"))
     elif facts.get("error"):
-        rows.append(_row("schema5-integrity", "BLOCKED", f"SQLite facts unavailable: {facts['error']}"))
+        rows.append(_row("schema5-integrity", "BLOCKED", f"storage facts unavailable: {facts['error']}"))
     elif facts.get("missingTables"):
         rows.append(_row("schema5-integrity", "FAIL", f"missing tables {facts['missingTables']}"))
     elif facts.get("integrity") != "ok":
@@ -1104,10 +1288,11 @@ def evaluate_rows(*, launch: dict | None, facts: dict | None, reopen_facts: dict
     elif facts.get("foreignKeyViolations"):
         rows.append(_row("schema5-integrity", "FAIL", f"{facts['foreignKeyViolations']} foreign key violations"))
     else:
-        rows.append(_row(
-            "schema5-integrity", "PASS",
-            f"integrity ok, foreign_key_check clean, user_version={facts.get('userVersion')}",
-        ))
+        if facts.get("storeKind") == "json":
+            detail = f"JSON integrity ok, relationships clean, generation={facts.get('generation')}"
+        else:
+            detail = f"integrity ok, foreign_key_check clean, user_version={facts.get('userVersion')}"
+        rows.append(_row("schema5-integrity", "PASS", detail))
 
     succeeded = [v for v in (facts or {}).get("versions", []) if _version_succeeded(v)]
     succeeded_ids = {v.get("version_id") for v in succeeded}
@@ -1115,7 +1300,7 @@ def evaluate_rows(*, launch: dict | None, facts: dict | None, reopen_facts: dict
     if not_driven("capture-immutable-version"):
         rows.append(_row("capture-immutable-version", "BLOCKED", not_driven("capture-immutable-version")))
     elif facts is None or facts.get("error"):
-        rows.append(_row("capture-immutable-version", "BLOCKED", "no SQLite facts to evaluate capture against"))
+        rows.append(_row("capture-immutable-version", "BLOCKED", "no storage facts to evaluate capture against"))
     elif not facts["items"]:
         rows.append(_row("capture-immutable-version", "FAIL", "driven capture left no content item"))
     elif not succeeded:
@@ -1143,7 +1328,7 @@ def evaluate_rows(*, launch: dict | None, facts: dict | None, reopen_facts: dict
     if not_driven("reader-blocks"):
         rows.append(_row("reader-blocks", "BLOCKED", not_driven("reader-blocks")))
     elif facts is None or facts.get("error"):
-        rows.append(_row("reader-blocks", "BLOCKED", "no SQLite facts to evaluate blocks against"))
+        rows.append(_row("reader-blocks", "BLOCKED", "no storage facts to evaluate blocks against"))
     elif not blocks:
         rows.append(_row("reader-blocks", "FAIL", "no text blocks for the succeeded version"))
     elif overlap:
@@ -1169,7 +1354,7 @@ def evaluate_rows(*, launch: dict | None, facts: dict | None, reopen_facts: dict
     if not_driven("saved-selection"):
         rows.append(_row("saved-selection", "BLOCKED", not_driven("saved-selection")))
     elif facts is None or facts.get("error"):
-        rows.append(_row("saved-selection", "BLOCKED", "no SQLite facts to evaluate the selection against"))
+        rows.append(_row("saved-selection", "BLOCKED", "no storage facts to evaluate the selection against"))
     elif not passages:
         rows.append(_row("saved-selection", "FAIL", "driven selection left no passage row"))
     elif valid_passages:
@@ -1196,7 +1381,7 @@ def evaluate_rows(*, launch: dict | None, facts: dict | None, reopen_facts: dict
     if not_driven("citation-same-rune-range"):
         rows.append(_row("citation-same-rune-range", "BLOCKED", not_driven("citation-same-rune-range")))
     elif facts is None or facts.get("error"):
-        rows.append(_row("citation-same-rune-range", "BLOCKED", "no SQLite facts to evaluate the citation against"))
+        rows.append(_row("citation-same-rune-range", "BLOCKED", "no storage facts to evaluate the citation against"))
     elif not valid_passages:
         rows.append(_row("citation-same-rune-range", "BLOCKED", "no valid saved selection for the citation to resolve to"))
     elif matched:
@@ -1212,9 +1397,10 @@ def evaluate_rows(*, launch: dict | None, facts: dict | None, reopen_facts: dict
     elif facts is None or facts.get("error") or reopen_facts.get("error"):
         rows.append(_row("reopen-persistence", "BLOCKED", "facts unavailable on one side of the reopen"))
     elif facts_digest(redact_facts(facts)) == facts_digest(redact_facts(reopen_facts)):
-        rows.append(_row("reopen-persistence", "PASS", "redacted SQLite facts identical across reopen"))
+        detail = "redacted JSON facts identical across reopen" if facts.get("storeKind") == "json" else "redacted SQLite facts identical across reopen"
+        rows.append(_row("reopen-persistence", "PASS", detail))
     else:
-        rows.append(_row("reopen-persistence", "FAIL", "SQLite facts changed across reopen"))
+        rows.append(_row("reopen-persistence", "FAIL", "storage facts changed across reopen"))
 
     return rows
 
@@ -1415,7 +1601,9 @@ def _prepare_run(root: Path, run_id: str) -> tuple[dict[str, Path], dict]:
     return paths, fresh_session(paths, run_id, None)
 
 
-def _collect_facts(paths: dict[str, Path]) -> dict | None:
+def _collect_facts(paths: dict[str, Path], store_format: str = "sqlite") -> dict | None:
+    if store_format == "json":
+        return read_json_facts(paths["dataDir"])
     database = find_database(paths["dataDir"])
     if database is None:
         return None
@@ -1462,7 +1650,13 @@ def command_launch(args) -> tuple[dict, int]:
     paths, session = _prepare_run(root, run_id)
     session["bundle"] = bundle
     save_session(paths, session)
-    process = launch_run(paths, bundle, timeout_s=args.timeout_s, prove_override=True)
+    process = launch_run(
+        paths,
+        bundle,
+        timeout_s=args.timeout_s,
+        prove_override=True,
+        store_format=args.store_format,
+    )
     _record_process(session, paths, process)
     session["state"] = "running"
     save_session(paths, session)
@@ -1535,7 +1729,7 @@ def command_facts(args) -> tuple[dict, int]:
     paths = expected_paths(run_dir)
     load_session(run_dir)
     try:
-        facts = _collect_facts(paths)
+        facts = _collect_facts(paths, args.store_format)
         error = None
     except FactsError as err:
         facts, error = None, str(err)
@@ -1625,7 +1819,11 @@ def command_cycle(args) -> tuple[dict, int]:
     if bundle is not None and launch_phase is None:
         try:
             process = launch_run(
-                paths, bundle, timeout_s=args.timeout_s, prove_override=True
+                paths,
+                bundle,
+                timeout_s=args.timeout_s,
+                prove_override=True,
+                store_format=args.store_format,
             )
             process["dataDirProof"] = str(paths["dataDir"])
             processes.append(process)
@@ -1649,7 +1847,7 @@ def command_cycle(args) -> tuple[dict, int]:
 
     if bundle is not None and launch_phase is None and process_for_row is not None:
         try:
-            facts = _collect_facts(paths)
+            facts = _collect_facts(paths, args.store_format)
         except FactsError as err:
             facts_error = str(err)
             facts = {"error": facts_error}
@@ -1675,7 +1873,7 @@ def command_cycle(args) -> tuple[dict, int]:
                     artifacts["selectionFailure"] = shot
             session = load_session(paths["runDir"])
             try:
-                facts = _collect_facts(paths)
+                facts = _collect_facts(paths, args.store_format)
                 facts_error = None
             except FactsError as err:
                 facts_error = str(err)
@@ -1690,7 +1888,11 @@ def command_cycle(args) -> tuple[dict, int]:
             if not all(c["ok"] for c in checks):
                 raise CliError("reopen refused: owned process identity did not verify")
             process2 = launch_run(
-                paths, bundle, timeout_s=args.timeout_s, prove_override=True
+                paths,
+                bundle,
+                timeout_s=args.timeout_s,
+                prove_override=True,
+                store_format=args.store_format,
             )
             process2["dataDirProof"] = str(paths["dataDir"])
             processes.append(process2)
@@ -1707,7 +1909,7 @@ def command_cycle(args) -> tuple[dict, int]:
             except AgentError as err:
                 append_agent_log(paths, "screenshot-error", {"error": str(err)})
             try:
-                reopen_facts = _collect_facts(paths)
+                reopen_facts = _collect_facts(paths, args.store_format)
             except FactsError as err:
                 reopen_error = str(err)
                 reopen_facts = {"error": reopen_error}
@@ -1807,6 +2009,7 @@ def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) ->
         surface = find_ax_native_ref(envelope, "reader-scroll")
         if not surface:
             raise AgentError("Reader scroll area has no actionable ref")
+        _agent_desktop(["focus-window", "--app", app_name], timeout_s=15, headed=True)
         bounds = ax_bounds(surface)
         content_offset = max(
             READER_MIN_CONTENT_OFFSET,
@@ -1897,14 +2100,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", default=str(DEFAULT_ROOT))
     p.add_argument("--run-id", default="")
     p.add_argument("--timeout-s", type=float, default=30)
+    p.add_argument("--store-format", choices=("sqlite", "json"), default="sqlite")
     p.set_defaults(func=command_launch)
 
     p = sub.add_parser("doctor", help="read-only health check of a launched run")
     p.add_argument("--run-dir", required=True)
     p.set_defaults(func=command_doctor)
 
-    p = sub.add_parser("facts", help="dump read-only SQLite facts for a run")
+    p = sub.add_parser("facts", help="dump read-only storage facts for a run")
     p.add_argument("--run-dir", required=True)
+    p.add_argument("--store-format", choices=("sqlite", "json"), default="sqlite")
     p.set_defaults(func=command_facts)
 
     p = sub.add_parser("cycle", help="launch, capture, reopen, record evidence, clean up")
@@ -1912,6 +2117,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", default=str(DEFAULT_ROOT))
     p.add_argument("--run-id", default="")
     p.add_argument("--timeout-s", type=float, default=30)
+    p.add_argument("--store-format", choices=("sqlite", "json"), default="sqlite")
     p.add_argument("--drive-ui", action="store_true", help="drive the packaged capture, selection and citation journeys")
     p.add_argument("--fixture-url", default="http://127.0.0.1:8934/article")
     p.set_defaults(func=command_cycle)

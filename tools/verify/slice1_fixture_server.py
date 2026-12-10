@@ -22,8 +22,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - stdlib handler name
         path = urlsplit(self.path).path
         if path == "/article":
-            case = parse_qs(urlsplit(self.path).query).get("case", ["1"])[0]
-            body = ARTICLE.replace(b"NSH slice one fixture", f"NSH slice one fixture case {case}".encode())
+            case = parse_qs(urlsplit(self.path).query).get("case", [None])[0]
+            body = ARTICLE if case is None else ARTICLE.replace(
+                b"NSH slice one fixture", f"NSH slice one fixture case {case}".encode()
+            )
             content_type = "text/html; charset=utf-8"
         elif path == "/fixture.pdf" and self.pdf_path:
             body, content_type = self.pdf_path.read_bytes(), "application/pdf"

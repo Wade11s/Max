@@ -101,6 +101,52 @@ def make_database(data_dir: Path) -> Path:
     return db
 
 
+def make_json_store(data_dir: Path) -> Path:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    blob_hash = hashlib.sha256(BLOB_TEXT.encode("utf-8")).hexdigest()
+    blob_path = data_dir / "blobs" / "sha256" / blob_hash[:2] / blob_hash[2:]
+    blob_path.parent.mkdir(parents=True, exist_ok=True)
+    blob_path.write_bytes(BLOB_TEXT.encode("utf-8"))
+    state = {
+        "schemaVersion": 1,
+        "generation": 1,
+        "items": [{
+            "id": "item-1", "canonicalUrl": "https://example.invalid/a",
+            "currentVersionId": "ver-1", "contentType": "article",
+        }],
+        "versions": [{
+            "id": "ver-1", "contentId": "item-1", "ordinal": 1,
+            "state": "succeeded", "normalizedHash": blob_hash,
+            "normalizedSize": len(BLOB_TEXT.encode("utf-8")),
+            "finalizedAtMs": 123,
+        }],
+        "blocks": [{
+            "id": "blk-1", "versionId": "ver-1", "contentId": "item-1",
+            "ordinal": 0, "startRune": 0, "endRune": len(BLOB_TEXT),
+            "page": None, "kind": "paragraph",
+        }],
+        "passages": [{
+            "resourceId": "pass-1", "contentId": "item-1", "versionId": "ver-1",
+            "blockId": "blk-1", "quote": QUOTE, "startRune": QSTART,
+            "endRune": QEND, "page": None, "createdAtMs": 123,
+        }],
+        "agentCitations": [{
+            "resourceId": "sum-1", "contentId": "item-1", "versionId": "ver-1",
+            "blockId": "blk-1", "quote": QUOTE, "startRune": QSTART,
+            "endRune": QEND, "page": None, "createdAtMs": 123,
+        }],
+        "readingEvents": [], "todayOverrides": [], "notes": [],
+        "noteRevisions": [], "noteLinks": [],
+    }
+    generation = data_dir / "generations" / "00000001"
+    generation.mkdir(parents=True)
+    (generation / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    (data_dir / "current.json").write_text(
+        json.dumps({"schemaVersion": 1, "generation": 1}), encoding="utf-8"
+    )
+    return generation / "state.json"
+
+
 def rows_by_id(rows):
     return {r["id"]: r for r in rows}
 
@@ -488,6 +534,66 @@ class CycleAndCleanupTests(unittest.TestCase):
             self.assertEqual(no_shot["status"], "FAIL")
 
 
+class JsonFactsTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.data_dir = Path(self.tmp.name) / "home" / nsh.DATA_REL
+        make_json_store(self.data_dir)
+
+    def test_json_facts_support_all_rows(self):
+        facts = nsh.read_json_facts(self.data_dir)
+        self.assertEqual(facts["storeKind"], "json")
+        self.assertEqual(facts["generation"], 1)
+        rows = nsh.evaluate_rows(
+            launch=self.launch_pass(), facts=facts, reopen_facts=facts,
+            ui_actions_driven={row_id: True for row_id, _ in nsh.ROWS},
+        )
+        self.assertTrue(all(row["status"] == "PASS" for row in rows), rows)
+
+    def launch_pass(self):
+        return {"status": "PASS", "detail": "verified"}
+
+    def test_json_quote_mismatch_fails_closed(self):
+        state_path = self.data_dir / "generations" / "00000001" / "state.json"
+        state = json.loads(state_path.read_text())
+        state["passages"][0]["quote"] = "wrong"
+        state_path.write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaises(nsh.FactsError):
+            nsh.read_json_facts(self.data_dir)
+
+    def test_malformed_json_shapes_always_raise_facts_error(self):
+        state_path = self.data_dir / "generations" / "00000001" / "state.json"
+        original = json.loads(state_path.read_text())
+        cases = []
+        cases.append([])
+        missing_hash = json.loads(json.dumps(original))
+        del missing_hash["versions"][0]["normalizedHash"]
+        cases.append(missing_hash)
+        bad_range = json.loads(json.dumps(original))
+        bad_range["passages"][0]["startRune"] = "6"
+        cases.append(bad_range)
+        bad_ordinal = json.loads(json.dumps(original))
+        bad_ordinal["versions"][0]["ordinal"] = "1"
+        second_version = json.loads(json.dumps(original["versions"][0]))
+        second_version["id"] = "ver-2"
+        second_version["ordinal"] = 2
+        bad_ordinal["versions"].append(second_version)
+        cases.append(bad_ordinal)
+        for state in cases:
+            with self.subTest(shape=type(state).__name__):
+                state_path.write_text(json.dumps(state), encoding="utf-8")
+                with self.assertRaises(nsh.FactsError):
+                    nsh.read_json_facts(self.data_dir)
+
+    def test_newer_json_schema_fails_closed(self):
+        (self.data_dir / "current.json").write_text(
+            json.dumps({"schemaVersion": 2, "generation": 1}), encoding="utf-8"
+        )
+        with self.assertRaises(nsh.FactsError):
+            nsh.read_json_facts(self.data_dir)
+
+
 class VerificationEdgeTests(unittest.TestCase):
     def test_override_probe_uses_same_home_and_alternate_data(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -562,6 +668,15 @@ class VerificationEdgeTests(unittest.TestCase):
             self.assertEqual(
                 nsh.wait_ax_native("App", "reader-scroll", timeout_s=1), tree
             )
+
+    def test_json_storage_proof_uses_created_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            self.assertFalse(nsh.storage_path_proven(data, "json"))
+            (data / "generations").mkdir()
+            (data / "blobs" / "tmp").mkdir(parents=True)
+            self.assertTrue(nsh.storage_path_proven(data, "json"))
+            self.assertFalse(nsh.database_file_present(data))
 
     def test_process_and_database_failures_are_cli_errors(self):
         with mock.patch.object(
