@@ -146,7 +146,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
     props.items().find((item) => item.id === itemId)?.title ?? itemId;
   const relationTypes: RelationType[] = [...RELATION_TYPES];
   return (
-    <View testID="relations-panel" class="gap-2">
+    <View testID="relations-panel" class="gap-2 border-t border-border pt-3">
       <Text role="header" class="text-sm font-semibold text-foreground">
         Relations
       </Text>

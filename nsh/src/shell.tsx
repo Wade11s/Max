@@ -1450,9 +1450,19 @@ export function Shell() {
         style={{ width: LEFT_PANE_WIDTH }}
         class="flex-col border-r border-border bg-sidebar"
       >
-        <Text class="px-4 pt-4 text-base font-semibold text-sidebar-foreground">
-          Max Reader
-        </Text>
+        <View class="flex-row items-center gap-3 px-4 pt-4">
+          <View class="size-6 items-center justify-center rounded-sm border border-input bg-secondary">
+            <Text class="text-xs font-semibold text-foreground">M</Text>
+          </View>
+          <View>
+            <Text class="text-sm font-semibold leading-tight text-sidebar-foreground">
+              Max
+            </Text>
+            <Text class="text-xs leading-tight text-muted-foreground">
+              Reader
+            </Text>
+          </View>
+        </View>
         <View class="px-3 py-3">
           <Button
             ref={(node) => {
@@ -1473,9 +1483,17 @@ export function Shell() {
             testID="nav-today-button"
             accessibilityLabel="Today"
             onPress={() => showView("today")}
-            class="w-full justify-start"
+            class="w-full items-start"
           >
-            <Text class="text-foreground">Today</Text>
+            <Text
+              class={
+                view() === "today"
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground"
+              }
+            >
+              Today
+            </Text>
           </Button>
           <Button
             variant="ghost"
@@ -1483,9 +1501,17 @@ export function Shell() {
             testID="nav-library-button"
             accessibilityLabel="Library"
             onPress={() => showView("library")}
-            class="w-full justify-start"
+            class="w-full items-start"
           >
-            <Text class="text-foreground">Library</Text>
+            <Text
+              class={
+                view() === "library"
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground"
+              }
+            >
+              Library
+            </Text>
           </Button>
           <Button
             variant="ghost"
@@ -1493,9 +1519,17 @@ export function Shell() {
             testID="nav-timeline-button"
             accessibilityLabel="Timeline"
             onPress={() => showView("timeline")}
-            class="w-full justify-start"
+            class="w-full items-start"
           >
-            <Text class="text-foreground">Timeline</Text>
+            <Text
+              class={
+                view() === "timeline"
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground"
+              }
+            >
+              Timeline
+            </Text>
           </Button>
           <Button
             variant="ghost"
@@ -1503,9 +1537,17 @@ export function Shell() {
             testID="nav-insights-button"
             accessibilityLabel="Insights"
             onPress={() => showView("insights")}
-            class="w-full justify-start"
+            class="w-full items-start"
           >
-            <Text class="text-foreground">Insights</Text>
+            <Text
+              class={
+                view() === "insights"
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground"
+              }
+            >
+              Insights
+            </Text>
           </Button>
           <Button
             variant="ghost"
@@ -1513,9 +1555,17 @@ export function Shell() {
             testID="nav-agent-button"
             accessibilityLabel="Agent"
             onPress={() => showView("agent")}
-            class="w-full justify-start"
+            class="w-full items-start"
           >
-            <Text class="text-foreground">Agent</Text>
+            <Text
+              class={
+                view() === "agent"
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground"
+              }
+            >
+              Agent
+            </Text>
           </Button>
         </View>
         <Text
@@ -1529,6 +1579,11 @@ export function Shell() {
           selectedId={selectedItemId}
           onSelect={(itemId) => selectItem(itemId, true)}
         />
+        <View class="border-t border-border px-4 py-3">
+          <Text class="text-xs leading-relaxed text-muted-foreground">
+            Stored on this Mac. No account, no sync. Today works without an Agent.
+          </Text>
+        </View>
       </View>
 
       <View testID="main-pane" class="min-w-0 flex-1 flex-col">

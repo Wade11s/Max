@@ -1,19 +1,21 @@
 import type { JSX, ViewRef } from "nsh";
 import { Button as BaseButton } from "nsh/base";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline" | "danger";
 export type ButtonSize = "default" | "sm";
 
 function variantClass(variant: ButtonVariant | undefined): string {
   switch (variant) {
     case "primary":
-      return "bg-primary text-primary-foreground hover:bg-primary/90";
+      return "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active";
     case "ghost":
-      return "text-foreground hover:bg-accent hover:text-accent-foreground";
+      return "text-muted-foreground hover:bg-accent hover:text-accent-foreground active:bg-secondary";
     case "outline":
-      return "border border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground";
+      return "border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground";
+    case "danger":
+      return "border border-danger-line text-danger hover:bg-danger-tint";
     default:
-      return "bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground";
+      return "border border-input bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground";
   }
 }
 
@@ -49,7 +51,7 @@ export function Button(props: {
       selected={props.selected}
       expanded={props.expanded}
       onPress={props.onPress}
-      class={`items-center justify-center rounded-md border border-transparent font-medium transition-colors duration-100 ease-out active:opacity-90 focus-visible:border-ring disabled:opacity-50 selected:bg-secondary selected:text-secondary-foreground ${sizeClass(props.size)} ${variantClass(props.variant)} ${props.class ?? ""}`}
+      class={`items-center justify-center rounded-md border border-transparent font-medium transition-colors duration-100 ease-out motion-reduce:transition-none active:opacity-90 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 selected:bg-secondary selected:text-secondary-foreground ${sizeClass(props.size)} ${variantClass(props.variant)} ${props.class ?? ""}`}
     >
       {props.children}
     </BaseButton>

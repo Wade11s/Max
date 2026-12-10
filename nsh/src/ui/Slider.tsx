@@ -24,9 +24,9 @@ export function Slider(props: {
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel}
       trackClass="h-6 justify-center"
-      indicatorClass="h-1.5 rounded-full bg-muted"
+      indicatorClass="h-1.5 rounded-full bg-hairline-strong"
       rangeClass="rounded-full bg-primary"
-      thumbClass="size-4 rounded-full border border-border bg-background hover:bg-accent focus-visible:border-ring"
+      thumbClass="size-4 rounded-full border border-input bg-popover hover:bg-accent focus-visible:border-ring"
       onChange={({ value }) => {
         if (typeof value === "number") props.onChange?.(value);
       }}

@@ -65,19 +65,21 @@ export function ReadingControls(props: {
               </Text>
             </View>
             <View class="flex-row items-center gap-3">
-              <Slider
-                testID="reading-progress-slider"
-                accessibilityLabel="Reading progress"
-                value={progress()}
-                min={0}
-                max={10000}
-                step={250}
-                disabled={busy() || finished()}
-                onChange={(value) => progress.set(value)}
-                onCommit={(value) =>
-                  send({ itemId: item().id, action: "progress", progressBps: value })
-                }
-              />
+              <View class="min-w-0 flex-1">
+                <Slider
+                  testID="reading-progress-slider"
+                  accessibilityLabel="Reading progress"
+                  value={progress()}
+                  min={0}
+                  max={10000}
+                  step={250}
+                  disabled={busy() || finished()}
+                  onChange={(value) => progress.set(value)}
+                  onCommit={(value) =>
+                    send({ itemId: item().id, action: "progress", progressBps: value })
+                  }
+                />
+              </View>
             </View>
             <View class="flex-row flex-wrap gap-2">
               <Button

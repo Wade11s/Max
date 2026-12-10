@@ -59,7 +59,7 @@ export function ReaderPane(props: {
   return (
     <View class="min-w-0 flex-1 flex-col" style={{ position: "relative" }}>
       <View class="border-b border-border px-6 py-4">
-        <View class="flex-row items-start gap-3">
+        <View class="mx-auto w-full max-w-2xl flex-row items-start gap-3">
           <View class="min-w-0 flex-1 gap-1">
         <If
           when={props.snapshot()}
@@ -71,7 +71,7 @@ export function ReaderPane(props: {
         >
           {(snapshot) => (
             <View class="gap-1">
-              <Text role="header" class="text-xl font-semibold text-foreground">
+              <Text role="header" class="text-xl font-semibold leading-tight text-foreground">
                 {snapshot().item.title}
               </Text>
               <Text class="text-xs text-muted-foreground">
@@ -92,7 +92,16 @@ export function ReaderPane(props: {
       {props.readingControls}
 
       <Scroll testID="reader-scroll" class="flex-1">
-        <If when={props.snapshot()}>
+        <If
+          when={props.snapshot()}
+          else={
+            <View class="items-center px-6 py-16">
+              <Text class="text-center text-sm text-muted-foreground">
+                Select an item from the Library to start reading.
+              </Text>
+            </View>
+          }
+        >
           {(snapshot) => (
             <View>
               <View

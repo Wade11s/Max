@@ -6,7 +6,12 @@ export type SeedOptions = {
   main?: boolean;
   second?: boolean;
   relation?: boolean;
+  longTitle?: boolean;
 };
+
+export const LONG_TITLE =
+  "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable";
+const LONG_TITLE_URL_SUFFIX = "-longtitle";
 
 const QUOTE = "citation target";
 const RELATION_RATIONALE = "Seeded macOS citation relation";
@@ -17,6 +22,10 @@ async function localFixture(url: string): Promise<Fetched> {
   const root = process.env.MAX_READER_DATA_DIR;
   if (!root) throw new Error("MAX_READER_DATA_DIR is required");
   let html = await readFile(`${root}/fixture.html`, "utf8");
+  if (url.endsWith(LONG_TITLE_URL_SUFFIX)) {
+    html = html.replaceAll("NSH slice one fixture", LONG_TITLE);
+    return { bytes: new TextEncoder().encode(html), finalUrl: url, mediaType: "text/html" };
+  }
   const match = /-([0-9]+)$/.exec(url);
   const suffix = match ? ` case ${match[1]}` : "";
   if (suffix) html = html.replaceAll("NSH slice one fixture", `NSH slice one fixture${suffix}`);
@@ -69,6 +78,11 @@ export async function seedMacStore(options: SeedOptions = {}): Promise<void> {
   if (options.second) {
     secondId = await itemIdFor(`${base}-2`);
     if (!secondId) throw new Error("seed second item failed");
+  }
+
+  if (options.longTitle) {
+    const longId = await itemIdFor(`${base}${LONG_TITLE_URL_SUFFIX}`);
+    if (!longId) throw new Error("seed long-title item failed");
   }
 
   if (options.relation) {
