@@ -1,5 +1,7 @@
 # Pure TypeScript production plan
 
+> Status: implemented and accepted at 0098028; the Rust source was removed at a12bfab. This plan is kept as the design record.
+
 ## Goal
 
 The operator selected option 2 on 2026-12-10. The application runtime will use TypeScript and TSX only. Rust, Go, MyGo, React WebView, and Node sidecars are excluded. Offline migration and verification tools may use other languages because they do not ship in the app runtime.
@@ -76,4 +78,4 @@ The generator copies license texts and versions. Raw PDF fixtures and corpus tex
 4. Tags, Relations, native PDF picker, and full product journeys.
 5. Real packaged Pi/fx, full corpus, accessibility, themes, performance, and final deletion in one wave.
 
-Existing Rust source remains untouched until its TS replacement passes equivalent checks. New production code must not import `reader-core` or any `nsh_core` module.
+The Rust source was removed at a12bfab after its TS replacement passed equivalent checks. New production code must not import `reader-core` or any `nsh_core` module.

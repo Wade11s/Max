@@ -461,8 +461,6 @@ export type TagAuditRecord = {
   createdAtMs: number;
 };
 
-// Boundary DTOs are the stored records plus operation inputs and
-// outcomes. Service methods return copies, never draft references.
 export type Tag = TagRecord;
 export type TagAlias = TagAliasRecord;
 export type TagAssignment = TagAssignmentRecord;
@@ -607,8 +605,6 @@ export type RelationDismissalRecord = {
   dismissedAtMs: number;
 };
 
-// Boundary DTOs are the stored records plus operation inputs and
-// outcomes. Service methods return copies, never draft references.
 export type Relation = RelationRecord;
 export type RelationCitation = RelationCitationRecord;
 export type RelationDismissal = RelationDismissalRecord;
@@ -772,9 +768,17 @@ export type ChatCitationRecord = {
   page: number | null;
 };
 
-// Boundary DTOs. Service methods return copies, never draft references;
-// summaries and chat messages assemble their stored citation rows into
-// CitationAnchor shapes on the way out.
+// Boundary DTOs; service methods return copies, never draft references.
+export type ReadingRecommendationRecord = {
+  id: string;
+  contentId: string;
+  taskId: string;
+  reason: string;
+  status: "suggested" | "dismissed";
+  createdAtMs: number;
+  dismissedAtMs: number | null;
+};
+
 export type AgentTask = AgentTaskRecord;
 export type SummaryClaim = SummaryClaimRecord & { citations: CitationAnchor[] };
 export type Summary = SummaryRecord & { claims: SummaryClaim[] };
@@ -981,6 +985,7 @@ export type LibraryStateV1 = {
   relationCitations: RelationCitationRecord[];
   relationDismissals: RelationDismissalRecord[];
   agentTasks: AgentTaskRecord[];
+  readingRecommendations?: ReadingRecommendationRecord[];
   summaries: SummaryRecord[];
   summaryClaims: SummaryClaimRecord[];
   summaryCitations: SummaryCitationRecord[];
@@ -1013,6 +1018,7 @@ export function emptyLibraryState(): LibraryStateV1 {
     relationCitations: [],
     relationDismissals: [],
     agentTasks: [],
+    readingRecommendations: [],
     summaries: [],
     summaryClaims: [],
     summaryCitations: [],
@@ -1057,9 +1063,8 @@ export type ItemSummary = {
   triagedAtMs?: number | null;
   plannedForMs?: number | null;
   normalizedSize?: number;
-  // The newest attempt for this item. A failed newest attempt keeps
-  // `currentVersionId` on the last succeeded version (or "" when
-  // none ever succeeded) and surfaces its failure here instead.
+  // The newest attempt; a failed newest attempt leaves currentVersionId on
+  // the last succeeded version and surfaces its failure here.
   latestVersionId?: string;
   latestOrdinal?: number;
   latestVersionState?: VersionState;
@@ -1075,13 +1080,8 @@ export type CaptureOutcome = {
   normalizedHash: string;
   normalizedChars: number;
   invalidations: string[];
-  // Set when the attempt that produced this outcome failed. The
-  // version named by `versionId` is then the failed attempt, is
-  // never the item's current version, and carries no normalized
-  // text (`normalizedHash` "", `normalizedChars` 0). A duplicate
-  // outcome for an item whose newest attempt failed also carries
-  // the failure, with `versionId` on the readable version when
-  // one exists.
+  // The attempt failed; versionId names the failed attempt (or the readable
+  // version for a duplicate) and normalized text is empty.
   failed?: boolean;
   failureCode?: string;
   failureMessage?: string;

@@ -465,16 +465,6 @@
       {
         "disabled": false,
         "expanded": false,
-        "name": null,
-        "nativeId": null,
-        "role": "group",
-        "selected": false,
-        "states": [],
-        "value": null
-      },
-      {
-        "disabled": false,
-        "expanded": false,
         "name": "Minimize",
         "nativeId": null,
         "role": "button",
@@ -877,6 +867,16 @@
       {
         "disabled": false,
         "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "group",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
         "name": "Minimize",
         "nativeId": null,
         "role": "button",
@@ -1033,14 +1033,34 @@
       {
         "disabled": false,
         "expanded": false,
-        "name": "No items yet. Capture a URL to begin.",
-        "nativeId": null,
-        "role": "statictext",
-        "selected": false,
+        "name": "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable",
+        "nativeId": "item-ci_944qvtbjrn3b7kbt1zvb3b4g0j",
+        "role": "button",
+        "selected": true,
         "states": [
-          "offscreen"
+          "selected"
         ],
-        "value": "No items yet. Capture a URL to begin."
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "NSH slice one fixture case 2",
+        "nativeId": "item-ci_cjsbyqxr4b30bdfvkmzcsdrd4z",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "NSH slice one fixture",
+        "nativeId": "item-ci_jzsmdbgjeyc25vf8tq6khk4ekw",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
       },
       {
         "disabled": true,
@@ -1202,7 +1222,131 @@
         "role": "heading",
         "selected": false,
         "states": [],
-        "value": "Reader"
+        "value": "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "http://127.0.0.1:8938/article-longtitle",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "http://127.0.0.1:8938/article-longtitle"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "unread \u00b7 0% read",
+        "nativeId": "reading-state-text",
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "unread \u00b7 0% read"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Progress 0%",
+        "nativeId": "reading-progress-text",
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "Progress 0%"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Reading progress",
+        "nativeId": null,
+        "role": "slider",
+        "selected": false,
+        "states": [
+          "readonly"
+        ],
+        "value": "0"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Open",
+        "nativeId": "reading-open-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Finish and mark read",
+        "nativeId": "reading-finish-read-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Finish and mark skimmed",
+        "nativeId": "reading-finish-skimmed-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": true,
+        "expanded": false,
+        "name": "Reopen",
+        "nativeId": "reading-reopen-button",
+        "role": "button",
+        "selected": false,
+        "states": [
+          "disabled"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Archive",
+        "nativeId": "reading-archive-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Shortlist",
+        "nativeId": "reading-shortlist-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Plan for today",
+        "nativeId": "reading-plan-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Triage done",
+        "nativeId": "reading-triage-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
       },
       {
         "disabled": false,
@@ -1217,12 +1361,22 @@
       {
         "disabled": false,
         "expanded": false,
-        "name": "Select an item from the Library to start reading.",
+        "name": "ALPHA marker \ud83d\ude42 beta \u4e2d\u6587 gamma delta citation target OMEGA.",
         "nativeId": null,
         "role": "statictext",
         "selected": false,
         "states": [],
-        "value": "Select an item from the Library to start reading."
+        "value": "ALPHA marker \ud83d\ude42 beta \u4e2d\u6587 gamma delta citation target OMEGA."
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Second paragraph stays plain for pointer and keyboard selection. Its additional words make this a complete article fixture rather than a fragment, so extraction can exercise the normal quality gate while every sentence remains original generated test content.",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "Second paragraph stays plain for pointer and keyboard selection. Its additional words make this a complete article fixture rather than a fragment, so extraction can exercise the normal quality gate while every sentence remains original generated test content."
       },
       {
         "disabled": true,
@@ -1249,12 +1403,405 @@
       {
         "disabled": false,
         "expanded": false,
-        "name": "Select an item to see its details.",
+        "name": "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable",
         "nativeId": null,
         "role": "statictext",
         "selected": false,
         "states": [],
-        "value": "Select an item to see its details."
+        "value": "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "http://127.0.0.1:8938/article-longtitle",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "http://127.0.0.1:8938/article-longtitle"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "blog \u00b7 Version 1",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "blog \u00b7 Version 1"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Reading: unread \u00b7 0%",
+        "nativeId": "detail-reading-state",
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "Reading: unread \u00b7 0%"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "heading",
+        "selected": false,
+        "states": [],
+        "value": "Saved selections"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "No saved selections yet.",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "No saved selections yet."
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "heading",
+        "selected": false,
+        "states": [],
+        "value": "Agent citations"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "No Agent citations yet.",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "No Agent citations yet."
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "heading",
+        "selected": false,
+        "states": [],
+        "value": "Notes"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "New note",
+        "nativeId": "note-new-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "No notes for this item yet.",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "No notes for this item yet."
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "heading",
+        "selected": false,
+        "states": [],
+        "value": "Tags"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "New tag name",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "New tag name"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "New tag name",
+        "nativeId": null,
+        "role": "textfield",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Add tag",
+        "nativeId": "tag-add-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "No tags on this item yet.",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "No tags on this item yet."
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "heading",
+        "selected": false,
+        "states": [],
+        "value": "Relations"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Find connections",
+        "nativeId": "find-connections-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Suggest a relation",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "Suggest a relation"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Target item",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [],
+        "value": "Target item"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation target: NSH slice one fixture case 2",
+        "nativeId": "relation-target-0",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation target: NSH slice one fixture",
+        "nativeId": "relation-target-1",
+        "role": "button",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation type",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": "Relation type"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation type: related",
+        "nativeId": "relation-type-related",
+        "role": "button",
+        "selected": true,
+        "states": [
+          "selected",
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation type: extends",
+        "nativeId": "relation-type-extends",
+        "role": "button",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation type: contradicts",
+        "nativeId": "relation-type-contradicts",
+        "role": "button",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation rationale",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": "Relation rationale"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation rationale",
+        "nativeId": null,
+        "role": "textfield",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation evidence",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": "Relation evidence"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "scrollarea",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Relation evidence",
+        "nativeId": null,
+        "role": "textfield",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Suggest relation",
+        "nativeId": "relation-suggest-button",
+        "role": "button",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "No relations for this item yet.",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": "No relations for this item yet."
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "heading",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": "Agent"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Summary and Chat for this item",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": "Summary and Chat for this item"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "The Agent sends only the text this task needs to magpie. Files, Tags, and the rest of your Library stay on this Mac. Summaries and Chat are generated by a remote model.",
+        "nativeId": null,
+        "role": "statictext",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": "The Agent sends only the text this task needs to magpie. Files, Tags, and the rest of your Library stay on this Mac. Summaries and Chat are generated by a remote model."
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "I understand, enable the Agent",
+        "nativeId": "agent-enable-button",
+        "role": "button",
+        "selected": false,
+        "states": [
+          "offscreen"
+        ],
+        "value": null
       },
       {
         "disabled": false,

@@ -1,6 +1,5 @@
-// Port of the legacy envelope contract: the last <final_json> block is the
-// answer, unknown fields fail closed, and citation coordinates come from
-// locating the copied quote in a supplied block.
+// The last <final_json> block is the answer; unknown fields fail closed and
+// citation coordinates come from locating the copied quote in a supplied block.
 
 import {
   isRelationType,
@@ -120,8 +119,8 @@ export function extractEnvelope(text: string): { body: string; diagnostics: numb
   return { body, diagnostics: outside.length };
 }
 
-// The first JSON value in the envelope body, and whatever follows it. The
-// caller rejects trailing data, as the strict Go decoder did.
+// The first JSON value in the envelope body, and whatever follows it; callers
+// reject trailing data.
 function scanFirstJsonValue(text: string): { value: string; rest: string } | null {
   const begin = text.search(/\S/);
   if (begin < 0) return null;

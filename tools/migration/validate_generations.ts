@@ -31,6 +31,7 @@ async function validate(dir: string) {
       tags: state.tags.length,
       relations: state.relations.length,
       agentTasks: state.agentTasks.length,
+      readingRecommendations: (state.readingRecommendations ?? []).length,
       savedViews: state.savedViews.length,
     },
   };

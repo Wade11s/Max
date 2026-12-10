@@ -1,5 +1,5 @@
-// Port of the legacy BuildPrompt contract: one bounded prompt whose captured
-// text sits inside a per-prompt untrusted delimiter the text cannot close.
+// One bounded prompt; captured text sits inside a per-prompt untrusted
+// delimiter that the text cannot close.
 
 import { isTaskKind, type TaskKind } from "../core/types";
 import { ENVELOPE_END, ENVELOPE_OPEN, type AgentSourceBlock } from "./output";

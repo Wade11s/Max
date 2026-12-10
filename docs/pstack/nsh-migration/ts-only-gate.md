@@ -1,8 +1,10 @@
 # Pure TSX compatibility gate
 
+> Status: resolved. The operator chose pure TypeScript/TSX, the corpus and packaged acceptance closed, and the Rust comparison code was removed at a12bfab.
+
 ## Operator requirement
 
-On 2026-12-10, the operator changed the production mode to NSH TSX only. Rust and mixed mode are no longer acceptable for new production work. The existing mixed implementation remains local history and a comparison artifact. It is not deleted before a replacement passes the same behavior checks.
+On 2026-12-10, the operator changed the production mode to NSH TSX only. Rust and mixed mode are no longer acceptable for new production work. The mixed comparison implementation was removed at a12bfab after the replacement passed the behavior checks.
 
 ## Measured runtime facts
 
@@ -44,4 +46,4 @@ A subprocess SQLite or PDF helper would violate the TSX-only and no-sidecar cons
 
 The operator selected option 2 on 2026-12-10. The application runtime will use TypeScript and TSX only. The durable format changes to JSON generations, and legacy SQLite moves to offline conversion. PDF.js supplies the new PDF path. Subsequent real macOS probes passed JSON recovery, the 1,411-character HTML fixture, and the 7,359-character PDF fixture.
 
-See `ts-production-plan.md` for the production contract. Full corpus and packaged acceptance remain open. No new Rust production work is authorized, and no existing runtime is deleted before complete TS acceptance.
+See `ts-production-plan.md` for the production contract. Full corpus and packaged acceptance closed at 5bd851d (see `evidence/acceptance.md`). No new Rust production work is authorized; the Rust comparison source was removed at a12bfab.

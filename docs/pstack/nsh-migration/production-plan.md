@@ -1,12 +1,14 @@
 # Production NSH migration plan
 
+> Status: the migration landed at 0098028; legacy runtime deletion is complete at a12bfab and final acceptance is recorded in `evidence/acceptance.md`. The authorization note below is historical.
+
 ## Goal and operator choice
 
 Migrate Max to a pure TypeScript and TSX NSH app on the `nsh-migration/autopilot-full` branch. On 2026-12-10 the operator selected option 2. The application runtime contains no Rust, Go, MyGo, React WebView, or Node sidecar. Offline migration and verification tools do not ship in the app runtime.
 
-No pull request, push, merge, installer publication, real-user-data write, or legacy deletion is authorized. Local commits and local debug `.app` builds are allowed. Every runtime check uses a fresh `MAX_READER_DATA_DIR` under `.scratch/nsh-migration/runs`.
+No pull request, push, merge, installer publication or real-user-data write was authorized. Legacy deletion landed only after acceptance (a12bfab). Local commits and local debug `.app` builds are allowed. Every runtime check uses a fresh `MAX_READER_DATA_DIR` under `.scratch/nsh-migration/runs`.
 
-The first pure TS probes passed on real macOS. JSON generation recovery works. HTML extraction matches 1,411 characters. PDF extraction matches 7,359 characters. These fixture results do not close corpus or packaged acceptance. See `ts-production-plan.md`.
+The first pure TS probes passed on real macOS. JSON generation recovery works. HTML extraction matches 1,411 characters. PDF extraction matches 7,359 characters. Corpus, packaged and live acceptance are recorded in `evidence/acceptance.md`. See `ts-production-plan.md`.
 
 ## Durable data
 

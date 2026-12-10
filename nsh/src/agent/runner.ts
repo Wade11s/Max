@@ -113,9 +113,8 @@ export type AgentStreamCallbacks = {
 export type AgentRunCallOptions = AgentAdapterSeams &
   AgentStreamCallbacks & {
     regenerate?: boolean;
-    // An external stop (app shutdown) aborts the attempt but leaves the task
-    // running so restart reconciliation records it as interrupted, as the
-    // legacy attempt outcome did.
+    // An external stop aborts the attempt but leaves the task running so
+    // restart reconciliation records it as interrupted.
     signal?: AbortSignal;
   };
 
@@ -408,8 +407,7 @@ export class AgentTaskRunner {
     }
   }
 
-  // The first delta stamps firstResultAtMs in the task store. Later deltas
-  // need no write, matching the legacy in-memory stream buffer.
+  // The first delta stamps firstResultAtMs; later deltas need no write.
   private async stampFirstResult(taskId: string, text: string): Promise<void> {
     try {
       await this.service.streamTaskText({ taskId, text });

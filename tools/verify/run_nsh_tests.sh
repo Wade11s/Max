@@ -23,7 +23,16 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --target) TARGET="${2:-}"; shift 2 ;;
     --only) ONLY="${2:-}"; shift 2 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help)
+      cat <<'USAGE'
+Run every NSH test file with the isolated store each file expects.
+
+Usage:
+  tools/verify/run_nsh_tests.sh                 # headless suite
+  tools/verify/run_nsh_tests.sh --target macos  # real macOS host journeys
+  tools/verify/run_nsh_tests.sh --only core     # filename filter
+USAGE
+      exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done

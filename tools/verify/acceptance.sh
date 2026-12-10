@@ -22,7 +22,16 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --app) APP="$2"; shift 2 ;;
     --skip-perf) SKIP_PERF=1; shift ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help)
+      cat <<'USAGE'
+Final NSH acceptance: every gate from the migration frame in one rerunnable run.
+
+Usage:
+  tools/verify/acceptance.sh            # full acceptance, packages the app
+  tools/verify/acceptance.sh --skip-perf
+  tools/verify/acceptance.sh --app <path to .app>
+USAGE
+      exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done

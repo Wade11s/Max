@@ -22,7 +22,7 @@ make a diff pass:
 - Loopback fixture ports are normalized only in listed columns, by the
   named rule ``loopback_fixture_port``. Public host ports are semantic.
 - agent_tasks.idempotency_key is a hash over generated IDs at submission
-  time (see internal/app/agent.go), so it is replaced by
+  time (see the baseline commit 2a3d310), so it is replaced by
   ``<prefix>:<semantic-task-key>`` under the named rule
   ``task_idempotency_semantic``. The semantic key still covers kind,
   content, parent, result, agent/provider/model/language, and task input.

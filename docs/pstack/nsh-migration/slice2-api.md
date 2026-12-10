@@ -1,5 +1,7 @@
 # Slice 2 bridge contract
 
+> Status: superseded by the pure TypeScript implementation. Reading state, Today, Timeline and Insights now run in `nsh/src/core`; this contract is kept as history.
+
 Slice 2 adds reading state, Today, Timeline and Insights to `reader-core`. Durable transitions and projections remain in Rust. TSX sends commands and reads bounded snapshots.
 
 ## Calls

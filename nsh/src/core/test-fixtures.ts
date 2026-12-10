@@ -116,8 +116,7 @@ function pdfStreamFor(lines: readonly string[]): string {
   return `${parts.join("\n")}\n`;
 }
 
-// Deterministic two-page PDF with extractable text, built the same
-// way as the mode-probe fixture generator. No timestamps.
+// Deterministic two-page PDF with extractable text. No timestamps.
 export function makeSyntheticPdf(): Uint8Array {
   const page1 = pdfStreamFor([
     "Mode probe PDF page one marker alpha beta gamma delta epsilon zeta eta theta.",

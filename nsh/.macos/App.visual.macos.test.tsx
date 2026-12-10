@@ -209,27 +209,21 @@ test(
     const byName = (name: string) =>
       nodes.find((n) => n.role === "button" && n.name === name);
 
-    // Header roles and names.
     expect(nodes.some((n) => n.role === "header" && n.name === "Details")).toBe(true);
     expect(
       nodes.some(
         (n) => n.role === "header" && n.name === "NSH slice one fixture",
       ),
     ).toBe(true);
-    // Navigation names and selected state.
     for (const name of ["Today", "Library", "Timeline", "Insights", "Agent"]) {
       expect(byName(name)).toBeTruthy();
     }
     expect(byName("Library")?.selected).toBe(true);
     expect(byName("Today")?.selected).toBe(false);
     expect(byName("Timeline")?.selected).toBe(false);
-    // Capture.
     expect(byName("Capture")?.disabled).toBe(false);
-    // The open item row.
     expect(byName("NSH slice one fixture")?.selected).toBe(true);
-    // Disabled state is exposed, not only drawn.
     expect(byName("Save current filters")?.disabled).toBe(true);
-    // Detail anchors expose their labels and the active citation is selected.
     expect(
       nodes.some(
         (n) =>

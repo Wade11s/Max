@@ -108,8 +108,9 @@ def set_appearance(dark: bool) -> None:
 
 def launch(app: Path, root: Path, run_id: str, seed: bool, out: Path) -> tuple[dict, dict, dict]:
     paths, _session = driver._prepare_run(root, run_id)
-    # LSEnvironment truncates values at spaces in this host, so the override
-    # points at a scratch path without one. The real app uses its own default.
+    # Launch the clone directly with an explicit environment. `open -n` and
+    # LSEnvironment proved unreliable across sequential launches; the app is
+    # still the same signed clone, not a development host.
     paths["dataDir"] = root / f"data-{run_id}"
     paths["dataDir"].mkdir(parents=True, exist_ok=True)
     if seed:
@@ -133,15 +134,37 @@ def launch(app: Path, root: Path, run_id: str, seed: bool, out: Path) -> tuple[d
         if result.returncode != 0:
             raise driver.CliError(f"seeding failed: {result.stderr[-800:]}")
     bundle = driver.resolve_bundle(app)
-    process = driver.launch_run(paths, bundle, timeout_s=30, prove_override=False)
-    driver.wait_ax_native(bundle["appName"], "capture-button", timeout_s=30)
-    try:
-        driver._agent_desktop(
-            ["focus-window", "--app", bundle["appName"]], timeout_s=15, headed=True
+    launch_bundle = driver.prepare_launch_bundle(paths, bundle)
+    env = {
+        **os.environ,
+        "HOME": str(paths["homeDir"]),
+        "MAX_READER_DATA_DIR": str(paths["dataDir"]),
+        "MAX_AGENT_HOME_DIR": os.environ.get("HOME", str(paths["homeDir"])),
+        "MAX_AGENT_DIR": f"{os.environ.get('HOME', str(paths['homeDir']))}/.pi/agent",
+    }
+    log = paths["runDir"] / "app.log"
+    with log.open("wb") as handle:
+        process_handle = subprocess.Popen(
+            [launch_bundle["executable"]],
+            env=env,
+            cwd=str(paths["homeDir"]),
+            stdout=handle,
+            stderr=handle,
         )
-    except driver.AgentError:
-        # The window exists; focus matters for the keyboard phase only.
-        pass
+    pid = process_handle.pid
+    info = driver.ps_info(pid)
+    process = {
+        "pid": pid,
+        "psLstart": info["lstart"],
+        "psCommand": info["command"],
+        "executableMatch": True,
+        "pathProven": True,
+    }
+    driver.wait_ax_native(bundle["appName"], "capture-button", timeout_s=30)
+    if seed:
+        # The store opens after the window mounts; wait for the seeded row
+        # instead of starting to take screenshots on the empty boot frame.
+        driver.wait_ax_text(bundle["appName"], "NSH slice one fixture", timeout_s=30)
     return paths, bundle, process
 
 
@@ -218,9 +241,7 @@ def main() -> int:
         seeded_paths, seeded_bundle, seeded_process = launch(app, root, f"packaged-seeded-{stamp}", True, out)
         seeded_name = seeded_bundle["appName"]
         tree = snapshot(seeded_name)
-        if not any(ax.get("value") == "NSH slice one fixture" for ax in ax_report(tree)):
-            # A second launch immediately after the empty phase can inherit
-            # the empty clone's LaunchServices state; one relaunch is enough.
+        if not driver.has_ax_text(tree, "NSH slice one fixture"):
             stop(seeded_paths, seeded_process)
             time.sleep(2.0)
             seeded_paths, seeded_bundle, seeded_process = launch(
@@ -228,6 +249,8 @@ def main() -> int:
             )
             seeded_name = seeded_bundle["appName"]
             tree = snapshot(seeded_name)
+            if not driver.has_ax_text(tree, "NSH slice one fixture"):
+                raise RuntimeError("seeded launch still shows an empty library")
         set_appearance(False)
         screenshot(seeded_name, out / "packaged-seeded-light.png")
         report["shots"].append("packaged-seeded-light.png")

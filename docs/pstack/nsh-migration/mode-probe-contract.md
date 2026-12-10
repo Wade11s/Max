@@ -1,5 +1,7 @@
 # NSH mode probe contract
 
+> Status: superseded. The operator selected pure TSX after these probes; this contract is kept as history.
+
 ## Decision
 
 Choose TSX with Rust or pure Rust for the complete migration. Pure TSX is excluded by the 0.8.1 storage and PDF capability evidence in `inventory/nsh-capabilities.md`.

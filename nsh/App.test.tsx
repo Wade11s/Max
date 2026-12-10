@@ -699,6 +699,8 @@ test(
   60000,
 );
 
+// BLOCKED: the service conflict path is covered in reading-notes.test.tsx;
+// this journey needs a second writer while the app holds the editor open.
 test.skip(
   "BLOCKED Notes stale revision rejects in the editor after an external write",
   async () => {
@@ -799,6 +801,8 @@ test(
   60000,
 );
 
+// BLOCKED: no Agent recommendation reaches the JSON store yet, so
+// todaySnapshot().recommendations is always [] (equivalence matrix).
 test.skip(
   "BLOCKED Today recommendations open in the reader",
   async () => {

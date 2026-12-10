@@ -633,15 +633,9 @@ export function validateLibraryState(state: LibraryStateV1): void {
     if (!isInt(audit.createdAtMs)) fail(`tag audit ${audit.id} createdAtMs is not an integer`);
   }
 
-  // Relations. The directed key is the full five-field tuple; it is
-  // never sorted, so the reverse direction is a different key.
-  // Citations are checked against the stored blocks here (the
-  // validator has no blob access): the block must belong to the
-  // citation version and its side's endpoint, the range must lie
-  // inside the block, the page must equal the block page, and the
-  // quote rune count must equal the half-open range length. The
-  // exact normalized-blob slice is checked by the service, which
-  // can read the blob, at write time.
+  // The directed key is the full five-field tuple; reverse is different.
+  // Citation ranges are checked against stored blocks here; the service
+  // checks the blob slice at write time.
   const relationKey = (
     fromResourceId: unknown,
     toResourceId: unknown,
@@ -888,14 +882,9 @@ export function validateLibraryState(state: LibraryStateV1): void {
     dismissalKeys.add(key);
   }
 
-  // Agent tasks and their artifacts. A task is the lifecycle record;
-  // summaries and assistant chat messages are its visible artifacts.
-  // The validator proves every stored fact it can from state alone:
-  // identity, state/timestamp consistency, parent lineage, result
-  // pointers that resolve to the artifact the task produced, and
-  // citation anchors inside their blocks with matching quote length
-  // and page. The exact normalized-blob slice is checked by the
-  // service at write time, as for relation citations.
+  // A task is the lifecycle record; summaries and chat messages are its
+  // artifacts. The validator checks identity, timestamps, lineage, result
+  // pointers and citation anchors; the service checks the blob slice.
   const tasksById = new Map<string, LibraryStateV1["agentTasks"][number]>();
   const activeTaskByKey = new Map<string, string>();
   const taskKeyIdentity = new Map<string, string>();
@@ -1403,6 +1392,33 @@ export function validateLibraryState(state: LibraryStateV1): void {
       if (!isInt(view[field])) fail(`saved view ${view.id} field ${field} is not an integer`);
     }
     if (view.pinnedAtMs !== null && !isInt(view.pinnedAtMs)) fail(`saved view ${view.id} pinnedAtMs is invalid`);
+  }
+
+  const recommendations = state.readingRecommendations ?? [];
+  if (!Array.isArray(recommendations)) fail("readingRecommendations is not an array");
+  const recommendationIds = new Set<string>();
+  const contentIds = new Set(state.items.map((item) => item.id));
+  const knownTaskIds = new Set(state.agentTasks.map((task) => task.id));
+  for (const recommendation of recommendations) {
+    if (!isRecord(recommendation) || typeof recommendation.id !== "string" || !recommendation.id.startsWith("rc_")) {
+      fail("reading recommendation id is malformed");
+    }
+    if (recommendationIds.has(recommendation.id)) fail(`duplicate reading recommendation ${recommendation.id}`);
+    recommendationIds.add(recommendation.id);
+    if (typeof recommendation.contentId !== "string" || !contentIds.has(recommendation.contentId)) {
+      fail(`reading recommendation ${recommendation.id} references a missing item`);
+    }
+    if (typeof recommendation.taskId !== "string" || !knownTaskIds.has(recommendation.taskId)) {
+      fail(`reading recommendation ${recommendation.id} references a missing task`);
+    }
+    if (typeof recommendation.reason !== "string") fail(`reading recommendation ${recommendation.id} reason is not a string`);
+    if (recommendation.status !== "suggested" && recommendation.status !== "dismissed") {
+      fail(`reading recommendation ${recommendation.id} status is invalid`);
+    }
+    if (!isInt(recommendation.createdAtMs)) fail(`reading recommendation ${recommendation.id} createdAtMs is invalid`);
+    if (recommendation.dismissedAtMs !== null && !isInt(recommendation.dismissedAtMs)) {
+      fail(`reading recommendation ${recommendation.id} dismissedAtMs is invalid`);
+    }
   }
 
   const settingKeys = new Set<string>();

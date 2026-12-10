@@ -2,8 +2,8 @@
 """Prove the offline legacy migration is backed up, idempotent and reversible.
 
 For every preserved schema-5 database copy this tool:
-  1. copies the database and blob tree into a backup directory and verifies
-     every hash against the source,
+  1. copies the database and blob tree into a backup directory, compares the
+     database SHA-256 with the source and every copied blob with its name,
   2. converts that backup twice and compares the output trees byte for byte,
   3. opens both outputs through the real TypeScript GenerationStore,
   4. compares the store counts with the converter's own report,
@@ -41,6 +41,7 @@ COUNTS = (
     "tags",
     "relations",
     "agentTasks",
+    "readingRecommendations",
     "savedViews",
 )
 
@@ -146,6 +147,7 @@ def verify_one(name: str, source_db: Path, out_root: Path) -> dict:
         "tags": first_report["counts"]["tags"],
         "relations": first_report["counts"]["relations"],
         "agentTasks": first_report["counts"]["agentTasks"],
+        "readingRecommendations": first_report["counts"]["readingRecommendations"],
         "savedViews": first_report["counts"]["savedViews"],
     }
     if rows[0]["counts"] != report_counts:

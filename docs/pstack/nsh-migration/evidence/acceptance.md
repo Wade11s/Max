@@ -15,7 +15,7 @@ Result: 15 PASS, 1 manual smoke, 0 FAIL.
 | `nsh check` | PASS | `logs/nsh-check.log` |
 | `nsh build` | PASS | `logs/nsh-build.log` |
 | Headless suite, 22 files | PASS | `logs/headless.log`; each file gets its own scratch HOME/data dir |
-| Real macOS suite, 4 files / 16 journeys | PASS | `logs/macos.log` |
+| Real macOS suite, 4 files / 22 journeys | PASS | `logs/macos.log` |
 | Python suites, 74 tests | PASS | `logs/python.log`; corpus collector also passes |
 | Vendor check, 10 files | PASS | `logs/vendor.log` |
 | Offline migration, 9 libraries | PASS | `logs/offline.log`; backup, byte-identical double conversion, fail-closed tamper, 2->1 recovery |

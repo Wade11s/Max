@@ -1,10 +1,8 @@
 import { spawn } from "process";
 import { agentError, ENV_BINARY, type TransportFactory } from "./types";
 
-// The real NSH transport. NSH `process.spawn` has no per-child env option,
-// so a request with env spawns through /usr/bin/env with explicit
-// KEY=value assignments ahead of the agent binary. That is the same
-// selection the legacy Go transport made with spawnEnv, without a shell.
+// NSH `process.spawn` has no per-child env option, so a request with env
+// spawns through /usr/bin/env with explicit KEY=value assignments. No shell.
 export const spawnTransportFactory: TransportFactory = (request) => {
   let child;
   try {

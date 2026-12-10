@@ -16,3 +16,4 @@ nsh/vendor/
 .nsh/
 target/
 .runtime/
+.mygo/

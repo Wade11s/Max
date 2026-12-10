@@ -231,9 +231,7 @@ export const linkNoteToPassage = async (
   input: LinkNoteInput,
 ): Promise<NotesSnapshot> => (await ensureService()).linkNoteToPassage(input);
 
-// Tag types live in the pure TS core until the shell boundary in
-// ./types gains the matching shapes; re-export them here so callers
-// only need this module.
+// Tag types are re-exported so callers need only this module.
 export type {
   AssignTagInput,
   AssignTagOutcome,
@@ -304,9 +302,7 @@ export const listTagMerges = async (): Promise<TagMerge[]> =>
 export const listTagAuditRows = async (): Promise<TagAudit[]> =>
   (await ensureService()).listTagAuditRows();
 
-// Relation types live in the pure TS core until the shell boundary
-// in ./types gains the matching shapes; re-export them here so
-// callers only need this module.
+// Relation types are re-exported so callers need only this module.
 export type {
   DismissRelationInput,
   ListRelationCitationsInput,
@@ -353,9 +349,7 @@ export const listRelationDismissals = async (
   input: ListRelationDismissalsInput,
 ): Promise<RelationDismissal[]> => (await ensureService()).listRelationDismissals(input);
 
-// Agent task types live in the pure TS core until the shell boundary
-// in ./types gains the matching shapes; re-export them here so
-// callers only need this module.
+// Agent task types are re-exported so callers need only this module.
 export type {
   AgentCitationInputAnchor,
   AgentTask,
@@ -474,9 +468,8 @@ export const setDefaultAgent = async (
   input: SetDefaultAgentInput,
 ): Promise<AgentSettings> => (await ensureService()).setDefaultAgent(input);
 
-// Provider adapters live in ../agent until the runner unit wires them to
-// the task lifecycle above. Re-exported here so the shell and live probes
-// reach both runners through the same module as the task operations.
+// Provider adapters are re-exported so the shell and live probes use the
+// same task module.
 export { runPiTask } from "../agent/pi";
 export { runFxTask } from "../agent/fx";
 export { spawnTransportFactory } from "../agent/spawn-transport";

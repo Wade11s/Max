@@ -34,6 +34,7 @@ SCHEMA = {
     "relation_citations": "relation_id TEXT, side TEXT, ordinal INTEGER, version_id TEXT, block_id TEXT, quote TEXT, start_char INTEGER, end_char INTEGER, page INTEGER",
     "relation_dismissals": "from_resource_id TEXT, to_resource_id TEXT, relation_type TEXT, from_version_id TEXT, to_version_id TEXT, dismissed_at_ms INTEGER",
     "agent_tasks": "task_id TEXT PRIMARY KEY, kind TEXT, state TEXT, agent_id TEXT, provider TEXT, model TEXT, language TEXT, idempotency_key TEXT, content_id TEXT, parent_task_id TEXT, result_resource_id TEXT, attempts INTEGER, error_code TEXT, error_message TEXT, created_at_ms INTEGER, updated_at_ms INTEGER, started_at_ms INTEGER, first_result_ms INTEGER, runtime_provider TEXT, runtime_model TEXT, runtime_response_model TEXT",
+    "reading_recommendations": "recommendation_id TEXT PRIMARY KEY, content_id TEXT, task_id TEXT, reason TEXT, status TEXT, created_at_ms INTEGER, dismissed_at_ms INTEGER",
     "chat_messages": "message_id TEXT PRIMARY KEY, content_id TEXT, task_id TEXT, role TEXT, text TEXT, agent_id TEXT, model_id TEXT, language TEXT, created_at_ms INTEGER",
     "chat_citations": "message_id TEXT, ordinal INTEGER, version_id TEXT, block_id TEXT, quote TEXT, start_char INTEGER, end_char INTEGER, page INTEGER",
     "saved_views": "view_id TEXT PRIMARY KEY, name TEXT, content_type TEXT, reading_state TEXT, tag_id TEXT, sort TEXT, pinned_at_ms INTEGER, created_at_ms INTEGER, updated_at_ms INTEGER",
@@ -76,6 +77,7 @@ def build_fixture(base, schema_version=5):
     conn.execute("INSERT INTO passages VALUES (?,?,?,?,?,?,?,?,?)", ("rs_pass", "ci_1", "cv_1", "tb_1", "B🙂C", 1, 4, None, 400))
     conn.execute("INSERT INTO highlights VALUES (?,?,?,?,?,?,?,?,?)", ("rs_high", "ci_1", "cv_1", "tb_2", "EF", 7, 9, None, 500))
     conn.execute("INSERT INTO agent_tasks (task_id, kind, state, agent_id, provider, model, language, idempotency_key, content_id, parent_task_id, result_resource_id, attempts, error_code, error_message, created_at_ms, updated_at_ms, started_at_ms, first_result_ms, runtime_provider, runtime_model, runtime_response_model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ('task_1', 'summarize', 'succeeded', 'agent', 'provider', 'model', 'en', 'key-1', 'ci_1', '', 'rs_sum', 1, '', '', 600, 600, 600, 25, '', '', ''))
+    conn.execute("INSERT INTO reading_recommendations VALUES (?,?,?,?,?,?,?)", ("rc_1", "ci_1", "task_1", "Worth reading next", "dismissed", 650, 700))
     conn.execute("INSERT INTO summaries VALUES (?,?,?,?,?,?,?,?,?,?)", ("rs_sum", "ci_1", "task_1", 1, "agent", "model", "en", 0, "full", 600))
     conn.execute("INSERT INTO summary_claims VALUES (?,?,?)", ("rs_sum", 0, "Claim text"))
     conn.execute("INSERT INTO summary_citations VALUES (?,?,?,?,?,?,?,?,?)", ("rs_sum", 0, 0, "cv_1", "tb_1", "AB🙂", 0, 3, None))

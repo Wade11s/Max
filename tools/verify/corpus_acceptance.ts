@@ -57,7 +57,6 @@ const service = new ReaderService();
 try {
   await service.open(job.dataDir);
 
-  // First import: every corpus item extracts once.
   const itemIdByCorpusId = new Map<string, string>();
   const charsByCorpusId = new Map<string, number>();
   for (const item of job.items) {
@@ -81,7 +80,6 @@ try {
   await service.readingCommand({ itemId: firstItemId, action: "open" });
   await service.readingCommand({ itemId: firstItemId, action: "progress", progressBps: 2500 });
 
-  // Second import: duplicates only, no new items or versions.
   let secondAllDuplicates = true;
   for (const item of job.items) {
     const outcome = await service.captureUrl(item.url, item.contentType);
@@ -120,7 +118,6 @@ try {
     },
   );
 
-  // A redirect to an imported item converges on that item.
   const redirect = await service.captureUrl(job.duplicateUrl);
   check(
     "duplicate redirect converges on the canonical item",

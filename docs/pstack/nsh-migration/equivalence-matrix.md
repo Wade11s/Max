@@ -28,7 +28,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Reading | Reopen clears completion but preserves prior events | PASS | Headless and macOS reopen journeys |
 | Reading | Archive is independent and supports undo | PASS | macOS archive/unarchive |
 | Reading | Summary and Chat never finish or triage an item | PASS | Agent UI tests; Summary/Chat are separate task kinds |
-| Today | Continue, Shortlist, and recommendations stay separate | PASS | Today projections and macOS Today journey |
+| Today | Continue, Shortlist, and recommendations stay separate | PASS for Continue/Shortlist; Agent recommendations BLOCKED | Today projections and macOS Today journey; the `recommendations` list is always `[]` and the recommendation journey is skipped |
 | Today | Manual order, hide, restore, stale threshold persist | PASS | Core and macOS Today journeys |
 | Today | Today works without an Agent | PASS | Today snapshot reads no Agent task |
 | Timeline | Acquisition and completion counts match reading events | PASS | Timeline projections and macOS history open |

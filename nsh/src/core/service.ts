@@ -679,7 +679,7 @@ export class ReaderService {
         }
       }
     } catch {
-      // Fall through to the source label.
+      // Keep the source label.
     }
     return canonical.source !== "" ? canonical.source : canonical.url || "Untitled";
   }

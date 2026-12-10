@@ -1,7 +1,5 @@
-// Local structuredClone for the PDF.js in-process worker loopback.
-// Ported unchanged from the measured ts-only probe. QuickJS in NSH
-// has no global structuredClone, and PDF.js clones messages that
-// carry TypedArrays and plain objects between API and worker.
+// QuickJS has no global structuredClone; PDF.js clones messages carrying
+// TypedArrays and plain objects between its API and worker.
 
 function cloneValue<T>(value: T, seen = new WeakMap<object, unknown>()): T {
   if (value === null || typeof value !== "object") return value;

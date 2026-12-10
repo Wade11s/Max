@@ -1,5 +1,7 @@
 # Slice 1 bridge contract
 
+> Status: superseded by the pure TypeScript implementation. The Rust `reader-core` and SQLite runtime were removed at a12bfab; this contract is kept as history.
+
 The production native module is named `reader-core`. TypeScript imports `ReaderCore` from that module. These are boundary DTOs, not a second domain model. Rust parses and validates them before use.
 
 ## Calls

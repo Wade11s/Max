@@ -52,7 +52,7 @@ Manual overrides (`todayOverrides`) come first, sorted by position then content 
 - `unhideTodayItem` requires an override row (`not_found` otherwise), clears `hiddenAtMs`, and keeps the stored position.
 - Saving an order materializes one override per current slot (positions `0..n-1`), preserves an existing hidden timestamp, and deletes overrides for items no longer in the sequence. Order size is bounded to `1..5000`.
 
-Agent recommendations stay a separate `recommendations` list. `LibraryStateV1` carries no recommendation records, so the list is empty rather than derived from other facts. `staleDays` is the legacy default `30`; the JSON state has no settings row to override it.
+Agent recommendations stay a separate `recommendations` list. This slice does not surface them in Today, so the projection returns `[]` rather than deriving them. `staleDays` reads the `review.stale_days` setting with the legacy 1..365 validation and falls back to `30` when the row is absent or invalid.
 
 Deviation from the legacy Rust projection: unplaced candidates keep candidate-query order here. Rust collected candidates in a `BTreeMap`, which emitted unplaced candidates by content id instead.
 
@@ -78,7 +78,7 @@ Twelve weekly rows starting eleven weeks before the current Monday-start week. `
 
 ## Not implemented
 
-Nothing in this slice returns `not_implemented` any more. Two legacy data sources have no JSON-store counterpart yet, so they return their neutral values instead of invented data: agent recommendations (always `[]`) and the `review.staleDays` setting (always `30`).
+Nothing in this slice returns `not_implemented` any more. Agent recommendations now have a preserved `readingRecommendations` collection, but the Today projection still returns its `recommendations` list as `[]`; that UI gap is recorded in the equivalence matrix. `review.staleDays` is read from settings, not fixed at 30.
 
 ## Verification
 
