@@ -1,8 +1,8 @@
-import { ReaderCore } from "reader-core";
+import { ReaderService } from "../core/service";
+import { CoreError } from "../core/types";
 import type {
   AgentCitationInput,
   CaptureOutcome,
-  CitationAnchor,
   InsightsSnapshot,
   ItemSummary,
   LinkNoteInput,
@@ -15,158 +15,159 @@ import type {
   SelectionInput,
   SelectionOutcome,
   TimelineSnapshot,
-  TodayEntry,
   TodaySnapshot,
 } from "./types";
 
-type BridgeAnchor = Awaited<
-  ReturnType<typeof ReaderCore.saveSelection>
->["anchor"];
+let service: ReaderService | null = null;
+let opening: Promise<ReaderService> | null = null;
+let openingDir: string | null = null;
+let openedDir: string | null = null;
+let openedReport: OpenReport | null = null;
 
-const normalizeAnchor = (value: BridgeAnchor): CitationAnchor => ({
-  ...value,
-  page: value.page ?? null,
-});
+const startService = (dataDir: string): Promise<ReaderService> => {
+  const activeDir = openedDir ?? openingDir;
+  if (activeDir !== null && activeDir !== dataDir) {
+    return Promise.reject(
+      CoreError.conflict(
+        `ReaderCore is already open for ${activeDir}; refusing to switch to ${dataDir}`,
+      ),
+    );
+  }
+  if (service !== null && openedDir === dataDir) return Promise.resolve(service);
+  if (opening !== null) return opening;
+  openingDir = dataDir;
+  const candidate = new ReaderService();
+  const pending = (async () => {
+    const report = await candidate.open(dataDir);
+    service = candidate;
+    openedDir = dataDir;
+    openedReport = report;
+    return candidate;
+  })();
+  opening = pending;
+  pending.then(
+    () => {
+      if (opening === pending) {
+        opening = null;
+        openingDir = null;
+      }
+    },
+    () => {
+      if (opening === pending) {
+        opening = null;
+        openingDir = null;
+      }
+      if (service === candidate) {
+        service = null;
+        openedDir = null;
+        openedReport = null;
+      }
+    },
+  );
+  return pending;
+};
 
-export const open = (dataDir: string): Promise<OpenReport> =>
-  ReaderCore.open(dataDir);
+const ensureService = async (): Promise<ReaderService> => {
+  if (service !== null && service.isOpen) return service;
+  if (opening !== null) return opening;
+  const envDir = (
+    globalThis as unknown as {
+      process?: { env?: Record<string, string | undefined> };
+    }
+  ).process?.env?.MAX_READER_DATA_DIR;
+  if (envDir !== undefined && envDir !== "") {
+    return startService(envDir);
+  }
+  throw CoreError.invalid("ReaderCore.open must succeed before other calls");
+};
 
-export const captureUrl = (rawUrl: string): Promise<CaptureOutcome> =>
-  ReaderCore.captureUrl(rawUrl);
+const notImplemented =
+  (name: string) =>
+  async (..._args: unknown[]): Promise<never> => {
+    await ensureService();
+    throw CoreError.notImplemented(
+      `${name} is not implemented in the pure TypeScript slice 1 service`,
+    );
+  };
 
-export const capturePdf = (
+export const open = async (dataDir: string): Promise<OpenReport> => {
+  await startService(dataDir);
+  if (openedReport === null) {
+    throw CoreError.store("ReaderCore open completed without a report");
+  }
+  return openedReport;
+};
+
+export const captureUrl = async (
+  rawUrl: string,
+): Promise<CaptureOutcome> => (await ensureService()).captureUrl(rawUrl);
+
+export const capturePdf = async (
   bytes: Uint8Array,
   fileName: string,
-): Promise<CaptureOutcome> => ReaderCore.capturePdf(bytes, fileName);
+): Promise<CaptureOutcome> =>
+  (await ensureService()).capturePdf(bytes, fileName);
 
-export const listItems = (): Promise<ItemSummary[]> => ReaderCore.listItems();
+export const listItems = async (): Promise<ItemSummary[]> =>
+  (await ensureService()).listItems();
 
 export const readerSnapshot = async (
   itemId: string,
-): Promise<ReaderSnapshot> => {
-  const snapshot = await ReaderCore.readerSnapshot(itemId);
-  return normalizeReaderSnapshot(snapshot);
-};
-
-type BridgeReaderSnapshot = Awaited<
-  ReturnType<typeof ReaderCore.readerSnapshot>
->;
-
-const normalizeReaderSnapshot = (
-  snapshot: BridgeReaderSnapshot,
-): ReaderSnapshot => ({
-  ...snapshot,
-  blocks: snapshot.blocks.map((block) => ({
-    ...block,
-    page: block.page ?? null,
-  })),
-  passages: snapshot.passages.map(normalizeAnchor),
-  agentCitations: snapshot.agentCitations.map(normalizeAnchor),
-});
+): Promise<ReaderSnapshot> => (await ensureService()).readerSnapshot(itemId);
 
 export const saveSelection = async (
   input: SelectionInput,
-): Promise<SelectionOutcome> => {
-  const outcome = await ReaderCore.saveSelection(input);
-  return { ...outcome, anchor: normalizeAnchor(outcome.anchor) };
-};
+): Promise<SelectionOutcome> => (await ensureService()).saveSelection(input);
 
 export const saveAgentCitation = async (
   input: AgentCitationInput,
-): Promise<SelectionOutcome> => {
-  const outcome = await ReaderCore.saveAgentCitation(input);
-  return { ...outcome, anchor: normalizeAnchor(outcome.anchor) };
-};
+): Promise<SelectionOutcome> =>
+  (await ensureService()).saveAgentCitation(input);
 
-export const retryVersion = (itemId: string): Promise<CaptureOutcome> =>
-  ReaderCore.retryVersion(itemId);
+export const retryVersion = async (
+  itemId: string,
+): Promise<CaptureOutcome> => (await ensureService()).retryVersion(itemId);
 
 export const readingCommand = async (
   input: ReadingCommandInput,
-): Promise<ReaderSnapshot> => {
-  const snapshot = await ReaderCore.readingCommand(input);
-  return normalizeReaderSnapshot(snapshot);
-};
+): Promise<ReaderSnapshot> => (await ensureService()).readingCommand(input);
 
-type BridgeTodaySnapshot = Awaited<ReturnType<typeof ReaderCore.todaySnapshot>>;
-type BridgeTodayEntry = BridgeTodaySnapshot["entries"][number];
+export const todaySnapshot = notImplemented(
+  "todaySnapshot",
+) as () => Promise<TodaySnapshot>;
 
-const normalizeTodayEntry = (entry: BridgeTodayEntry): TodayEntry => ({
-  ...entry,
-  recommendationId: entry.recommendationId ?? null,
-});
+export const moveTodayItem = notImplemented(
+  "moveTodayItem",
+) as (itemId: string, delta: -1 | 1) => Promise<TodaySnapshot>;
 
-const normalizeTodaySnapshot = (
-  snapshot: BridgeTodaySnapshot,
-): TodaySnapshot => ({
-  ...snapshot,
-  entries: snapshot.entries.map(normalizeTodayEntry),
-  hidden: snapshot.hidden.map(normalizeTodayEntry),
-  recommendations: snapshot.recommendations.map(normalizeTodayEntry),
-});
+export const hideTodayItem = notImplemented(
+  "hideTodayItem",
+) as (itemId: string) => Promise<TodaySnapshot>;
 
-export const todaySnapshot = async (): Promise<TodaySnapshot> => {
-  const snapshot = await ReaderCore.todaySnapshot();
-  return normalizeTodaySnapshot(snapshot);
-};
+export const unhideTodayItem = notImplemented(
+  "unhideTodayItem",
+) as (itemId: string) => Promise<TodaySnapshot>;
 
-export const moveTodayItem = async (
-  itemId: string,
-  delta: -1 | 1,
-): Promise<TodaySnapshot> => {
-  const snapshot = await ReaderCore.moveTodayItem(itemId, delta);
-  return normalizeTodaySnapshot(snapshot);
-};
-
-export const hideTodayItem = async (
-  itemId: string,
-): Promise<TodaySnapshot> => {
-  const snapshot = await ReaderCore.hideTodayItem(itemId);
-  return normalizeTodaySnapshot(snapshot);
-};
-
-export const unhideTodayItem = async (
-  itemId: string,
-): Promise<TodaySnapshot> => {
-  const snapshot = await ReaderCore.unhideTodayItem(itemId);
-  return normalizeTodaySnapshot(snapshot);
-};
-
-export const timelineSnapshot = async (
+export const timelineSnapshot = notImplemented(
+  "timelineSnapshot",
+) as (
   mode: "acquisition" | "completion",
   weeks?: number,
   cursor?: string,
-): Promise<TimelineSnapshot> => {
-  const snapshot = await ReaderCore.timelineSnapshot(mode, weeks ?? 8, cursor);
-  if (snapshot.mode !== mode) {
-    throw new Error(`Timeline mode mismatch: ${snapshot.mode}`);
-  }
-  return { ...snapshot, mode, nextCursor: snapshot.nextCursor ?? null };
-};
+) => Promise<TimelineSnapshot>;
 
-export const insightsSnapshot = (): Promise<InsightsSnapshot> =>
-  ReaderCore.insightsSnapshot();
+export const insightsSnapshot = notImplemented(
+  "insightsSnapshot",
+) as () => Promise<InsightsSnapshot>;
 
-type BridgeNotesSnapshot = Awaited<ReturnType<typeof ReaderCore.notesSnapshot>>;
+export const saveNote = notImplemented("saveNote") as (
+  input: SaveNoteInput,
+) => Promise<Note>;
 
-const normalizeNotesSnapshot = (
-  snapshot: BridgeNotesSnapshot,
-): NotesSnapshot => ({
-  ...snapshot,
-  links: snapshot.links.map((link) => ({ ...link, page: link.page ?? null })),
-});
+export const notesSnapshot = notImplemented("notesSnapshot") as (
+  contentId: string,
+) => Promise<NotesSnapshot>;
 
-export const saveNote = (input: SaveNoteInput): Promise<Note> =>
-  ReaderCore.saveNote(input);
-
-export const notesSnapshot = async (contentId: string): Promise<NotesSnapshot> => {
-  const snapshot = await ReaderCore.notesSnapshot(contentId);
-  return normalizeNotesSnapshot(snapshot);
-};
-
-export const linkNoteToPassage = async (
+export const linkNoteToPassage = notImplemented("linkNoteToPassage") as (
   input: LinkNoteInput,
-): Promise<NotesSnapshot> => {
-  const snapshot = await ReaderCore.linkNoteToPassage(input);
-  return normalizeNotesSnapshot(snapshot);
-};
+) => Promise<NotesSnapshot>;

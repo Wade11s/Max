@@ -3,8 +3,12 @@ export type SourceKind = "html" | "pdf";
 export type OpenReport = {
   dataDir: string;
   schemaVersion: number;
+  generation: number;
+  mode: "new" | "clean" | "recovered";
   integrity: string;
   foreignKeysClean: boolean;
+  recoveryGeneration: number | null;
+  durability: "rename-only";
 };
 
 export type ItemSummary = {

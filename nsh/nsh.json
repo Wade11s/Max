@@ -7,8 +7,9 @@
   "capabilities": {
     "application": true,
     "windows": true,
+    "homeDir": true,
     "process": {
-      "env": ["MAX_READER_DATA_DIR", "MAX_READER_FIXTURE_URL"]
+      "env": ["MAX_READER_DATA_DIR", "MAX_READER_FIXTURE_URL", "MAX_PDF_FIXTURE"]
     },
     "network": {
       "hosts": ["*"]
@@ -16,11 +17,6 @@
     "fs": {
       "read": ["${homeDir}/Library/Application Support/Max Reader"],
       "write": ["${homeDir}/Library/Application Support/Max Reader"]
-    }
-  },
-  "dependencies": {
-    "reader-core": {
-      "path": "ext/reader-core"
     }
   }
 }
