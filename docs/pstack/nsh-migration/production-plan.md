@@ -2,9 +2,9 @@
 
 ## Goal and operator choice
 
-Migrate Max to a native NSH TSX+Rust app on `nsh-migration/autopilot-full`. The operator selected mixed mode on 2026-12-09. This choice is final for implementation; remaining failures are engineering gates, not reasons to reopen the mode contest.
+Migrate Max to a native NSH app on `nsh-migration/autopilot-full`. The latest operator requirement on 2026-12-10 is NSH TSX only, with no Rust or mixed mode for new production work. A real macOS probe found `WASM_TYPE=undefined` and no SQLite module, so pure TSX cannot currently satisfy the schema-5 SQLite and PDF requirements. The pure TSX gate is **BLOCKED** pending an operator decision between native storage and a changed data/PDF contract. See `ts-only-gate.md`.
 
-No pull request, push, merge, installer publication, real-user-data write, or legacy deletion is authorized. Local commits and local debug `.app` builds are allowed. Every runtime check uses a fresh `MAX_READER_DATA_DIR` under `.scratch/nsh-migration/runs`.
+The mixed sections below describe the last verified comparison implementation. They are not authorization for new mixed production work, and they do not justify deleting anything. No pull request, push, merge, installer publication, real-user-data write, or legacy deletion is authorized. Local commits and local debug `.app` builds are allowed. Every runtime check uses a fresh `MAX_READER_DATA_DIR` under `.scratch/nsh-migration/runs`.
 
 ## Data shape
 
