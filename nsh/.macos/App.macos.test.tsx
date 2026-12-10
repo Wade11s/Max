@@ -5,7 +5,12 @@ type OpenedApp = Awaited<ReturnType<typeof open>>;
 const LOG_DIR = "../.scratch/nsh-migration/logs";
 
 const openReal = (): Promise<OpenedApp> =>
-  open("../App.tsx", { width: 1440, height: 900, platform: "macos" });
+  open("../App.tsx", {
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    network: "live",
+  });
 
 const hasPrefix = (app: OpenedApp, prefix: string): boolean =>
   app.texts().some((t) => t.startsWith(prefix));
@@ -191,8 +196,8 @@ test(
   async () => {
     const app = await openReal();
     await requireSeededReader(app);
-    await captureFixture(app, "http://127.0.0.1:8934/article?case=2");
-    await captureFixture(app, "http://127.0.0.1:8934/article?case=3");
+    await captureFixture(app, "http://127.0.0.1:8934/article-2");
+    await captureFixture(app, "http://127.0.0.1:8934/article-3");
     await app.screenshot(`${LOG_DIR}/slice2-ui-macos-fixture-captures.png`);
     const names = buttonNames(app);
     expect(names.some((name) => name.startsWith("Move "))).toBe(false);
@@ -259,7 +264,7 @@ test(
 );
 
 test(
-  "slice3 Notes create, link, edit and reload from SQLite",
+  "slice3 Notes create, link, edit and reload from the generation store",
   async () => {
     const app = await openReal();
     await requireSeededReader(app);
@@ -298,9 +303,25 @@ test(
   async () => {
     const app = await openReal();
     await requireSeededReader(app);
+    if (!hasText(app, "Finish · read")) {
+      await app.press("id:reading-reopen-button");
+      await waitForPrefix(app, "Reopened");
+    }
+    if (hasText(app, "Clear plan")) {
+      await app.press("id:reading-plan-button");
+      await waitForPrefix(app, "Plan cleared");
+    }
+    await captureFixture(app, "http://127.0.0.1:8934/article-4");
+    await app.waitUntil(
+      () => hasPrefix(app, "Captured:") || hasText(app, "Already in your library"),
+      { timeout: 15000 },
+    );
     await app.press("NSH slice one fixture case 4");
-    await app.press("id:reading-open-button");
-    await app.press("id:reading-shortlist-button");
+    await waitForPrefix(app, "Opened:");
+    if (!hasText(app, "Remove from shortlist")) {
+      await app.press("id:reading-shortlist-button");
+      await waitForPrefix(app, "Shortlisted");
+    }
     await app.press("id:nav-today-button");
     await app.waitUntil(() => hasText(app, "Today"), { timeout: 15000 });
     await app.waitFor("id:today-total");

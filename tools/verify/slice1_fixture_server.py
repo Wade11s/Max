@@ -21,8 +21,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 - stdlib handler name
         path = urlsplit(self.path).path
-        if path == "/article":
-            case = parse_qs(urlsplit(self.path).query).get("case", [None])[0]
+        if path == "/article" or (path.startswith("/article-") and path[9:].isdigit()):
+            case = path[9:] if path != "/article" else parse_qs(urlsplit(self.path).query).get("case", [None])[0]
             body = ARTICLE if case is None else ARTICLE.replace(
                 b"NSH slice one fixture", f"NSH slice one fixture case {case}".encode()
             )

@@ -464,6 +464,101 @@ export type SelectionOutcome = {
   invalidations: string[];
 };
 
+export type TodayEntry = {
+  item: ItemSummary;
+  source: string;
+  reason: string;
+  recommendationId: string | null;
+};
+
+export type TodaySnapshot = {
+  entries: TodayEntry[];
+  hidden: TodayEntry[];
+  recommendations: TodayEntry[];
+  totalMinutes: number;
+  staleDays: number;
+};
+
+export type TimelineDay = {
+  dayMs: number;
+  saved: number;
+  remaining: number;
+  entries: ItemSummary[];
+};
+
+export type TimelineWeek = {
+  startMs: number;
+  saved: number;
+  remaining: number;
+  days: TimelineDay[];
+};
+
+export type TimelineSnapshot = {
+  mode: "acquisition" | "completion";
+  fromMs: number;
+  toMs: number;
+  weeks: TimelineWeek[];
+  history: { item: ItemSummary; completion: string; atMs: number }[];
+  nextCursor: string | null;
+};
+
+export type InsightWeek = {
+  startMs: number;
+  saved: number;
+  read: number;
+  skimmed: number;
+};
+
+export type InsightsSnapshot = {
+  nowMs: number;
+  weeks: InsightWeek[];
+  ages: number[];
+};
+
+export type Note = {
+  id: string;
+  resourceId: string;
+  contentId: string;
+  title: string;
+  markdown: string;
+  revision: number;
+  createdAtMs: number;
+  updatedAtMs: number;
+};
+
+export type NoteLink = {
+  noteId: string;
+  resourceId: string;
+  kind: string;
+  contentId: string;
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startRune: number;
+  endRune: number;
+  page: number | null;
+  createdAtMs: number;
+};
+
+export type NotesSnapshot = {
+  notes: Note[];
+  links: NoteLink[];
+  hasMoreNotes: boolean;
+  hasMoreLinks: boolean;
+};
+
+export type SaveNoteInput = {
+  noteId?: string | null;
+  contentId: string;
+  title: string;
+  markdown: string;
+  expectedRevision?: number | null;
+};
+
+export type LinkNoteInput = SelectionInput & {
+  noteId: string;
+};
+
 export type Paragraph = {
   text: string;
   page: number | null;

@@ -13,13 +13,15 @@ import {
   CoreError,
   newBlockId,
   newContentId,
+  newEventId,
+  newNoteId,
   newResourceId,
   newTaskId,
-  newEventId,
   newVersionId,
   newRuneRange,
   nowMs,
   parseContentId,
+  parseNoteId,
   parseVersionId,
   parseBlockId,
   runeArray,
@@ -30,13 +32,23 @@ import {
   type CitationAnchor,
   type ContentVersion,
   type Document,
+  type InsightsSnapshot,
   type ItemSummary,
   type LibraryStateV1,
+  type LinkNoteInput,
+  type Note,
+  type NoteLinkRecord,
+  type NotesSnapshot,
   type OpenReport,
   type ReaderSnapshot,
+  type ReadingAction,
   type ReadingCommandInput,
+  type SaveNoteInput,
   type SelectionInput,
   type SelectionOutcome,
+  type TimelineSnapshot,
+  type TodayEntry,
+  type TodaySnapshot,
 } from "./types";
 
 export type ReaderServiceOptions = {
@@ -47,6 +59,116 @@ export type ReaderServiceOptions = {
 const MAX_LIST_ITEMS = 30;
 const MAX_SNAPSHOT_BLOCKS = 120;
 const MAX_ANCHORS = 50;
+const DAY_MS = 86_400_000;
+const WEEK_MS = 7 * DAY_MS;
+const MAX_TODAY_ORDER = 5000;
+const MAX_TODAY_CANDIDATES = 201;
+const MAX_TODAY_OVERRIDES = 201;
+const TIMELINE_PAGE_SIZE = 100;
+const MAX_TIMELINE_WEEKS = 26;
+const MAX_TIMELINE_ACQUISITION_ROWS = 5001;
+const MAX_NOTES = 50;
+const MAX_NOTE_LINKS = 200;
+const DEFAULT_STALE_DAYS = 30;
+
+type ContentItemRecord = LibraryStateV1["items"][number];
+
+function markTriaged(item: ContentItemRecord, now: number): void {
+  if (item.triagedAtMs === null) item.triagedAtMs = now;
+}
+
+type ReadingTransition = (
+  item: ContentItemRecord,
+  input: ReadingCommandInput,
+  now: number,
+) => void;
+
+const READING_TRANSITIONS: Record<ReadingAction, ReadingTransition> = {
+  open: (item, _input, now) => {
+    if (item.readingState === "unread") item.readingState = "reading";
+    item.lastOpenedAtMs = now;
+    markTriaged(item, now);
+  },
+  progress: (item, input) => {
+    const bps = input.progressBps;
+    if (bps === undefined) {
+      throw CoreError.invalid("progress requires basis points");
+    }
+    if (!Number.isInteger(bps) || bps < 0 || bps > 10000) {
+      throw CoreError.invalid("progress must be within 0..10000");
+    }
+    item.progressBps = bps;
+  },
+  finish: (item, input, now) => {
+    if (item.readingState === "finished") {
+      throw CoreError.conflict("content is already finished");
+    }
+    const completion: string = input.completionKind ?? "read";
+    if (completion !== "read" && completion !== "skimmed") {
+      throw CoreError.invalid("completion kind must be read or skimmed");
+    }
+    item.readingState = "finished";
+    item.completionKind = completion;
+    item.completedAtMs = now;
+    item.progressBps = 10000;
+    markTriaged(item, now);
+  },
+  reopen: (item) => {
+    if (item.readingState !== "finished") {
+      throw CoreError.conflict("content is not finished");
+    }
+    item.readingState = "reading";
+    item.completionKind = "";
+    item.completedAtMs = null;
+  },
+  archive: (item, input, now) => {
+    const archived = input.archived ?? true;
+    if (archived && item.archivedAtMs === null) {
+      item.archivedAtMs = now;
+      markTriaged(item, now);
+    } else if (!archived) {
+      item.archivedAtMs = null;
+    }
+  },
+  shortlist: (item, input, now) => {
+    const shortlisted = input.shortlisted ?? true;
+    if (shortlisted && item.shortlistedAtMs === null) {
+      item.shortlistedAtMs = now;
+      markTriaged(item, now);
+    } else if (!shortlisted) {
+      item.shortlistedAtMs = null;
+    }
+  },
+  plan: (item, input) => {
+    const planned = input.plannedForMs ?? null;
+    if (planned !== null && !Number.isInteger(planned)) {
+      throw CoreError.invalid("plannedForMs must be an integer timestamp or null");
+    }
+    item.plannedForMs = planned;
+  },
+  triage: (item, _input, now) => {
+    markTriaged(item, now);
+  },
+};
+
+function readingMinutes(normalizedSize: number): number {
+  if (normalizedSize <= 0) return 1;
+  return Math.max(1, Math.floor((normalizedSize + 1199) / 1200));
+}
+
+function dayStartMs(ms: number): number {
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return 0;
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+function weekStartMs(ms: number): number {
+  const day = dayStartMs(ms);
+  const date = new Date(day);
+  if (Number.isNaN(date.getTime())) return 0;
+  const daysFromMonday = (date.getUTCDay() + 6) % 7;
+  return day - daysFromMonday * DAY_MS;
+}
 
 export class ReaderService {
   private store: GenerationStore | null = null;
@@ -546,23 +668,23 @@ export class ReaderService {
   async readingCommand(input: ReadingCommandInput): Promise<ReaderSnapshot> {
     this.requireStore();
     parseContentId(input.itemId);
-    if (input.action !== "open") {
-      throw CoreError.notImplemented(
-        "readingCommand(" + input.action + ") is not implemented in the pure TypeScript slice 1 service",
-      );
-    }
     return this.enqueue(async () => {
       const now = this.clock();
       await this.requireStore().transact((draft) => {
         const item = this.findItem(draft, input.itemId);
-        if (item.readingState === "unread") item.readingState = "reading";
-        item.lastOpenedAtMs = now;
-        if (item.triagedAtMs === null) item.triagedAtMs = now;
+        const action = input.action as string;
+        const transition = Object.hasOwn(READING_TRANSITIONS, action)
+          ? READING_TRANSITIONS[action as ReadingAction]
+          : undefined;
+        if (transition === undefined) {
+          throw CoreError.invalid(`unknown reading action ${String(input.action)}`);
+        }
+        transition(item, input, now);
         item.updatedAtMs = now;
         draft.readingEvents.push({
           id: newEventId(),
           contentId: item.id,
-          kind: "open",
+          kind: input.action,
           atMs: now,
           state: item.readingState,
           completionKind: item.completionKind,
@@ -643,7 +765,578 @@ export class ReaderService {
       };
     });
   }
+
+  private todaySlots(state: LibraryStateV1): TodaySlot[] {
+    const continueItems = state.items
+      .filter(
+        (item) =>
+          item.readingState === "reading" && item.lastOpenedAtMs !== null,
+      )
+      .sort(
+        (a, b) =>
+          (b.lastOpenedAtMs ?? 0) - (a.lastOpenedAtMs ?? 0) ||
+          (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      )
+      .slice(0, MAX_TODAY_CANDIDATES);
+    const shortlistItems = state.items
+      .filter(
+        (item) => item.shortlistedAtMs !== null && item.archivedAtMs === null,
+      )
+      .sort(
+        (a, b) =>
+          b.acquiredAtMs - a.acquiredAtMs ||
+          (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      )
+      .slice(0, MAX_TODAY_CANDIDATES);
+    const candidates: TodaySlot[] = [];
+    const candidateById = new Map<string, TodaySlot>();
+    const addCandidate = (item: ContentItemRecord, source: string): void => {
+      if (candidateById.has(item.id)) return;
+      const slot: TodaySlot = { item, source, hidden: false };
+      candidateById.set(item.id, slot);
+      candidates.push(slot);
+    };
+    for (const item of continueItems) addCandidate(item, "continue");
+    for (const item of shortlistItems) addCandidate(item, "shortlist");
+
+    const overrides = [...state.todayOverrides]
+      .sort(
+        (a, b) =>
+          a.position - b.position ||
+          (a.contentId < b.contentId ? -1 : a.contentId > b.contentId ? 1 : 0),
+      )
+      .slice(0, MAX_TODAY_OVERRIDES);
+    const slots: TodaySlot[] = [];
+    const placed = new Set<string>();
+    for (const override of overrides) {
+      const candidate = candidateById.get(override.contentId);
+      if (candidate === undefined) continue;
+      placed.add(override.contentId);
+      slots.push({
+        item: candidate.item,
+        source: candidate.source,
+        hidden: override.hiddenAtMs !== null,
+      });
+    }
+    for (const candidate of candidates) {
+      if (!placed.has(candidate.item.id)) slots.push(candidate);
+    }
+    return slots;
+  }
+
+  private todayEntry(
+    state: LibraryStateV1,
+    slot: TodaySlot,
+  ): TodayEntry {
+    return {
+      item: this.itemSummary(state, slot.item),
+      source: slot.source,
+      reason: "",
+      recommendationId: null,
+    };
+  }
+
+  private buildTodaySnapshot(
+    state: LibraryStateV1,
+    slots?: TodaySlot[],
+  ): TodaySnapshot {
+    const sequence = slots ?? this.todaySlots(state);
+    const entries: TodayEntry[] = [];
+    const hidden: TodayEntry[] = [];
+    let totalMinutes = 0;
+    for (const slot of sequence) {
+      const entry = this.todayEntry(state, slot);
+      if (slot.hidden) {
+        hidden.push(entry);
+      } else {
+        totalMinutes += readingMinutes(entry.item.normalizedSize ?? 0);
+        entries.push(entry);
+      }
+    }
+    return {
+      entries,
+      hidden,
+      recommendations: [],
+      totalMinutes,
+      staleDays: DEFAULT_STALE_DAYS,
+    };
+  }
+
+  private applyTodayOrder(
+    draft: LibraryStateV1,
+    slots: TodaySlot[],
+    now: number,
+  ): void {
+    if (slots.length < 1 || slots.length > MAX_TODAY_ORDER) {
+      throw CoreError.invalid("today order size is outside 1..5000");
+    }
+    const existing = new Map(
+      draft.todayOverrides.map((override) => [override.contentId, override]),
+    );
+    const slotIds = new Set(slots.map((slot) => slot.item.id));
+    draft.todayOverrides = draft.todayOverrides.filter((override) =>
+      slotIds.has(override.contentId),
+    );
+    slots.forEach((slot, index) => {
+      const hiddenAtMs = slot.hidden
+        ? (existing.get(slot.item.id)?.hiddenAtMs ?? now)
+        : null;
+      const prior = existing.get(slot.item.id);
+      if (prior === undefined) {
+        draft.todayOverrides.push({
+          contentId: slot.item.id,
+          position: index,
+          hiddenAtMs,
+          updatedAtMs: now,
+        });
+      } else {
+        prior.position = index;
+        prior.hiddenAtMs = hiddenAtMs;
+        prior.updatedAtMs = now;
+      }
+    });
+  }
+
+  async todaySnapshot(): Promise<TodaySnapshot> {
+    this.requireStore();
+    return this.buildTodaySnapshot(this.state());
+  }
+
+  async moveTodayItem(
+    itemId: string,
+    delta: -1 | 1,
+  ): Promise<TodaySnapshot> {
+    this.requireStore();
+    parseContentId(itemId);
+    if (delta !== -1 && delta !== 1) {
+      throw CoreError.invalid("today move delta must be -1 or 1");
+    }
+    return this.enqueue(async () => {
+      const slots = this.todaySlots(this.state());
+      const index = slots.findIndex(
+        (slot) => slot.item.id === itemId && !slot.hidden,
+      );
+      if (index === -1) return this.buildTodaySnapshot(this.state(), slots);
+      let target: number | undefined;
+      for (let i = index + delta; i >= 0 && i < slots.length; i += delta) {
+        if (!slots[i].hidden) {
+          target = i;
+          break;
+        }
+      }
+      if (target === undefined) {
+        return this.buildTodaySnapshot(this.state(), slots);
+      }
+      const moved = slots[index];
+      slots[index] = slots[target];
+      slots[target] = moved;
+      const now = this.clock();
+      await this.requireStore().transact((draft) => {
+        this.applyTodayOrder(draft, slots, now);
+      });
+      return this.buildTodaySnapshot(this.state());
+    });
+  }
+
+  async hideTodayItem(itemId: string): Promise<TodaySnapshot> {
+    this.requireStore();
+    parseContentId(itemId);
+    return this.enqueue(async () => {
+      const slots = this.todaySlots(this.state());
+      const slot = slots.find((candidate) => candidate.item.id === itemId);
+      if (slot === undefined) {
+        throw CoreError.notFound(`today item ${itemId}`);
+      }
+      if (slot.hidden) return this.buildTodaySnapshot(this.state(), slots);
+      slot.hidden = true;
+      const now = this.clock();
+      await this.requireStore().transact((draft) => {
+        this.applyTodayOrder(draft, slots, now);
+      });
+      return this.buildTodaySnapshot(this.state());
+    });
+  }
+
+  async unhideTodayItem(itemId: string): Promise<TodaySnapshot> {
+    this.requireStore();
+    parseContentId(itemId);
+    return this.enqueue(async () => {
+      if (
+        !this.state().todayOverrides.some(
+          (override) => override.contentId === itemId,
+        )
+      ) {
+        throw CoreError.notFound(`today override ${itemId}`);
+      }
+      const now = this.clock();
+      await this.requireStore().transact((draft) => {
+        const override = draft.todayOverrides.find(
+          (candidate) => candidate.contentId === itemId,
+        );
+        if (override === undefined) {
+          throw CoreError.notFound(`today override ${itemId}`);
+        }
+        override.hiddenAtMs = null;
+        override.updatedAtMs = now;
+      });
+      return this.buildTodaySnapshot(this.state());
+    });
+  }
+
+  async timelineSnapshot(
+    mode: "acquisition" | "completion",
+    weeks?: number,
+    cursor?: string,
+  ): Promise<TimelineSnapshot> {
+    this.requireStore();
+    if (mode !== "acquisition" && mode !== "completion") {
+      throw CoreError.invalid("timeline mode must be acquisition or completion");
+    }
+    let requested = weeks ?? 0;
+    if (requested === 0) requested = 8;
+    if (
+      !Number.isInteger(requested) ||
+      requested < 1 ||
+      requested > MAX_TIMELINE_WEEKS
+    ) {
+      throw CoreError.invalid("timeline weeks must be within 1..26");
+    }
+    const state = this.state();
+    const now = this.clock();
+    const currentWeekStart = weekStartMs(now);
+    const fromMs = currentWeekStart - 7 * (requested - 1) * DAY_MS;
+    const toMs = currentWeekStart + WEEK_MS;
+    const snapshot: TimelineSnapshot = {
+      mode,
+      fromMs,
+      toMs,
+      weeks: Array.from({ length: requested }, (_unused, index) => ({
+        startMs: fromMs + index * WEEK_MS,
+        saved: 0,
+        remaining: 0,
+        days: [],
+      })),
+      history: [],
+      nextCursor: null,
+    };
+    if (mode === "acquisition") {
+      const rows = state.items
+        .filter(
+          (item) => item.acquiredAtMs >= fromMs && item.acquiredAtMs < toMs,
+        )
+        .sort(
+          (a, b) =>
+            a.acquiredAtMs - b.acquiredAtMs ||
+            (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+        )
+        .slice(0, MAX_TIMELINE_ACQUISITION_ROWS);
+      const grouped = new Map<number, Map<number, TimelineSnapshot["weeks"][number]["days"][number]>>();
+      for (const item of rows) {
+        const dayMs = dayStartMs(item.acquiredAtMs);
+        const weekMs = weekStartMs(dayMs);
+        let weekDays = grouped.get(weekMs);
+        if (weekDays === undefined) {
+          weekDays = new Map();
+          grouped.set(weekMs, weekDays);
+        }
+        let day = weekDays.get(dayMs);
+        if (day === undefined) {
+          day = { dayMs, saved: 0, remaining: 0, entries: [] };
+          weekDays.set(dayMs, day);
+        }
+        day.saved += 1;
+        if (item.readingState !== "finished" && item.archivedAtMs === null) {
+          day.remaining += 1;
+        }
+        day.entries.push(this.itemSummary(state, item));
+      }
+      for (const week of snapshot.weeks) {
+        const days = grouped.get(week.startMs);
+        if (days === undefined) continue;
+        for (const day of [...days.values()].sort((a, b) => a.dayMs - b.dayMs)) {
+          week.saved += day.saved;
+          week.remaining += day.remaining;
+          week.days.push(day);
+        }
+      }
+      return snapshot;
+    }
+    const cursorText = cursor ?? "";
+    let cursorAt: number | undefined;
+    let cursorId = "";
+    if (cursorText !== "") {
+      const separator = cursorText.indexOf(":");
+      if (separator === -1) {
+        throw CoreError.invalid("invalid timeline cursor");
+      }
+      const atText = cursorText.slice(0, separator);
+      if (!/^-?\d+$/.test(atText)) {
+        throw CoreError.invalid("invalid timeline cursor time");
+      }
+      cursorAt = Number(atText);
+      cursorId = cursorText.slice(separator + 1);
+    }
+    const rows = state.readingEvents
+      .filter(
+        (event) =>
+          event.kind === "finish" &&
+          event.atMs >= fromMs &&
+          event.atMs < toMs &&
+          (cursorAt === undefined ||
+            event.atMs < cursorAt ||
+            (event.atMs === cursorAt && event.id < cursorId)),
+      )
+      .sort(
+        (a, b) =>
+          b.atMs - a.atMs || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      )
+      .slice(0, TIMELINE_PAGE_SIZE + 1);
+    for (const row of rows) {
+      if (snapshot.history.length === TIMELINE_PAGE_SIZE) break;
+      const item = this.findItem(state, row.contentId);
+      snapshot.history.push({
+        item: this.itemSummary(state, item),
+        completion: row.completionKind,
+        atMs: row.atMs,
+      });
+    }
+    if (rows.length > TIMELINE_PAGE_SIZE) {
+      const lastReturned = rows[TIMELINE_PAGE_SIZE - 1];
+      snapshot.nextCursor = `${lastReturned.atMs}:${lastReturned.id}`;
+    }
+    return snapshot;
+  }
+
+  async insightsSnapshot(): Promise<InsightsSnapshot> {
+    this.requireStore();
+    const state = this.state();
+    const now = this.clock();
+    const fromMs = weekStartMs(now) - 11 * WEEK_MS;
+    const toMs = fromMs + 12 * WEEK_MS;
+    const weeks = Array.from({ length: 12 }, (_unused, index) => ({
+      startMs: fromMs + index * WEEK_MS,
+      saved: 0,
+      read: 0,
+      skimmed: 0,
+    }));
+    for (const item of state.items) {
+      if (item.acquiredAtMs < fromMs || item.acquiredAtMs >= toMs) continue;
+      const index = Math.floor((item.acquiredAtMs - fromMs) / WEEK_MS);
+      if (index >= 0 && index < 12) weeks[index].saved += 1;
+    }
+    for (const event of state.readingEvents) {
+      if (event.kind !== "finish" || event.atMs < fromMs || event.atMs >= toMs) {
+        continue;
+      }
+      const index = Math.floor((event.atMs - fromMs) / WEEK_MS);
+      if (index < 0 || index >= 12) continue;
+      if (event.completionKind === "read") weeks[index].read += 1;
+      else if (event.completionKind === "skimmed") weeks[index].skimmed += 1;
+    }
+    const thresholds = [DAY_MS, 7 * DAY_MS, 30 * DAY_MS, 90 * DAY_MS];
+    const ages = [0, 0, 0, 0, 0];
+    for (const item of state.items) {
+      if (item.readingState === "finished" || item.archivedAtMs !== null) {
+        continue;
+      }
+      const age = now - item.acquiredAtMs;
+      const bucket = thresholds.findIndex((threshold) => age < threshold);
+      ages[bucket === -1 ? 4 : bucket] += 1;
+    }
+    return { nowMs: now, weeks, ages };
+  }
+
+  async saveNote(input: SaveNoteInput): Promise<Note> {
+    this.requireStore();
+    if (input.title.trim() === "" && input.markdown.trim() === "") {
+      throw CoreError.invalid("note has no title or markdown");
+    }
+    parseContentId(input.contentId);
+    const editingId = input.noteId ?? null;
+    if (editingId !== null) parseNoteId(editingId);
+    return this.enqueue(async () => {
+      const now = this.clock();
+      let saved: Note | null = null;
+      await this.requireStore().transact((draft) => {
+        if (editingId !== null) {
+          const expected = input.expectedRevision;
+          if (expected === null || expected === undefined) {
+            throw CoreError.invalid(
+              "editing a note requires its expected revision",
+            );
+          }
+          if (!Number.isInteger(expected)) {
+            throw CoreError.invalid("expected revision must be an integer");
+          }
+          const current = draft.notes.find((note) => note.id === editingId);
+          if (current === undefined) {
+            throw CoreError.notFound(`note ${editingId}`);
+          }
+          if (current.revision !== expected) {
+            throw CoreError.conflict(
+              `note revision conflict: expected ${expected}, current ${current.revision}`,
+            );
+          }
+          if (current.contentId !== input.contentId) {
+            throw CoreError.conflict(
+              "note edit cannot move it to another content item",
+            );
+          }
+          current.title = input.title;
+          current.markdown = input.markdown;
+          current.revision = expected + 1;
+          current.updatedAtMs = now;
+          draft.noteRevisions.push({
+            noteId: editingId,
+            revision: expected + 1,
+            parentRevision: expected,
+            title: input.title,
+            markdown: input.markdown,
+            origin: "human",
+            taskId: "",
+            createdAtMs: now,
+          });
+          saved = { ...current };
+          return;
+        }
+        if (
+          input.expectedRevision !== null &&
+          input.expectedRevision !== undefined
+        ) {
+          throw CoreError.invalid(
+            "a new note cannot have an expected revision",
+          );
+        }
+        if (!draft.items.some((item) => item.id === input.contentId)) {
+          throw CoreError.notFound("note content item was not found");
+        }
+        const record: Note = {
+          id: newNoteId(),
+          resourceId: newResourceId(),
+          contentId: input.contentId,
+          title: input.title,
+          markdown: input.markdown,
+          revision: 1,
+          createdAtMs: now,
+          updatedAtMs: now,
+        };
+        draft.notes.push(record);
+        draft.noteRevisions.push({
+          noteId: record.id,
+          revision: 1,
+          parentRevision: 0,
+          title: input.title,
+          markdown: input.markdown,
+          origin: "human",
+          taskId: "",
+          createdAtMs: now,
+        });
+        saved = { ...record };
+      });
+      if (saved === null) {
+        throw CoreError.store("saveNote transaction produced no note");
+      }
+      return saved;
+    });
+  }
+
+  async notesSnapshot(contentId: string): Promise<NotesSnapshot> {
+    this.requireStore();
+    parseContentId(contentId);
+    const state = this.state();
+    const noteRows = state.notes
+      .filter((note) => note.contentId === contentId)
+      .sort(
+        (a, b) =>
+          b.updatedAtMs - a.updatedAtMs ||
+          (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      )
+      .slice(0, MAX_NOTES + 1);
+    const noteById = new Map(state.notes.map((note) => [note.id, note]));
+    const linkRows = state.noteLinks
+      .filter((link) => noteById.get(link.noteId)?.contentId === contentId)
+      .sort(
+        (a, b) =>
+          (a.noteId < b.noteId ? -1 : a.noteId > b.noteId ? 1 : 0) ||
+          (a.resourceId < b.resourceId ? -1 : a.resourceId > b.resourceId ? 1 : 0),
+      )
+      .slice(0, MAX_NOTE_LINKS + 1);
+    return {
+      notes: noteRows.slice(0, MAX_NOTES).map((note) => ({ ...note })),
+      links: linkRows.slice(0, MAX_NOTE_LINKS).map((link) =>
+        link.blockId === "" && link.versionId === ""
+          ? { ...link, kind: "content", contentId: link.resourceId }
+          : { ...link },
+      ),
+      hasMoreNotes: noteRows.length > MAX_NOTES,
+      hasMoreLinks: linkRows.length > MAX_NOTE_LINKS,
+    };
+  }
+
+  async linkNoteToPassage(input: LinkNoteInput): Promise<NotesSnapshot> {
+    this.requireStore();
+    parseNoteId(input.noteId);
+    parseContentId(input.itemId);
+    return this.enqueue(async () => {
+      const state = this.state();
+      const note = state.notes.find((candidate) => candidate.id === input.noteId);
+      if (note === undefined) {
+        throw CoreError.notFound(`note ${input.noteId}`);
+      }
+      const passage = state.passages.find(
+        (candidate) =>
+          candidate.contentId === input.itemId &&
+          candidate.versionId === input.versionId &&
+          candidate.blockId === input.blockId &&
+          candidate.startRune === input.startRune &&
+          candidate.endRune === input.endRune,
+      );
+      if (passage === undefined) {
+        throw CoreError.notFound("the selected passage was not found");
+      }
+      const alreadyLinked = state.noteLinks.some(
+        (link) =>
+          link.noteId === input.noteId &&
+          link.resourceId === passage.resourceId,
+      );
+      if (!alreadyLinked) {
+        const now = this.clock();
+        const link: NoteLinkRecord = {
+          noteId: input.noteId,
+          resourceId: passage.resourceId,
+          kind: passage.kind ?? "passage",
+          contentId: passage.contentId,
+          versionId: passage.versionId,
+          blockId: passage.blockId,
+          quote: passage.quote,
+          startRune: passage.startRune,
+          endRune: passage.endRune,
+          page: passage.page,
+          createdAtMs: now,
+        };
+        await this.requireStore().transact((draft) => {
+          if (
+            draft.noteLinks.some(
+              (candidate) =>
+                candidate.noteId === link.noteId &&
+                candidate.resourceId === link.resourceId,
+            )
+          ) {
+            return;
+          }
+          draft.noteLinks.push(link);
+        });
+      }
+      return this.notesSnapshot(note.contentId);
+    });
+  }
 }
+
+type TodaySlot = {
+  item: ContentItemRecord;
+  source: string;
+  hidden: boolean;
+};
 
 class DuplicateSignal {
   readonly itemId: string;

@@ -81,15 +81,6 @@ const ensureService = async (): Promise<ReaderService> => {
   throw CoreError.invalid("ReaderCore.open must succeed before other calls");
 };
 
-const notImplemented =
-  (name: string) =>
-  async (..._args: unknown[]): Promise<never> => {
-    await ensureService();
-    throw CoreError.notImplemented(
-      `${name} is not implemented in the pure TypeScript slice 1 service`,
-    );
-  };
-
 export const open = async (dataDir: string): Promise<OpenReport> => {
   await startService(dataDir);
   if (openedReport === null) {
@@ -132,42 +123,39 @@ export const readingCommand = async (
   input: ReadingCommandInput,
 ): Promise<ReaderSnapshot> => (await ensureService()).readingCommand(input);
 
-export const todaySnapshot = notImplemented(
-  "todaySnapshot",
-) as () => Promise<TodaySnapshot>;
+export const todaySnapshot = async (): Promise<TodaySnapshot> =>
+  (await ensureService()).todaySnapshot();
 
-export const moveTodayItem = notImplemented(
-  "moveTodayItem",
-) as (itemId: string, delta: -1 | 1) => Promise<TodaySnapshot>;
+export const moveTodayItem = async (
+  itemId: string,
+  delta: -1 | 1,
+): Promise<TodaySnapshot> => (await ensureService()).moveTodayItem(itemId, delta);
 
-export const hideTodayItem = notImplemented(
-  "hideTodayItem",
-) as (itemId: string) => Promise<TodaySnapshot>;
+export const hideTodayItem = async (
+  itemId: string,
+): Promise<TodaySnapshot> => (await ensureService()).hideTodayItem(itemId);
 
-export const unhideTodayItem = notImplemented(
-  "unhideTodayItem",
-) as (itemId: string) => Promise<TodaySnapshot>;
+export const unhideTodayItem = async (
+  itemId: string,
+): Promise<TodaySnapshot> => (await ensureService()).unhideTodayItem(itemId);
 
-export const timelineSnapshot = notImplemented(
-  "timelineSnapshot",
-) as (
+export const timelineSnapshot = async (
   mode: "acquisition" | "completion",
   weeks?: number,
   cursor?: string,
-) => Promise<TimelineSnapshot>;
+): Promise<TimelineSnapshot> =>
+  (await ensureService()).timelineSnapshot(mode, weeks, cursor);
 
-export const insightsSnapshot = notImplemented(
-  "insightsSnapshot",
-) as () => Promise<InsightsSnapshot>;
+export const insightsSnapshot = async (): Promise<InsightsSnapshot> =>
+  (await ensureService()).insightsSnapshot();
 
-export const saveNote = notImplemented("saveNote") as (
-  input: SaveNoteInput,
-) => Promise<Note>;
+export const saveNote = async (input: SaveNoteInput): Promise<Note> =>
+  (await ensureService()).saveNote(input);
 
-export const notesSnapshot = notImplemented("notesSnapshot") as (
+export const notesSnapshot = async (
   contentId: string,
-) => Promise<NotesSnapshot>;
+): Promise<NotesSnapshot> => (await ensureService()).notesSnapshot(contentId);
 
-export const linkNoteToPassage = notImplemented("linkNoteToPassage") as (
+export const linkNoteToPassage = async (
   input: LinkNoteInput,
-) => Promise<NotesSnapshot>;
+): Promise<NotesSnapshot> => (await ensureService()).linkNoteToPassage(input);

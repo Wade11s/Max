@@ -238,7 +238,7 @@ test("a newer schema fails closed on open", async () => {
   });
 });
 
-test("open records one reading transition and leaves later commands closed", async () => {
+test("open records one reading transition and finish appends a second", async () => {
   const root = testRoot("reading-open");
   const service = new ReaderService({
     fetcher: async (url) => htmlResponse(articleHtml(ARTICLE_P2), url),
@@ -255,9 +255,19 @@ test("open records one reading transition and leaves later commands closed", asy
   expect(store.state.readingEvents.length).toBe(1);
   expect(store.state.readingEvents[0].kind).toBe("open");
   expect(store.generation).toBe(before + 1);
-  await expect(
-    service.readingCommand({ itemId: captured.item.id, action: "finish", completionKind: "read" }),
-  ).rejects.toMatchObject({ code: "not_implemented" });
+  const finished = await service.readingCommand({
+    itemId: captured.item.id,
+    action: "finish",
+    completionKind: "read",
+  });
+  expect(finished.item.readingState).toBe("finished");
+  expect(finished.item.completionKind).toBe("read");
+  expect(finished.item.progressBps).toBe(10000);
+  const afterFinish = new GenerationStore(root);
+  await afterFinish.open();
+  expect(afterFinish.state.readingEvents.length).toBe(2);
+  expect(afterFinish.state.readingEvents[1].kind).toBe("finish");
+  expect(afterFinish.generation).toBe(before + 2);
 });
 
 test("a throwing mutator rolls back every sibling write", async () => {
