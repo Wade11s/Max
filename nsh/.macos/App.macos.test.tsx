@@ -1,16 +1,19 @@
 import { expect, open, test, type AccessibilityNode } from "nsh/test";
+import { seedMacStore } from "./seed-store";
 
 type OpenedApp = Awaited<ReturnType<typeof open>>;
 
 const LOG_DIR = "../.scratch/nsh-migration/logs";
 
-const openReal = (): Promise<OpenedApp> =>
-  open("../App.tsx", {
+const openReal = async (): Promise<OpenedApp> => {
+  await seedMacStore();
+  return open("../App.tsx", {
     width: 1440,
     height: 900,
     platform: "macos",
     network: "live",
   });
+};
 
 const hasPrefix = (app: OpenedApp, prefix: string): boolean =>
   app.texts().some((t) => t.startsWith(prefix));

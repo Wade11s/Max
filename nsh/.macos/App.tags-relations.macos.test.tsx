@@ -1,4 +1,5 @@
 import { expect, open, test } from "nsh/test";
+import { seedMacStore } from "./seed-store";
 
 type OpenedApp = Awaited<ReturnType<typeof open>>;
 
@@ -6,13 +7,15 @@ const LOG_DIR = "../.scratch/nsh-migration/logs";
 const MAIN_TITLE = "NSH slice one fixture";
 const SECOND_TITLE = "NSH slice one fixture case 2";
 
-const openReal = (): Promise<OpenedApp> =>
-  open("../App.tsx", {
+const openReal = async (): Promise<OpenedApp> => {
+  await seedMacStore({ second: true, relation: true });
+  return open("../App.tsx", {
     width: 1440,
     height: 900,
     platform: "macos",
     network: "live",
   });
+};
 
 const hasPrefix = (app: OpenedApp, prefix: string): boolean =>
   app.texts().some((t) => t.startsWith(prefix));
