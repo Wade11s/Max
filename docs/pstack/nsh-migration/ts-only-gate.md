@@ -42,9 +42,6 @@ A subprocess SQLite or PDF helper would violate the TSX-only and no-sidecar cons
 
 ## Decision needed
 
-The requirements need one of these changes before production can continue:
+The operator selected option 2 on 2026-12-10. The application runtime will use TypeScript and TSX only. The durable format changes to JSON generations, and legacy SQLite moves to offline conversion. PDF.js supplies the new PDF path. Subsequent real macOS probes passed JSON recovery, the 1,411-character HTML fixture, and the 7,359-character PDF fixture.
 
-- Allow a native module for SQLite and PDF while TSX owns the UI. This is the already verified mixed path.
-- Keep pure TSX and approve a new durable data format plus a separate PDF compatibility plan. This needs a new acceptance matrix and cannot claim schema-5 parity.
-
-No new Rust production work is authorized under the latest instruction. No existing runtime is deleted while this gate is blocked.
+See `ts-production-plan.md` for the production contract. Full corpus and packaged acceptance remain open. No new Rust production work is authorized, and no existing runtime is deleted before complete TS acceptance.

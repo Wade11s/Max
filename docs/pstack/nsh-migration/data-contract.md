@@ -1,38 +1,38 @@
 # Data compatibility contract
 
-## Locations
+## Runtime format
 
-The legacy default data directory is `${homeDir}/Library/Application Support/Max Reader`, derived from MyGo `PathUserData` joining the user config directory with the application name.
+The pure TypeScript app uses versioned JSON generations and content-addressed blobs. It does not open SQLite. `reader.db` is a legacy offline migration input, not a runtime file.
 
-NSH 0.8.1 resolves `nsh.json` `"dataDir"` through `nsh_engine::resolve_data_dir`. Set it to `${homeDir}/Library/Application Support/Max Reader` so the new app opens the same location. Do not accept the NSH default under `com.max.reader`.
+The data directory remains `${homeDir}/Library/Application Support/Max Reader`. `MAX_READER_DATA_DIR` overrides it for verification. Every test launch uses a new scratch directory and never the operator's real data.
 
-`MAX_READER_DATA_DIR` remains the isolated-run override. Every verification launch must set it to a new scratch directory. No test may use the default location.
+The runtime layout is:
 
-The compatibility layout is:
+- `current.json` with `schemaVersion: 1` and the active generation.
+- `generations/<zero-padded generation>/state.json` with the complete `LibraryStateV1` snapshot.
+- `blobs/sha256/<two hex digits>/<remaining hash>` for original and normalized bytes.
+- Temporary files ending in `.tmp`, which are not valid committed state.
 
-- `reader.db` at schema version 5.
-- `blobs/sha256/<two hex digits>/<remaining hash>` for content-addressed original and normalized bytes.
-- `blobs/tmp` for partial files that startup can remove.
-- The Agent work directory remains adapter-specific and is never evidence or a source of domain truth.
+`LibraryStateV1` contains typed arrays for items, versions, blocks, passages, Agent citations, reading events, Today overrides, notes, note revisions, and note links. Later schema changes require an explicit version and migration. Unknown newer versions fail closed.
 
-## Opening an existing database
+## Commands and recovery
 
-1. Acquire the single-instance lock and verify the data directory is the intended path.
-2. If a pending migration is required, copy the database and its rollback metadata before changing anything. Preserve file permissions and fail if the backup cannot be verified.
-3. Open with foreign keys enabled. Refuse a schema version newer than 5.
-4. Apply each missing legacy migration in one transaction, including its `schema_migrations` row.
-5. Check guarded row counts before committing every write. Roll back the whole batch on any mismatch.
-6. Reconcile interrupted tasks, queued work, temporary blobs, and derived search rows without creating duplicate artifacts.
-7. Run `PRAGMA foreign_key_check` and `PRAGMA integrity_check` on verification copies.
+1. Serialize all writes through one TypeScript store owner.
+2. Clone the current state and validate the complete command before publishing it.
+3. Write new blobs to temporary files and rename them into content-addressed locations.
+4. Write the next generation and validate its schema and generation number.
+5. Atomically replace `current.json`. Keep the previous valid generation for rollback evidence.
+6. On open, validate the pointer and its generation. If either is missing or invalid, scan generations newest first and publish the newest valid pointer.
+7. Refuse to treat temporary files or unreferenced blobs as committed state.
 
-A version 5 database needs no format migration. The migration path still needs tests for versions 1 through 4, a newer-version refusal, a forced failure, and rollback restoration.
+Duplicate commands converge to the same state. Retrying extraction creates a new immutable version. Any validation failure aborts the command before the pointer moves.
 
-## Rollback
+## Offline legacy conversion
 
-Keep the verified backup until the new store opens and all migration checks pass. On any failure, close the new connection and restore the backup atomically. A second attempt must reach the same end state without duplicating migration rows or artifacts.
+The conversion tool reads preserved SQLite copies with `mode=ro` and emits JSON generations plus the corresponding blobs. It never writes the source database. Preserve original IDs, timestamps, immutable versions, citations, reading history, note revisions, provenance, and relation direction. Normalize only documented generated fields such as local fixture ports.
 
-Use copies of isolated legacy app databases for rehearsal. Keep raw copies outside git because their corpus text has redistribution limits.
+Keep raw database copies and corpus text outside git. Commit the converter, hashes, normalized facts, and test reports.
 
-## Comparison
+## Comparison and rollback
 
-Read both databases with SQLite `mode=ro`. Compare all user tables and semantic foreign keys. Normalize generated identifiers, timestamps, local fixture ports, and performance durations explicitly. Do not drop table rows, citation offsets, version direction, provenance, or audit history to make a comparison pass.
+Compare normalized offline facts rather than SQLite schemas. Verify item counts, version ordinals, normalized blob hashes, block spans, citation ranges, event history, notes, and all provenance. Repeat conversion to prove idempotency. A forced bad read or invalid output must leave the source bytes and the previous valid generation untouched.
