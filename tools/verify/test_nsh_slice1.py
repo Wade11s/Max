@@ -669,6 +669,16 @@ class VerificationEdgeTests(unittest.TestCase):
                 nsh.wait_ax_native("App", "reader-scroll", timeout_s=1), tree
             )
 
+    def test_ax_bounds_rejects_nonfinite_and_negative_sizes(self):
+        nonfinite = {"data": {"ref": "@s1:e1", "value": {"x": float("inf"), "y": 2, "width": 30, "height": 40}}}
+        with mock.patch.object(nsh, "_agent_desktop", return_value=nonfinite):
+            with self.assertRaises(nsh.AgentError):
+                nsh.ax_bounds("@s1:e1")
+        negative = {"data": {"ref": "@s1:e1", "value": {"x": 1, "y": 2, "width": -30, "height": 40}}}
+        with mock.patch.object(nsh, "_agent_desktop", return_value=negative):
+            with self.assertRaises(nsh.AgentError):
+                nsh.ax_bounds("@s1:e1")
+
     def test_json_storage_proof_uses_created_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)

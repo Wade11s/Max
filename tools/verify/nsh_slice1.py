@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import plistlib
 import re
@@ -436,12 +437,15 @@ def ax_bounds(ref: str) -> dict[str, float]:
     if not isinstance(value, dict):
         raise AgentError(f"no bounds object for {ref}")
     keys = ("x", "y", "width", "height")
-    if any(key not in value or isinstance(value[key], bool) for key in keys):
-        raise AgentError(f"invalid numeric bounds for {ref}")
     try:
-        return {key: float(value[key]) for key in keys}
-    except (TypeError, ValueError) as err:
+        bounds = {key: float(value[key]) for key in keys}
+    except (KeyError, TypeError, ValueError) as err:
         raise AgentError(f"invalid numeric bounds for {ref}: {err}")
+    if not all(math.isfinite(number) for number in bounds.values()):
+        raise AgentError(f"non-finite bounds for {ref}")
+    if bounds["width"] < 0 or bounds["height"] < 0:
+        raise AgentError(f"negative size bounds for {ref}")
+    return bounds
 
 
 def click_ax_native(app_name: str, native_id: str) -> None:
@@ -1989,6 +1993,7 @@ READER_TEXT_TOP_INSET = 32.0
 READER_TEXT_SIDE_INSET = 40.0
 READER_MIN_CONTENT_OFFSET = 45.0
 READER_DRAG_DISTANCE = 240.0
+READER_MIN_DRAG_DISTANCE = 60.0
 READER_DRAG_DURATION_MS = 500
 READER_DRAG_DROP_DELAY_MS = 100
 
@@ -2021,6 +2026,10 @@ def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) ->
             bounds["x"] + bounds["width"] - 20,
             start_x + READER_DRAG_DISTANCE,
         )
+        if end_x - start_x < READER_MIN_DRAG_DISTANCE:
+            raise AgentError(
+                f"Reader area is too narrow for a text drag: {end_x - start_x} points"
+            )
         append_agent_log(
             paths,
             "reader-drag",
