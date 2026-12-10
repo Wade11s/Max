@@ -1994,8 +1994,8 @@ READER_TEXT_SIDE_INSET = 40.0
 READER_MIN_CONTENT_OFFSET = 45.0
 READER_DRAG_DISTANCE = 240.0
 READER_MIN_DRAG_DISTANCE = 60.0
-READER_DRAG_DURATION_MS = 500
-READER_DRAG_DROP_DELAY_MS = 100
+READER_DRAG_DURATION_MS = 800
+READER_DRAG_DROP_DELAY_MS = 500
 
 
 def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) -> tuple[dict, list[dict]]:
@@ -2015,6 +2015,10 @@ def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) ->
         if not surface:
             raise AgentError("Reader scroll area has no actionable ref")
         _agent_desktop(["focus-window", "--app", app_name], timeout_s=15, headed=True)
+        # Saving a selection can scroll the reader; return to the top so the
+        # fixed top inset lands on the first line again.
+        with _suppress(AgentError):
+            _agent_desktop(["scroll", surface, "--direction", "up", "--amount", "80"], timeout_s=15)
         bounds = ax_bounds(surface)
         content_offset = max(
             READER_MIN_CONTENT_OFFSET,
@@ -2035,6 +2039,8 @@ def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) ->
             "reader-drag",
             {"from": [start_x, y], "to": [end_x, y], "bounds": bounds},
         )
+        # A physical drag only lands when this exact window is key and raised.
+        _agent_desktop(["focus-window", "--app", app_name], timeout_s=30, headed=True)
         _agent_desktop(
             [
                 "drag",
@@ -2042,6 +2048,7 @@ def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) ->
                 "--to-xy", f"{end_x},{y}",
                 "--duration", str(READER_DRAG_DURATION_MS),
                 "--drop-delay", str(READER_DRAG_DROP_DELAY_MS),
+                "--timeout-ms", "10000",
             ],
             timeout_s=30,
             headed=True,
@@ -2057,7 +2064,13 @@ def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) ->
     _, url_ref = wait_ax_role_ref(app_name, "textfield", "URL")
     _agent_desktop(["type", url_ref, fixture_url], timeout_s=30)
     click_ax_native(app_name, "capture-submit-button")
-    wait_ax_text(app_name, "ALPHA marker", timeout_s=45)
+    try:
+        wait_ax_text(app_name, "ALPHA marker", timeout_s=45)
+    except AgentError:
+        with _suppress(AgentError):
+            artifacts["axCaptureFailure"] = capture_ax(paths, app_name, "capture-failure")
+            screenshots.append(capture_screenshot(paths, app_name, "capture-failure"))
+        raise
     record("capture-immutable-version", "Captured the loopback fixture and rendered its Reader")
     record("reader-blocks", "Reader text blocks are present after native capture")
 
