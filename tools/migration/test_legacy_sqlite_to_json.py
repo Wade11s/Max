@@ -25,7 +25,14 @@ SCHEMA = {
     "notes": "note_id TEXT PRIMARY KEY, resource_id TEXT, content_id TEXT, title TEXT, markdown TEXT, revision INTEGER, created_at_ms INTEGER, updated_at_ms INTEGER",
     "note_revisions": "note_id TEXT, revision INTEGER, parent_revision INTEGER, title TEXT, markdown TEXT, origin TEXT, task_id TEXT, created_at_ms INTEGER",
     "note_links": "note_id TEXT, resource_id TEXT, created_at_ms INTEGER",
-    "tags": "tag_id TEXT PRIMARY KEY, canonical_name TEXT",
+    "tags": "tag_id TEXT PRIMARY KEY, canonical_name TEXT, origin TEXT, created_at_ms INTEGER, merged_into_tag_id TEXT, merged_at_ms INTEGER",
+    "tag_aliases": "name TEXT PRIMARY KEY, tag_id TEXT, origin TEXT, merge_id TEXT, origin_tag_id TEXT, created_at_ms INTEGER",
+    "tag_assignments": "assignment_id TEXT PRIMARY KEY, tag_id TEXT, resource_id TEXT, origin TEXT, reason TEXT, task_id TEXT, merge_id TEXT, merge_role TEXT, created_at_ms INTEGER",
+    "tag_merges": "merge_id TEXT PRIMARY KEY, source_tag_id TEXT, target_tag_id TEXT, source_name TEXT, target_name TEXT, origin TEXT, moved_count INTEGER, duplicate_count INTEGER, created_at_ms INTEGER, undone_at_ms INTEGER, superseded_at_ms INTEGER",
+    "tag_audit": "audit_id TEXT PRIMARY KEY, tag_id TEXT, merge_id TEXT, action TEXT, origin TEXT, before TEXT, after TEXT, created_at_ms INTEGER",
+    "relations": "relation_id TEXT PRIMARY KEY, from_resource_id TEXT, to_resource_id TEXT, relation_type TEXT, from_version_id TEXT, to_version_id TEXT, rationale TEXT, evidence TEXT, origin TEXT, status TEXT, task_id TEXT, created_at_ms INTEGER, updated_at_ms INTEGER",
+    "relation_citations": "relation_id TEXT, side TEXT, ordinal INTEGER, version_id TEXT, block_id TEXT, quote TEXT, start_char INTEGER, end_char INTEGER, page INTEGER",
+    "relation_dismissals": "from_resource_id TEXT, to_resource_id TEXT, relation_type TEXT, from_version_id TEXT, to_version_id TEXT, dismissed_at_ms INTEGER",
 }
 
 NORMALIZED = "AB🙂CD\n\nEF"
@@ -73,7 +80,11 @@ def build_fixture(base, schema_version=5):
     conn.execute("INSERT INTO note_revisions VALUES (?,?,?,?,?,?,?,?)", ("note_1", 1, 0, "N", "body v1", "user", "", 700))
     conn.execute("INSERT INTO note_revisions VALUES (?,?,?,?,?,?,?,?)", ("note_1", 2, 1, "N", "body v2", "user", "", 900))
     conn.execute("INSERT INTO note_links VALUES (?,?,?)", ("note_1", "rs_pass", 950))
-    conn.execute("INSERT INTO tags VALUES (?,?)", ("tag_1", "fixture-tag"))
+    conn.execute("INSERT INTO tags VALUES (?,?,?,?,?,?)", ("tag_1", "fixture-tag", "human", 1000, None, None))
+    conn.execute("INSERT INTO tags VALUES (?,?,?,?,?,?)", ("tag_2", "fixture target", "human", 1100, None, None))
+    conn.execute("INSERT INTO tag_assignments VALUES (?,?,?,?,?,?,?,?,?)", ("ta_1", "tag_1", "ci_1", "human", "", "", "", "", 1200))
+    conn.execute("INSERT INTO relations VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", ("rl_1", "ci_1", "ci_other", "related", "cv_1", "", "why", "evidence", "human", "suggested", "", 1300, 1300))
+    conn.execute("INSERT INTO relation_citations VALUES (?,?,?,?,?,?,?,?,?)", ("rl_1", "from", 0, "cv_1", "tb_1", "AB🙂", 0, 3, None))
     conn.commit()
     conn.close()
     return db, norm_path
@@ -155,12 +166,22 @@ class LegacySqliteToJsonTest(unittest.TestCase):
         self.assertEqual(report["counts"]["items"], 1)
         self.assertEqual(report["counts"]["passages"], 2)
         self.assertEqual(report["counts"]["blobs"], 2)
-        unconverted = {entry["table"]: entry for entry in report["unconverted"]}
-        self.assertEqual(unconverted["tags"]["rows"], 1)
+        self.assertEqual(len(state["tags"]), 2)
+        self.assertEqual(state["tags"][0]["mergedInto"], "")
+        self.assertEqual(len(state["tagAssignments"]), 1)
+        self.assertEqual(state["tagAssignments"][0]["origin"], "human")
+        self.assertNotIn("relations", state)
+        self.assertEqual(len(state["tags"]), 2)
+        self.assertEqual(state["tagAuditRows"], [])
+        self.assertEqual(report["counts"]["relations"], 1)
+        self.assertEqual(report["counts"]["relationCitations"], 1)
+        self.assertEqual(report["counts"]["relationDismissals"], 0)
         self.assertEqual(report["unknownTables"], [])
         stdout = json.loads(result.stdout)
         self.assertEqual(stdout["counts"]["notes"], 1)
-        self.assertIn("tags", stdout["unconvertedTables"])
+        self.assertNotIn("tags", stdout["unconvertedTables"])
+        self.assertEqual(stdout["counts"]["tags"], 2)
+        self.assertEqual(stdout["counts"]["relations"], 1)
 
     def test_rerun_is_byte_identical(self):
         db, _ = build_fixture(self.base)

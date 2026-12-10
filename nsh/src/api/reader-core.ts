@@ -17,6 +17,24 @@ import type {
   TimelineSnapshot,
   TodaySnapshot,
 } from "./types";
+import type {
+  AssignTagInput,
+  AssignTagOutcome,
+  CreateTagInput,
+  CreateTagOutcome,
+  DeleteTagInput,
+  ListTagAssignmentsInput,
+  ListTagsInput,
+  MergeTagsInput,
+  MergeTagsOutcome,
+  RenameTagInput,
+  Tag,
+  TagAssignment,
+  TagAudit,
+  TagMerge,
+  UnassignTagInput,
+  UndoTagMergeInput,
+} from "../core/types";
 
 let service: ReaderService | null = null;
 let opening: Promise<ReaderService> | null = null;
@@ -159,3 +177,76 @@ export const notesSnapshot = async (
 export const linkNoteToPassage = async (
   input: LinkNoteInput,
 ): Promise<NotesSnapshot> => (await ensureService()).linkNoteToPassage(input);
+
+// Tag types live in the pure TS core until the shell boundary in
+// ./types gains the matching shapes; re-export them here so callers
+// only need this module.
+export type {
+  AssignTagInput,
+  AssignTagOutcome,
+  CreateTagInput,
+  CreateTagOutcome,
+  DeleteTagInput,
+  ListTagAssignmentsInput,
+  ListTagsInput,
+  MergeTagsInput,
+  MergeTagsOutcome,
+  RenameTagInput,
+  Tag,
+  TagAlias,
+  TagAssignment,
+  TagAudit,
+  TagMerge,
+  TagOrigin,
+  UnassignTagInput,
+  UndoTagMergeInput,
+} from "../core/types";
+
+export const createTag = async (
+  input: CreateTagInput,
+): Promise<CreateTagOutcome> => (await ensureService()).createTag(input);
+
+export const renameTag = async (
+  input: RenameTagInput,
+): Promise<Tag> => (await ensureService()).renameTag(input);
+
+export const assignTag = async (
+  input: AssignTagInput,
+): Promise<AssignTagOutcome> => (await ensureService()).assignTag(input);
+
+export const unassignTag = async (
+  input: UnassignTagInput,
+): Promise<void> => (await ensureService()).unassignTag(input);
+
+export const mergeTags = async (
+  input: MergeTagsInput,
+): Promise<MergeTagsOutcome> => (await ensureService()).mergeTags(input);
+
+export const undoTagMerge = async (
+  input: UndoTagMergeInput,
+): Promise<TagMerge> => (await ensureService()).undoTagMerge(input);
+
+export const deleteTag = async (
+  input: DeleteTagInput,
+): Promise<void> => (await ensureService()).deleteTag(input);
+
+export const listTags = async (
+  input: ListTagsInput = {},
+): Promise<Tag[]> => (await ensureService()).listTags(input);
+
+export const getTag = async (tagId: string): Promise<Tag> =>
+  (await ensureService()).getTag(tagId);
+
+export const getTagByName = async (name: string): Promise<Tag | null> =>
+  (await ensureService()).getTagByName(name);
+
+export const listTagAssignments = async (
+  input: ListTagAssignmentsInput = {},
+): Promise<TagAssignment[]> =>
+  (await ensureService()).listTagAssignments(input);
+
+export const listTagMerges = async (): Promise<TagMerge[]> =>
+  (await ensureService()).listTagMerges();
+
+export const listTagAuditRows = async (): Promise<TagAudit[]> =>
+  (await ensureService()).listTagAuditRows();

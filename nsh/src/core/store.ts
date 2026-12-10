@@ -17,6 +17,7 @@ import {
   CoreError,
   emptyLibraryState,
   isBlockKind,
+  normalizeTagName,
   type BlobRef,
   type LibraryStateV1,
   type OpenMode,
@@ -69,6 +70,11 @@ export function validateLibraryState(state: LibraryStateV1): void {
     "notes",
     "noteRevisions",
     "noteLinks",
+    "tags",
+    "tagAliases",
+    "tagAssignments",
+    "tagMerges",
+    "tagAuditRows",
   ] as const) {
     if (!Array.isArray(state[key])) fail(`${key} is not an array`);
   }
@@ -383,6 +389,227 @@ export function validateLibraryState(state: LibraryStateV1): void {
       continue;
     }
     checkAnchor(`note link ${link.noteId}`, link);
+  }
+
+  const storedTagName = (value: unknown, owner: string): string => {
+    if (typeof value !== "string") fail(`${owner} name is not a string`);
+    let normalized: string;
+    try {
+      normalized = normalizeTagName(value);
+    } catch {
+      fail(`${owner} name is not a canonical tag name`);
+    }
+    if (normalized !== value) {
+      fail(`${owner} name ${value} is not canonical`);
+    }
+    return value;
+  };
+  const tagOrigin = (value: unknown, owner: string): void => {
+    if (value !== "human" && value !== "agent") {
+      fail(`${owner} origin ${String(value)} is invalid`);
+    }
+  };
+
+  const tagsById = new Map<string, LibraryStateV1["tags"][number]>();
+  const activeTagNames = new Set<string>();
+  for (const tag of state.tags) {
+    if (!isRecord(tag) || typeof tag.id !== "string" || !tag.id.startsWith("tg_")) {
+      fail("tag id is malformed");
+    }
+    if (tagsById.has(tag.id)) fail(`duplicate tag ${tag.id}`);
+    tagsById.set(tag.id, tag);
+    storedTagName(tag.name, `tag ${tag.id}`);
+    tagOrigin(tag.origin, `tag ${tag.id}`);
+    if (!isInt(tag.createdAtMs)) fail(`tag ${tag.id} createdAtMs is not an integer`);
+    if (typeof tag.mergedInto !== "string") {
+      fail(`tag ${tag.id} mergedInto is not a string`);
+    }
+    if (tag.mergedInto === "") {
+      if (tag.mergedAtMs !== null) fail(`tag ${tag.id} is active but has a merged time`);
+      if (activeTagNames.has(tag.name)) {
+        fail(`duplicate active tag name ${tag.name}`);
+      }
+      activeTagNames.add(tag.name);
+    } else {
+      if (!tag.mergedInto.startsWith("tg_")) {
+        fail(`tag ${tag.id} mergedInto is malformed`);
+      }
+      if (tag.mergedInto === tag.id) {
+        fail(`tag ${tag.id} is merged into itself`);
+      }
+      if (!isInt(tag.mergedAtMs)) {
+        fail(`tag ${tag.id} is merged but has no integer merged time`);
+      }
+    }
+  }
+  for (const tag of state.tags) {
+    // Every merged chain must end at an active tag. A revisited tag
+    // is a cycle; a missing hop is a dangling reference.
+    const seen = new Set<string>([tag.id]);
+    let cursor = tag.mergedInto;
+    while (cursor !== "") {
+      const target = tagsById.get(cursor);
+      if (!target) fail(`tag ${tag.id} merged chain references missing tag ${cursor}`);
+      if (seen.has(target.id)) fail(`merged-tag cycle involving ${tag.id}`);
+      seen.add(target.id);
+      cursor = target.mergedInto;
+    }
+  }
+
+  const mergesById = new Map<string, LibraryStateV1["tagMerges"][number]>();
+  for (const merge of state.tagMerges) {
+    if (!isRecord(merge) || typeof merge.id !== "string" || !merge.id.startsWith("tm_")) {
+      fail("tag merge id is malformed");
+    }
+    if (mergesById.has(merge.id)) fail(`duplicate tag merge ${merge.id}`);
+    mergesById.set(merge.id, merge);
+    for (const field of ["sourceTagId", "targetTagId"] as const) {
+      if (typeof merge[field] !== "string" || !merge[field].startsWith("tg_")) {
+        fail(`tag merge ${merge.id} field ${field} is malformed`);
+      }
+    }
+    if (merge.sourceTagId === merge.targetTagId) {
+      fail(`tag merge ${merge.id} merges a tag into itself`);
+    }
+    storedTagName(merge.sourceName, `tag merge ${merge.id} source`);
+    storedTagName(merge.targetName, `tag merge ${merge.id} target`);
+    tagOrigin(merge.origin, `tag merge ${merge.id}`);
+    if (!isInt(merge.moved) || merge.moved < 0 || !isInt(merge.duplicate) || merge.duplicate < 0) {
+      fail(`tag merge ${merge.id} counts are invalid`);
+    }
+    if (!isInt(merge.createdAtMs)) fail(`tag merge ${merge.id} createdAtMs is not an integer`);
+    for (const field of ["undoneAtMs", "supersededAtMs"] as const) {
+      if (merge[field] !== null && !isInt(merge[field])) {
+        fail(`tag merge ${merge.id} field ${field} is invalid`);
+      }
+    }
+    if (merge.undoneAtMs !== null && merge.supersededAtMs !== null) {
+      fail(`tag merge ${merge.id} is both undone and superseded`);
+    }
+  }
+
+  const aliasNames = new Set<string>();
+  for (const alias of state.tagAliases) {
+    if (!isRecord(alias)) fail("tag alias is not an object");
+    storedTagName(alias.name, "tag alias");
+    if (aliasNames.has(alias.name)) fail(`duplicate tag alias ${alias.name}`);
+    aliasNames.add(alias.name);
+    if (activeTagNames.has(alias.name)) {
+      fail(`tag alias ${alias.name} collides with an active tag name`);
+    }
+    if (typeof alias.tagId !== "string" || !tagsById.has(alias.tagId)) {
+      fail(`tag alias ${String(alias.name)} references missing tag ${String(alias.tagId)}`);
+    }
+    tagOrigin(alias.origin, `tag alias ${alias.name}`);
+    if (typeof alias.mergeId !== "string" || (alias.mergeId !== "" && !mergesById.has(alias.mergeId))) {
+      fail(`tag alias ${alias.name} references missing merge ${String(alias.mergeId)}`);
+    }
+    if (
+      typeof alias.originTagId !== "string" ||
+      (alias.originTagId !== "" && !alias.originTagId.startsWith("tg_"))
+    ) {
+      fail(`tag alias ${alias.name} originTagId is malformed`);
+    }
+    if (!isInt(alias.createdAtMs)) fail(`tag alias ${alias.name} createdAtMs is not an integer`);
+  }
+
+  const knownResourceIds = new Set<string>();
+  for (const item of state.items) knownResourceIds.add(item.id);
+  for (const passage of state.passages) knownResourceIds.add(passage.resourceId);
+  for (const citation of state.agentCitations) knownResourceIds.add(citation.resourceId);
+  for (const note of state.notes) knownResourceIds.add(note.resourceId);
+  const assignmentIds = new Set<string>();
+  const assignmentPairs = new Set<string>();
+  for (const assignment of state.tagAssignments) {
+    if (
+      !isRecord(assignment) ||
+      typeof assignment.id !== "string" ||
+      !assignment.id.startsWith("ta_")
+    ) {
+      fail("tag assignment id is malformed");
+    }
+    if (assignmentIds.has(assignment.id)) fail(`duplicate tag assignment ${assignment.id}`);
+    assignmentIds.add(assignment.id);
+    if (typeof assignment.tagId !== "string" || !tagsById.has(assignment.tagId)) {
+      fail(`tag assignment ${assignment.id} references missing tag ${String(assignment.tagId)}`);
+    }
+    if (typeof assignment.resourceId !== "string" || assignment.resourceId === "") {
+      fail(`tag assignment ${assignment.id} resourceId is empty`);
+    }
+    if (!knownResourceIds.has(assignment.resourceId)) {
+      fail(`tag assignment ${assignment.id} references missing resource ${assignment.resourceId}`);
+    }
+    const pair = `${assignment.tagId}#${assignment.resourceId}`;
+    if (assignmentPairs.has(pair)) {
+      fail(`duplicate tag assignment for ${assignment.tagId} on ${assignment.resourceId}`);
+    }
+    assignmentPairs.add(pair);
+    tagOrigin(assignment.origin, `tag assignment ${assignment.id}`);
+    if (typeof assignment.reason !== "string" || typeof assignment.taskId !== "string") {
+      fail(`tag assignment ${assignment.id} reason and taskId must be strings`);
+    }
+    if (!isInt(assignment.createdAtMs)) {
+      fail(`tag assignment ${assignment.id} createdAtMs is not an integer`);
+    }
+    if (typeof assignment.mergeId !== "string") {
+      fail(`tag assignment ${assignment.id} mergeId is not a string`);
+    }
+    if (assignment.mergeRole !== "" && assignment.mergeRole !== "moved" && assignment.mergeRole !== "duplicate") {
+      fail(`tag assignment ${assignment.id} mergeRole is invalid`);
+    }
+    if (assignment.mergeId === "") {
+      if (assignment.mergeRole !== "") {
+        fail(`tag assignment ${assignment.id} has a merge role without a merge`);
+      }
+    } else {
+      const merge = mergesById.get(assignment.mergeId);
+      if (!merge) {
+        fail(`tag assignment ${assignment.id} references missing merge ${assignment.mergeId}`);
+      }
+      if (assignment.mergeRole === "moved" && assignment.tagId !== merge.targetTagId) {
+        fail(`tag assignment ${assignment.id} moved role does not match its merge target`);
+      }
+      if (assignment.mergeRole === "duplicate" && assignment.tagId !== merge.sourceTagId) {
+        fail(`tag assignment ${assignment.id} duplicate role does not match its merge source`);
+      }
+      if (assignment.mergeRole === "") {
+        fail(`tag assignment ${assignment.id} has a merge without a role`);
+      }
+    }
+  }
+
+  const tagAuditActions = new Set([
+    "create",
+    "rename",
+    "assign",
+    "unassign",
+    "merge",
+    "undo_merge",
+    "delete",
+  ]);
+  const auditIds = new Set<string>();
+  for (const audit of state.tagAuditRows) {
+    if (!isRecord(audit) || typeof audit.id !== "string" || !audit.id.startsWith("au_")) {
+      fail("tag audit id is malformed");
+    }
+    if (auditIds.has(audit.id)) fail(`duplicate tag audit ${audit.id}`);
+    auditIds.add(audit.id);
+    // Audit rows survive tag deletion, so tagId is shape-checked
+    // only: "" or a tg_ id that may no longer exist.
+    if (typeof audit.tagId !== "string" || (audit.tagId !== "" && !audit.tagId.startsWith("tg_"))) {
+      fail(`tag audit ${audit.id} tagId is malformed`);
+    }
+    if (typeof audit.mergeId !== "string" || (audit.mergeId !== "" && !audit.mergeId.startsWith("tm_"))) {
+      fail(`tag audit ${audit.id} mergeId is malformed`);
+    }
+    if (typeof audit.action !== "string" || !tagAuditActions.has(audit.action)) {
+      fail(`tag audit ${audit.id} action is invalid`);
+    }
+    tagOrigin(audit.origin, `tag audit ${audit.id}`);
+    if (typeof audit.before !== "string" || typeof audit.after !== "string") {
+      fail(`tag audit ${audit.id} before and after must be strings`);
+    }
+    if (!isInt(audit.createdAtMs)) fail(`tag audit ${audit.id} createdAtMs is not an integer`);
   }
 }
 

@@ -34,6 +34,10 @@ export type ResourceId = Branded<string, "ResourceId">;
 export type TaskId = Branded<string, "TaskId">;
 export type EventId = Branded<string, "EventId">;
 export type NoteId = Branded<string, "NoteId">;
+export type TagId = Branded<string, "TagId">;
+export type TagMergeId = Branded<string, "TagMergeId">;
+export type TagAssignmentId = Branded<string, "TagAssignmentId">;
+export type TagAuditId = Branded<string, "TagAuditId">;
 
 const ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
 
@@ -79,6 +83,14 @@ export const parseEventId = (value: string): EventId =>
   parseBranded(value, "ev_", "EventId") as EventId;
 export const parseNoteId = (value: string): NoteId =>
   parseBranded(value, "nt_", "NoteId") as NoteId;
+export const parseTagId = (value: string): TagId =>
+  parseBranded(value, "tg_", "TagId") as TagId;
+export const parseTagMergeId = (value: string): TagMergeId =>
+  parseBranded(value, "tm_", "TagMergeId") as TagMergeId;
+export const parseTagAssignmentId = (value: string): TagAssignmentId =>
+  parseBranded(value, "ta_", "TagAssignmentId") as TagAssignmentId;
+export const parseTagAuditId = (value: string): TagAuditId =>
+  parseBranded(value, "au_", "TagAuditId") as TagAuditId;
 
 export const newContentId = (): ContentId => newId("ci_") as ContentId;
 export const newVersionId = (): VersionId => newId("cv_") as VersionId;
@@ -87,6 +99,11 @@ export const newResourceId = (): ResourceId => newId("rs_") as ResourceId;
 export const newTaskId = (): TaskId => newId("tk_") as TaskId;
 export const newEventId = (): EventId => newId("ev_") as EventId;
 export const newNoteId = (): NoteId => newId("nt_") as NoteId;
+export const newTagId = (): TagId => newId("tg_") as TagId;
+export const newTagMergeId = (): TagMergeId => newId("tm_") as TagMergeId;
+export const newTagAssignmentId = (): TagAssignmentId =>
+  newId("ta_") as TagAssignmentId;
+export const newTagAuditId = (): TagAuditId => newId("au_") as TagAuditId;
 
 export type RuneRange = { start: number; end: number };
 
@@ -134,6 +151,31 @@ export function sliceRuneArray(
     );
   }
   return runes.slice(start, end).join("");
+}
+
+export const MAX_TAG_NAME_RUNES = 64;
+
+// Canonical tag names are lowercased and whitespace-collapsed. The
+// 64-rune cap counts Unicode scalar values after normalization.
+export function normalizeTagName(raw: string): string {
+  if (typeof raw !== "string") {
+    throw CoreError.invalid("tag name must be a string");
+  }
+  const name = raw
+    .toLowerCase()
+    .trim()
+    .split(/\s+/u)
+    .filter((part) => part !== "")
+    .join(" ");
+  if (name === "") {
+    throw CoreError.invalid("tag name is empty");
+  }
+  if (runeCount(name) > MAX_TAG_NAME_RUNES) {
+    throw CoreError.invalid(
+      `tag name exceeds ${MAX_TAG_NAME_RUNES} runes`,
+    );
+  }
+  return name;
 }
 
 export type SourceKind = "html" | "pdf";
@@ -335,6 +377,154 @@ export type NoteLinkRecord = {
   createdAtMs: number;
 };
 
+export type TagOrigin = "human" | "agent";
+
+export type TagMergeRole = "" | "moved" | "duplicate";
+
+export type TagAuditAction =
+  | "create"
+  | "rename"
+  | "assign"
+  | "unassign"
+  | "merge"
+  | "undo_merge"
+  | "delete";
+
+// Stored tag shape. `mergedInto` is "" while the tag is active and
+// the target tag id once merged; `mergedAtMs` mirrors that (null
+// while active). Renamed-away and merged-away names survive as
+// aliases in `tagAliases`.
+export type TagRecord = {
+  id: string;
+  name: string;
+  origin: TagOrigin;
+  createdAtMs: number;
+  mergedInto: string;
+  mergedAtMs: number | null;
+};
+
+export type TagAliasRecord = {
+  name: string;
+  tagId: string;
+  origin: TagOrigin;
+  mergeId: string;
+  originTagId: string;
+  createdAtMs: number;
+};
+
+export type TagAssignmentRecord = {
+  id: string;
+  tagId: string;
+  resourceId: string;
+  origin: TagOrigin;
+  reason: string;
+  taskId: string;
+  mergeId: string;
+  mergeRole: TagMergeRole;
+  createdAtMs: number;
+};
+
+export type TagMergeRecord = {
+  id: string;
+  sourceTagId: string;
+  targetTagId: string;
+  sourceName: string;
+  targetName: string;
+  origin: TagOrigin;
+  moved: number;
+  duplicate: number;
+  createdAtMs: number;
+  undoneAtMs: number | null;
+  supersededAtMs: number | null;
+};
+
+export type TagAuditRecord = {
+  id: string;
+  tagId: string;
+  mergeId: string;
+  action: TagAuditAction;
+  origin: TagOrigin;
+  before: string;
+  after: string;
+  createdAtMs: number;
+};
+
+// Boundary DTOs are the stored records plus operation inputs and
+// outcomes. Service methods return copies, never draft references.
+export type Tag = TagRecord;
+export type TagAlias = TagAliasRecord;
+export type TagAssignment = TagAssignmentRecord;
+export type TagMerge = TagMergeRecord;
+export type TagAudit = TagAuditRecord;
+
+export type CreateTagInput = {
+  name: string;
+  origin?: TagOrigin;
+};
+
+export type CreateTagOutcome = {
+  tag: Tag;
+  created: boolean;
+};
+
+export type RenameTagInput = {
+  tagId: string;
+  name: string;
+  origin?: TagOrigin;
+};
+
+export type AssignTagInput = {
+  tagId: string;
+  resourceId: string;
+  origin?: TagOrigin;
+  reason?: string;
+  taskId?: string;
+};
+
+export type AssignTagOutcome = {
+  assignment: TagAssignment;
+  created: boolean;
+};
+
+export type UnassignTagInput = {
+  assignmentId: string;
+  origin?: TagOrigin;
+};
+
+export type MergeTagsInput = {
+  sourceTagId: string;
+  targetTagId: string;
+  origin?: TagOrigin;
+};
+
+export type MergeTagsOutcome = {
+  merge: TagMerge;
+  changed: boolean;
+};
+
+export type UndoTagMergeInput = {
+  mergeId: string;
+};
+
+export type DeleteTagInput = {
+  tagId: string;
+  origin?: TagOrigin;
+  confirmed?: boolean;
+};
+
+export type ListTagsInput = {
+  includeMerged?: boolean;
+};
+
+export type ListTagAssignmentsInput = {
+  tagId?: string;
+  resourceId?: string;
+};
+
+export function isTagActive(tag: TagRecord): boolean {
+  return tag.mergedInto === "";
+}
+
 export type LibraryStateV1 = {
   schemaVersion: 1;
   generation: number;
@@ -348,6 +538,11 @@ export type LibraryStateV1 = {
   notes: NoteRecord[];
   noteRevisions: NoteRevision[];
   noteLinks: NoteLinkRecord[];
+  tags: TagRecord[];
+  tagAliases: TagAliasRecord[];
+  tagAssignments: TagAssignmentRecord[];
+  tagMerges: TagMergeRecord[];
+  tagAuditRows: TagAuditRecord[];
 };
 
 export function emptyLibraryState(): LibraryStateV1 {
@@ -364,6 +559,11 @@ export function emptyLibraryState(): LibraryStateV1 {
     notes: [],
     noteRevisions: [],
     noteLinks: [],
+    tags: [],
+    tagAliases: [],
+    tagAssignments: [],
+    tagMerges: [],
+    tagAuditRows: [],
   };
 }
 

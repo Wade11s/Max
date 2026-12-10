@@ -39,6 +39,14 @@ COLUMNS = {
     "notes": ["note_id", "resource_id", "content_id", "title", "markdown", "revision", "created_at_ms", "updated_at_ms"],
     "note_revisions": ["note_id", "revision", "parent_revision", "title", "markdown", "origin", "task_id", "created_at_ms"],
     "note_links": ["note_id", "resource_id", "created_at_ms"],
+    "tags": ["tag_id", "canonical_name", "origin", "created_at_ms", "merged_into_tag_id", "merged_at_ms"],
+    "tag_aliases": ["name", "tag_id", "origin", "merge_id", "origin_tag_id", "created_at_ms"],
+    "tag_assignments": ["assignment_id", "tag_id", "resource_id", "origin", "reason", "task_id", "merge_id", "merge_role", "created_at_ms"],
+    "tag_merges": ["merge_id", "source_tag_id", "target_tag_id", "source_name", "target_name", "origin", "moved_count", "duplicate_count", "created_at_ms", "undone_at_ms", "superseded_at_ms"],
+    "tag_audit": ["audit_id", "tag_id", "merge_id", "action", "origin", "before", "after", "created_at_ms"],
+    "relations": ["relation_id", "from_resource_id", "to_resource_id", "relation_type", "from_version_id", "to_version_id", "rationale", "evidence", "origin", "status", "task_id", "created_at_ms", "updated_at_ms"],
+    "relation_citations": ["relation_id", "side", "ordinal", "version_id", "block_id", "quote", "start_char", "end_char", "page"],
+    "relation_dismissals": ["from_resource_id", "to_resource_id", "relation_type", "from_version_id", "to_version_id", "dismissed_at_ms"],
     "schema_migrations": ["version", "applied_at_ms"],
 }
 
@@ -46,6 +54,8 @@ CONVERTED_TABLES = {
     "content_items", "content_versions", "content_version_aliases", "text_blocks",
     "passages", "highlights", "summary_citations", "reading_events",
     "today_overrides", "notes", "note_revisions", "note_links",
+    "tags", "tag_aliases", "tag_assignments", "tag_merges", "tag_audit",
+    "relations", "relation_dismissals", "relation_citations",
 }
 FOLDED_TABLES = {"summaries", "summary_claims"}
 VALIDATED_ONLY_TABLES = {"schema_migrations"}
@@ -56,19 +66,11 @@ UNCONVERTED_REASONS = {
     "chat_citations": "later Agent slice; no LibraryStateV1 collection yet",
     "chat_messages": "later Agent slice; no LibraryStateV1 collection yet",
     "reading_recommendations": "later Agent/Today slice; no LibraryStateV1 collection yet",
-    "relation_citations": "later Relations slice; no LibraryStateV1 collection yet",
-    "relation_dismissals": "later Relations slice; no LibraryStateV1 collection yet",
-    "relations": "later Relations slice; no LibraryStateV1 collection yet",
     "resources": "legacy resource-kind registry; owning records carry their IDs, no V1 collection yet",
     "saved_views": "later saved-views slice; no LibraryStateV1 collection yet",
     "settings": "later settings slice; no LibraryStateV1 collection yet",
-    "tag_aliases": "later Tags slice; no LibraryStateV1 collection yet",
-    "tag_assignments": "later Tags slice; no LibraryStateV1 collection yet",
-    "tag_audit": "later Tags slice; no LibraryStateV1 collection yet",
-    "tag_delete_proposals": "later Tags slice; no LibraryStateV1 collection yet",
-    "tag_merges": "later Tags slice; no LibraryStateV1 collection yet",
-    "tag_pins": "later Tags slice; no LibraryStateV1 collection yet",
-    "tags": "later Tags slice; no LibraryStateV1 collection yet",
+    "tag_delete_proposals": "agent tag-delete proposals; not yet a LibraryStateV1 collection",
+    "tag_pins": "pinned tags; not yet a LibraryStateV1 collection",
 }
 
 
@@ -186,6 +188,14 @@ def convert(db_path, out_dir, blobs_root, generation):
             for row in select("summary_claims", "summary_resource_id, ordinal")
         }
         citation_rows = select("summary_citations", "summary_resource_id, claim_ordinal, ordinal")
+        tag_rows = select("tags", "tag_id")
+        tag_alias_rows = select("tag_aliases", "name")
+        tag_assignment_rows = select("tag_assignments", "assignment_id")
+        tag_merge_rows = select("tag_merges", "merge_id")
+        tag_audit_rows = select("tag_audit", "created_at_ms, audit_id")
+        relation_rows = select("relations", "relation_id")
+        relation_citation_rows = select("relation_citations", "relation_id, side, ordinal")
+        relation_dismissal_rows = select("relation_dismissals", "from_resource_id, to_resource_id, relation_type")
 
         resource_kinds = {}
         if "resources" in tables:
@@ -497,6 +507,215 @@ def convert(db_path, out_dir, blobs_root, generation):
                 "createdAtMs": row["created_at_ms"],
             })
 
+    tags = [
+        {
+            "id": row["tag_id"],
+            "name": row["canonical_name"],
+            "origin": row["origin"],
+            "createdAtMs": row["created_at_ms"],
+            "mergedInto": row["merged_into_tag_id"] or "",
+            "mergedAtMs": row["merged_at_ms"],
+        }
+        for row in sorted(tag_rows, key=lambda row: row["tag_id"])
+    ]
+    tag_by_id = {tag["id"]: tag for tag in tags}
+    if len(tag_by_id) != len(tags):
+        raise ConversionError("duplicate tag id")
+    for tag in tags:
+        if tag["origin"] not in ("human", "agent"):
+            raise ConversionError(f"invalid tag origin in {tag['id']}")
+        target = tag["mergedInto"]
+        if (target == "") != (tag["mergedAtMs"] is None):
+            raise ConversionError(f"merged timestamp does not match mergedInto in {tag['id']}")
+        if target == tag["id"]:
+            raise ConversionError(f"tag {tag['id']} merges into itself")
+        if target and target not in tag_by_id:
+            raise ConversionError(f"tag {tag['id']} merges into unknown tag {target}")
+        seen = set()
+        current = tag["id"]
+        while current:
+            if current in seen:
+                raise ConversionError(f"tag merge cycle at {tag['id']}")
+            seen.add(current)
+            current = tag_by_id[current]["mergedInto"]
+    active_names = {}
+    for tag in tags:
+        if tag["mergedInto"]:
+            continue
+        previous = active_names.setdefault(tag["name"], tag["id"])
+        if previous != tag["id"]:
+            raise ConversionError(f"duplicate active tag name {tag['name']!r}")
+
+    tag_merges = [
+        {
+            "id": row["merge_id"],
+            "sourceTagId": row["source_tag_id"],
+            "targetTagId": row["target_tag_id"],
+            "sourceName": row["source_name"],
+            "targetName": row["target_name"],
+            "origin": row["origin"],
+            "moved": row["moved_count"],
+            "duplicate": row["duplicate_count"],
+            "createdAtMs": row["created_at_ms"],
+            "undoneAtMs": row["undone_at_ms"],
+            "supersededAtMs": row["superseded_at_ms"],
+        }
+        for row in sorted(tag_merge_rows, key=lambda row: row["merge_id"])
+    ]
+    merge_ids = {merge["id"] for merge in tag_merges}
+    for merge in tag_merges:
+        if merge["sourceTagId"] not in tag_by_id or merge["targetTagId"] not in tag_by_id:
+            raise ConversionError(f"merge {merge['id']} references an unknown tag")
+        if merge["origin"] not in ("human", "agent"):
+            raise ConversionError(f"invalid merge origin in {merge['id']}")
+        if not isinstance(merge["moved"], int) or not isinstance(merge["duplicate"], int):
+            raise ConversionError(f"invalid merge counts in {merge['id']}")
+        if merge["moved"] < 0 or merge["duplicate"] < 0:
+            raise ConversionError(f"negative merge counts in {merge['id']}")
+
+    tag_aliases = []
+    alias_names = set()
+    for row in sorted(tag_alias_rows, key=lambda row: row["name"]):
+        if row["tag_id"] not in tag_by_id:
+            raise ConversionError(f"alias {row['name']!r} references unknown tag {row['tag_id']}")
+        if row["merge_id"] and row["merge_id"] not in merge_ids:
+            raise ConversionError(f"alias {row['name']!r} references unknown merge {row['merge_id']}")
+        if row["origin"] not in ("human", "agent"):
+            raise ConversionError(f"invalid alias origin for {row['name']!r}")
+        if row["name"] in alias_names:
+            raise ConversionError(f"duplicate alias name {row['name']!r}")
+        if row["name"] in active_names:
+            raise ConversionError(f"alias {row['name']!r} collides with an active tag name")
+        alias_names.add(row["name"])
+        tag_aliases.append({
+            "name": row["name"],
+            "tagId": row["tag_id"],
+            "origin": row["origin"],
+            "mergeId": row["merge_id"],
+            "originTagId": row["origin_tag_id"],
+            "createdAtMs": row["created_at_ms"],
+        })
+
+    resource_ids = set()
+    for item in items:
+        resource_ids.add(item["id"])
+    for record in passages:
+        resource_ids.add(record["resourceId"])
+    for record in agent_citations:
+        resource_ids.add(record["resourceId"])
+    for note in notes:
+        resource_ids.add(note["resourceId"])
+
+    tag_assignments = []
+    assignment_pairs = set()
+    for row in sorted(tag_assignment_rows, key=lambda row: row["assignment_id"]):
+        if row["tag_id"] not in tag_by_id:
+            raise ConversionError(f"assignment {row['assignment_id']} references unknown tag {row['tag_id']}")
+        if row["resource_id"] not in resource_ids:
+            raise ConversionError(f"assignment {row['assignment_id']} references unknown resource {row['resource_id']}")
+        if row["origin"] not in ("human", "agent"):
+            raise ConversionError(f"invalid assignment origin in {row['assignment_id']}")
+        if row["merge_role"] not in ("", "moved", "duplicate"):
+            raise ConversionError(f"invalid merge role in {row['assignment_id']}")
+        if row["merge_id"] and row["merge_id"] not in merge_ids:
+            raise ConversionError(f"assignment {row['assignment_id']} references unknown merge {row['merge_id']}")
+        pair = (row["tag_id"], row["resource_id"])
+        if pair in assignment_pairs:
+            raise ConversionError(f"duplicate tag assignment for {pair}")
+        assignment_pairs.add(pair)
+        tag_assignments.append({
+            "id": row["assignment_id"],
+            "tagId": row["tag_id"],
+            "resourceId": row["resource_id"],
+            "origin": row["origin"],
+            "reason": row["reason"],
+            "taskId": row["task_id"],
+            "mergeId": row["merge_id"],
+            "mergeRole": row["merge_role"],
+            "createdAtMs": row["created_at_ms"],
+        })
+
+    tag_audit = []
+    audit_actions = {"create", "rename", "assign", "unassign", "merge", "undo_merge", "delete"}
+    for row in sorted(tag_audit_rows, key=lambda row: (row["created_at_ms"], row["audit_id"])):
+        if row["action"] not in audit_actions:
+            raise ConversionError(f"invalid audit action in {row['audit_id']}")
+        if row["origin"] not in ("human", "agent"):
+            raise ConversionError(f"invalid audit origin in {row['audit_id']}")
+        if row["merge_id"] and row["merge_id"] not in merge_ids:
+            raise ConversionError(f"audit {row['audit_id']} references unknown merge {row['merge_id']}")
+        tag_audit.append({
+            "id": row["audit_id"],
+            "tagId": row["tag_id"],
+            "mergeId": row["merge_id"],
+            "action": row["action"],
+            "origin": row["origin"],
+            "before": row["before"],
+            "after": row["after"],
+            "createdAtMs": row["created_at_ms"],
+        })
+
+    relations = []
+    relation_ids = set()
+    for row in sorted(relation_rows, key=lambda row: row["relation_id"]):
+        if row["relation_type"] not in ("related", "extends", "contradicts"):
+            raise ConversionError(f"invalid relation type in {row['relation_id']}")
+        if row["status"] not in ("suggested", "pinned", "dismissed"):
+            raise ConversionError(f"invalid relation status in {row['relation_id']}")
+        if row["origin"] not in ("human", "agent"):
+            raise ConversionError(f"invalid relation origin in {row['relation_id']}")
+        if row["from_resource_id"] == row["to_resource_id"]:
+            raise ConversionError(f"relation {row['relation_id']} connects a resource to itself")
+        relation_ids.add(row["relation_id"])
+        relations.append({
+            "id": row["relation_id"],
+            "fromResourceId": row["from_resource_id"],
+            "toResourceId": row["to_resource_id"],
+            "relationType": row["relation_type"],
+            "fromVersionId": row["from_version_id"],
+            "toVersionId": row["to_version_id"],
+            "rationale": row["rationale"],
+            "evidence": row["evidence"],
+            "origin": row["origin"],
+            "status": row["status"],
+            "taskId": row["task_id"],
+            "createdAtMs": row["created_at_ms"],
+            "updatedAtMs": row["updated_at_ms"],
+        })
+
+    relation_citations = []
+    for row in sorted(relation_citation_rows, key=lambda row: (row["relation_id"], row["side"], row["ordinal"])):
+        if row["relation_id"] not in relation_ids:
+            raise ConversionError(f"relation citation references unknown relation {row['relation_id']}")
+        if row["side"] not in ("from", "to"):
+            raise ConversionError(f"invalid relation citation side for {row['relation_id']}")
+        check_range(row["start_char"], row["end_char"], f"relation citation {row['relation_id']}")
+        check_page(row["page"], f"relation citation {row['relation_id']}")
+        check_quote(row["version_id"], row["quote"], row["start_char"], row["end_char"], f"relation citation {row['relation_id']}")
+        relation_citations.append({
+            "relationId": row["relation_id"],
+            "side": row["side"],
+            "ordinal": row["ordinal"],
+            "versionId": row["version_id"],
+            "blockId": row["block_id"],
+            "quote": row["quote"],
+            "startRune": row["start_char"],
+            "endRune": row["end_char"],
+            "page": row["page"],
+        })
+
+    relation_dismissals = [
+        {
+            "fromResourceId": row["from_resource_id"],
+            "toResourceId": row["to_resource_id"],
+            "relationType": row["relation_type"],
+            "fromVersionId": row["from_version_id"],
+            "toVersionId": row["to_version_id"],
+            "dismissedAtMs": row["dismissed_at_ms"],
+        }
+        for row in sorted(relation_dismissal_rows, key=lambda row: (row["from_resource_id"], row["to_resource_id"], row["relation_type"]))
+    ]
+
     converted = {}
     for table in sorted(CONVERTED_TABLES & set(tables)):
         converted[table] = {"rows": table_counts[table]}
@@ -541,6 +760,11 @@ def convert(db_path, out_dir, blobs_root, generation):
         "notes": notes,
         "noteRevisions": note_revisions,
         "noteLinks": note_links,
+        "tags": tags,
+        "tagAliases": tag_aliases,
+        "tagAssignments": tag_assignments,
+        "tagMerges": tag_merges,
+        "tagAuditRows": tag_audit,
     }
 
     report = {
@@ -564,6 +788,14 @@ def convert(db_path, out_dir, blobs_root, generation):
             "notes": len(notes),
             "noteRevisions": len(note_revisions),
             "noteLinks": len(note_links),
+            "tags": len(tags),
+            "tagAliases": len(tag_aliases),
+            "tagAssignments": len(tag_assignments),
+            "tagMerges": len(tag_merges),
+            "tagAuditRows": len(tag_audit),
+            "relations": len(relations),
+            "relationCitations": len(relation_citations),
+            "relationDismissals": len(relation_dismissals),
             "blobs": len(blob_paths),
             "blobBytes": sum(referenced.values()),
         },
