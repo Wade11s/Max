@@ -41,7 +41,7 @@ PASS 20 items after two imports 20
 PASS 20 versions after two imports 20
 PASS every corpus version succeeded 0
 PASS reading state survives the second import {"readingState":"reading","progressBps":2500}
-PASS duplicate redirect converges on the canonical item {"duplicate":true,"itemId":"ci_tm0hry9633jrvdgj00pre6q6e7"}
+PASS duplicate redirect converges on the canonical item {"duplicate":true,"itemId":"ci_<id>"}
 PASS duplicate redirect adds no item 20
 PASS dead link reports a failed outcome {"failed":true,"code":"not_found"}
 PASS dead link stores no knowledge text {"chars":0}

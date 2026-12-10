@@ -897,12 +897,17 @@ export type SaveSavedViewInput = {
   tagId?: string;
   sort?: string;
 };
+// Legacy Library shows one page of 30 items at a time. `offset` counts
+// into the filtered, sorted list, so any filter or sort change re-pages
+// from the first page.
+export const LIBRARY_PAGE_SIZE = 30;
 export type ListItemsInput = {
   savedViewId?: string;
   contentType?: string;
   readingState?: string;
   tagId?: string;
   sort?: string;
+  offset?: number;
 };
 export type SaveSavedViewOutcome = { view: SavedView; created: boolean };
 export type SetSavedViewPinnedInput = { id: string; pinned: boolean };

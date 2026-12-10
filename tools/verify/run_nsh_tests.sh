@@ -43,18 +43,52 @@ Path(sys.argv[1]).write_bytes(minimal_pdf())
 Path(sys.argv[2]).write_bytes(ARTICLE)
 PY
 
+mkdir -p "$ROOT/.scratch/nsh-migration/logs"
+
+# App tests hardcode 127.0.0.1:8934. Serialize the fixture server across
+# worktrees so two suites cannot race for the port and kill each other's
+# server mid-journey. A lock older than its live owner is removed.
+PORT_LOCK="${TMPDIR:-/tmp}/max-nsh-fixture-8934.lock"
+LOCKED=0
+for _ in $(seq 1 600); do
+  if mkdir "$PORT_LOCK" 2>/dev/null; then
+    printf '%s\n' "$$" >"$PORT_LOCK/pid"
+    LOCKED=1
+    break
+  fi
+  OWNER="$(cat "$PORT_LOCK/pid" 2>/dev/null || true)"
+  if [ -n "$OWNER" ] && ! kill -0 "$OWNER" 2>/dev/null; then
+    rm -rf "$PORT_LOCK"
+    continue
+  fi
+  sleep 1
+done
+if [ "$LOCKED" -ne 1 ]; then
+  echo "fixture port 8934 stayed locked for 10 minutes at $PORT_LOCK" >&2
+  exit 3
+fi
+SERVER_PID=""
+cleanup() {
+  if [ -n "$SERVER_PID" ]; then
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+  fi
+  rm -rf "$PORT_LOCK"
+}
+trap cleanup EXIT
+
 python3 tools/verify/slice1_fixture_server.py --port 8934 --pdf "$BASE/fixture.pdf" \
   >"$LOG/fixture-server.log" 2>&1 &
 SERVER_PID=$!
-cleanup() {
-  kill "$SERVER_PID" 2>/dev/null || true
-  wait "$SERVER_PID" 2>/dev/null || true
-}
-trap cleanup EXIT
+READY=0
 for _ in $(seq 1 100); do
-  if curl -s -o /dev/null "http://127.0.0.1:8934/article"; then break; fi
+  if curl -s "http://127.0.0.1:8934/article" | grep -q "NSH slice one fixture"; then READY=1; break; fi
   sleep 0.1
 done
+if [ "$READY" -ne 1 ]; then
+  echo "fixture server did not answer on 8934; log $LOG/fixture-server.log" >&2
+  exit 3
+fi
 
 if [ -n "$TARGET" ]; then
   FILES="$(find nsh -path 'nsh/.macos/*.test.tsx' -type f | sort)"

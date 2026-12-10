@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import shutil
 import socket
@@ -73,6 +74,20 @@ def _rel(path: Path) -> str:
         return str(path.relative_to(ROOT))
     except ValueError:
         return str(path)
+
+
+ID_PATTERN = re.compile(r"\b(ci|cv|tb|ps|hl|nt|nr|nl|tg|ta|rl|rc|rd|tk|sm|cm|cc|sv|ev)_[a-z0-9]{20,}\b")
+
+
+def stable_ids(value):
+    """Generated IDs differ on every run; the committed evidence must not."""
+    if isinstance(value, str):
+        return ID_PATTERN.sub(r"\1_<id>", value)
+    if isinstance(value, list):
+        return [stable_ids(item) for item in value]
+    if isinstance(value, dict):
+        return {key: stable_ids(item) for key, item in value.items()}
+    return value
 
 
 def write_evidence(report: dict, report_path: Path, evidence_path: Path) -> str:
@@ -184,7 +199,7 @@ def main() -> int:
         shutil.rmtree(data_dir, ignore_errors=True)
         return 1
 
-    report = json.loads(tmp_report.read_text())
+    report = stable_ids(json.loads(tmp_report.read_text()))
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n")
     text = write_evidence(report, args.report, args.evidence)

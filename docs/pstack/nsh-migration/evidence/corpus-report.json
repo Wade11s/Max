@@ -134,7 +134,7 @@
     {
       "name": "duplicate redirect converges on the canonical item",
       "ok": true,
-      "detail": "{\"duplicate\":true,\"itemId\":\"ci_tm0hry9633jrvdgj00pre6q6e7\"}"
+      "detail": "{\"duplicate\":true,\"itemId\":\"ci_<id>\"}"
     },
     {
       "name": "duplicate redirect adds no item",

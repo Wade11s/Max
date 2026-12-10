@@ -92,6 +92,7 @@ import {
   type MergeTagsInput,
   type MergeTagsOutcome,
   MAX_RELATION_EVIDENCE_PER_SIDE,
+  LIBRARY_PAGE_SIZE,
   type Note,
   type NoteLinkRecord,
   type NotesSnapshot,
@@ -149,7 +150,7 @@ export type ReaderServiceOptions = {
   nowMs?: () => number;
 };
 
-const MAX_LIST_ITEMS = 30;
+const MAX_LIST_ITEMS = LIBRARY_PAGE_SIZE;
 const MAX_SNAPSHOT_BLOCKS = 120;
 const MAX_ANCHORS = 50;
 const DAY_MS = 86_400_000;
@@ -564,6 +565,10 @@ export class ReaderService {
     if (typeof tagId !== "string") throw CoreError.invalid("library tag id is invalid");
     if (tagId !== "") parseTagId(tagId);
     if (sort !== "newest" && sort !== "oldest") throw CoreError.invalid("library sort is invalid");
+    const offset = input.offset ?? 0;
+    if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) {
+      throw CoreError.invalid("library offset must be a non-negative integer");
+    }
     const taggedItems = tagId
       ? new Set(state.tagAssignments.filter((assignment) => assignment.tagId === tagId).map((assignment) => assignment.resourceId))
       : null;
@@ -574,7 +579,7 @@ export class ReaderService {
         (readingState === "" || item.readingState === readingState) &&
         (!taggedItems || taggedItems.has(item.id)))
       .sort((a, b) => direction * (a.acquiredAtMs - b.acquiredAtMs) || direction * (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .slice(0, MAX_LIST_ITEMS)
+      .slice(offset, offset + MAX_LIST_ITEMS)
       .map((item) => this.itemSummary(state, item));
   }
 
