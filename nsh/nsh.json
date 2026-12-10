@@ -6,6 +6,7 @@
   "dataDir": "${homeDir}/Library/Application Support/Max Reader",
   "capabilities": {
     "application": true,
+    "picker": true,
     "windows": true,
     "homeDir": true,
     "process": {

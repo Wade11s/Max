@@ -1,4 +1,4 @@
-import { keymap, signal, Text, View, windowSize, type ViewRef } from "nsh";
+import { keymap, Picker, signal, Text, View, windowSize, type ViewRef } from "nsh";
 import { homedir } from "os";
 import { sha256Hex } from "./core/hash";
 import {
@@ -14,7 +14,9 @@ import {
   listTasks,
   saveSummaryToNote,
   saveChatToNote,
+  capturePdf,
   captureUrl,
+  retryVersion,
   createTag,
   deleteTag,
   dismissRelation,
@@ -246,6 +248,7 @@ export function Shell() {
   const captureValue = signal("");
   const captureError = signal<string | null>(null);
   const captureBusy = signal(false);
+  const retryBusy = signal(false);
   const pendingSelection = signal<PendingSegment[] | null>(null);
   const savingSelection = signal(false);
   const activeCitation = signal<CitationAnchor | null>(null);
@@ -1306,9 +1309,11 @@ export function Shell() {
       captureValue.set("");
       await reloadItems(outcome.item.id);
       status.set(
-        outcome.duplicate
-          ? "Already in your library"
-          : `Captured: ${outcome.item.title}`,
+        outcome.failed
+          ? `Capture failed: ${outcome.item.title}`
+          : outcome.duplicate
+            ? "Already in your library"
+            : `Captured: ${outcome.item.title}`,
       );
     } catch (error) {
       captureError.set(errorMessage(error));
@@ -1320,6 +1325,60 @@ export function Shell() {
   const openCapture = (): void => {
     captureError.set(null);
     captureOpen.set(true);
+  };
+
+  const retryCapture = async (): Promise<void> => {
+    const itemId = selectedItemId();
+    if (!itemId || retryBusy()) return;
+    retryBusy.set(true);
+    try {
+      const outcome = await retryVersion(itemId);
+      await reloadItems(outcome.item.id);
+      status.set(
+        outcome.failed
+          ? `Capture failed: ${outcome.item.title}`
+          : `Captured: ${outcome.item.title}`,
+      );
+    } catch (error) {
+      status.set(`Could not retry capture: ${errorMessage(error)}`);
+    } finally {
+      retryBusy.set(false);
+    }
+  };
+
+  const pickPdf = async (): Promise<void> => {
+    if (captureBusy()) return;
+    captureBusy.set(true);
+    try {
+      const picked = await Picker.pickFiles({
+        multiple: false,
+        limit: 1,
+        filters: [{ name: "PDF files", extensions: ["pdf"] }],
+      });
+      const first = picked[0];
+      if (!first) {
+        status.set("No PDF selected");
+        return;
+      }
+      if (first.status !== "read" || first.file === null) {
+        status.set(`Could not add ${first.name}: file is too large`);
+        return;
+      }
+      const bytes = new Uint8Array(await first.file.arrayBuffer());
+      const outcome = await capturePdf(bytes, first.name);
+      await reloadItems(outcome.item.id);
+      status.set(
+        outcome.failed
+          ? `Capture failed: ${outcome.item.title}`
+          : outcome.duplicate
+            ? "Already in your library"
+            : `Captured: ${outcome.item.title}`,
+      );
+    } catch (error) {
+      status.set(`Could not add PDF: ${errorMessage(error)}`);
+    } finally {
+      captureBusy.set(false);
+    }
   };
 
   const tagsPanel: TagsPanelProps = {
@@ -1439,6 +1498,8 @@ export function Shell() {
       tagsPanel={tagsPanel}
       relationsPanel={relationsPanel}
       agentPanel={agentPanelProps}
+      onRetry={() => void retryCapture()}
+      retrying={retryBusy}
       onClose={onClose}
     />
   );
@@ -1464,6 +1525,17 @@ export function Shell() {
             class="w-full"
           >
             <Text class="text-primary-foreground">Capture</Text>
+          </Button>
+          <Button
+            variant="secondary"
+            testID="capture-pdf-button"
+            accessibilityLabel="Add PDF"
+            busy={captureBusy()}
+            disabled={captureBusy()}
+            onPress={() => void pickPdf()}
+            class="mt-2 w-full"
+          >
+            <Text class="text-secondary-foreground">Add PDF</Text>
           </Button>
         </View>
         <View class="gap-1 px-3 pb-3">
@@ -1612,6 +1684,8 @@ export function Shell() {
             onSaveSelection={() => void savePendingSelection("selection")}
             onSaveAgentCitation={() => void savePendingSelection("agent")}
             onClearSelection={clearPendingSelection}
+            onRetry={() => void retryCapture()}
+            retrying={retryBusy}
             registerBlockView={(blockId, view) => {
               blockViews.set(blockId, view);
             }}

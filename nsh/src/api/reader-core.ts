@@ -157,7 +157,9 @@ export const open = async (dataDir: string): Promise<OpenReport> => {
 
 export const captureUrl = async (
   rawUrl: string,
-): Promise<CaptureOutcome> => (await ensureService()).captureUrl(rawUrl);
+  contentType?: string,
+): Promise<CaptureOutcome> =>
+  (await ensureService()).captureUrl(rawUrl, contentType);
 
 export const capturePdf = async (
   bytes: Uint8Array,

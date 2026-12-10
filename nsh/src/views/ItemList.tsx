@@ -7,6 +7,9 @@ function itemDate(item: ItemSummary): string {
 }
 
 function itemState(item: ItemSummary): string {
+  if (item.latestVersionState === "failed" || item.failureCode) {
+    return " · Failed to capture";
+  }
   const progress = item.progressBps ?? 0;
   if (item.readingState === "finished") {
     return item.completionKind ? ` · finished ${item.completionKind}` : " · finished";

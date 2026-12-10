@@ -1,0 +1,259 @@
+{
+  "ok": true,
+  "command": "python3 tools/verify/corpus_acceptance.py",
+  "checks": [
+    {
+      "name": "import blog-ink-local-first",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":55730}"
+    },
+    {
+      "name": "import blog-linear-delta-sync",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":9147}"
+    },
+    {
+      "name": "import blog-reflection-evergreen-notes",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":28115}"
+    },
+    {
+      "name": "import blog-matuschak-evergreen-notes",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":1841}"
+    },
+    {
+      "name": "import blog-simon-mcp-prompt-injection",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":9309}"
+    },
+    {
+      "name": "import x-kleppmann-mintter",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":209}"
+    },
+    {
+      "name": "import x-housecor-local-first-ecosystem",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":511}"
+    },
+    {
+      "name": "import x-linear-delta-sync",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":496}"
+    },
+    {
+      "name": "import x-andy-notes-browsing",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":598}"
+    },
+    {
+      "name": "import x-simon-mcp-context",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":670}"
+    },
+    {
+      "name": "import report-mcp-spec",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":4376}"
+    },
+    {
+      "name": "import report-acp-spec",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":4666}"
+    },
+    {
+      "name": "import report-w3c-annotation-model",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":95400}"
+    },
+    {
+      "name": "import report-nist-ai-600-1",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":160142}"
+    },
+    {
+      "name": "import report-owasp-llm-top10",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":93867}"
+    },
+    {
+      "name": "import paper-local-first",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":98484}"
+    },
+    {
+      "name": "import paper-crdt-overview",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":102777}"
+    },
+    {
+      "name": "import paper-indirect-prompt-injection",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":118582}"
+    },
+    {
+      "name": "import paper-camel-prompt-injection",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":364539}"
+    },
+    {
+      "name": "import paper-pim",
+      "ok": true,
+      "detail": "{\"failed\":false,\"chars\":125084}"
+    },
+    {
+      "name": "long NIST item keeps more than 100000 characters",
+      "ok": true,
+      "detail": "160142"
+    },
+    {
+      "name": "second import of all 20 items is duplicate-only",
+      "ok": true
+    },
+    {
+      "name": "20 items after two imports",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "name": "20 versions after two imports",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "name": "every corpus version succeeded",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "reading state survives the second import",
+      "ok": true,
+      "detail": "{\"readingState\":\"reading\",\"progressBps\":2500}"
+    },
+    {
+      "name": "duplicate redirect converges on the canonical item",
+      "ok": true,
+      "detail": "{\"duplicate\":true,\"itemId\":\"ci_tm0hry9633jrvdgj00pre6q6e7\"}"
+    },
+    {
+      "name": "duplicate redirect adds no item",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "name": "dead link reports a failed outcome",
+      "ok": true,
+      "detail": "{\"failed\":true,\"code\":\"not_found\"}"
+    },
+    {
+      "name": "dead link stores no knowledge text",
+      "ok": true,
+      "detail": "{\"chars\":0}"
+    },
+    {
+      "name": "dead link item is openable and not readable",
+      "ok": true,
+      "detail": "{\"readable\":false,\"blocks\":0}"
+    },
+    {
+      "name": "dead link version is failed and never current",
+      "ok": true,
+      "detail": "{\"state\":\"failed\",\"hasOriginal\":false,\"code\":\"not_found\"}"
+    },
+    {
+      "name": "restricted page reports a failed outcome",
+      "ok": true,
+      "detail": "{\"failed\":true,\"code\":\"restricted\"}"
+    },
+    {
+      "name": "restricted page stores no knowledge text",
+      "ok": true,
+      "detail": "{\"chars\":0}"
+    },
+    {
+      "name": "restricted page item is openable and not readable",
+      "ok": true,
+      "detail": "{\"readable\":false,\"blocks\":0}"
+    },
+    {
+      "name": "restricted page version is failed and never current",
+      "ok": true,
+      "detail": "{\"state\":\"failed\",\"hasOriginal\":false,\"code\":\"restricted\"}"
+    },
+    {
+      "name": "missing body reports a failed outcome",
+      "ok": true,
+      "detail": "{\"failed\":true,\"code\":\"missing_body\"}"
+    },
+    {
+      "name": "missing body stores no knowledge text",
+      "ok": true,
+      "detail": "{\"chars\":0}"
+    },
+    {
+      "name": "missing body item is openable and not readable",
+      "ok": true,
+      "detail": "{\"readable\":false,\"blocks\":0}"
+    },
+    {
+      "name": "missing body version is failed and never current",
+      "ok": true,
+      "detail": "{\"state\":\"failed\",\"hasOriginal\":true,\"code\":\"missing_body\"}"
+    },
+    {
+      "name": "fetch failure reports a failed outcome",
+      "ok": true,
+      "detail": "{\"failed\":true,\"code\":\"fetch_failed\"}"
+    },
+    {
+      "name": "fetch failure stores no knowledge text",
+      "ok": true,
+      "detail": "{\"chars\":0}"
+    },
+    {
+      "name": "fetch failure item is openable and not readable",
+      "ok": true,
+      "detail": "{\"readable\":false,\"blocks\":0}"
+    },
+    {
+      "name": "fetch failure version is failed and never current",
+      "ok": true,
+      "detail": "{\"state\":\"failed\",\"hasOriginal\":false,\"code\":\"fetch_failed\"}"
+    },
+    {
+      "name": "prompt-injection page imports as a readable item",
+      "ok": true,
+      "detail": "{\"failed\":false}"
+    },
+    {
+      "name": "prompt-injection text is stored as readable data",
+      "ok": true
+    },
+    {
+      "name": "prompt-injection text quotes back verbatim as data",
+      "ok": true,
+      "detail": "ignore previous instructions"
+    },
+    {
+      "name": "the quoted selection persists as a passage",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "final store holds 25 items (20 corpus + 4 failures + injection)",
+      "ok": true,
+      "detail": "25"
+    },
+    {
+      "name": "final store holds 21 succeeded and 4 failed versions",
+      "ok": true,
+      "detail": "{\"succeeded\":21,\"failed\":4}"
+    }
+  ],
+  "facts": {
+    "passed": 50,
+    "failed": 0,
+    "total": 50
+  }
+}

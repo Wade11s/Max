@@ -13,6 +13,7 @@ import {
   runeIndexOf,
 } from "./test-fixtures";
 import {
+  CoreError,
   newVersionId,
   runeCount,
   type ContentItem,
@@ -317,4 +318,265 @@ test("a throwing mutator rolls back every sibling write", async () => {
   });
   expect(store.state.items.length).toBe(1);
   expect(store.generation).toBe(1);
+});
+
+async function storedVersions(root: string) {
+  const store = new GenerationStore(root);
+  await store.open();
+  return store.state;
+}
+
+test("fetch failure leaves a listable failed item with no original and no knowledge text", async () => {
+  const root = testRoot("fetch-failure");
+  let fetchCount = 0;
+  const service = new ReaderService({
+    fetcher: async () => {
+      fetchCount += 1;
+      throw new Error("network down");
+    },
+  });
+  await service.open(root);
+  const outcome = await service.captureUrl("https://example.com/dead-link");
+  expect(outcome.failed).toBe(true);
+  expect(outcome.failureCode).toBe("fetch_failed");
+  expect(outcome.failureMessage).toContain("network down");
+  expect(outcome.duplicate).toBe(false);
+  expect(outcome.ordinal).toBe(1);
+  expect(outcome.normalizedHash).toBe("");
+  expect(outcome.normalizedChars).toBe(0);
+  expect(outcome.item.currentVersionId).toBe("");
+  expect(outcome.item.failureCode).toBe("fetch_failed");
+  expect(outcome.item.latestVersionState).toBe("failed");
+  expect(outcome.item.latestOrdinal).toBe(1);
+
+  const listed = await service.listItems();
+  expect(listed.length).toBe(1);
+  expect(listed[0].id).toBe(outcome.item.id);
+
+  const snapshot = await service.readerSnapshot(outcome.item.id);
+  expect(snapshot.readable).toBe(false);
+  expect(snapshot.versionId).toBe(outcome.versionId);
+  expect(snapshot.ordinal).toBe(1);
+  expect(snapshot.normalizedHash).toBe("");
+  expect(snapshot.blocks).toEqual([]);
+  expect(snapshot.totalBlocks).toBe(0);
+  expect(snapshot.failureCode).toBe("fetch_failed");
+  expect(snapshot.latestVersionId).toBe(outcome.versionId);
+  expect(snapshot.latestOrdinal).toBe(1);
+  expect(snapshot.latestVersionState).toBe("failed");
+
+  const state = await storedVersions(root);
+  expect(state.items.length).toBe(1);
+  expect(state.versions.length).toBe(1);
+  expect(state.versions[0].state).toBe("failed");
+  expect(state.versions[0].originalHash).toBe("");
+  expect(state.versions[0].originalSize).toBe(0);
+  expect(state.versions[0].normalizedHash).toBe("");
+  expect(state.versions[0].normalizedSize).toBe(0);
+  expect(state.blocks.length).toBe(0);
+  expect(state.passages.length).toBe(0);
+  expect(state.agentCitations.length).toBe(0);
+
+  // A duplicate capture of the failed URL converges without fetching.
+  const duplicate = await service.captureUrl("https://example.com/dead-link");
+  expect(duplicate.duplicate).toBe(true);
+  expect(duplicate.failed).toBe(true);
+  expect(duplicate.versionId).toBe(outcome.versionId);
+  expect(fetchCount).toBe(1);
+  expect((await storedVersions(root)).versions.length).toBe(1);
+});
+
+test("HTTP status failures keep stable legacy codes", async () => {
+  const root = testRoot("http-status");
+  const service = new ReaderService({
+    fetcher: async (url) => {
+      if (url.includes("missing")) {
+        throw new CoreError("http_status", "source returned HTTP 404 Not Found");
+      }
+      throw new CoreError("http_status", "source returned HTTP 403 Forbidden");
+    },
+  });
+  await service.open(root);
+  const dead = await service.captureUrl("https://example.com/missing");
+  expect(dead.failed).toBe(true);
+  expect(dead.failureCode).toBe("not_found");
+  const restricted = await service.captureUrl("https://example.com/paywalled");
+  expect(restricted.failed).toBe(true);
+  expect(restricted.failureCode).toBe("restricted");
+  expect((await service.listItems()).length).toBe(2);
+});
+
+test("extraction failure holds the original bytes in a failed version with no knowledge text", async () => {
+  const root = testRoot("extraction-failure");
+  const tiny =
+    "<!doctype html><html><head><title>Tiny</title></head><body><p>short</p></body></html>";
+  const service = new ReaderService({
+    fetcher: async (url) => htmlResponse(tiny, url),
+  });
+  await service.open(root);
+  const outcome = await service.captureUrl("https://example.com/no-body");
+  expect(outcome.failed).toBe(true);
+  expect(outcome.failureCode).toBe("missing_body");
+  expect(outcome.item.currentVersionId).toBe("");
+  const state = await storedVersions(root);
+  expect(state.versions.length).toBe(1);
+  const version = state.versions[0];
+  expect(version.state).toBe("failed");
+  expect(version.originalHash).toMatch(/^[0-9a-f]{64}$/);
+  expect(version.originalSize).toBeGreaterThan(0);
+  expect(version.normalizedHash).toBe("");
+  expect(version.normalizedSize).toBe(0);
+  expect(state.blocks.filter((block) => block.versionId === version.id).length).toBe(0);
+  const snapshot = await service.readerSnapshot(outcome.item.id);
+  expect(snapshot.readable).toBe(false);
+  expect(snapshot.blocks).toEqual([]);
+});
+
+test("a successful retry replaces the current version and clears the failure", async () => {
+  const root = testRoot("retry-success");
+  let served: string | null = null;
+  const service = new ReaderService({
+    fetcher: async (url) => {
+      if (served === null) throw new Error("source unavailable");
+      return htmlResponse(served, url);
+    },
+  });
+  await service.open(root);
+  const failed = await service.captureUrl("https://example.com/flaky");
+  expect(failed.failed).toBe(true);
+  expect(failed.ordinal).toBe(1);
+
+  served = articleHtml(ARTICLE_P2);
+  const retried = await service.retryVersion(failed.item.id);
+  expect(retried.failed).toBeUndefined();
+  expect(retried.duplicate).toBe(false);
+  expect(retried.ordinal).toBe(2);
+  expect(retried.versionId).not.toBe(failed.versionId);
+  expect(retried.item.currentVersionId).toBe(retried.versionId);
+  expect(retried.item.failureCode).toBeUndefined();
+  expect(retried.normalizedChars).toBeGreaterThan(0);
+
+  const snapshot = await service.readerSnapshot(failed.item.id);
+  expect(snapshot.readable).toBe(true);
+  expect(snapshot.ordinal).toBe(2);
+  expect(snapshot.latestOrdinal).toBe(2);
+  expect(snapshot.latestVersionState).toBe("succeeded");
+  expect(snapshot.failureCode).toBeUndefined();
+  expect(snapshot.blocks.length).toBe(2);
+  expect((await storedVersions(root)).versions.length).toBe(2);
+});
+
+test("a failed retry preserves the last readable version and reading state", async () => {
+  const root = testRoot("retry-failure");
+  let down = false;
+  const service = new ReaderService({
+    fetcher: async (url) => {
+      if (down) throw new Error("source went away");
+      return htmlResponse(articleHtml(ARTICLE_P2), url);
+    },
+  });
+  await service.open(root);
+  const captured = await service.captureUrl("https://example.com/stable");
+  expect(captured.failed).toBeUndefined();
+  const first = await service.readerSnapshot(captured.item.id);
+  const block = first.blocks[0];
+  const start = block.startRune + runeIndexOf(block.text, "中文");
+  await service.saveSelection({
+    itemId: captured.item.id,
+    versionId: first.versionId,
+    blockId: block.id,
+    startRune: start,
+    endRune: start + 2,
+  });
+  await service.readingCommand({
+    itemId: captured.item.id,
+    action: "progress",
+    progressBps: 2500,
+  });
+
+  down = true;
+  const retried = await service.retryVersion(captured.item.id);
+  expect(retried.failed).toBe(true);
+  expect(retried.failureCode).toBe("fetch_failed");
+  expect(retried.ordinal).toBe(2);
+  expect(retried.item.currentVersionId).toBe(captured.versionId);
+  expect(retried.item.progressBps).toBe(2500);
+
+  const snapshot = await service.readerSnapshot(captured.item.id);
+  expect(snapshot.readable).toBe(true);
+  expect(snapshot.versionId).toBe(captured.versionId);
+  expect(snapshot.ordinal).toBe(1);
+  expect(snapshot.latestOrdinal).toBe(2);
+  expect(snapshot.latestVersionState).toBe("failed");
+  expect(snapshot.failureCode).toBe("fetch_failed");
+  expect(snapshot.blocks.map((b) => b.text)).toEqual(first.blocks.map((b) => b.text));
+  expect(snapshot.passages.length).toBe(1);
+  expect(snapshot.item.progressBps).toBe(2500);
+
+  const state = await storedVersions(root);
+  expect(state.versions.length).toBe(2);
+  expect(state.items[0].currentVersionId).toBe(captured.versionId);
+});
+
+test("a failed duplicate capture preserves user state and adds no version", async () => {
+  const root = testRoot("duplicate-preserves");
+  let down = false;
+  let fetchCount = 0;
+  const service = new ReaderService({
+    fetcher: async (url) => {
+      fetchCount += 1;
+      if (down) throw new Error("source went away");
+      return htmlResponse(articleHtml(ARTICLE_P2), url);
+    },
+  });
+  await service.open(root);
+  const captured = await service.captureUrl("https://example.com/kept");
+  await service.readingCommand({
+    itemId: captured.item.id,
+    action: "finish",
+    completionKind: "skimmed",
+  });
+  const before = await storedVersions(root);
+  expect(before.versions.length).toBe(1);
+
+  down = true;
+  const duplicate = await service.captureUrl("https://example.com/kept");
+  expect(duplicate.duplicate).toBe(true);
+  expect(duplicate.failed).toBeUndefined();
+  expect(duplicate.versionId).toBe(captured.versionId);
+  expect(fetchCount).toBe(1);
+  const after = await storedVersions(root);
+  expect(after.versions.length).toBe(1);
+  expect(after.items[0].readingState).toBe("finished");
+  expect(after.items[0].completionKind).toBe("skimmed");
+  expect(after.items[0].currentVersionId).toBe(captured.versionId);
+});
+
+test("a failed PDF capture is listable and its retry appends a failed version", async () => {
+  const root = testRoot("pdf-failure");
+  const service = new ReaderService({
+    fetcher: async () => {
+      throw new Error("fetch must not be used for PDF files");
+    },
+  });
+  await service.open(root);
+  const garbage = new TextEncoder().encode("%PDF-1.4 not a real pdf at all");
+  const outcome = await service.capturePdf(garbage, "broken.pdf");
+  expect(outcome.failed).toBe(true);
+  expect(outcome.ordinal).toBe(1);
+  expect(outcome.item.title).toBe("broken.pdf");
+  expect(outcome.item.currentVersionId).toBe("");
+  const snapshot = await service.readerSnapshot(outcome.item.id);
+  expect(snapshot.readable).toBe(false);
+  expect(snapshot.blocks).toEqual([]);
+  expect(snapshot.failureCode).toBeTruthy();
+
+  const retried = await service.retryVersion(outcome.item.id);
+  expect(retried.failed).toBe(true);
+  expect(retried.ordinal).toBe(2);
+  expect(retried.item.currentVersionId).toBe("");
+  const state = await storedVersions(root);
+  expect(state.versions.length).toBe(2);
+  expect(state.versions.every((version) => version.state === "failed")).toBe(true);
+  expect(state.blocks.length).toBe(0);
 });

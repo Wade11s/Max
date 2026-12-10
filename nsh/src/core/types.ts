@@ -1033,6 +1033,14 @@ export type ItemSummary = {
   triagedAtMs?: number | null;
   plannedForMs?: number | null;
   normalizedSize?: number;
+  // The newest attempt for this item. A failed newest attempt keeps
+  // `currentVersionId` on the last succeeded version (or "" when
+  // none ever succeeded) and surfaces its failure here instead.
+  latestVersionId?: string;
+  latestOrdinal?: number;
+  latestVersionState?: VersionState;
+  failureCode?: string;
+  failureMessage?: string;
 };
 
 export type CaptureOutcome = {
@@ -1043,6 +1051,16 @@ export type CaptureOutcome = {
   normalizedHash: string;
   normalizedChars: number;
   invalidations: string[];
+  // Set when the attempt that produced this outcome failed. The
+  // version named by `versionId` is then the failed attempt, is
+  // never the item's current version, and carries no normalized
+  // text (`normalizedHash` "", `normalizedChars` 0). A duplicate
+  // outcome for an item whose newest attempt failed also carries
+  // the failure, with `versionId` on the readable version when
+  // one exists.
+  failed?: boolean;
+  failureCode?: string;
+  failureMessage?: string;
 };
 
 export type TextBlock = {
@@ -1076,7 +1094,59 @@ export type ReaderSnapshot = {
   agentCitations: CitationAnchor[];
   hasMoreBlocks: boolean;
   totalBlocks: number;
+  // `versionId`/`ordinal`/`normalizedHash` name the readable
+  // (succeeded current) version when one exists, else the newest
+  // failed attempt with an empty hash and no blocks. The newest
+  // attempt is reported separately so a failed retry never hides
+  // behind, or replaces, the readable version.
+  readable?: boolean;
+  latestVersionId?: string;
+  latestOrdinal?: number;
+  latestVersionState?: VersionState;
+  failureCode?: string;
+  failureMessage?: string;
 };
+
+// Human-readable explanation for a capture failure code. The raw
+// `failureMessage` from the fetch or extraction stage stays
+// available beside the code; this sentence is what a person reads
+// first.
+export function explainFailure(code: string, message?: string): string {
+  const detail = (message ?? "").trim();
+  const withDetail = (sentence: string): string =>
+    detail === "" || detail === sentence ? sentence : `${sentence} ${detail}`;
+  switch (code) {
+    case "not_found":
+      return withDetail("This link could not be found. It may have been deleted or moved.");
+    case "restricted":
+      return withDetail("The source restricts access to this page, so its text could not be read.");
+    case "missing_body":
+      return withDetail("No article body was found on this page.");
+    case "rate_limited":
+      return withDetail("The source is rate limiting requests right now.");
+    case "http_error":
+    case "http_status":
+      return withDetail("The source answered with an error.");
+    case "timeout":
+      return withDetail("Fetching this page timed out.");
+    case "fetch_failed":
+    case "network_error":
+    case "read_failed":
+      return withDetail("This page could not be fetched.");
+    case "too_many_redirects":
+      return withDetail("This page redirected too many times.");
+    case "too_large":
+      return withDetail("This source is too large to capture.");
+    case "pdf_empty":
+    case "pdf_no_text":
+    case "pdf_failed":
+    case "pdf_encrypted":
+    case "too_many_pages":
+      return withDetail("The PDF text could not be extracted. It may be scanned or protected.");
+    default:
+      return detail === "" ? "Capture failed." : detail;
+  }
+}
 
 export type SelectionInput = {
   itemId: string;
