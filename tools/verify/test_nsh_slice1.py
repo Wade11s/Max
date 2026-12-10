@@ -205,6 +205,22 @@ class AgentDesktopTests(unittest.TestCase):
         env = nsh._agent_desktop(["status"], runner=self.run_fake('{"ok": true, "data": {"x": 1}}'))
         self.assertEqual(env["data"]["x"], 1)
 
+    def test_headed_mode_is_explicit_opt_in(self):
+        seen = []
+
+        def runner(args, **kwargs):
+            seen.append(args)
+            return mock.Mock(stdout='{"ok": true, "data": {}}', stderr="", returncode=0)
+
+        with mock.patch.dict(nsh.os.environ, {"MAX_NSH_VERIFY_HEADED": "1"}):
+            nsh._agent_desktop(["status"], runner=runner, headed=True)
+            nsh._agent_desktop(["status"], runner=runner)
+        nsh.os.environ.pop("MAX_NSH_VERIFY_HEADED", None)
+        nsh._agent_desktop(["status"], runner=runner, headed=True)
+        self.assertEqual(seen[0][:3], ["agent-desktop", "--headed", "status"])
+        self.assertEqual(seen[1][:2], ["agent-desktop", "status"])
+        self.assertEqual(seen[2][:2], ["agent-desktop", "status"])
+
     def test_failure_envelope_raises_with_code(self):
         bad = '{"ok": false, "error": {"code": "POLICY_DENIED", "message": "nope", "disposition": {"retry": "never"}}}'
         with self.assertRaises(nsh.AgentError) as ctx:
@@ -226,6 +242,22 @@ class AgentDesktopTests(unittest.TestCase):
         self.assertEqual(nsh.find_ax_ref(tree, role="button", name="Capture"), "@s1:e2")
         self.assertIsNone(nsh.find_ax_ref(tree, role="textfield", name="URL"))
         self.assertGreater(nsh.count_ax_nodes(tree), 0)
+
+    def test_native_ax_identifier_and_ref_id(self):
+        tree = {
+            "children": [
+                {
+                    "role": "button",
+                    "name": "Capture",
+                    "native_id": {"kind": "ax_identifier", "value": "capture-button"},
+                    "ref_id": "@s1:e9",
+                }
+            ]
+        }
+        self.assertTrue(nsh.has_ax_native_id(tree, "capture-button"))
+        self.assertEqual(nsh.find_ax_native_ref(tree, "capture-button"), "@s1:e9")
+        self.assertEqual(nsh.find_ax_ref(tree, role="button", name="Capture"), "@s1:e9")
+        self.assertTrue(nsh.has_ax_text(tree, "Capt"))
 
 
 class FactsAndRowsTests(unittest.TestCase):
@@ -399,29 +431,53 @@ class CycleAndCleanupTests(unittest.TestCase):
             bundle = make_bundle(Path(tmp))
             root = Path(tmp) / "runs"
             paths, session = nsh._prepare_run(root, "slice1-fake")
-            executable = Path(bundle) / "Contents" / "MacOS" / "Max Reader"
             bundle_info = nsh.resolve_bundle(bundle)
             home, data = paths["homeDir"], paths["dataDir"]
+            suffix = nsh.digest_id(str(paths["runDir"]))[:12]
+            launch_executable = (
+                home
+                / ".verification-app"
+                / f"{suffix}-{bundle.name}"
+                / "Contents"
+                / "MacOS"
+                / "Max Reader"
+            )
+            run_calls = []
 
-            def fake_agent(args, timeout_s=30, runner=None):
-                return {"ok": True, "data": {"pid": 4242}}
+            def fake_run(args, **kwargs):
+                run_calls.append((args, kwargs))
+                return mock.Mock(returncode=0, stdout="", stderr="")
 
             def fake_ps_info(pid):
-                return {"lstart": "Wed Dec 10 01:00:00 2026", "command": f"{executable} "}
+                return {
+                    "lstart": "Wed Dec 10 01:00:00 2026",
+                    "command": f"{launch_executable} ",
+                }
 
             def fake_env(pid):
                 return f"HOME={home} MAX_READER_DATA_DIR={data} PATH=/usr/bin"
 
             with (
-                mock.patch.object(nsh, "_agent_desktop", fake_agent),
+                mock.patch.object(nsh.subprocess, "run", fake_run),
+                mock.patch.object(nsh, "find_pids_by_executable", lambda executable: [4242]),
                 mock.patch.object(nsh, "ps_info", fake_ps_info),
                 mock.patch.object(nsh, "ps_env_text", fake_env),
                 mock.patch.object(nsh, "open_files", lambda pid: []),
             ):
                 process = nsh.launch_run(paths, bundle_info, timeout_s=5)
             self.assertEqual(process["pid"], 4242)
+            self.assertEqual(run_calls[1][0][:2], ["/usr/bin/open", "-n"])
+            self.assertEqual(run_calls[1][0][2], str(launch_executable.parents[2]))
             self.assertTrue(process["executableMatch"])
             self.assertTrue(process["pathProven"])
+            plist_path = launch_executable.parent.parent / "Info.plist"
+            with plist_path.open("rb") as handle:
+                plist = plistlib.load(handle)
+            self.assertEqual(plist["CFBundleIdentifier"], bundle_info["launchBundleId"])
+            self.assertEqual(plist["LSEnvironment"]["HOME"], str(home))
+            self.assertEqual(
+                plist["LSEnvironment"]["MAX_READER_DATA_DIR"], str(data)
+            )
             row = nsh._launch_row_from_process(
                 {**process, "dataDirProof": str(data)}, ax_present=True, screenshot_present=True
             )
@@ -430,6 +486,97 @@ class CycleAndCleanupTests(unittest.TestCase):
                 {**process, "dataDirProof": str(data)}, ax_present=True, screenshot_present=False
             )
             self.assertEqual(no_shot["status"], "FAIL")
+
+
+class VerificationEdgeTests(unittest.TestCase):
+    def test_override_probe_uses_same_home_and_alternate_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths, _ = nsh._prepare_run(Path(tmp) / "runs", "override-test")
+            seen = []
+
+            def fake_launch(run_paths, bundle, timeout_s, prove_override):
+                seen.append((run_paths, prove_override))
+                bundle["appName"] = "Alternate"
+                make_database(run_paths["dataDir"])
+                return {"pid": 42, "psLstart": "now", "psCommand": "/clone"}
+
+            with (
+                mock.patch.object(nsh, "launch_run", fake_launch),
+                mock.patch.object(
+                    nsh, "terminate_owned", lambda process: [{"ok": True}]
+                ),
+            ):
+                bundle = {"appName": "Probe"}
+                self.assertTrue(nsh.prove_data_dir_override(paths, bundle, 1))
+                self.assertEqual(bundle["appName"], "Probe")
+            alternate, prove = seen[0]
+            self.assertFalse(prove)
+            self.assertEqual(alternate["homeDir"], paths["homeDir"])
+            self.assertNotEqual(alternate["dataDir"], paths["dataDir"])
+            self.assertTrue((alternate["dataDir"] / "reader.db").is_file())
+
+    def test_ax_bounds_requires_target_ref_and_numeric_values(self):
+        good = {
+            "data": {
+                "ref": "@s1:e1",
+                "value": {"x": 1, "y": 2, "width": 30, "height": 40},
+            }
+        }
+        with mock.patch.object(nsh, "_agent_desktop", return_value=good):
+            self.assertEqual(
+                nsh.ax_bounds("@s1:e1"),
+                {"x": 1.0, "y": 2.0, "width": 30.0, "height": 40.0},
+            )
+        with mock.patch.object(
+            nsh,
+            "_agent_desktop",
+            return_value={"data": {"ref": "@other", "value": good["data"]["value"]}},
+        ):
+            with self.assertRaises(nsh.AgentError):
+                nsh.ax_bounds("@s1:e1")
+        with mock.patch.object(
+            nsh,
+            "_agent_desktop",
+            return_value={"data": {"ref": "@s1:e1", "value": {"x": None}}},
+        ):
+            with self.assertRaises(nsh.AgentError):
+                nsh.ax_bounds("@s1:e1")
+
+    def test_poll_ax_retries_transient_snapshot_errors(self):
+        tree = {
+            "children": [
+                {
+                    "native_id": {"value": "reader-scroll"},
+                    "ref_id": "@s1:e1",
+                }
+            ]
+        }
+        with (
+            mock.patch.object(
+                nsh,
+                "_agent_desktop",
+                side_effect=[nsh.AgentError("temporary"), tree],
+            ),
+            mock.patch.object(nsh.time, "sleep", lambda seconds: None),
+        ):
+            self.assertEqual(
+                nsh.wait_ax_native("App", "reader-scroll", timeout_s=1), tree
+            )
+
+    def test_process_and_database_failures_are_cli_errors(self):
+        with mock.patch.object(
+            nsh.subprocess,
+            "run",
+            side_effect=nsh.subprocess.TimeoutExpired("codesign", 1),
+        ):
+            with self.assertRaises(nsh.CliError):
+                nsh.checked_process(["codesign"], 1, "codesign")
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            (data / "one.db").write_bytes(b"one")
+            (data / "two.db").write_bytes(b"two")
+            with self.assertRaises(nsh.CliError):
+                nsh.database_file_present(data)
 
 
 if __name__ == "__main__":

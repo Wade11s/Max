@@ -251,12 +251,15 @@ def pick_default_bundle() -> tuple[dict | None, BundleError | None, list[str]]:
 
 
 
-def _agent_desktop(args: list[str], timeout_s: float = 30, runner=None) -> dict:
+def _agent_desktop(args: list[str], timeout_s: float = 30, runner=None, headed: bool = False) -> dict:
     run = runner or subprocess.run
     env = {k: v for k, v in os.environ.items() if k != "MYGO_AUTOMATION"}
     try:
+        command = ["agent-desktop"]
+        if headed and os.environ.get("MAX_NSH_VERIFY_HEADED") == "1":
+            command.append("--headed")
         result = run(
-            ["agent-desktop", *args],
+            [*command, *args],
             capture_output=True,
             text=True,
             timeout=timeout_s,
@@ -333,11 +336,120 @@ def find_ax_ref(tree, *, role: str | None = None, name: str | None = None) -> st
             candidates = [str(node.get(k) or "") for k in ("name", "title", "label")]
             if not any(c.casefold() == name.casefold() for c in candidates):
                 continue
-        for key in ("ref", "@ref", "id"):
+        for key in ("ref", "@ref", "ref_id", "id"):
             ref = node.get(key)
             if isinstance(ref, str) and ref.startswith("@"):
                 return ref
     return None
+
+
+def _native_id_value(node) -> object:
+    native = node.get("native_id")
+    return native.get("value") if isinstance(native, dict) else native
+
+
+def find_ax_native_ref(tree, native_id: str) -> str | None:
+    for node in _ax_nodes(tree):
+        if _native_id_value(node) != native_id:
+            continue
+        for key in ("ref_id", "ref", "@ref", "id"):
+            ref = node.get(key)
+            if isinstance(ref, str) and ref.startswith("@"):
+                return ref
+    return None
+
+
+def has_ax_native_id(tree, native_id: str) -> bool:
+    return any(_native_id_value(node) == native_id for node in _ax_nodes(tree))
+
+
+def has_ax_text(tree, prefix: str) -> bool:
+    for node in _ax_nodes(tree):
+        for key in ("name", "value", "title", "label"):
+            value = node.get(key)
+            if isinstance(value, str) and value.startswith(prefix):
+                return True
+    return False
+
+
+def _poll_ax(app_name: str, timeout_s: float, matches, description: str) -> dict:
+    deadline = time.monotonic() + timeout_s
+    last_error = None
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            if last_error:
+                raise AgentError(f"{description}: {last_error}")
+            raise AgentError(f"timed out waiting for {description}")
+        try:
+            envelope = _agent_desktop(
+                ["snapshot", "--app", app_name, "--compact", "--timeout-ms", "10000"],
+                timeout_s=min(30, max(1, remaining + 1)),
+            )
+            last_error = None
+        except AgentError as err:
+            last_error = err
+            envelope = None
+        if envelope is not None and matches(envelope):
+            return envelope
+        time.sleep(min(0.25, max(0, deadline - time.monotonic())))
+
+
+def wait_ax_native(app_name: str, native_id: str, *, need_ref: bool = False, timeout_s: float = 20) -> dict:
+    return _poll_ax(
+        app_name,
+        timeout_s,
+        lambda envelope: has_ax_native_id(envelope, native_id)
+        and (not need_ref or find_ax_native_ref(envelope, native_id)),
+        f"AX identifier {native_id}",
+    )
+
+
+def wait_ax_text(app_name: str, prefix: str, timeout_s: float = 20) -> dict:
+    return _poll_ax(
+        app_name,
+        timeout_s,
+        lambda envelope: has_ax_text(envelope, prefix),
+        f"AX text {prefix!r}",
+    )
+
+
+def wait_ax_role_ref(app_name: str, role: str, name: str, timeout_s: float = 20) -> tuple[dict, str]:
+    envelope = _poll_ax(
+        app_name,
+        timeout_s,
+        lambda candidate: find_ax_ref(candidate, role=role, name=name),
+        f"{role} named {name!r}",
+    )
+    ref = find_ax_ref(envelope, role=role, name=name)
+    if not ref:
+        raise AgentError(f"{role} named {name!r} has no actionable ref")
+    return envelope, ref
+
+
+def ax_bounds(ref: str) -> dict[str, float]:
+    envelope = _agent_desktop(["get", ref, "--property", "bounds"], timeout_s=15)
+    data = envelope.get("data") or {}
+    if data.get("ref") != ref:
+        raise AgentError(f"bounds came from {data.get('ref')}, not {ref}")
+    value = data.get("value")
+    if not isinstance(value, dict):
+        raise AgentError(f"no bounds object for {ref}")
+    keys = ("x", "y", "width", "height")
+    if any(key not in value or isinstance(value[key], bool) for key in keys):
+        raise AgentError(f"invalid numeric bounds for {ref}")
+    try:
+        return {key: float(value[key]) for key in keys}
+    except (TypeError, ValueError) as err:
+        raise AgentError(f"invalid numeric bounds for {ref}: {err}")
+
+
+def click_ax_native(app_name: str, native_id: str) -> None:
+    envelope = wait_ax_native(app_name, native_id, need_ref=True)
+    ref = find_ax_native_ref(envelope, native_id)
+    if not ref:
+        raise AgentError(f"AX identifier {native_id} has no actionable ref")
+    _agent_desktop(["click", ref], timeout_s=30)
 
 
 def append_agent_log(paths: dict[str, Path], label: str, payload) -> None:
@@ -494,25 +606,111 @@ class _suppress:
 
 
 
-def launch_run(paths: dict[str, Path], bundle: dict, timeout_s: float = 30) -> dict:
+def checked_process(args: list[str], timeout_s: float, label: str):
+    try:
+        result = subprocess.run(
+            args, capture_output=True, text=True, timeout=timeout_s
+        )
+    except (OSError, subprocess.TimeoutExpired) as err:
+        raise CliError(f"{label} failed: {err}", EXIT_ENV)
+    if result.returncode != 0:
+        raise CliError(f"{label} exited {result.returncode}: {result.stderr}", EXIT_ENV)
+    return result
+
+
+def prepare_launch_bundle(paths: dict[str, Path], bundle: dict) -> dict:
+    original_name = bundle.get("originalAppName") or bundle["appName"]
+    suffix = digest_id(str(paths["runDir"]))[:12]
+    launch_name = f"{original_name} Verify {suffix}"
+    launch_id = f"{bundle.get('bundleId') or 'com.max.reader'}.verify.{suffix}"
+    clone = paths["homeDir"] / ".verification-app" / f"{suffix}-{Path(bundle['bundle']).name}"
+    if not clone.exists():
+        clone.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copytree(bundle["bundle"], clone)
+        except OSError as err:
+            raise CliError(f"could not copy isolated launch bundle: {err}", EXIT_ENV)
+        plist_path = clone / "Contents" / "Info.plist"
+        with plist_path.open("rb") as handle:
+            plist = plistlib.load(handle)
+        plist["CFBundleIdentifier"] = launch_id
+        plist["CFBundleName"] = launch_name
+        plist["CFBundleDisplayName"] = launch_name
+        plist["LSEnvironment"] = {
+            "HOME": str(paths["homeDir"]),
+            "MAX_READER_DATA_DIR": str(paths["dataDir"]),
+        }
+        with plist_path.open("wb") as handle:
+            plistlib.dump(plist, handle)
+        checked_process(
+            ["codesign", "--force", "--deep", "--sign", "-", str(clone)],
+            60,
+            "ad-hoc signing of isolated launch bundle",
+        )
+    bundle["originalAppName"] = original_name
+    bundle["appName"] = launch_name
+    bundle["launchBundle"] = str(clone)
+    bundle["launchBundleId"] = launch_id
+    return {
+        "bundle": clone,
+        "bundleId": launch_id,
+        "appName": launch_name,
+        "executable": clone / "Contents" / "MacOS" / Path(bundle["executable"]).name,
+    }
+
+
+def prove_data_dir_override(paths: dict[str, Path], bundle: dict, timeout_s: float) -> bool:
+    alternate = dict(paths)
+    alternate["runDir"] = paths["runDir"] / "override-probe"
+    alternate["dataDir"] = paths["homeDir"] / "override-probe-data"
+    alternate["evidenceDir"] = alternate["runDir"] / "evidence"
+    identity = {
+        key: bundle.get(key)
+        for key in ("appName", "originalAppName", "launchBundle", "launchBundleId")
+    }
+    process = None
+    try:
+        process = launch_run(
+            alternate, bundle, timeout_s=timeout_s, prove_override=False
+        )
+        if not database_file_present(alternate["dataDir"]):
+            raise CliError(
+                "MAX_READER_DATA_DIR override did not create the alternate isolated database",
+                EXIT_ENV,
+            )
+        return True
+    finally:
+        bundle.update(identity)
+        if process is not None:
+            checks = terminate_owned(process)
+            if not all(check["ok"] for check in checks):
+                raise CliError("override-probe process did not exit", EXIT_ENV)
+
+
+def database_file_present(data_dir: Path) -> bool:
+    try:
+        return find_database(data_dir) is not None
+    except FactsError as err:
+        raise CliError(str(err), EXIT_ENV)
+
+
+def launch_run(
+    paths: dict[str, Path],
+    bundle: dict,
+    timeout_s: float = 30,
+    prove_override: bool = False,
+) -> dict:
     home = paths["homeDir"]
     data_dir = paths["dataDir"]
     home.mkdir(parents=True, exist_ok=True)
-    launch_target = bundle.get("bundleId") or bundle.get("appName") or bundle["bundle"]
-    envelope = _agent_desktop(
-        [
-            "launch",
-            launch_target,
-            "--env", f"HOME={home}",
-            "--env", f"MAX_READER_DATA_DIR={data_dir}",
-            "--no-attach",
-            "--activate",
-            "--timeout", str(int(timeout_s * 1000)),
-        ],
-        timeout_s=timeout_s + 10,
+    launch = prepare_launch_bundle(paths, bundle)
+    checked_process(
+        ["/usr/bin/open", "-n", str(launch["bundle"])],
+        15,
+        "opening isolated launch bundle",
     )
-    executable = Path(bundle["executable"])
-    pid = envelope_pid(envelope)
+    executable = Path(launch["executable"])
+    pid = None
     deadline = time.monotonic() + timeout_s
     while pid is None and time.monotonic() < deadline:
         candidates = find_pids_by_executable(executable)
@@ -532,6 +730,18 @@ def launch_run(paths: dict[str, Path], bundle: dict, timeout_s: float = 30) -> d
     env_proven = env_proves_paths(env_text, home, data_dir)
     files = open_files(pid)
     open_under_data = [name for name in files if _is_under(Path(name), data_dir)]
+    database_present = database_file_present(data_dir)
+    deadline = time.monotonic() + min(timeout_s, 15)
+    while (
+        not open_under_data
+        and not database_present
+        and time.monotonic() < deadline
+        and pid_alive(pid)
+    ):
+        time.sleep(0.25)
+        files = open_files(pid)
+        open_under_data = [name for name in files if _is_under(Path(name), data_dir)]
+        database_present = database_file_present(data_dir)
     record = {
         "pid": pid,
         "psLstart": info["lstart"],
@@ -539,10 +749,20 @@ def launch_run(paths: dict[str, Path], bundle: dict, timeout_s: float = 30) -> d
         "executableMatch": executable_match,
         "envProven": env_proven,
         "openFilesUnderDataDir": open_under_data,
-        "launchEnvelopePid": envelope_pid(envelope),
+        "dataDirDatabasePresent": database_present,
+        "environmentOverrideProven": False,
         "launchedAt": now_iso(),
     }
     record["pathProven"] = bool(env_proven or open_under_data)
+    if prove_override and not record["pathProven"]:
+        try:
+            record["environmentOverrideProven"] = prove_data_dir_override(
+                paths, bundle, timeout_s
+            )
+            record["pathProven"] = record["environmentOverrideProven"]
+        except Exception:
+            terminate_owned(record)
+            raise
     return record
 
 
@@ -556,9 +776,18 @@ def _is_under(path: Path, parent: Path) -> bool:
 
 
 def capture_ax(paths: dict[str, Path], app_name: str, label: str) -> dict:
-    envelope = _agent_desktop(
-        ["snapshot", "--app", app_name, "--compact", "--timeout-ms", "10000"], timeout_s=30
-    )
+    deadline = time.monotonic() + 15
+    while True:
+        try:
+            envelope = _agent_desktop(
+                ["snapshot", "--app", app_name, "--compact", "--timeout-ms", "10000"],
+                timeout_s=30,
+            )
+            break
+        except AgentError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.25)
     out = paths["sliceDir"] / f"ax-{label}.json"
     write_json(out, envelope)
     return {
@@ -573,7 +802,18 @@ def capture_ax(paths: dict[str, Path], app_name: str, label: str) -> dict:
 def capture_screenshot(paths: dict[str, Path], app_name: str, name: str) -> dict:
     out = paths["sliceDir"] / f"{name}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    _agent_desktop(["screenshot", str(out), "--app", app_name], timeout_s=30)
+    last_error = None
+    for attempt in range(3):
+        try:
+            _agent_desktop(["screenshot", str(out), "--app", app_name], timeout_s=30)
+            last_error = None
+            break
+        except AgentError as err:
+            last_error = err
+            if attempt < 2:
+                time.sleep(0.5)
+    if last_error is not None:
+        raise last_error
     if not out.is_file() or out.stat().st_size == 0:
         raise AgentError(f"screenshot produced no file at {out}")
     return {"name": name, "path": str(out), "sha256": sha256_file(out), "bytes": out.stat().st_size}
@@ -1187,7 +1427,7 @@ def _launch_row_from_process(process: dict, ax_present: bool, screenshot_present
     if not process.get("executableMatch"):
         missing.append("process command does not match the bundle executable")
     if not process.get("pathProven"):
-        missing.append("exact MAX_READER_DATA_DIR under scratch HOME not proven from process env or open files")
+        missing.append("exact MAX_READER_DATA_DIR not proven from env, open files, or the isolated launch database")
     if not ax_present:
         missing.append("no accessibility snapshot from the launched app")
     if not screenshot_present:
@@ -1222,7 +1462,7 @@ def command_launch(args) -> tuple[dict, int]:
     paths, session = _prepare_run(root, run_id)
     session["bundle"] = bundle
     save_session(paths, session)
-    process = launch_run(paths, bundle, timeout_s=args.timeout_s)
+    process = launch_run(paths, bundle, timeout_s=args.timeout_s, prove_override=True)
     _record_process(session, paths, process)
     session["state"] = "running"
     save_session(paths, session)
@@ -1360,6 +1600,7 @@ def command_cycle(args) -> tuple[dict, int]:
     facts_error = None
     reopen_facts = None
     reopen_error = None
+    ui_error = None
     ax_present = False
     process_for_row: dict | None = None
 
@@ -1383,7 +1624,9 @@ def command_cycle(args) -> tuple[dict, int]:
 
     if bundle is not None and launch_phase is None:
         try:
-            process = launch_run(paths, bundle, timeout_s=args.timeout_s)
+            process = launch_run(
+                paths, bundle, timeout_s=args.timeout_s, prove_override=True
+            )
             process["dataDirProof"] = str(paths["dataDir"])
             processes.append(process)
             _record_process(session, paths, process)
@@ -1410,6 +1653,33 @@ def command_cycle(args) -> tuple[dict, int]:
         except FactsError as err:
             facts_error = str(err)
             facts = {"error": facts_error}
+        if args.drive_ui:
+            try:
+                ui_artifacts, ui_screenshots = drive_packaged_ui(
+                    paths, bundle, args.fixture_url
+                )
+                artifacts.update(ui_artifacts)
+                screenshots.extend(ui_screenshots)
+            except (AgentError, CliError) as err:
+                ui_error = str(err)
+                append_agent_log(paths, "ui-error", {"error": ui_error})
+                failure_shot = paths["sliceDir"] / "selection-failure.png"
+                if failure_shot.is_file():
+                    shot = {
+                        "name": "selection-failure",
+                        "path": str(failure_shot),
+                        "sha256": sha256_file(failure_shot),
+                        "bytes": failure_shot.stat().st_size,
+                    }
+                    screenshots.append(shot)
+                    artifacts["selectionFailure"] = shot
+            session = load_session(paths["runDir"])
+            try:
+                facts = _collect_facts(paths)
+                facts_error = None
+            except FactsError as err:
+                facts_error = str(err)
+                facts = {"error": facts_error}
         try:
             recorded = {
                 "pid": session.get("pid"),
@@ -1419,7 +1689,9 @@ def command_cycle(args) -> tuple[dict, int]:
             checks = terminate_owned(recorded)
             if not all(c["ok"] for c in checks):
                 raise CliError("reopen refused: owned process identity did not verify")
-            process2 = launch_run(paths, bundle, timeout_s=args.timeout_s)
+            process2 = launch_run(
+                paths, bundle, timeout_s=args.timeout_s, prove_override=True
+            )
             process2["dataDirProof"] = str(paths["dataDir"])
             processes.append(process2)
             _record_process(session, paths, process2)
@@ -1479,6 +1751,7 @@ def command_cycle(args) -> tuple[dict, int]:
         "bundle": bundle or {},
         "processes": processes,
         "reopenError": reopen_error,
+        "uiError": ui_error,
         "uiActionsDriven": ui_driven,
         "rows": rows,
         "checks": rows,
@@ -1507,6 +1780,91 @@ def command_cycle(args) -> tuple[dict, int]:
         "cleanup": cleanup,
     }
     return payload, exit_code_for(verdict, validation["evidenceValid"])
+
+
+READER_CONTENT_WIDTH = 672.0
+READER_TEXT_TOP_INSET = 32.0
+READER_TEXT_SIDE_INSET = 40.0
+READER_MIN_CONTENT_OFFSET = 45.0
+READER_DRAG_DISTANCE = 240.0
+READER_DRAG_DURATION_MS = 500
+READER_DRAG_DROP_DELAY_MS = 100
+
+
+def drive_packaged_ui(paths: dict[str, Path], bundle: dict, fixture_url: str) -> tuple[dict, list[dict]]:
+    app_name = bundle["appName"]
+    artifacts: dict[str, dict] = {}
+    screenshots: list[dict] = []
+
+    def record(row_id: str, detail: str) -> None:
+        command_record_ui(
+            argparse.Namespace(run_dir=str(paths["runDir"]), row_id=row_id, detail=detail)
+        )
+        append_agent_log(paths, "ui-row", {"rowId": row_id, "detail": detail})
+
+    def select_reader_text() -> None:
+        envelope = wait_ax_native(app_name, "reader-scroll", need_ref=True)
+        surface = find_ax_native_ref(envelope, "reader-scroll")
+        if not surface:
+            raise AgentError("Reader scroll area has no actionable ref")
+        bounds = ax_bounds(surface)
+        content_offset = max(
+            READER_MIN_CONTENT_OFFSET,
+            (bounds["width"] - READER_CONTENT_WIDTH) / 2 + READER_TEXT_SIDE_INSET,
+        )
+        start_x = bounds["x"] + content_offset
+        y = bounds["y"] + READER_TEXT_TOP_INSET
+        end_x = min(
+            bounds["x"] + bounds["width"] - 20,
+            start_x + READER_DRAG_DISTANCE,
+        )
+        append_agent_log(
+            paths,
+            "reader-drag",
+            {"from": [start_x, y], "to": [end_x, y], "bounds": bounds},
+        )
+        _agent_desktop(
+            [
+                "drag",
+                "--from-xy", f"{start_x},{y}",
+                "--to-xy", f"{end_x},{y}",
+                "--duration", str(READER_DRAG_DURATION_MS),
+                "--drop-delay", str(READER_DRAG_DROP_DELAY_MS),
+            ],
+            timeout_s=30,
+            headed=True,
+        )
+        try:
+            wait_ax_native(app_name, "save-selection-button", need_ref=True)
+        except AgentError:
+            with _suppress(AgentError):
+                capture_screenshot(paths, app_name, "selection-failure")
+            raise
+
+    click_ax_native(app_name, "capture-button")
+    _, url_ref = wait_ax_role_ref(app_name, "textfield", "URL")
+    _agent_desktop(["type", url_ref, fixture_url], timeout_s=30)
+    click_ax_native(app_name, "capture-submit-button")
+    wait_ax_text(app_name, "ALPHA marker", timeout_s=45)
+    record("capture-immutable-version", "Captured the loopback fixture and rendered its Reader")
+    record("reader-blocks", "Reader text blocks are present after native capture")
+
+    select_reader_text()
+    artifacts["axSelection"] = capture_ax(paths, app_name, "selection")
+    click_ax_native(app_name, "save-selection-button")
+    wait_ax_native(app_name, "saved-selection-0")
+    record("saved-selection", "Saved the native cross-block Reader selection")
+
+    select_reader_text()
+    click_ax_native(app_name, "save-agent-citation-button")
+    wait_ax_native(app_name, "agent-citation-0")
+    click_ax_native(app_name, "agent-citation-0")
+    wait_ax_text(app_name, "Showing citation:")
+    artifacts["axCitation"] = capture_ax(paths, app_name, "citation")
+    shot = capture_screenshot(paths, app_name, "citation")
+    screenshots.append(shot)
+    record("citation-same-rune-range", "Activated the Agent citation and captured its highlighted Reader range")
+    return artifacts, screenshots
 
 
 class _BlockedPhase(Exception):
@@ -1554,6 +1912,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", default=str(DEFAULT_ROOT))
     p.add_argument("--run-id", default="")
     p.add_argument("--timeout-s", type=float, default=30)
+    p.add_argument("--drive-ui", action="store_true", help="drive the packaged capture, selection and citation journeys")
+    p.add_argument("--fixture-url", default="http://127.0.0.1:8934/article")
     p.set_defaults(func=command_cycle)
 
     p = sub.add_parser("evidence", help="validate a cleaned run's evidence")
