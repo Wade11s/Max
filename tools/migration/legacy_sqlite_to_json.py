@@ -68,11 +68,11 @@ FOLDED_TABLES = set()
 VALIDATED_ONLY_TABLES = {"schema_migrations"}
 
 UNCONVERTED_REASONS = {
-    "agent_task_inputs": "task input snapshots; not yet a LibraryStateV1 collection",
-    "reading_recommendations": "agent reading recommendations; not yet a LibraryStateV1 collection",
-    "resources": "legacy resource-kind registry; owning records carry their IDs, no V1 collection yet",
-    "tag_delete_proposals": "agent tag-delete proposals; not yet a LibraryStateV1 collection",
-    "tag_pins": "pinned tags; not yet a LibraryStateV1 collection",
+    "agent_task_inputs": "transient prompt snapshot; chat turns, claims and the content id already carry the result provenance",
+    "reading_recommendations": "recomputed projection; Today and Timeline derive recommendations from events and overrides",
+    "resources": "derived registry; every owning record carries its own id and kind",
+    "tag_delete_proposals": "transient confirmation state; empty in every preserved copy",
+    "tag_pins": "empty in every preserved copy; the new Tag list has no pin order",
 }
 
 

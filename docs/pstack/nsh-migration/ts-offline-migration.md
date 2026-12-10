@@ -37,7 +37,7 @@ The output directory mirrors the runtime layout from `data-contract.md`, plus on
   migration-report.json              counts, converted/folded/unconverted tables, blob hashes
 ```
 
-State JSON is one object with `schemaVersion: 1`, `generation`, and arrays `items`, `versions`, `blocks`, `passages`, `agentCitations`, `readingEvents`, `todayOverrides`, `notes`, `noteRevisions`, `noteLinks`. Keys are sorted and the encoding is UTF-8, so reruns produce identical bytes. The report carries no timestamps and no absolute paths, for the same reason.
+State JSON is one object with `schemaVersion: 1`, `generation`, and arrays `items`, `versions`, `blocks`, `passages`, `agentCitations`, `readingEvents`, `todayOverrides`, `notes`, `noteRevisions`, `noteLinks`, `tags`, `tagAliases`, `tagAssignments`, `tagAudit`, `tagMerges`, `relations`, `relationCitations`, `relationDismissals`, `agentTasks`, `summaries`, `summaryClaims`, `chatMessages`, `chatCitations`, `savedViews`, and `settings`. Keys are sorted and the encoding is UTF-8, so reruns produce identical bytes. The report carries no timestamps and no absolute paths, for the same reason.
 
 ## Mapping
 
@@ -56,6 +56,20 @@ Field names follow the concurrent TS types in `nsh/src/core/types.ts` where the 
 | `notes[]` | `notes` by `created_at_ms, note_id` | Verbatim. |
 | `noteRevisions[]` | `note_revisions` by `note_id, revision` | Verbatim. |
 | `noteLinks[]` | `note_links` by `note_id, resource_id` | Enriched like the legacy Go read path. A link to a passage or highlight carries that anchor's content, version, block, quote, range, and page, plus `kind`. A link to any other resource (for example a content item) carries empty anchor fields and `startRune`/`endRune` 0. `kind` comes from the `resources` registry when present. |
+| `tags[]` | `tags` by `tag_id` | `merged_into` and `merged_at_ms` preserve merge lineage. |
+| `tagAliases[]` | `tag_aliases` by name | Old names keep their origin and merge provenance. |
+| `tagAssignments[]` | `tag_assignments` by assignment | Resource, origin, reason, task and merge provenance are preserved. |
+| `tagAudit[]` | `tag_audit` by row | Audit rows keep actor, action, before/after names, counts and timestamps. |
+| `tagMerges[]` | `tag_merges` by `merge_id` | Moved/duplicate counts and undo/supersession timestamps are preserved. |
+| `relations[]` | `relations` by `relation_id` | Directed endpoints, version ids, rationale, evidence, origin, status and task id are preserved; pairs are never sorted. |
+| `relationCitations[]` | `relation_citations` by relation, side, ordinal | The side (`from`/`to`) and the exact range are preserved. |
+| `relationDismissals[]` | `relation_dismissals` by relation | Dismissal history is preserved. |
+| `agentTasks[]` | `agent_tasks` by `created_at_ms, task_id` | `first_result_ms` becomes elapsed `firstResultAtMs` with the documented rule; runtime provider/model are preserved. |
+| `summaries[]` and `summaryClaims[]` | `summaries` and `summary_claims` | Summaries keep their resource, task, version and partial flags; claims keep ordinal, coverage and text. Summary citations also feed `agentCitations[]` for the Reader snapshot. |
+| `chatMessages[]` | `chat_messages` by `created_at_ms, message_id` | User and assistant turns keep task, agent, model and language provenance. |
+| `chatCitations[]` | `chat_citations` by message, ordinal | The exact range is preserved. |
+| `savedViews[]` | `saved_views` by `view_id` | Names, filters, sort and pin timestamp are preserved; tag filters stay orphan-tolerant. |
+| `settings[]` | `settings` by `key` | Values are preserved verbatim, including Agent disclosure and defaults. |
 
 URLs are preserved verbatim. The converter does not rewrite fixture ports or any other text. Normalization of generated fields belongs to the comparison layer, not to a lossless converter.
 
@@ -75,20 +89,30 @@ Publish order after validation is blobs, then `state.json`, then `migration-repo
 
 ## Unconverted tables
 
-Nothing unmapped disappears quietly. Each run lists tables in the report under `converted`, `folded`, `validatedOnly`, or `unconverted` with row counts, and prints the unconverted names on stdout. A table the converter has never seen lands in `unconverted` with reason `unknown table; no schema-5 mapping defined` and also in `unknownTables`. All nine preserved databases carry the same 39 tables and produced the same unconverted set of 24.
+Nothing unmapped disappears quietly. Each run lists tables in the report under `converted`, `folded`, `validatedOnly`, or `unconverted` with row counts, and prints the unconverted names on stdout. A table the converter has never seen lands in `unconverted` with reason `unknown table; no schema-5 mapping defined` and also in `unknownTables`. All nine preserved databases carry the same 39 tables and produced the same 11 unconverted names.
 
 - `validatedOnly`: `schema_migrations` (proves version 5).
-- `folded`: `summaries` and `summary_claims`. Their provenance and claim text ride on each `agentCitations[]` record. Neither has a dedicated V1 collection yet.
-- Later slices, per-group: Tags (`tags`, `tag_aliases`, `tag_assignments`, `tag_audit`, `tag_delete_proposals`, `tag_merges`, `tag_pins`), Relations (`relations`, `relation_citations`, `relation_dismissals`), Agent (`agent_tasks`, `agent_task_inputs`, `chat_messages`, `chat_citations`, `reading_recommendations`), and `saved_views`, `settings`, `resources` (the legacy resource-kind registry; owning records carry their IDs).
-- Derived: `search_chunks` and its FTS5 shadow tables (`search_chunks_config`, `search_chunks_content`, `search_chunks_data`, `search_chunks_docsize`, `search_chunks_idx`). Rebuildable from blocks, not durable state.
+- Derived: `search_chunks` and its FTS5 shadow tables (`search_chunks_config`, `search_chunks_content`, `search_chunks_data`, `search_chunks_docsize`, `search_chunks_idx`) are rebuilt from blocks. `resources` is the legacy resource-kind registry; every owning record carries its own id and kind, so the registry has no durable state of its own.
+- Transient UI state: `tag_delete_proposals` (zero rows in every preserved copy) records a pending confirmation, and `tag_pins` is empty in every preserved copy; the new Tag list has no pin ordering.
+- `agent_task_inputs`: the stored question and selection duplicate the chat user turn, the summary claims and the task's content id. Six rows exist across the preserved set. They are not replayed because the app's Agent task history reads results, not past prompts.
+- `reading_recommendations`: three rows across the preserved set. Today and Timeline are projections over reading events, overrides and content; recommendations are recomputed and were never a user-authored record.
 
-Row counts that stay unconverted in the preserved set include 2 `chat_citations` in `agent-summary-chat-bl2-agent-pi` and 12 `relation_citations` (4 in `corpus-acceptance-bl-corpus-1`, 8 in `relations-tags-bl2-relations-pi`). Those ranges are not in the output. The report says so on every run.
+The proof run leaves these 11 names in `migration-report.json` for every library; it never calls them converted.
 
 ## Verification
 
-Unit tests (`tools/migration/test_legacy_sqlite_to_json.py`, 6 tests, all passing) drive the CLI against synthetic schema-5 fixtures. They cover a full conversion with an astral-plane character in the ranges, pointer and blob publication, byte-identical rerun, unknown-table reporting, newer-schema fail-closed with previous output untouched, tampered-blob fail-closed with previous output untouched, and quote-mismatch fail-closed with no pointer written.
+Unit tests (`tools/migration/test_legacy_sqlite_to_json.py`, 8 tests, all passing) drive the CLI against synthetic schema-5 fixtures. They cover a full conversion with an astral-plane character in the ranges, pointer and blob publication, byte-identical rerun, unknown-table reporting, newer-schema fail-closed with previous output untouched, tampered-blob fail-closed with previous output untouched, quote-mismatch fail-closed with no pointer written, and the current Tag/Relation/Agent/saved-view/settings collections.
 
-The nine preserved copies convert to `.scratch/nsh-migration/runs/ts-offline-migration/<name>/`. Source SHA-256 values before and after are identical (recorded in `source-sha256-before.txt` and `source-sha256-after2.txt` beside the outputs). A second full pass produced a byte-identical tree (`tree-sha256-run3.txt` vs `tree-sha256-run4.txt`). An independent recount script compared every collection count against the source DB, re-hashed every copied blob, and re-sliced every block, passage, and citation against the copied normalized text. All nine matched. Totals across the nine runs: 1039 items, 1040 versions, 21647 blocks, 34 passages (2 passages plus 32 highlights), 51 agent citations, 235 reading events, 2 today overrides, 5 notes, 5 note revisions, 2 note links, 71 distinct blobs per-run summed (2839420 bytes).
+`tools/migration/verify_offline_migration.py` is the rerunnable acceptance proof, and `tools/migration/validate_generations.ts` opens each output through the real `GenerationStore`. The verifier copies every preserved database and blob tree into a backup, verifies every hash, converts the backup twice, asserts byte-identical trees, compares the opened store counts with the converter report, tampers a referenced blob to prove the converter fails closed without touching the previous output, and interrupts a newer generation to prove recovery to the last valid generation. All nine libraries pass:
+
+```
+$ python3 tools/migration/verify_offline_migration.py
+PASS agent-summary-chat-bl2-agent-pi          items=1     rollback=2->1
+...
+libraries: 9 failed: 0
+```
+
+Source SHA-256 values before and after are identical. Totals across the nine runs: 1039 items, 1040 versions, 21647 blocks, 34 passages, 51 agent citations, 235 reading events, 2 today overrides, 5 notes, 5 note revisions, 2 note links, 6 agent task rows per the extended mapping, and 71 distinct blobs per-run summed (2,839,420 bytes). The report is `.scratch/nsh-migration/runs/offline-migration-proof/verification.json`.
 
 | Preserved copy | Items | Versions | Blocks | Passages | Agent citations | Events | Notes | Revisions | Links | Blobs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -111,10 +135,10 @@ The first validator run accepted 5 of 9 outputs. Two real contract gaps were fix
 
 The TypeScript types also declare passage `kind`, Agent citation provenance, version failure fields, and nullable finalization times. These are checked rather than silently ignored. Parent verification now passes all nine outputs through `validateLibraryState` and `GenerationStore.open`. See `.scratch/nsh-migration/logs/ts-parent-nine-validation-clean.log`.
 
-`chat_citations` and `relation_citations` remain explicitly unconverted until their typed collections land.
+`chat_citations` and `relation_citations` now convert into their typed collections.
 
-## Remaining mappings and acceptance gaps
+## Remaining acceptance gaps
 
-- Dedicated V1 collections for Tags, Relations, Agent tasks and chat, saved views, and settings. Their tables convert only when those slices land their types. `summaries` and `summary_claims` also need a decision: stay folded into `agentCitations`, or grow a summaries collection in the Agent slice.
-- Full acceptance still needs the TS store to open a converted generation and the normalized-facts comparison to run against it, plus a real operator library, which this tool deliberately did not touch. The preserved corpus copy holds 25 items, so corpus-scale proof remains open.
+- The operator's real library was never opened. The preserved corpus copy holds 25 items; a real operator library remains a separate, read-only step the operator must authorize.
 - Search rebuild from converted blocks is TS-side work. The converter reports the FTS tables unconverted by design.
+- The app does not import a legacy database at launch. Conversion is an explicit offline step, so there is no in-app migration banner or automatic backup.
