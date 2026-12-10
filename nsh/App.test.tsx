@@ -988,3 +988,35 @@ test("saved views save, apply, pin, filter and delete against the real service",
   await app.waitUntil(() => !hasText(app, name), { timeout: 10000 });
   expect((await (await freshService(seed)).listSavedViews()).length).toBe(0);
 }, 60000);
+
+test(
+  "Library loads older pages and resets paging when a filter changes",
+  async () => {
+    const { seed } = await seedMain("library-paging", { boundedExtras: 34 });
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+
+    expect(hasText(app, "Bounded fixture 05")).toBe(false);
+    expect(hasText(app, "Bounded fixture 01")).toBe(false);
+    await app.waitFor("label:Load more items");
+    expect(app.layout("id:library-load-more")).toBeTruthy();
+
+    await app.press("id:library-load-more");
+    await waitForText(app, "Bounded fixture 01");
+    expect(hasText(app, "Bounded fixture 05")).toBe(true);
+    await app.waitUntil(() => app.layout("id:library-load-more") === null, {
+      timeout: 10000,
+    });
+
+    await app.press("label:Content type");
+    await app.press("text:Blog");
+    await app.waitUntil(() => !hasText(app, "Bounded fixture 01"), {
+      timeout: 10000,
+    });
+    expect(app.layout("id:library-load-more")).toBeTruthy();
+
+    await app.press("id:library-load-more");
+    await waitForText(app, "Bounded fixture 01");
+  },
+  90000,
+);

@@ -70,7 +70,7 @@ import type {
   TimelineSnapshot,
   TodaySnapshot,
 } from "./api/types";
-import { isTagActive } from "./api/types";
+import { isTagActive, LIBRARY_PAGE_SIZE } from "./api/types";
 import { Button } from "./ui/Button";
 import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
@@ -222,6 +222,9 @@ function BootError(props: { message: string; onRetry: () => void }) {
 export function Shell() {
   const items = signal<ItemSummary[]>([]);
   const libraryFilters = signal<ListItemsInput>({ sort: "newest" });
+  const libraryOffset = signal(0);
+  const libraryHasMore = signal(false);
+  const libraryBusy = signal(false);
   const savedViews = signal<SavedView[]>([]);
   const savedViewName = signal("");
   const savedViewsBusy = signal(false);
@@ -297,7 +300,7 @@ export function Shell() {
   let insightsVisited = false;
 
   let booting = false;
-  let itemsGeneration = 0;
+  let libraryRequest = 0;
   let snapshotGeneration = 0;
   let notesGeneration = 0;
   let tagsGeneration = 0;
@@ -761,15 +764,45 @@ export function Shell() {
   };
 
   const reloadItems = async (preferItemId?: string): Promise<void> => {
-    const generation = ++itemsGeneration;
-    const list = await listItems(libraryFilters());
-    if (generation !== itemsGeneration) return;
+    const request = ++libraryRequest;
+    libraryBusy.set(true);
+    libraryOffset.set(0);
+    libraryHasMore.set(false);
+    let list: ItemSummary[];
+    try {
+      list = await listItems({ ...libraryFilters(), offset: 0 });
+    } finally {
+      if (request === libraryRequest) libraryBusy.set(false);
+    }
+    if (request !== libraryRequest) return;
     items.set(list);
+    libraryOffset.set(list.length);
+    libraryHasMore.set(list.length === LIBRARY_PAGE_SIZE);
     const target = preferItemId ?? selectedItemId() ?? list[0]?.id;
     if (target && target !== selectedItemId()) {
       selectItem(target);
     } else if (target) {
       await reloadSnapshot();
+    }
+  };
+
+  const loadMoreItems = async (): Promise<void> => {
+    if (libraryBusy() || !libraryHasMore()) return;
+    const request = ++libraryRequest;
+    const offset = libraryOffset();
+    libraryBusy.set(true);
+    try {
+      const list = await listItems({ ...libraryFilters(), offset });
+      if (request !== libraryRequest) return;
+      items.set([...items(), ...list]);
+      libraryOffset.set(offset + list.length);
+      libraryHasMore.set(list.length === LIBRARY_PAGE_SIZE);
+    } catch (error) {
+      if (request === libraryRequest) {
+        savedViewsError.set(`Could not load more items: ${errorMessage(error)}`);
+      }
+    } finally {
+      if (request === libraryRequest) libraryBusy.set(false);
     }
   };
 
@@ -1529,6 +1562,21 @@ export function Shell() {
           selectedId={selectedItemId}
           onSelect={(itemId) => selectItem(itemId, true)}
         />
+        <If when={libraryHasMore()}>
+          <View class="border-t border-border px-3 py-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              testID="library-load-more"
+              accessibilityLabel="Load more items"
+              disabled={libraryBusy()}
+              onPress={() => void loadMoreItems()}
+              class="w-full"
+            >
+              <Text class="text-secondary-foreground">Load more</Text>
+            </Button>
+          </View>
+        </If>
       </View>
 
       <View testID="main-pane" class="min-w-0 flex-1 flex-col">

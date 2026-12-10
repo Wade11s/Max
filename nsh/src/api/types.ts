@@ -224,4 +224,4 @@ export type {
   Tag,
   TagAssignment,
 } from "../core/types";
-export { isTagActive, RELATION_TYPES } from "../core/types";
+export { isTagActive, LIBRARY_PAGE_SIZE, RELATION_TYPES } from "../core/types";

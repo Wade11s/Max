@@ -16,6 +16,7 @@ import {
   newVersionId,
   runeCount,
   type ContentItem,
+  type ListItemsInput,
 } from "./types";
 
 function testRoot(label: string): string {
@@ -317,4 +318,69 @@ test("a throwing mutator rolls back every sibling write", async () => {
   });
   expect(store.state.items.length).toBe(1);
   expect(store.generation).toBe(1);
+});
+
+test("library pages at 30 items after filters and sort, and rejects bad offsets", async () => {
+  const root = testRoot("paging");
+  const fetcher = async (url: string): Promise<Fetched> =>
+    htmlResponse(
+      articleHtml(`${ARTICLE_P2} Page marker ${url} keeps bytes distinct.`),
+      url,
+    );
+  let now = 1_700_000_000_000;
+  const service = new ReaderService({ fetcher, nowMs: () => now });
+  await service.open(root);
+  const ids: string[] = [];
+  for (let index = 1; index <= 35; index++) {
+    now += 60_000;
+    const nn = String(index).padStart(2, "0");
+    ids.push((await service.captureUrl(`https://example.com/paged/${nn}`)).item.id);
+  }
+
+  const pageOne = await service.listItems();
+  expect(pageOne.length).toBe(30);
+  expect(pageOne.map((item) => item.id)).toEqual(ids.slice(5).reverse());
+  expect((await service.listItems({ offset: 0 })).map((item) => item.id)).toEqual(
+    pageOne.map((item) => item.id),
+  );
+
+  const pageTwo = await service.listItems({ offset: 30 });
+  expect(pageTwo.length).toBe(5);
+  expect(pageTwo.map((item) => item.id)).toEqual(ids.slice(0, 5).reverse());
+  expect(await service.listItems({ offset: 35 })).toEqual([]);
+  expect(await service.listItems({ offset: 1000 })).toEqual([]);
+
+  const oldestPageTwo = await service.listItems({ sort: "oldest", offset: 30 });
+  expect(oldestPageTwo.map((item) => item.id)).toEqual(ids.slice(30));
+
+  for (const itemId of ids.slice(30)) {
+    await service.readingCommand({
+      itemId,
+      action: "finish",
+      completionKind: "read",
+    });
+  }
+  const finished = await service.listItems({
+    readingState: "finished",
+    sort: "oldest",
+  });
+  expect(finished.map((item) => item.id)).toEqual(ids.slice(30));
+  expect(
+    await service.listItems({
+      readingState: "finished",
+      sort: "oldest",
+      offset: 5,
+    }),
+  ).toEqual([]);
+  expect((await service.listItems()).length).toBe(30);
+
+  for (const offset of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await expect(service.listItems({ offset })).rejects.toMatchObject({
+      code: "invalid",
+    });
+  }
+  await expect(
+    service.listItems({ offset: "10" } as unknown as ListItemsInput),
+  ).rejects.toMatchObject({ code: "invalid" });
+  expect((await service.listItems({ offset: 30 })).length).toBe(5);
 });
