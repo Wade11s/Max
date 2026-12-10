@@ -100,6 +100,9 @@ const WIDE_MIN_WIDTH = 1120;
 const MISSING_DATA_DIR =
   "No data directory is available. Set MAX_READER_DATA_DIR or launch the app from a host with a data directory.";
 
+const FIND_CONNECTIONS_MAX_CANDIDATES = 8;
+const FIND_CONNECTIONS_MAX_BLOCKS = 20;
+
 function resolveDataDir(): string | null {
   const fromEnv = process.env.MAX_READER_DATA_DIR;
   if (fromEnv && fromEnv.length > 0) return fromEnv;
@@ -281,6 +284,7 @@ export function Shell() {
   const relationsLoading = signal(false);
   const relationsError = signal<string | null>(null);
   const relationsBusy = signal(false);
+  const relationsFinding = signal(false);
   const relationTargetId = signal<string | null>(null);
   const relationType = signal<RelationType>("related");
   const relationRationale = signal("");
@@ -571,6 +575,7 @@ export function Shell() {
     relationsLoading.set(false);
     tagsBusy.set(false);
     relationsBusy.set(false);
+    relationsFinding.set(false);
     allTags.set([]);
     tagAssignments.set([]);
     tagsError.set(null);
@@ -1291,6 +1296,115 @@ export function Shell() {
     }
   };
 
+  const findConnections = async (): Promise<void> => {
+    const contentId = selectedItemId();
+    const current = snapshot();
+    if (!contentId || !current || relationsBusy() || relationsFinding()) return;
+    if (current.item.id !== contentId) return;
+    const settings = agentSettings();
+    if (!settings?.acknowledged) {
+      relationsError.set("Confirm where Agent content is sent before the first run");
+      return;
+    }
+    relationsFinding.set(true);
+    relationsError.set(null);
+    try {
+      const candidates = [];
+      for (const item of items()) {
+        if (candidates.length >= FIND_CONNECTIONS_MAX_CANDIDATES) break;
+        if (item.id === contentId) continue;
+        let other: ReaderSnapshot | null = null;
+        try {
+          other = normalizeSnapshot(await readerSnapshot(item.id));
+        } catch {
+          continue;
+        }
+        if (!other || other.blocks.length === 0) continue;
+        candidates.push({
+          contentId: item.id,
+          versionId: other.versionId,
+          title: other.item.title,
+          source: other.item.canonicalUrl,
+          blocks: other.blocks
+            .slice(0, FIND_CONNECTIONS_MAX_BLOCKS)
+            .map((block) => ({
+              id: block.id,
+              versionId: other.versionId,
+              text: block.text,
+              startRune: block.startRune,
+              page: block.page ?? null,
+            })),
+        });
+      }
+      if (selectedItemId() !== contentId) return;
+      if (candidates.length === 0) {
+        relationsError.set("No other saved item to connect to yet.");
+        return;
+      }
+      const provider = "magpie";
+      const modelId = "dgx-spark/Inkling-2-Mini";
+      const key = sha256Hex(
+        new TextEncoder().encode(
+          JSON.stringify([
+            "discover_relations",
+            settings.defaultRelations,
+            provider,
+            modelId,
+            agentLanguage(),
+            contentId,
+            current.versionId,
+            candidates.map((candidate) => [
+              candidate.contentId,
+              candidate.versionId,
+              candidate.blocks.map((block) => block.id),
+            ]),
+          ]),
+        ),
+      );
+      const outcome = await runAgentTask({
+        kind: "discover_relations",
+        agentId: settings.defaultRelations,
+        provider,
+        modelId,
+        language: agentLanguage(),
+        idempotencyKey: `discover_relations:${key}`,
+        contentId,
+        context: {
+          title: current.item.title,
+          source: current.item.canonicalUrl,
+          contentType: current.item.contentType,
+          blocks: current.blocks
+            .slice(0, FIND_CONNECTIONS_MAX_BLOCKS)
+            .map((block) => ({
+              id: block.id,
+              versionId: current.versionId,
+              text: block.text,
+              startRune: block.startRune,
+              page: block.page ?? null,
+            })),
+          candidates,
+        },
+        homeDir: process.env.MAX_AGENT_HOME_DIR ?? homedir(),
+        agentDir:
+          process.env.MAX_AGENT_DIR ??
+          `${process.env.MAX_AGENT_HOME_DIR ?? homedir()}/.pi/agent`,
+      });
+      if (selectedItemId() !== contentId) return;
+      if (outcome.task.state === "failed") {
+        relationsError.set(outcome.task.errorMessage || "Could not find connections");
+      } else if (outcome.task.state === "cancelled") {
+        relationsError.set("Finding connections was cancelled");
+      } else if (outcome.task.state === "succeeded") {
+        await loadRelations();
+      }
+      if (selectedItemId() === contentId) await loadAgent();
+    } catch (error) {
+      if (selectedItemId() === contentId) relationsError.set(errorMessage(error));
+    } finally {
+      if (selectedItemId() === contentId) relationsFinding.set(false);
+    }
+  };
+
   const pinRelationById = async (relation: Relation): Promise<void> => {
     const itemId = selectedItemId();
     if (relationsBusy()) return;
@@ -1469,6 +1583,8 @@ export function Shell() {
     evidence: relationEvidence,
     onEvidence: (value) => relationEvidence.set(value),
     onSuggest: () => void submitRelation(),
+    onFindConnections: () => void findConnections(),
+    discovering: relationsFinding,
     onPin: (relation) => void pinRelationById(relation),
     onDismiss: (relation) => void dismissRelationById(relation),
     onActivate: activateCitation,

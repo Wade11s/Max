@@ -551,7 +551,7 @@ export type RelationOrigin = "human" | "agent";
 
 export type RelationEvidenceSide = "from" | "to";
 
-export const MAX_RELATION_EVIDENCE_PER_SIDE = 2;
+export const MAX_RELATION_EVIDENCE_PER_SIDE = 3;
 
 export function isRelationType(value: string): value is RelationType {
   return (RELATION_TYPES as readonly string[]).includes(value);
@@ -852,6 +852,25 @@ export type CompleteChatTaskInput = {
 export type CompleteChatTaskOutcome = {
   task: AgentTask;
   message: ChatMessage;
+};
+
+export type RelationProposalInput = {
+  targetId: string;
+  relationType: RelationType;
+  rationale: string;
+  fromVersionId?: string;
+  toVersionId?: string;
+  citations: RelationCitationInput[];
+};
+
+export type CompleteRelationsTaskInput = {
+  taskId: string;
+  proposals: RelationProposalInput[];
+};
+
+export type CompleteRelationsTaskOutcome = {
+  task: AgentTask;
+  relations: Relation[];
 };
 
 export type ListTasksInput = {

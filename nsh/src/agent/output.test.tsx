@@ -221,6 +221,237 @@ test("unknown fields, wrong types, and trailing data fail closed", () => {
   }
 });
 
+const CANDIDATE_BLOCK: AgentSourceBlock = {
+  id: "tb_cand",
+  versionId: "cv_output000000000009",
+  startRune: 100,
+  page: 2,
+  text: "Canonical items make local reading stable. The harbor ferry runs daily.",
+};
+
+const CANDIDATES = [
+  { contentId: "ci_candidate000000001", blocks: [CANDIDATE_BLOCK] },
+];
+
+function validRelation(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    target: "ci_candidate000000001",
+    type: "extends",
+    rationale: "Both discuss the harbor ferry.",
+    from_quotes: ["The ferry left at six."],
+    to_quotes: ["The harbor ferry runs daily."],
+    ...overrides,
+  };
+}
+
+test("a relation answer resolves exact quotes on both sides", () => {
+  const result = parseResult(
+    "discover_relations",
+    "en",
+    envelope({ relations: [validRelation()] }),
+    BLOCKS,
+    CANDIDATES,
+  );
+  expect(result.kind).toBe("discover_relations");
+  expect(result.relations).toHaveLength(1);
+  const proposal = result.relations[0];
+  expect(proposal.target).toBe("ci_candidate000000001");
+  expect(proposal.type).toBe("extends");
+  expect(proposal.rationale).toBe("Both discuss the harbor ferry.");
+  expect(proposal.fromCitations).toEqual([
+    {
+      versionId: "cv_output000000000001",
+      blockId: "tb_a",
+      startRune: 27,
+      endRune: 49,
+      quote: "The ferry left at six.",
+      page: null,
+    },
+  ]);
+  const local = CANDIDATE_BLOCK.text.indexOf("The harbor ferry runs daily.");
+  expect(proposal.toCitations).toEqual([
+    {
+      versionId: "cv_output000000000009",
+      blockId: "tb_cand",
+      startRune: 100 + local,
+      endRune: 100 + local + [..."The harbor ferry runs daily."].length,
+      quote: "The harbor ferry runs daily.",
+      page: 2,
+    },
+  ]);
+});
+
+test("a relation answer accepts up to three quotes per side and none", () => {
+  const three = parseResult(
+    "discover_relations",
+    "en",
+    envelope({
+      relations: [
+        validRelation({
+          from_quotes: [
+            "The harbor opened at dawn.",
+            "The ferry left at six.",
+            "Sailors signed the log",
+          ],
+          to_quotes: [
+            "Canonical items make local reading stable.",
+            "The harbor ferry runs daily.",
+            "local reading stable",
+          ],
+        }),
+      ],
+    }),
+    BLOCKS,
+    CANDIDATES,
+  );
+  expect(three.relations[0].fromCitations).toHaveLength(3);
+  expect(three.relations[0].toCitations).toHaveLength(3);
+
+  const none = parseResult(
+    "discover_relations",
+    "en",
+    envelope({ relations: [] }),
+    BLOCKS,
+    CANDIDATES,
+  );
+  expect(none.relations).toEqual([]);
+});
+
+test("relation answers fail closed on invalid proposals and envelopes", () => {
+  const cases: [string, string, string][] = [
+    [
+      "unknown target",
+      envelope({ relations: [validRelation({ target: "ci_missing00000000001" })] }),
+      "names a target that is not in the context pack",
+    ],
+    [
+      "bad type",
+      envelope({ relations: [validRelation({ type: "similar" })] }),
+      "has an invalid type",
+    ],
+    [
+      "missing rationale",
+      envelope({
+        relations: [
+          {
+            target: "ci_candidate000000001",
+            type: "related",
+            from_quotes: ["The ferry left at six."],
+            to_quotes: ["The harbor ferry runs daily."],
+          },
+        ],
+      }),
+      "rationale: is empty",
+    ],
+    [
+      "blank rationale",
+      envelope({ relations: [validRelation({ rationale: "  " })] }),
+      "rationale: is empty",
+    ],
+    [
+      "unresolvable item quote",
+      envelope({ relations: [validRelation({ from_quotes: ["A quote not in the item."] })] }),
+      "item evidence: quotes text that is not in the supplied blocks",
+    ],
+    [
+      "unresolvable target quote",
+      envelope({ relations: [validRelation({ to_quotes: ["A quote not in the target."] })] }),
+      "target evidence: quotes text that is not in the supplied blocks",
+    ],
+    [
+      "duplicate target and type",
+      envelope({ relations: [validRelation(), validRelation({ rationale: "Again." })] }),
+      "repeats a target and type",
+    ],
+    [
+      "repeated quote",
+      envelope({
+        relations: [
+          validRelation({
+            from_quotes: ["The ferry left at six.", "The ferry left at six."],
+          }),
+        ],
+      }),
+      "item evidence repeats a quote",
+    ],
+    [
+      "too many item quotes",
+      envelope({
+        relations: [
+          validRelation({
+            from_quotes: [
+              "The harbor opened at dawn.",
+              "The ferry left at six.",
+              "Sailors signed the log",
+              "before boarding",
+            ],
+          }),
+        ],
+      }),
+      "item evidence needs 1 to 3 quotes",
+    ],
+    [
+      "no target quotes",
+      envelope({ relations: [validRelation({ to_quotes: [] })] }),
+      "target evidence needs 1 to 3 quotes",
+    ],
+    [
+      "unknown relation field",
+      envelope({ relations: [validRelation({ confidence: 1 })] }),
+      "has an unknown field",
+    ],
+    [
+      "recommendations are outside the relation contract",
+      envelope({
+        relations: [validRelation()],
+        recommendations: [{ target: "ci_candidate000000001", reason: "Read it." }],
+      }),
+      "a relation answer may only contain relations",
+    ],
+    [
+      "tag operations are outside the relation contract",
+      envelope({
+        relations: [validRelation()],
+        tag_operations: [{ op: "create", tag: "ferry" }],
+      }),
+      "a relation answer may only contain relations",
+    ],
+    [
+      "claims are outside the relation contract",
+      envelope({
+        relations: [validRelation()],
+        claims: [{ text: "One.", quotes: ["The ferry left at six."] }],
+      }),
+      "a relation answer may only contain relations",
+    ],
+    ["no envelope", JSON.stringify({ relations: [] }), "has no final_json envelope"],
+  ];
+  for (const [name, text, message] of cases) {
+    let failure: Error | null = null;
+    try {
+      parseResult("discover_relations", "en", text, BLOCKS, CANDIDATES);
+    } catch (error) {
+      failure = error instanceof Error ? error : new Error(String(error));
+    }
+    if (failure === null) throw new Error(`${name}: parsed without error`);
+    if (!failure.message.includes(message)) {
+      throw new Error(`${name}: message ${failure.message} does not name ${message}`);
+    }
+    if (!failure.message.startsWith("invalid_output: ")) {
+      throw new Error(`${name}: error is not invalid_output: ${failure.message}`);
+    }
+  }
+  expect(() =>
+    parseResult(
+      "discover_relations",
+      "zh-Hans",
+      envelope({ relations: [validRelation()] }),
+      BLOCKS,
+      CANDIDATES,
+    ),
+  ).toThrow("rationale: is not written in Simplified Chinese");
+});
+
 test("a chat reply may be uncited and rejects claims or invented quotes", () => {
   const uncited = parseResult(
     "chat",

@@ -26,6 +26,8 @@ import type {
   ChatMessage,
   CompleteChatTaskInput,
   CompleteChatTaskOutcome,
+  CompleteRelationsTaskInput,
+  CompleteRelationsTaskOutcome,
   CompleteSummaryTaskInput,
   CompleteSummaryTaskOutcome,
   CreateTagInput,
@@ -316,6 +318,7 @@ export type {
   RelationCitationInput,
   RelationDismissal,
   RelationEvidenceSide,
+  RelationProposalInput,
   RelationOrigin,
   RelationStatus,
   RelationType,
@@ -360,6 +363,8 @@ export type {
   ChatMessage,
   CompleteChatTaskInput,
   CompleteChatTaskOutcome,
+  CompleteRelationsTaskInput,
+  CompleteRelationsTaskOutcome,
   CompleteSummaryTaskInput,
   CompleteSummaryTaskOutcome,
   FailTaskInput,
@@ -409,6 +414,11 @@ export const completeSummaryTask = async (
 export const completeChatTask = async (
   input: CompleteChatTaskInput,
 ): Promise<CompleteChatTaskOutcome> => (await ensureService()).completeChatTask(input);
+
+export const completeRelationsTask = async (
+  input: CompleteRelationsTaskInput,
+): Promise<CompleteRelationsTaskOutcome> =>
+  (await ensureService()).completeRelationsTask(input);
 
 export const getTask = async (taskId: string): Promise<AgentTask> =>
   (await ensureService()).getTask(taskId);

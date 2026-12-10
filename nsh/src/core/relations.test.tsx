@@ -343,6 +343,7 @@ test("suggest rejects self relations, unknown endpoints, wrong versions, and bad
           citation("from", V_A1, "Alpha source marker"),
           citation("from", V_A1, "shared evidence"),
           citation("from", V_A1, "relations in readers"),
+          citation("from", V_A1, "for relations"),
           citation("to", V_B1, "Beta target marker"),
         ],
       }),
@@ -797,9 +798,10 @@ test("validator rejects corrupt relations, citations, and dismissals and accepts
         state.relationCitations.push(
           { relationId: "rl_alpha0000000000000001", ...storedCitation("from", V_A1, "Alpha", 1) },
           { relationId: "rl_alpha0000000000000001", ...storedCitation("from", V_A1, "source", 2) },
+          { relationId: "rl_alpha0000000000000001", ...storedCitation("from", V_A1, "marker", 3) },
         );
       },
-      "exceeds 2 citations per side",
+      "exceeds 3 citations per side",
     ],
     [
       "citation version belongs to the other endpoint",

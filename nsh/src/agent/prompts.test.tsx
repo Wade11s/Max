@@ -3,6 +3,8 @@ import { ENVELOPE_END, ENVELOPE_OPEN, type AgentSourceBlock } from "./output";
 import {
   buildPrompt,
   MAX_PROMPT_RUNES,
+  MAX_RELATION_CANDIDATES,
+  type PromptCandidate,
   type PromptContext,
   type PromptSpec,
 } from "./prompts";
@@ -156,7 +158,7 @@ test("attribute values are escaped and the page attribute is omitted below one",
   expect(prompt).not.toContain('page="0"');
 });
 
-test("the relation prompt names candidates, tag targets, and its envelope", () => {
+test("the relation prompt names candidates and its relation-only envelope", () => {
   const prompt = build({
     kind: "discover_relations",
     language: "en",
@@ -180,33 +182,59 @@ test("the relation prompt names candidates, tag targets, and its envelope", () =
           ],
         },
       ],
-      tagTargets: [
-        {
-          resourceId: "ci_neighbor00000000001",
-          title: 'Neighbor "tagged"',
-          tags: ["Harbor", "Ferry"],
-        },
-      ],
     },
   });
   expect(prompt).toContain("You connect one saved reading item");
   expect(prompt).toContain('<candidate id="ci_neighbor00000000001"');
   expect(prompt).toContain("Neighbor text lives here.");
-  expect(prompt).toContain('<target resource="ci_neighbor00000000001"');
-  expect(prompt).toContain("Harbor, Ferry");
+  expect(prompt).not.toContain("tag-targets");
+  expect(prompt).not.toContain("recommendations");
+  expect(prompt).not.toContain("tag_operations");
+  expect(prompt).toContain(
+    '<final_json>{"relations":[{"target":"<candidate id>","type":"related|extends|contradicts","rationale":"<why>","from_quotes":["<exact item quote>"],"to_quotes":["<exact candidate quote>"]}]}</final_json>',
+  );
   expect(prompt).toContain("Propose at most 5 relations");
-  expect(prompt).toContain(`"tag_operations"`);
+  expect(prompt).toContain("1 to 3 quotes from this item and 1 to 3 quotes from the target");
   expect(prompt).toContain("Now write the reply.");
 });
 
-test("a relation prompt needs candidates and tag targets", () => {
+test("a relation prompt needs candidates", () => {
   expect(() =>
     build({
       kind: "discover_relations",
       language: "en",
       context: { blocks: [BLOCK_A] },
     }),
-  ).toThrow("invalid: a relation run needs candidates and tag targets");
+  ).toThrow("invalid: a relation run needs candidates");
+});
+
+test("a relation prompt rejects more than the maximum candidates", () => {
+  const candidate: PromptCandidate = {
+    contentId: "ci_neighbor00000000001",
+    versionId: "cv_neighbor0000000001",
+    title: "Neighbor",
+    source: "https://example.com/neighbor",
+    blocks: [
+      {
+        id: "tb_c",
+        versionId: "cv_neighbor0000000001",
+        startRune: 0,
+        page: null,
+        text: "Neighbor text lives here.",
+      },
+    ],
+  };
+  const tooMany = Array.from({ length: MAX_RELATION_CANDIDATES + 1 }, (_, index) => ({
+    ...candidate,
+    contentId: `ci_neighbor${String(index).padStart(11, "0")}`,
+  }));
+  expect(() =>
+    build({
+      kind: "discover_relations",
+      language: "en",
+      context: { blocks: [BLOCK_A], candidates: tooMany },
+    }),
+  ).toThrow("invalid: a relation run needs candidates");
 });
 
 test("invalid specs fail closed", () => {

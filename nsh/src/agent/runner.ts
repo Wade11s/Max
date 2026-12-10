@@ -2,12 +2,20 @@
 // prompt, run, stream, parse the envelope, resolve citations, and settle the
 // task. The service stays the only owner of the task store.
 
-import { isTaskKind, type ChatMessage, type Summary, type TaskKind } from "../core/types";
+import {
+  isTaskKind,
+  type ChatMessage,
+  type Relation,
+  type Summary,
+  type TaskKind,
+} from "../core/types";
 import type {
   AgentTask,
   CancelTaskInput,
   CompleteChatTaskInput,
   CompleteChatTaskOutcome,
+  CompleteRelationsTaskInput,
+  CompleteRelationsTaskOutcome,
   CompleteSummaryTaskInput,
   CompleteSummaryTaskOutcome,
   FailTaskInput,
@@ -67,6 +75,9 @@ export type AgentTaskStore = {
     input: CompleteSummaryTaskInput,
   ): Promise<CompleteSummaryTaskOutcome>;
   completeChatTask(input: CompleteChatTaskInput): Promise<CompleteChatTaskOutcome>;
+  completeRelationsTask(
+    input: CompleteRelationsTaskInput,
+  ): Promise<CompleteRelationsTaskOutcome>;
   getTask(taskId: string): Promise<AgentTask>;
   reconcileTasks(): Promise<ReconcileTasksOutcome>;
 };
@@ -114,6 +125,7 @@ export type AgentRunOutcome = {
   ran: boolean;
   summary?: Summary;
   message?: ChatMessage;
+  relations?: Relation[];
 };
 
 export type AgentRunnerOptions = {
@@ -168,11 +180,6 @@ function validateRequest(request: AgentRunRequest): void {
   }
   if (!isTaskKind(request.kind)) {
     throw agentError("invalid", "the task kind is invalid");
-  }
-  // The core service has no relation completion path yet, so the runner
-  // refuses these tasks instead of producing an unstoreable answer.
-  if (request.kind === "discover_relations") {
-    throw agentError("invalid", "the runner has no relation completion path");
   }
   if (!isAgentName(request.agentId)) {
     throw agentError("invalid", "the task names an unknown agent");
@@ -486,7 +493,16 @@ export class AgentTaskRunner {
     const blocks: AgentSourceBlock[] = request.context.blocks;
     let parsed: ParsedAgentResult;
     try {
-      parsed = parseResult(task.kind, task.language, raw.text, blocks);
+      parsed = parseResult(
+        task.kind,
+        task.language,
+        raw.text,
+        blocks,
+        (request.context.candidates ?? []).map((candidate) => ({
+          contentId: candidate.contentId,
+          blocks: candidate.blocks,
+        })),
+      );
     } catch (error) {
       const outputError = adapterFailure(error);
       const failed = await this.terminateFailure(
@@ -513,6 +529,34 @@ export class AgentTaskRunner {
           created,
           ran: true,
           summary: outcome.summary,
+        };
+      }
+      if (task.kind === "discover_relations") {
+        const outcome = await this.service.completeRelationsTask({
+          taskId: task.id,
+          proposals: parsed.relations.map((proposal) => ({
+            targetId: proposal.target,
+            relationType: proposal.type,
+            rationale: proposal.rationale,
+            fromVersionId: proposal.fromCitations[0]?.versionId ?? "",
+            toVersionId: proposal.toCitations[0]?.versionId ?? "",
+            citations: [
+              ...proposal.fromCitations.map((citation) => ({
+                side: "from" as const,
+                ...citation,
+              })),
+              ...proposal.toCitations.map((citation) => ({
+                side: "to" as const,
+                ...citation,
+              })),
+            ],
+          })),
+        });
+        return {
+          task: outcome.task,
+          created,
+          ran: true,
+          relations: outcome.relations,
         };
       }
       const outcome = await this.service.completeChatTask({

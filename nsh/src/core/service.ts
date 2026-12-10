@@ -69,6 +69,8 @@ import {
   type CreateTagInput,
   type CompleteChatTaskInput,
   type CompleteChatTaskOutcome,
+  type CompleteRelationsTaskInput,
+  type CompleteRelationsTaskOutcome,
   type CompleteSummaryTaskInput,
   type CompleteSummaryTaskOutcome,
   type CreateTagOutcome,
@@ -108,6 +110,7 @@ import {
   type RelationCitationRecord,
   type RelationDismissal,
   type RelationOrigin,
+  type RelationProposalInput,
   type RelationRecord,
   type RenameTagInput,
   type SaveNoteInput,
@@ -3655,6 +3658,133 @@ export class ReaderService {
       if (!outcome) throw CoreError.store("completeChatTask transaction produced no message");
       return outcome;
     });
+  }
+
+  async completeRelationsTask(
+    input: CompleteRelationsTaskInput,
+  ): Promise<CompleteRelationsTaskOutcome> {
+    this.requireStore();
+    parseTaskId(input.taskId);
+    if (!Array.isArray(input.proposals)) {
+      throw CoreError.invalid("relation proposals must be an array");
+    }
+    // Shape-check every proposal before any relation is written, so one
+    // bad proposal cannot leave a partial set behind.
+    input.proposals.forEach((proposal, index) => {
+      if (!proposal || typeof proposal !== "object") {
+        throw CoreError.invalid(`relation proposal ${index + 1} is not an object`);
+      }
+      parseContentId(proposal.targetId);
+      if (!isRelationType(proposal.relationType)) {
+        throw CoreError.invalid(`relation proposal ${index + 1} type is invalid`);
+      }
+      if (typeof proposal.rationale !== "string" || proposal.rationale.trim() === "") {
+        throw CoreError.invalid(`relation proposal ${index + 1} rationale is empty`);
+      }
+      if (!Array.isArray(proposal.citations) || proposal.citations.length === 0) {
+        throw CoreError.invalid(`relation proposal ${index + 1} has no citations`);
+      }
+      if (proposal.fromVersionId !== undefined && typeof proposal.fromVersionId !== "string") {
+        throw CoreError.invalid(`relation proposal ${index + 1} from version must be a string`);
+      }
+      if (proposal.toVersionId !== undefined && typeof proposal.toVersionId !== "string") {
+        throw CoreError.invalid(`relation proposal ${index + 1} to version must be a string`);
+      }
+    });
+    const task = this.findTaskRecord(this.state(), input.taskId);
+    if (task.kind !== "discover_relations") {
+      throw CoreError.invalid(`agent task ${task.id} is ${task.kind}, not discover_relations`);
+    }
+    if (task.state !== "running" && task.state !== "succeeded") {
+      throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not running`);
+    }
+    this.findItem(this.state(), task.contentId);
+    const keyFor = (proposal: RelationProposalInput): RelationKeyFields => ({
+      fromResourceId: task.contentId,
+      toResourceId: proposal.targetId,
+      relationType: proposal.relationType,
+      fromVersionId:
+        proposal.fromVersionId ??
+        proposal.citations.find((citation) => citation?.side === "from")?.versionId ??
+        "",
+      toVersionId:
+        proposal.toVersionId ??
+        proposal.citations.find((citation) => citation?.side === "to")?.versionId ??
+        "",
+    });
+    if (task.state === "succeeded") {
+      // Replay of a finished completion: hand back the relations it made
+      // instead of writing them again.
+      const state = this.state();
+      const relations: Relation[] = [];
+      const seenIds = new Set<string>();
+      for (const proposal of input.proposals) {
+        const wanted = relationKeyOf(keyFor(proposal));
+        const found = state.relations.find((row) => relationKeyOf(row) === wanted);
+        if (found && !seenIds.has(found.id)) {
+          seenIds.add(found.id);
+          relations.push({ ...found });
+        }
+      }
+      for (const row of state.relations) {
+        if (row.taskId === task.id && !seenIds.has(row.id)) {
+          seenIds.add(row.id);
+          relations.push({ ...row });
+        }
+      }
+      return { task: { ...task }, relations };
+    }
+    const relations: Relation[] = [];
+    let firstCreatedId = "";
+    for (const proposal of input.proposals) {
+      const key = keyFor(proposal);
+      if (this.relationDismissalForKey(this.state(), key) !== undefined) continue;
+      let outcome: SuggestRelationOutcome;
+      try {
+        outcome = await this.suggestRelation({
+          fromResourceId: task.contentId,
+          toResourceId: proposal.targetId,
+          relationType: proposal.relationType,
+          fromVersionId: key.fromVersionId,
+          toVersionId: key.toVersionId,
+          rationale: proposal.rationale,
+          citations: proposal.citations.map((citation) => ({ ...citation })),
+          origin: "agent",
+          taskId: task.id,
+        });
+      } catch (error) {
+        if (this.relationDismissalForKey(this.state(), key) !== undefined) continue;
+        throw error;
+      }
+      relations.push(outcome.relation);
+      if (outcome.created && firstCreatedId === "") firstCreatedId = outcome.relation.id;
+    }
+    const now = this.clock();
+    let completed: AgentTask | null = null;
+    await this.enqueue(async () => {
+      await this.requireStore().transact((draft) => {
+        const draftTask = this.findTaskRecord(draft, input.taskId);
+        if (draftTask.kind !== "discover_relations") {
+          throw CoreError.invalid(`agent task ${draftTask.id} is ${draftTask.kind}, not discover_relations`);
+        }
+        if (draftTask.state === "succeeded") {
+          completed = { ...draftTask };
+          return;
+        }
+        if (draftTask.state !== "running") {
+          throw CoreError.conflict(`agent task ${draftTask.id} is ${draftTask.state}, not running`);
+        }
+        draftTask.state = "succeeded";
+        draftTask.resultResourceId = firstCreatedId;
+        draftTask.completedAtMs = now;
+        draftTask.updatedAtMs = now;
+        draftTask.errorCode = "";
+        draftTask.errorMessage = "";
+        completed = { ...draftTask };
+      });
+    });
+    if (!completed) throw CoreError.store("completeRelationsTask transaction produced no task");
+    return { task: completed, relations };
   }
 
   async getTask(taskId: string): Promise<AgentTask> {

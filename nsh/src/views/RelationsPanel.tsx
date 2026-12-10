@@ -27,6 +27,8 @@ export type RelationsPanelProps = {
   evidence: () => string;
   onEvidence: (value: string) => void;
   onSuggest: () => void;
+  onFindConnections: () => void;
+  discovering: () => boolean;
   onPin: (relation: Relation) => void;
   onDismiss: (relation: Relation) => void;
   onActivate: (anchor: CitationAnchor) => void;
@@ -150,6 +152,19 @@ export function RelationsPanel(props: RelationsPanelProps) {
       <Text role="header" class="text-sm font-semibold text-foreground">
         Relations
       </Text>
+      <Button
+        variant="primary"
+        size="sm"
+        testID="find-connections-button"
+        accessibilityLabel="Find connections"
+        busy={props.discovering()}
+        disabled={props.busy() || props.discovering()}
+        onPress={props.onFindConnections}
+      >
+        <Text class="text-primary-foreground">
+          {props.discovering() ? "Finding connections…" : "Find connections"}
+        </Text>
+      </Button>
       <If when={props.loading()}>
         <Text class="text-sm text-muted-foreground">Loading relations…</Text>
       </If>
