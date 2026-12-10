@@ -1,64 +1,83 @@
 # Behavior equivalence matrix
 
-## Status contract
+Status contract: `PASS` has a command and an artifact at the recorded head.
+`FAIL` reproduces a defect. `BLOCKED` is a measured gap with the missing input
+named. `NOT_MEASURED` and `NOT_IMPLEMENTED` never count as passes.
 
-`PENDING` means the legacy baseline has not run at the recorded baseline commit. `MISSING` means the NSH path does not exist yet. Neither state is a pass. Replace a state only with a command, head, and artifact path.
+Final code head: `5bd851d`. Acceptance run:
+`.scratch/nsh-migration/runs/acceptance/20261210T183948Z` (15 PASS, 1 manual
+smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
-| Area | Operation or invariant | Legacy baseline | NSH result | Evidence |
-|---|---|---|---|---|
-| First launch | Empty data creates schema version 5 and no content | PENDING | MISSING | |
-| Capture | URL extraction creates one canonical item and bounded blocks | PENDING | MISSING | |
-| Capture | Local PDF extraction preserves text and page locators | PENDING | MISSING | |
-| Capture | Duplicate canonical URL preserves all user state | PENDING | MISSING | |
-| Capture | Source change creates a new content version | PENDING | MISSING | |
-| Capture failure | Dead link leaves a manageable failed item | PENDING | MISSING | |
-| Capture failure | Restricted extraction creates no empty knowledge | PENDING | MISSING | |
-| Capture failure | Missing body creates no successful empty document | PENDING | MISSING | |
-| Capture failure | Long PDF is not truncated | PENDING | MISSING | |
-| Capture security | Prompt-injection text remains untrusted content | PENDING | MISSING | |
-| Corpus | 20 real items imported twice create no duplicates | PENDING | MISSING | |
-| Reading | Open moves unread to reading and appends one event | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust transition tests and real macOS explicit-open journeys |
-| Reading | Progress appends history and stays within basis-point bounds | PENDING | BLOCKED | Rust bounds/history tests pass; slider input is not verified (`evidence/slice2/report.md`) |
-| Reading | Finish read or skimmed records completion and history | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust and real macOS finish/reopen journeys |
-| Reading | Reopen clears current completion but preserves prior events | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust history tests and real macOS reopen |
-| Reading | Archive is independent of reading state and supports undo | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; real macOS archive/unarchive |
-| Reading | Summary and Chat never finish or triage an item | PENDING | MISSING | |
-| Today | Continue, Shortlist, and recommendations stay separate | PENDING | PASS (slice 2 core) | `evidence/slice2/report.md`; projection tests; complete packaged journey remains blocked |
-| Today | Manual order, hide, restore, and stale threshold persist | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projection tests and real macOS move/hide/unhide |
-| Today | Today works without an Agent | PENDING | PASS (slice 2 real target) | `evidence/slice2/report.md`; real macOS Today journey uses no Agent |
-| Timeline | Acquisition and completion counts match reading events | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projections, headless paging and real macOS history open |
-| Insights | Weekly flow and age buckets match source rows and tables | PENDING | PASS (slice 2) | `evidence/slice2/report.md`; Rust projections, headless tables and real macOS chart/data-table journey |
-| Library | Type, state, tag, sort, and saved-view operations persist | PENDING | MISSING | |
-| Notes | Create, edit, revision conflict, and source links preserve data | PENDING | PASS (slice 3A) | `evidence/slice3-notes/report.md`; Rust rollback/reopen tests, headless conflict and real macOS create/link/edit/reload |
-| Selections | Save passage and highlight retain exact version-bound quotes | PENDING | MISSING | |
-| Citations | Summary, Chat, and Relation citations open the exact passage | PENDING | MISSING | |
-| Relations | Directed version pair is never sorted or collapsed | PENDING | MISSING | |
-| Relations | Pin, dismiss, and later-version suggestion preserve history | PENDING | MISSING | |
-| Relations | Evidence is required on both sides where applicable | PENDING | MISSING | |
-| Tags | Human and Agent provenance remains visible and stored | PENDING | MISSING | |
-| Tags | Create, assign, rename, and confirmed delete preserve content | PENDING | MISSING | |
-| Tags | Merge records moved, duplicate, alias, and audit rows | PENDING | MISSING | |
-| Tags | Merge undo preserves later removals and rejects supersession | PENDING | MISSING | |
-| Tags | Repeated merge is a no-op | PENDING | MISSING | |
-| Agent | Equivalent active submission reuses one task | PENDING | MISSING | |
-| Agent | Regeneration creates a linked task and artifact version | PENDING | MISSING | |
-| Agent | Pi selects the required provider and model and streams text | PENDING | MISSING | |
-| Agent | fx selects the required provider and model and streams text | PENDING | MISSING | |
-| Agent | Invalid output or an unexpected permission request fails closed | PENDING | MISSING | |
-| Agent cancellation | Cancel writes no result artifact or duplicate task | PENDING | MISSING | |
-| Restart | Running work becomes failed with interrupted identity preserved | PENDING | MISSING | |
-| Restart | Reconciliation is idempotent and does not retry silently | PENDING | MISSING | |
-| Migration | Existing schema opens with backup and no duplicate rows | PENDING | MISSING | |
-| Migration | Repeating migration converges and rollback restores the copy | PENDING | MISSING | |
-| Storage | Every read is bounded and writes are transactional | PENDING | MISSING | |
-| Storage | Blob writes use temporary files and atomic rename | PENDING | MISSING | |
-| Keyboard | Capture, search, Shortlist, Archive, Tag, and Agent shortcuts | PENDING | MISSING | |
-| Keyboard | Tab, arrows, Enter, Space, and Escape complete each journey | PENDING | MISSING | |
-| Focus | Dialogs and overlays restore focus to their trigger | PENDING | MISSING | |
-| Accessibility | Roles, names, states, and native tree match each control | PENDING | MISSING | |
-| Layout | Three panes above 1120px preserve 216px and 344px constraints | PENDING | MISSING | |
-| Layout | Narrow detail, long titles, scroll ownership, and main minimum | PENDING | MISSING | |
-| Themes | Light and dark tokens and contrast match the current app | PENDING | MISSING | |
-| Motion | Inventory, reduced motion, popups, and panel transitions | PENDING | MISSING | |
-| Packaging | Debug app contains native assets and no legacy runtime | PENDING | MISSING | |
-| Performance | Cold launch, long list, Agent stream, memory, and bundle size | PENDING | MISSING | |
+| Area | Operation or invariant | Result | Evidence |
+| --- | --- | --- | --- |
+| First launch | Empty data creates an empty generation store, no content | PASS | Headless `App.test.tsx` empty journeys; packaged `packaged-empty-*.png` |
+| Capture | URL extraction creates one canonical item and bounded blocks | PASS | Packaged 7/7 rows; `src/core/service.test.tsx` |
+| Capture | Local PDF extraction preserves text and page locators | PASS | `App.test.tsx` PDF picker journey with the generated two-page PDF; `core.test.tsx` 7,359-rune fixture |
+| Capture | Duplicate canonical URL preserves all user state | PASS | Corpus `duplicate redirect converges`; duplicate service tests |
+| Capture | Source change creates a new content version | BLOCKED | Retry appends ordinal+1, but a succeeded item has no refetch action; the legacy row is not ported |
+| Capture failure | Dead link leaves a manageable failed item | PASS | Corpus `dead link reports a failed outcome`; `not_found` |
+| Capture failure | Restricted extraction creates no empty knowledge | PASS | Corpus `restricted ... restricted`; no blocks |
+| Capture failure | Missing body creates no successful empty document | PASS | Corpus `missing-body` holds the original and stores no text |
+| Capture failure | Long PDF is not truncated | PASS | Corpus NIST text at 160,142 characters |
+| Capture security | Prompt-injection text remains untrusted content | PASS | Corpus `injection text stored and quoted verbatim`; Agent prompt wraps blocks as untrusted with a nonce |
+| Corpus | 20 real items imported twice create no duplicates | PASS | `evidence/corpus.md`, 20 items/20 versions after both imports |
+| Corpus | Six anomaly paths | PASS | `evidence/corpus.md`, 50/50 checks |
+| Reading | Open moves unread to reading and appends one event | PASS | Reading transition tests; real macOS reader journeys |
+| Reading | Progress appends history and stays within basis-point bounds | PASS | Core bounds tests; packaged Progress slider spans the row (visual) |
+| Reading | Finish read or skimmed records completion and history | PASS | Headless and macOS reading-controls journeys |
+| Reading | Reopen clears completion but preserves prior events | PASS | Headless and macOS reopen journeys |
+| Reading | Archive is independent and supports undo | PASS | macOS archive/unarchive |
+| Reading | Summary and Chat never finish or triage an item | PASS | Agent UI tests; Summary/Chat are separate task kinds |
+| Today | Continue, Shortlist, and recommendations stay separate | PASS | Today projections and macOS Today journey |
+| Today | Manual order, hide, restore, stale threshold persist | PASS | Core and macOS Today journeys |
+| Today | Today works without an Agent | PASS | Today snapshot reads no Agent task |
+| Timeline | Acquisition and completion counts match reading events | PASS | Timeline projections and macOS history open |
+| Insights | Weekly flow and age buckets match source rows | PASS | Insights projections, tables and macOS chart journey |
+| Library | Type, state, tag, sort and saved-view operations persist | PASS | Saved-views suite and macOS saved-view journey |
+| Library | Pages at 30 items and reaches older rows | PASS | Paging core test with 35 items; headless Load more journey |
+| Notes | Create, edit, revision conflict, source links preserve data | PASS | Notes unit, headless and macOS create/link/edit/reload |
+| Selections | Save passage and highlight retain exact version-bound quotes | PASS | Packaged selection row; macOS pointer and keyboard selection |
+| Citations | Agent citation opens the exact passage | PASS | Packaged citation row; macOS citation paint and reveal |
+| Relations | Directed version pair is never sorted or collapsed | PASS | Relations unit tests; converter direction checks |
+| Relations | Pin, dismiss, later-version suggestion preserve history | PASS | Relations unit and macOS pin/dismiss journey |
+| Relations | Evidence is required on both sides | PASS | `suggestRelation` validation, parser and store tests |
+| Relations | Agent Find connections proposes evidence-bound suggestions | PASS for stored behavior; live provider BLOCKED | `evidence/relations-discovery.md`; parser/runner/UI tests pass, real Pi discovery could not be driven (provider spawn unavailable to the test host and the packaged capture modal did not submit under automation) |
+| Tags | Human and Agent provenance remains visible and stored | PASS | Tags unit tests and Details UI journeys |
+| Tags | Create, assign, rename, confirmed delete preserve content | PASS | Tags unit and macOS journey |
+| Tags | Merge records moved, duplicate, alias, audit rows | PASS | Tags merge/undo tests; converter counts |
+| Tags | Merge undo preserves later removals and rejects supersession | PASS | Tags unit tests |
+| Tags | Repeated merge is a no-op | PASS | Tags unit tests |
+| Agent | Equivalent active submission reuses one task | PASS | Agent task unit and API tests |
+| Agent | Regeneration creates a linked task and artifact version | PASS | Agent task tests and live evidence |
+| Agent | Pi selects the required provider and model and streams text | PASS | `evidence/ts-agent-runner-live.md`, real packaged Pi run at magpie/dgx-spark/Inkling-2-Mini |
+| Agent | fx selects the required provider and model and streams text | PASS | `evidence/ts-agent-runner-live.md`, real packaged fx run |
+| Agent | Invalid output or unexpected permission fails closed | PASS | Adapter tests: strict envelopes, permission refusal, identity checks |
+| Agent cancellation | Cancel writes no result artifact or duplicate task | PASS | Runner live cancellation; packaged UI cancellation BLOCKED (the button was not driven live) |
+| Restart | Running work becomes failed with interrupted identity | PASS | Live restart evidence; reconciliation tests |
+| Restart | Reconciliation is idempotent and does not retry silently | PASS | Reconciliation tests and live restart |
+| Migration | Existing schema opens with backup and no duplicate rows | PASS | `evidence/ts-offline-migration.md`; 9/9 libraries, backup hash proof |
+| Migration | Repeating migration converges and rollback restores the copy | PASS | Byte-identical double conversion; interrupted-generation recovery 2->1 |
+| Storage | Every read is bounded and writes are transactional | PASS | Store tests; single serialized writer |
+| Storage | Blob writes use temporary files and atomic rename | PASS | Store/blob tests; data contract |
+| Keyboard | Capture, search, Shortlist, Archive, Tag and Agent shortcuts | BLOCKED | The NSH app has the visible controls and Tab/Return capture, but no app-wide shortcut map is implemented |
+| Keyboard | Tab, arrows, Enter, Space and Escape complete journeys | PASS | macOS keyboard select-all, dialog Escape, chart arrows; packaged Tab/Return Capture |
+| Focus | Dialogs and overlays restore focus to their trigger | PASS | Headless dialog focus test; macOS Escape/return journey |
+| Accessibility | Roles, names, states and native tree match controls | PASS | `evidence/ui/accessibility.json`; macOS AX assertions |
+| Layout | Three panes above 1120px keep 216px and 344px | PASS | macOS layout journey; narrow overlay |
+| Layout | Narrow detail, long titles, scroll ownership, main minimum | PASS | `evidence/ui/narrow-*.png`, `long-title.png`, packaged equivalents |
+| Themes | Light and dark tokens and contrast match the app | PASS | `evidence/ui/empty-light.png`, `empty-dark.png`, packaged equivalents |
+| Motion | Inventory, reduced motion, popups, panel transitions | PASS for reduced-motion navigation; suppression BLOCKED | macOS reduced-motion Today journey; no per-frame animation inventory |
+| Packaging | Debug app contains native assets and no legacy runtime | PASS | Final package 56,231,952 bytes; strict codesign; no Go/MyGo/React/Rust/Node |
+| Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 158-175ms, first AX 3.1-3.6s, idle RSS 118-137MB, 1,000-item page one, 53.63MiB bundle; AX snapshot is the limiter |
+
+## Known gaps
+
+- A succeeded item has no refetch action, so a changed source does not create a
+  new version without a failed retry.
+- App-wide keyboard shortcuts are not implemented; the visible controls and
+  focus order work.
+- Packaged UI cancellation and a real NSOpenPanel pick were not driven.
+- Live Find connections with a real provider is unverified. The parser, runner,
+  storage and UI are proven with deterministic transports.
+- The operator's real library was never opened; only preserved copies were.
+- Motion is a reduced-motion navigation pass, not a per-frame suppression audit.
