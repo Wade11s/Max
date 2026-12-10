@@ -93,5 +93,8 @@
 - [x] 91 Independent saved-views/Agent reviewer c5e83d - read-only review and correction rounds (done 2026-12-10T16:47:08Z: Reviewer returned final PASS with 34/34 file coverage after all blocking findings were fixed. Tab removed.)
 - [x] 92 Current pure TypeScript JSON packaged driver - rebuild, strict codesign and seven real packaged journeys (done 2026-12-10T16:47:08Z: Current package passed strict codesign and JSON-mode packaged verification 7/7 at runs/ts-packaged/ts-agent-final-4. Initial no-headed BLOCKED run retained as evidence.)
 - [x] 93 Autopilot resume: rerunnable per-file NSH test harness and green baseline at current head (done 2026-12-10T17:21:06Z: tools/verify/run_nsh_tests.sh runs every file with its own scratch HOME/data dir, fixture server and measured PDF fixture; macOS files seed through the real service. Headless 21/21 files and macOS 3/3 files pass at 8e8c6c7.)
-- [ ] 94 Autopilot UI finishing lane b35945: theme tokens, shell hierarchy, visual macOS journeys and accessibility evidence
+- [x] 94 Autopilot UI finishing lane b35945: theme tokens, shell hierarchy, visual macOS journeys and accessibility evidence (done 2026-12-10T18:03:02Z: UI lane 80fbfdc merged at 1dff6ee: legacy semantic tokens, shell hierarchy, focus ring, slider width, and four-file macOS suite with 10 screenshots plus accessibility JSON.)
 - [ ] 95 Autopilot final acceptance: nsh check/build/test, headless and macOS suites, packaged 7 rows, corpus twice, real Pi/fx, visuals and performance at final head
+- [ ] 96 Agent relation discovery: Find connections task, strict relation envelope, evidence ranges, suggested relations in Details, deterministic and live evidence
+- [ ] 97 Packaged visual, keyboard and reduced-motion evidence at the final head plus performance report
+- [ ] 98 One-wave legacy deletion after acceptance: Go, MyGo, React WebView, Rust comparison source and Node tooling removed from the runtime

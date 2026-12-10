@@ -43,6 +43,21 @@
       },
       {
         "role": "button",
+        "name": "Add PDF",
+        "label": "Add PDF",
+        "disabled": false,
+        "selected": false,
+        "expanded": null,
+        "checked": null,
+        "pressed": null,
+        "busy": false,
+        "level": null,
+        "description": null,
+        "value": null,
+        "children": []
+      },
+      {
+        "role": "button",
         "name": "Today",
         "label": "Today",
         "disabled": false,
