@@ -598,6 +598,21 @@
       },
       {
         "role": "button",
+        "name": "Find connections",
+        "label": "Find connections",
+        "disabled": false,
+        "selected": false,
+        "expanded": null,
+        "checked": null,
+        "pressed": null,
+        "busy": false,
+        "level": null,
+        "description": null,
+        "value": null,
+        "children": []
+      },
+      {
+        "role": "button",
         "name": "Relation type: related",
         "label": "Relation type: related",
         "disabled": false,

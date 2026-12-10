@@ -99,6 +99,8 @@ else
     run_step "packaged evidence" "packaged-evidence.log" python3 tools/verify/nsh_slice1.py evidence --run-dir "$RUN_DIR" || true
     run_step "packaged cleanup" "packaged-cleanup.log" python3 tools/verify/nsh_slice1.py cleanup --run-dir "$RUN_DIR" || true
   fi
+  run_step "packaged visual states" "packaged-visual.log" \
+    python3 tools/verify/packaged_visual.py --app "$APP" || true
   if [ "$SKIP_PERF" -eq 0 ]; then
     run_step "packaged performance" "perf.log" python3 tools/verify/perf_packaged.py \
       --app "$APP" --samples 3 --out "$RUN/perf.json" || true
