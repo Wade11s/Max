@@ -2,7 +2,12 @@
 // answer, unknown fields fail closed, and citation coordinates come from
 // locating the copied quote in a supplied block.
 
-import { isTaskKind, type TaskKind } from "../core/types";
+import {
+  isRelationType,
+  isTaskKind,
+  type RelationType,
+  type TaskKind,
+} from "../core/types";
 import { agentError } from "./types";
 
 export const ENVELOPE_OPEN = "<final_json>";
@@ -14,6 +19,8 @@ export const MAX_QUOTE_RUNES = 1000;
 export const MAX_CLAIMS = 8;
 export const MAX_CLAIM_QUOTES = 4;
 export const MAX_REPLY_QUOTES = 6;
+export const MAX_RELATION_QUOTES_PER_SIDE = 3;
+export const MAX_RELATION_OUTPUT_PROPOSALS = 5;
 
 export type AgentSourceBlock = {
   id: string;
@@ -37,11 +44,25 @@ export type OutputClaim = {
   citations: AgentCitationAnchor[];
 };
 
+export type OutputRelationProposal = {
+  target: string;
+  type: RelationType;
+  rationale: string;
+  fromCitations: AgentCitationAnchor[];
+  toCitations: AgentCitationAnchor[];
+};
+
+export type RelationCandidateBlocks = {
+  contentId: string;
+  blocks: readonly AgentSourceBlock[];
+};
+
 export type ParsedAgentResult = {
   kind: TaskKind;
   claims: OutputClaim[];
   message: string;
   diagnostics: number;
+  relations: OutputRelationProposal[];
 };
 
 type EnvelopeClaim = { text: string; quotes: string[] };
@@ -65,6 +86,14 @@ const ENVELOPE_KEYS = new Set([
 ]);
 
 const CLAIM_KEYS = new Set(["text", "quotes"]);
+
+const RELATION_KEYS = new Set([
+  "target",
+  "type",
+  "rationale",
+  "from_quotes",
+  "to_quotes",
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -309,14 +338,125 @@ function wrap(message: string, cause: unknown): never {
   throw agentError("invalid_output", `${message}: ${text}`);
 }
 
+function resolveSideQuotes(
+  blocks: readonly AgentSourceBlock[],
+  quotes: readonly string[],
+  label: string,
+): AgentCitationAnchor[] {
+  if (quotes.length === 0 || quotes.length > MAX_RELATION_QUOTES_PER_SIDE) {
+    invalidOutput(
+      `${label} needs 1 to ${MAX_RELATION_QUOTES_PER_SIDE} quotes`,
+    );
+  }
+  const trimmed = quotes.map((quote) => quote.trim());
+  if (new Set(trimmed).size !== trimmed.length) {
+    invalidOutput(`${label} repeats a quote`);
+  }
+  let citations: AgentCitationAnchor[];
+  try {
+    citations = resolveQuotes(blocks, quotes);
+  } catch (error) {
+    wrap(label, error);
+  }
+  if (citations.length !== quotes.length) {
+    invalidOutput(`${label} quotes must each resolve exactly once`);
+  }
+  return citations;
+}
+
+// Strict relation-only envelope: {"relations":[...]}. Recommendations and
+// tag operations belong to other units and reject this answer.
+export function parseRelationResult(
+  language: string,
+  text: string,
+  blocks: readonly AgentSourceBlock[],
+  candidates: readonly RelationCandidateBlocks[],
+): { relations: OutputRelationProposal[]; diagnostics: number } {
+  const { body, diagnostics } = extractEnvelope(text);
+  const envelope = parseEnvelope(body);
+  if (
+    envelope.claims.length !== 0 ||
+    envelope.message !== "" ||
+    envelope.quotes.length !== 0
+  ) {
+    invalidOutput("a relation answer may only contain relations");
+  }
+  if (
+    envelope.recommendations.length !== 0 ||
+    envelope.tagOperations.length !== 0
+  ) {
+    invalidOutput("a relation answer may only contain relations");
+  }
+  if (candidates.length === 0) {
+    invalidOutput("the relation context has no candidates");
+  }
+  if (envelope.relations.length > MAX_RELATION_OUTPUT_PROPOSALS) {
+    invalidOutput(`at most ${MAX_RELATION_OUTPUT_PROPOSALS} relations are allowed`);
+  }
+  const byTarget = new Map<string, RelationCandidateBlocks>();
+  for (const candidate of candidates) byTarget.set(candidate.contentId, candidate);
+  const relations: OutputRelationProposal[] = [];
+  const seen = new Set<string>();
+  envelope.relations.forEach((raw, index) => {
+    const label = `relation ${index + 1}`;
+    const record = raw as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      if (!RELATION_KEYS.has(key)) invalidOutput(`${label} has an unknown field`);
+    }
+    const target = typeof record.target === "string" ? record.target.trim() : "";
+    const candidate = byTarget.get(target);
+    if (candidate === undefined) {
+      invalidOutput(`${label} names a target that is not in the context pack`);
+    }
+    const type = record.type;
+    if (typeof type !== "string" || !isRelationType(type)) {
+      invalidOutput(`${label} has an invalid type`);
+    }
+    const seenKey = `${target}\0${type}`;
+    if (seen.has(seenKey)) {
+      invalidOutput(`${label} repeats a target and type`);
+    }
+    seen.add(seenKey);
+    let rationale: string;
+    try {
+      rationale = answerText(readString(record.rationale), MAX_CLAIM_RUNES, language);
+    } catch (error) {
+      wrap(`${label} rationale`, error);
+    }
+    const fromCitations = resolveSideQuotes(
+      blocks,
+      readStringArray(record.from_quotes),
+      `${label} item evidence`,
+    );
+    const toCitations = resolveSideQuotes(
+      candidate.blocks,
+      readStringArray(record.to_quotes),
+      `${label} target evidence`,
+    );
+    relations.push({ target, type, rationale, fromCitations, toCitations });
+  });
+  return { relations, diagnostics };
+}
+
 export function parseResult(
   kind: TaskKind,
   language: string,
   text: string,
   blocks: readonly AgentSourceBlock[],
+  candidates: readonly RelationCandidateBlocks[] = [],
 ): ParsedAgentResult {
   if (!isTaskKind(kind)) {
     throw agentError("invalid_output", `task kind "${kind}" has no output contract`);
+  }
+  if (kind === "discover_relations") {
+    const parsed = parseRelationResult(language, text, blocks, candidates);
+    return {
+      kind,
+      claims: [],
+      message: "",
+      diagnostics: parsed.diagnostics,
+      relations: parsed.relations,
+    };
   }
   const { body, diagnostics } = extractEnvelope(text);
   const envelope = parseEnvelope(body);
@@ -357,7 +497,7 @@ export function parseResult(
       }
       claims.push({ text: claimText, citations });
     });
-    return { kind, claims, message: "", diagnostics };
+    return { kind, claims, message: "", diagnostics, relations: [] };
   }
   if (kind === "chat") {
     if (envelope.claims.length !== 0) {
@@ -383,6 +523,7 @@ export function parseResult(
       claims: citations.length > 0 ? [{ text: message, citations }] : [],
       message,
       diagnostics,
+      relations: [],
     };
   }
   invalidOutput("a relation answer needs its own parser");

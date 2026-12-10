@@ -665,7 +665,222 @@ test("reconciliation removes interrupted fx attempt directories", async () => {
   expect(await exists(attempt)).toBe(false);
 });
 
-test("the runner rejects unknown agents and relation tasks before writing", async () => {
+const ITEM_2 = "ci_runneritem0000000002";
+const VERSION_2 = "cv_runnerver00000000002";
+const BLOCK_C_ID = "tb_runnerblock000000003";
+const TEXT_C = "Neighbor text discusses gamma delta and harbor ferries in depth.";
+
+async function seedSecond(root: string): Promise<void> {
+  const store = new GenerationStore(root);
+  await store.open();
+  const blob = await store.putBlob(new TextEncoder().encode(TEXT_C), "text/plain");
+  const size = new TextEncoder().encode(TEXT_C).length;
+  const item: ContentItem = {
+    id: ITEM_2,
+    title: "Seeded neighbor item",
+    author: "",
+    source: "https://example.com/neighbor",
+    canonicalUrl: "https://example.com/neighbor",
+    contentType: "blog",
+    currentVersionId: VERSION_2,
+    readingState: "unread",
+    completionKind: "",
+    progressBps: 0,
+    acquiredAtMs: 1_700_000_000_000,
+    updatedAtMs: 1_700_000_000_000,
+    lastOpenedAtMs: null,
+    completedAtMs: null,
+    archivedAtMs: null,
+    shortlistedAtMs: null,
+    triagedAtMs: null,
+    plannedForMs: null,
+  };
+  const version: ContentVersion = {
+    id: VERSION_2,
+    contentId: ITEM_2,
+    ordinal: 1,
+    state: "succeeded",
+    originalHash: blob.hash,
+    originalSize: size,
+    originalMediaType: "text/plain",
+    normalizedHash: blob.hash,
+    normalizedSize: size,
+    normalizedMediaType: "text/plain",
+    parser: "seed",
+    sanitizer: "seed",
+    retrieval: "seed",
+    aliases: [],
+    createdAtMs: 1_700_000_000_000,
+    finalizedAtMs: 1_700_000_000_000,
+  };
+  const block: TextBlockRecord = {
+    id: BLOCK_C_ID,
+    versionId: VERSION_2,
+    contentId: ITEM_2,
+    ordinal: 0,
+    kind: "paragraph",
+    startRune: 0,
+    endRune: runeCount(TEXT_C),
+    page: 2,
+    anchor: "seed-runner-neighbor-block",
+  };
+  await store.transact((draft) => {
+    draft.items.push(item);
+    draft.versions.push(version);
+    draft.blocks.push(block);
+  });
+}
+
+function blockC(): AgentSourceBlock {
+  return { id: BLOCK_C_ID, versionId: VERSION_2, startRune: 0, page: 2, text: TEXT_C };
+}
+
+function relationRequest(overrides: Partial<AgentRunRequest> = {}): AgentRunRequest {
+  return {
+    kind: "discover_relations",
+    agentId: "pi",
+    provider: PROVIDER,
+    modelId: MODEL,
+    language: "en",
+    idempotencyKey: "relations:runner-1",
+    contentId: ITEM,
+    context: context({
+      candidates: [
+        {
+          contentId: ITEM_2,
+          versionId: VERSION_2,
+          title: "Seeded neighbor item",
+          source: "https://example.com/neighbor",
+          blocks: [blockC()],
+        },
+      ],
+    }),
+    ...overrides,
+  };
+}
+
+async function openSeededPair(label: string): Promise<ReaderService> {
+  const root = isolatedTestRoot(label);
+  await seed(root);
+  await seedSecond(root);
+  let now = 1_700_000_000_000;
+  const service = new ReaderService({
+    nowMs: () => {
+      now += 1000;
+      return now;
+    },
+  });
+  await service.open(root);
+  return service;
+}
+
+function relationEnvelope(): string {
+  return '<final_json>{"relations":[{"target":"' + ITEM_2 + '","type":"extends","rationale":"Both mention gamma delta.","from_quotes":["gamma delta"],"to_quotes":["harbor ferries"]}]}</final_json>';
+}
+test("a relation run stores a suggested agent relation with both-side citations", async () => {
+  const service = await openSeededPair("runner-relations");
+  const text = relationEnvelope();
+  const script = harness(async (input, options) => {
+    emitText(options, text);
+    return runResult(text);
+  });
+  const runner = makeRunner(service, script.adapter);
+
+  const outcome = await runner.run(relationRequest());
+  expect(outcome.created).toBe(true);
+  expect(outcome.ran).toBe(true);
+  expect(outcome.task.state).toBe("succeeded");
+  expect(script.inputs[0].prompt).toContain('id="' + ITEM_2 + '"');
+  expect(script.inputs[0].prompt).not.toContain("tag_operations");
+  expect(outcome.relations).toHaveLength(1);
+  expect(outcome.relations?.[0]).toMatchObject({
+    fromResourceId: ITEM,
+    toResourceId: ITEM_2,
+    relationType: "extends",
+    status: "suggested",
+    origin: "agent",
+    taskId: outcome.task.id,
+    fromVersionId: VERSION,
+    toVersionId: VERSION_2,
+    rationale: "Both mention gamma delta.",
+  });
+
+  const stored = await service.listRelations({ resourceId: ITEM });
+  expect(stored).toHaveLength(1);
+  const citations = await service.listRelationCitations({
+    relationId: stored[0].id,
+  });
+  expect(citations.map((row) => [row.side, row.quote])).toEqual([
+    ["from", "gamma delta"],
+    ["to", "harbor ferries"],
+  ]);
+  expect(citations[0]).toMatchObject({
+    side: "from",
+    versionId: VERSION,
+    blockId: BLOCK_A_ID,
+    startRune: runeIndexOf(TEXT_A, "gamma delta"),
+    endRune: runeIndexOf(TEXT_A, "gamma delta") + runeCount("gamma delta"),
+    page: 1,
+  });
+  expect(citations[1]).toMatchObject({
+    side: "to",
+    versionId: VERSION_2,
+    blockId: BLOCK_C_ID,
+    startRune: runeIndexOf(TEXT_C, "harbor ferries"),
+    endRune: runeIndexOf(TEXT_C, "harbor ferries") + runeCount("harbor ferries"),
+    page: 2,
+  });
+});
+
+test("invalid relation answers fail the task with invalid_output and write no relation", async () => {
+  const cases: string[] = [
+    relationEnvelope().replace(ITEM_2, "ci_missing00000000001"),
+    relationEnvelope().replace("harbor ferries", "invisible ferries"),
+    relationEnvelope().replace(
+      "}]}</final_json>",
+      '"}],"recommendations":[{"target":"' + ITEM_2 + '","reason":"Read it."}]}</final_json>',
+    ),
+    "Relations are being discovered.",
+  ];
+  for (const [index, text] of cases.entries()) {
+    const service = await openSeededPair("runner-relations-invalid-" + index);
+    const script = harness(async (input, options) => {
+      emitText(options, text);
+      return runResult(text);
+    });
+    const runner = makeRunner(service, script.adapter);
+    const outcome = await runner.run(
+      relationRequest({ idempotencyKey: "relations:runner-invalid-" + index }),
+    );
+    expect(outcome.task.state).toBe("failed");
+    expect(outcome.task.errorCode).toBe("invalid_output");
+    expect(outcome.relations).toBeUndefined();
+    expect(await service.listRelations({ resourceId: ITEM })).toHaveLength(0);
+  }
+});
+
+test("cancelling a relation attempt writes no relation", async () => {
+  const service = await openSeededPair("runner-relations-cancel");
+  const text = relationEnvelope();
+  const started = deferred<string>();
+  const script = harness(async (input, options) => {
+    emitText(options, text);
+    started.resolve(input.taskId);
+    await waitForAbort(options.signal);
+    throw cancelledError();
+  });
+  const runner = makeRunner(service, script.adapter);
+
+  const running = runner.run(relationRequest());
+  const taskId = await started.promise;
+  const cancelled = await runner.cancel(taskId);
+  expect(cancelled.state).toBe("cancelled");
+  const outcome = await running;
+  expect(outcome.task.state).toBe("cancelled");
+  expect(outcome.relations).toBeUndefined();
+  expect(await service.listRelations({ resourceId: ITEM })).toHaveLength(0);
+});
+test("the runner rejects unknown agents and languages before writing", async () => {
   const service = await openSeeded("runner-invalid");
   const script = harness(async (input, options) => {
     emitText(options, `<final_json>{"claims":[{"text":"One.","quotes":["gamma delta"]}]}</final_json>`);
@@ -675,9 +890,6 @@ test("the runner rejects unknown agents and relation tasks before writing", asyn
 
   await expect(
     runner.run({ ...summarizeRequest(), agentId: "go" as AgentRunRequest["agentId"] }),
-  ).rejects.toMatchObject({ code: "invalid" });
-  await expect(
-    runner.run(summarizeRequest({ kind: "discover_relations" as AgentRunRequest["kind"] })),
   ).rejects.toMatchObject({ code: "invalid" });
   await expect(
     runner.run(summarizeRequest({ language: "fr" as AgentRunRequest["language"] })),

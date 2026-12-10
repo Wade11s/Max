@@ -474,3 +474,117 @@ test(
   },
   60000,
 );
+
+test(
+  "completed discovery task suggestion appears with exact citation activation and no duplicate on replay",
+  async () => {
+    const { seed, main, second } = await seedPair("relations-discovery-journey");
+    const mainBlock = main.snapshot.blocks.find((block) =>
+      block.text.includes(CITATION_QUOTE),
+    );
+    const secondBlock = second.snapshot.blocks.find((block) =>
+      block.text.includes(CAPTURED_TEXT),
+    );
+    expect(mainBlock).toBeTruthy();
+    expect(secondBlock).toBeTruthy();
+    if (!mainBlock || !secondBlock) throw new Error("seed blocks missing");
+
+    const rangeOf = (block: Snapshot["blocks"][number], quote: string) => {
+      const startRune = block.startRune + runeIndexOf(block.text, quote);
+      return { startRune, endRune: startRune + runes(quote).length };
+    };
+
+    const submitted = await seed.service.submitTask({
+      kind: "discover_relations",
+      agentId: "pi",
+      provider: "magpie",
+      modelId: "test-model",
+      language: "en",
+      idempotencyKey: "relations:app-journey-1",
+      contentId: main.itemId,
+    });
+    await seed.service.startTask({ taskId: submitted.task.id });
+    const proposals = [
+      {
+        targetId: second.itemId,
+        relationType: "related" as const,
+        rationale: "Agent found a connection",
+        fromVersionId: main.snapshot.versionId,
+        toVersionId: second.snapshot.versionId,
+        citations: [
+          {
+            side: "from" as const,
+            versionId: main.snapshot.versionId,
+            blockId: mainBlock.id,
+            quote: CITATION_QUOTE,
+            ...rangeOf(mainBlock, CITATION_QUOTE),
+            page: mainBlock.page,
+          },
+          {
+            side: "to" as const,
+            versionId: second.snapshot.versionId,
+            blockId: secondBlock.id,
+            quote: CAPTURED_TEXT,
+            ...rangeOf(secondBlock, CAPTURED_TEXT),
+            page: secondBlock.page,
+          },
+        ],
+      },
+    ];
+    const completed = await seed.service.completeRelationsTask({
+      taskId: submitted.task.id,
+      proposals,
+    });
+    expect(completed.task.state).toBe("succeeded");
+    expect(completed.relations).toHaveLength(1);
+    expect(completed.relations[0]).toMatchObject({
+      fromResourceId: main.itemId,
+      toResourceId: second.itemId,
+      relationType: "related",
+      status: "suggested",
+      origin: "agent",
+      taskId: submitted.task.id,
+    });
+
+    const replayed = await seed.service.completeRelationsTask({
+      taskId: submitted.task.id,
+      proposals,
+    });
+    expect(replayed.relations.map((row) => row.id)).toEqual([
+      completed.relations[0].id,
+    ]);
+    expect(
+      (await seed.service.listRelations({ resourceId: main.itemId })).length,
+    ).toBe(1);
+
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    await app.waitFor("id:find-connections-button");
+    await waitForText(app, "Agent found a connection");
+    expect(hasText(app, "related \u00b7 suggested")).toBe(true);
+    expect(hasText(app, "\u2192 " + CAPTURED_TITLE)).toBe(true);
+    expect(textCount(app, "Agent found a connection")).toBe(1);
+
+    const citedSelector =
+      "id:reader-text-" + mainBlock.ordinal + " >> text:" + CITATION_QUOTE;
+    const neighbourSelector = "id:reader-text-" + mainBlock.ordinal + " >> text:OMEGA";
+    const inactive = app.spanStyle(citedSelector).backgroundColor ?? null;
+    const inactiveNeighbour =
+      app.spanStyle(neighbourSelector).backgroundColor ?? null;
+
+    await app.press("label:Show relation citation: " + CITATION_QUOTE);
+    await waitForPrefix(app, "Showing citation: " + CITATION_QUOTE);
+    const active = app.spanStyle(citedSelector).backgroundColor ?? null;
+    expect(active).toBeTruthy();
+    expect(active).not.toBe(inactive);
+    expect(app.spanStyle(neighbourSelector).backgroundColor ?? null).toBe(
+      inactiveNeighbour,
+    );
+
+    const stored = await freshService(seed);
+    const listed = await stored.listRelations({ resourceId: main.itemId });
+    expect(listed).toHaveLength(1);
+    expect(listed[0].id).toBe(completed.relations[0].id);
+  },
+  60000,
+);

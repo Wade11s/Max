@@ -116,6 +116,98 @@ function citation(quote: string): AgentCitationInputAnchor {
   };
 }
 
+const ITEM_B = "ci_agentitem000000000002";
+const VER_B = "cv_agentver00000000000002";
+const BLOCK_B = "tb_agentblock0000000002";
+const TEXT_B =
+  "Beta neighbor discusses harbor ferries and local reading in depth. " +
+  "Second sentence keeps the fixture long enough for the service checks today.";
+
+async function seedSecondItem(root: string): Promise<void> {
+  const store = new GenerationStore(root);
+  await store.open();
+  const blob = await store.putBlob(new TextEncoder().encode(TEXT_B), "text/plain");
+  const size = new TextEncoder().encode(TEXT_B).length;
+  const item: ContentItem = {
+    id: ITEM_B,
+    title: "Seeded neighbor item",
+    author: "",
+    source: "",
+    canonicalUrl: "https://example.com/agent-neighbor",
+    contentType: "blog",
+    currentVersionId: VER_B,
+    readingState: "unread",
+    completionKind: "",
+    progressBps: 0,
+    acquiredAtMs: 1_700_000_000_000,
+    updatedAtMs: 1_700_000_000_000,
+    lastOpenedAtMs: null,
+    completedAtMs: null,
+    archivedAtMs: null,
+    shortlistedAtMs: null,
+    triagedAtMs: null,
+    plannedForMs: null,
+  };
+  const version: ContentVersion = {
+    id: VER_B,
+    contentId: ITEM_B,
+    ordinal: 1,
+    state: "succeeded",
+    originalHash: blob.hash,
+    originalSize: size,
+    originalMediaType: "text/plain",
+    normalizedHash: blob.hash,
+    normalizedSize: size,
+    normalizedMediaType: "text/plain",
+    parser: "seed",
+    sanitizer: "seed",
+    retrieval: "seed",
+    aliases: [],
+    createdAtMs: 1_700_000_000_000,
+    finalizedAtMs: 1_700_000_000_000,
+  };
+  const block: TextBlockRecord = {
+    id: BLOCK_B,
+    versionId: VER_B,
+    contentId: ITEM_B,
+    ordinal: 0,
+    kind: "paragraph",
+    startRune: 0,
+    endRune: runeCount(TEXT_B),
+    page: 2,
+    anchor: "seed-agent-second-block",
+  };
+  await store.transact((draft) => {
+    draft.items.push(item);
+    draft.versions.push(version);
+    draft.blocks.push(block);
+  });
+}
+
+async function openSeededPair(
+  root: string,
+  nowRef: { now: number },
+): Promise<ReaderService> {
+  await seed(root);
+  await seedSecondItem(root);
+  const service = new ReaderService({ nowMs: () => nowRef.now });
+  await service.open(root);
+  return service;
+}
+
+function citationB(quote: string): AgentCitationInputAnchor {
+  const startRune = runeIndexOf(TEXT_B, quote);
+  if (startRune < 0) throw new Error(`seed text B lacks quote ${quote}`);
+  return {
+    versionId: VER_B,
+    blockId: BLOCK_B,
+    quote,
+    startRune,
+    endRune: startRune + runeCount(quote),
+    page: 2,
+  };
+}
+
 function submitInput(overrides: Partial<SubmitTaskInput> = {}): SubmitTaskInput {
   return {
     kind: "summarize",
@@ -128,6 +220,125 @@ function submitInput(overrides: Partial<SubmitTaskInput> = {}): SubmitTaskInput 
     ...overrides,
   };
 }
+
+test("relation completion stores agent suggestions, replays, and dedupes", async () => {
+  const root = isolatedTestRoot("agent-relations-complete");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const proposal = {
+    targetId: ITEM_B,
+    relationType: "extends" as const,
+    rationale: "Both discuss harbor ferries.",
+    fromVersionId: VER_A,
+    toVersionId: VER_B,
+    citations: [
+      { side: "from" as const, ...citation("gamma delta") },
+      { side: "to" as const, ...citationB("harbor ferries") },
+    ],
+  };
+
+  const summaryTask = await service.submitTask(
+    submitInput({ idempotencyKey: "summary:relations-kind-check" }),
+  );
+  await expect(
+    service.completeRelationsTask({
+      taskId: summaryTask.task.id,
+      proposals: [proposal],
+    }),
+  ).rejects.toMatchObject({ code: "invalid" });
+
+  const submitted = await service.submitTask(
+    submitInput({
+      kind: "discover_relations",
+      idempotencyKey: "relations:agent-1",
+    }),
+  );
+  tick(nowRef);
+  await service.startTask({ taskId: submitted.task.id });
+
+  await expect(
+    service.completeRelationsTask({
+      taskId: submitted.task.id,
+      proposals: [{ ...proposal, rationale: " " }],
+    }),
+  ).rejects.toMatchObject({ code: "invalid" });
+  expect(await service.listRelations({ resourceId: ITEM_A })).toHaveLength(0);
+  expect((await service.getTask(submitted.task.id)).state).toBe("running");
+
+  tick(nowRef);
+  const completedAt = nowRef.now;
+  const outcome = await service.completeRelationsTask({
+    taskId: submitted.task.id,
+    proposals: [proposal],
+  });
+  expect(outcome.task.state).toBe("succeeded");
+  expect(outcome.task.completedAtMs).toBe(completedAt);
+  expect(outcome.relations).toHaveLength(1);
+  expect(outcome.task.resultResourceId).toBe(outcome.relations[0].id);
+  expect(outcome.relations[0]).toMatchObject({
+    fromResourceId: ITEM_A,
+    toResourceId: ITEM_B,
+    relationType: "extends",
+    status: "suggested",
+    origin: "agent",
+    taskId: submitted.task.id,
+    fromVersionId: VER_A,
+    toVersionId: VER_B,
+    rationale: "Both discuss harbor ferries.",
+  });
+  const citations = await service.listRelationCitations({
+    relationId: outcome.relations[0].id,
+  });
+  expect(citations.map((row) => [row.side, row.quote])).toEqual([
+    ["from", "gamma delta"],
+    ["to", "harbor ferries"],
+  ]);
+  expect(citations[0]).toMatchObject({
+    side: "from",
+    ...citation("gamma delta"),
+  });
+  expect(citations[1]).toMatchObject({ side: "to", ...citationB("harbor ferries") });
+
+  const replay = await service.completeRelationsTask({
+    taskId: submitted.task.id,
+    proposals: [proposal],
+  });
+  expect(replay.task.state).toBe("succeeded");
+  expect(replay.relations.map((row) => row.id)).toEqual([outcome.relations[0].id]);
+  expect(await service.listRelations({ resourceId: ITEM_A })).toHaveLength(1);
+
+  const second = await service.submitTask(
+    submitInput({
+      kind: "discover_relations",
+      idempotencyKey: "relations:agent-2",
+    }),
+  );
+  await service.startTask({ taskId: second.task.id });
+  const duplicate = await service.completeRelationsTask({
+    taskId: second.task.id,
+    proposals: [proposal],
+  });
+  expect(duplicate.relations.map((row) => row.id)).toEqual([outcome.relations[0].id]);
+  expect(duplicate.relations[0].taskId).toBe(submitted.task.id);
+  expect(await service.listRelations({ resourceId: ITEM_A })).toHaveLength(1);
+
+  await service.dismissRelation({ relationId: outcome.relations[0].id });
+  const third = await service.submitTask(
+    submitInput({
+      kind: "discover_relations",
+      idempotencyKey: "relations:agent-3",
+    }),
+  );
+  await service.startTask({ taskId: third.task.id });
+  const afterDismissal = await service.completeRelationsTask({
+    taskId: third.task.id,
+    proposals: [proposal],
+  });
+  expect(afterDismissal.relations).toEqual([]);
+  const stored = await service.listRelations({ resourceId: ITEM_A });
+  expect(stored).toHaveLength(1);
+  expect(stored[0].status).toBe("dismissed");
+});
 
 test("submit reuses an equivalent active or succeeded task and conflicts on changed identity", async () => {
   const root = isolatedTestRoot("agent-submit");
