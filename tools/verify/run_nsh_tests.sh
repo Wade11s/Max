@@ -128,6 +128,12 @@ for FILE in $FILES; do
     set -e
   fi
 
+  if [ -f "$DATA_DIR/visual-accessibility.json" ]; then
+    mkdir -p "$ROOT/docs/pstack/nsh-migration/evidence/ui"
+    cp "$DATA_DIR/visual-accessibility.json" \
+      "$ROOT/docs/pstack/nsh-migration/evidence/ui/accessibility.json"
+  fi
+
   SUMMARY="$(grep -E '^(error|ok) [0-9]+ tests:' "$LOG/$SLUG.log" | tail -1 || true)"
   if [ "$CODE" -eq 0 ]; then
     PASS=$((PASS + 1))

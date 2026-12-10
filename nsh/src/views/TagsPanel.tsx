@@ -77,14 +77,14 @@ function TagRow(props: {
           <Text class="text-foreground">Merge into…</Text>
         </Button>
         <Button
-          variant="ghost"
+          variant="danger"
           size="sm"
           testID={`tag-delete-${props.index()}`}
           accessibilityLabel={`Delete tag: ${row().tag.name}`}
           disabled={props.busy()}
           onPress={() => props.onStartDelete(row().tag)}
         >
-          <Text class="text-foreground">Delete</Text>
+          <Text class="text-danger">Delete</Text>
         </Button>
         <Button
           variant="ghost"
@@ -127,7 +127,7 @@ export function TagsPanel(props: TagsPanelProps) {
       props.tags().find((tag) => tag.id === props.deleteTagId()) ?? null,
   );
   return (
-    <View testID="tags-panel" class="gap-2">
+    <View testID="tags-panel" class="gap-2 border-t border-border pt-3">
       <Text role="header" class="text-sm font-semibold text-foreground">
         Tags
       </Text>

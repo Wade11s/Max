@@ -51,8 +51,8 @@ function AnchorSection(props: {
   onActivate: (anchor: CitationAnchor) => void;
 }) {
   return (
-    <View class="gap-1">
-      <Text role="header" class="text-sm font-semibold text-foreground">
+    <View class="gap-2 border-t border-border pt-3">
+      <Text role="header" class="text-xs font-semibold text-muted-foreground">
         {props.title}
       </Text>
       <If
@@ -135,11 +135,18 @@ export function DetailPane(props: {
           </If>
         </View>
 
-        <If when={props.snapshot()}>
+        <If
+          when={props.snapshot()}
+          else={
+            <Text class="border-t border-border pt-3 text-sm text-muted-foreground">
+              Select an item to see its details.
+            </Text>
+          }
+        >
           {(snapshot) => (
             <View class="gap-4">
-              <View class="gap-1">
-                <Text class="text-base font-semibold text-foreground">
+              <View class="gap-1 border-t border-border pt-3">
+                <Text class="text-lg font-semibold leading-snug text-foreground">
                   {snapshot().item.title}
                 </Text>
                 <Text class="text-xs text-muted-foreground">
@@ -155,13 +162,19 @@ export function DetailPane(props: {
                   {`Reading: ${snapshot().item.readingState ?? "unread"}${snapshot().item.completionKind ? ` · ${snapshot().item.completionKind}` : ""} · ${Math.round((snapshot().item.progressBps ?? 0) / 100)}%`}
                 </Text>
                 <If when={(snapshot().item.archivedAtMs ?? null) !== null}>
-                  <Text class="text-xs text-muted-foreground">Archived</Text>
+                  <View class="self-start rounded-full border border-border px-2 py-0.5">
+                    <Text class="text-xs text-muted-foreground">Archived</Text>
+                  </View>
                 </If>
                 <If when={(snapshot().item.shortlistedAtMs ?? null) !== null}>
-                  <Text class="text-xs text-muted-foreground">Shortlisted</Text>
+                  <View class="self-start rounded-full border border-border px-2 py-0.5">
+                    <Text class="text-xs text-muted-foreground">Shortlisted</Text>
+                  </View>
                 </If>
                 <If when={(snapshot().item.plannedForMs ?? null) !== null}>
-                  <Text class="text-xs text-muted-foreground">Planned for today</Text>
+                  <View class="self-start rounded-full border border-border px-2 py-0.5">
+                    <Text class="text-xs text-muted-foreground">Planned for today</Text>
+                  </View>
                 </If>
               </View>
               <If when={snapshot().failureCode}>

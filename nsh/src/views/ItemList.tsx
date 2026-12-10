@@ -36,7 +36,7 @@ function ItemRow(props: {
       class="w-full flex-col items-start justify-center gap-0.5 px-3 py-2"
     >
       <Text
-        class={`text-sm ${selected() ? "font-medium text-secondary-foreground" : "text-foreground"}`}
+        class={`text-left text-sm leading-snug ${selected() ? "font-medium text-secondary-foreground" : "text-foreground"}`}
       >
         {props.item().title}
       </Text>

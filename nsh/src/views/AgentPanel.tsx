@@ -105,7 +105,7 @@ export function AgentPanel(props: AgentPanelProps) {
   const disabled = () => props.busy() || props.active() !== null || !props.readable();
   const latestTasks = () => props.tasks().slice(0, 3);
   return (
-    <View testID="agent-panel" class="gap-4">
+    <View testID="agent-panel" class="gap-4 border-t border-border pt-3">
       <View class="gap-2">
         <Text role="header" class="text-base font-semibold text-foreground">Agent</Text>
         <Text class="text-xs text-muted-foreground">{props.itemId() ? "Summary and Chat for this item" : "Open an item to use the Agent"}</Text>
