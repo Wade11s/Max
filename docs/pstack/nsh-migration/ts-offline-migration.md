@@ -97,7 +97,7 @@ Nothing unmapped disappears quietly. Each run lists tables in the report under `
 - Transient UI state: `tag_delete_proposals` has three rows across the preserved set: one unresolved pending prompt and two resolved rows whose `delete` action and timestamp survive in `tagAuditRows`. `tag_pins` is empty in every preserved copy; the new Tag list has no pin ordering.
 - `agent_task_inputs`: three rows, all in `agent-summary-chat-bl2-agent-pi`. Their questions duplicate a `chat_messages` user turn and the one selection lies inside the preserved block. They are not replayed because the app's Agent task history reads results, not past prompts. The prompt snapshot is not durable user state.
 
-The proof run leaves these 11 names in `migration-report.json` for every library; it never calls them converted.
+The proof run leaves these 10 unconverted names plus `schema_migrations` (validated only) in `migration-report.json` for every library; it never calls them converted.
 
 ## Verification
 

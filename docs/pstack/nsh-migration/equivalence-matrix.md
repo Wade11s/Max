@@ -4,8 +4,8 @@ Status contract: `PASS` has a command and an artifact at the recorded head.
 `FAIL` reproduces a defect. `BLOCKED` is a measured gap with the missing input
 named. `NOT_MEASURED` and `NOT_IMPLEMENTED` never count as passes.
 
-Final code head: `5bd851d`. Acceptance run:
-`.scratch/nsh-migration/runs/acceptance/20261210T183948Z` (15 PASS, 1 manual
+Final code head: `481152b`. Acceptance run:
+`.scratch/nsh-migration/runs/acceptance/20261210T193523Z` (15 PASS, 1 manual
 smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
 | Area | Operation or invariant | Result | Evidence |
@@ -57,6 +57,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Restart | Reconciliation is idempotent and does not retry silently | PASS | Reconciliation tests and live restart |
 | Migration | Existing schema opens with backup and no duplicate rows | PASS | `evidence/ts-offline-migration.md`; 9/9 libraries, backup hash proof |
 | Migration | Repeating migration converges and rollback restores the copy | PASS | Byte-identical double conversion; interrupted-generation recovery 2->1 |
+| Migration | Agent reading recommendations and their dismissals survive | PASS | `readingRecommendations[]` keeps all 3 rows including the dismissed one; validator and offline proof counts match |
 | Storage | Every read is bounded and writes are transactional | PASS | Store tests; single serialized writer |
 | Storage | Blob writes use temporary files and atomic rename | PASS | Store/blob tests; data contract |
 | Keyboard | Capture, search, Shortlist, Archive, Tag and Agent shortcuts | BLOCKED | The NSH app has the visible controls and Tab/Return capture, but no app-wide shortcut map is implemented |
