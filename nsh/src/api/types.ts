@@ -71,6 +71,7 @@ export type ReaderSnapshot = {
   passages: CitationAnchor[];
   agentCitations: CitationAnchor[];
   hasMoreBlocks: boolean;
+  totalBlocks: number;
 };
 
 export type SelectionInput = {
@@ -212,6 +213,14 @@ export type {
   RelationCitation,
   RelationStatus,
   RelationType,
+  SavedView,
+  ListItemsInput,
+  SaveSavedViewInput,
+  AgentSettings,
+  AgentTask,
+  Summary,
+  ChatMessage,
+  TaskKind,
   Tag,
   TagAssignment,
 } from "../core/types";

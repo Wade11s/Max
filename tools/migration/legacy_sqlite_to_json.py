@@ -47,6 +47,11 @@ COLUMNS = {
     "relations": ["relation_id", "from_resource_id", "to_resource_id", "relation_type", "from_version_id", "to_version_id", "rationale", "evidence", "origin", "status", "task_id", "created_at_ms", "updated_at_ms"],
     "relation_citations": ["relation_id", "side", "ordinal", "version_id", "block_id", "quote", "start_char", "end_char", "page"],
     "relation_dismissals": ["from_resource_id", "to_resource_id", "relation_type", "from_version_id", "to_version_id", "dismissed_at_ms"],
+    "agent_tasks": ["task_id", "kind", "state", "agent_id", "provider", "model", "language", "idempotency_key", "content_id", "parent_task_id", "result_resource_id", "attempts", "error_code", "error_message", "created_at_ms", "updated_at_ms", "started_at_ms", "first_result_ms", "runtime_provider", "runtime_model", "runtime_response_model"],
+    "chat_messages": ["message_id", "content_id", "task_id", "role", "text", "agent_id", "model_id", "language", "created_at_ms"],
+    "chat_citations": ["message_id", "ordinal", "version_id", "block_id", "quote", "start_char", "end_char", "page"],
+    "saved_views": ["view_id", "name", "content_type", "reading_state", "tag_id", "sort", "pinned_at_ms", "created_at_ms", "updated_at_ms"],
+    "settings": ["key", "value", "updated_at_ms"],
     "schema_migrations": ["version", "applied_at_ms"],
 }
 
@@ -56,19 +61,16 @@ CONVERTED_TABLES = {
     "today_overrides", "notes", "note_revisions", "note_links",
     "tags", "tag_aliases", "tag_assignments", "tag_merges", "tag_audit",
     "relations", "relation_dismissals", "relation_citations",
+    "agent_tasks", "chat_messages", "chat_citations",
+    "summaries", "summary_claims", "saved_views", "settings",
 }
-FOLDED_TABLES = {"summaries", "summary_claims"}
+FOLDED_TABLES = set()
 VALIDATED_ONLY_TABLES = {"schema_migrations"}
 
 UNCONVERTED_REASONS = {
-    "agent_task_inputs": "later Agent slice; no LibraryStateV1 collection yet",
-    "agent_tasks": "later Agent slice; no LibraryStateV1 collection yet",
-    "chat_citations": "later Agent slice; no LibraryStateV1 collection yet",
-    "chat_messages": "later Agent slice; no LibraryStateV1 collection yet",
-    "reading_recommendations": "later Agent/Today slice; no LibraryStateV1 collection yet",
+    "agent_task_inputs": "task input snapshots; not yet a LibraryStateV1 collection",
+    "reading_recommendations": "agent reading recommendations; not yet a LibraryStateV1 collection",
     "resources": "legacy resource-kind registry; owning records carry their IDs, no V1 collection yet",
-    "saved_views": "later saved-views slice; no LibraryStateV1 collection yet",
-    "settings": "later settings slice; no LibraryStateV1 collection yet",
     "tag_delete_proposals": "agent tag-delete proposals; not yet a LibraryStateV1 collection",
     "tag_pins": "pinned tags; not yet a LibraryStateV1 collection",
 }
@@ -196,6 +198,15 @@ def convert(db_path, out_dir, blobs_root, generation):
         relation_rows = select("relations", "relation_id")
         relation_citation_rows = select("relation_citations", "relation_id, side, ordinal")
         relation_dismissal_rows = select("relation_dismissals", "from_resource_id, to_resource_id, relation_type")
+        agent_task_rows = select("agent_tasks", "created_at_ms, task_id")
+        chat_message_rows = select("chat_messages", "created_at_ms, message_id")
+        chat_citation_rows = select("chat_citations", "message_id, ordinal")
+        saved_view_rows = select("saved_views", "view_id")
+        setting_rows = select("settings", "key")
+        agent_input_rows = {}
+        if "agent_task_inputs" in tables:
+            for row in conn.execute('SELECT task_id, question FROM "agent_task_inputs"'):
+                agent_input_rows[row["task_id"]] = row["question"]
 
         resource_kinds = {}
         if "resources" in tables:
@@ -716,6 +727,143 @@ def convert(db_path, out_dir, blobs_root, generation):
         for row in sorted(relation_dismissal_rows, key=lambda row: (row["from_resource_id"], row["to_resource_id"], row["relation_type"]))
     ]
 
+    agent_tasks = []
+    task_ids = set()
+    for row in sorted(agent_task_rows, key=lambda row: row["task_id"]):
+        if row["kind"] not in ("summarize", "chat", "discover_relations"):
+            raise ConversionError(f"invalid task kind in {row['task_id']}")
+        if row["state"] not in ("queued", "running", "succeeded", "failed", "cancelled"):
+            raise ConversionError(f"invalid task state in {row['task_id']}")
+        if not isinstance(row["attempts"], int) or row["attempts"] < 1:
+            raise ConversionError(f"invalid attempts in {row['task_id']}")
+        task_ids.add(row["task_id"])
+        agent_tasks.append({
+            "id": row["task_id"],
+            "kind": row["kind"],
+            "state": row["state"],
+            "agentId": row["agent_id"],
+            "provider": row["provider"],
+            "modelId": row["model"],
+            "language": row["language"],
+            "idempotencyKey": row["idempotency_key"],
+            "contentId": row["content_id"],
+            "parentTaskId": row["parent_task_id"],
+            "resultResourceId": row["result_resource_id"],
+            "attempts": row["attempts"],
+            "errorCode": row["error_code"],
+            "errorMessage": row["error_message"],
+            "createdAtMs": row["created_at_ms"],
+            "updatedAtMs": row["updated_at_ms"],
+            "startedAtMs": row["started_at_ms"],
+            "firstResultAtMs": row["started_at_ms"] + row["first_result_ms"] if row["first_result_ms"] > 0 and row["started_at_ms"] is not None else None,
+            "completedAtMs": row["updated_at_ms"] if row["state"] in ("succeeded", "failed", "cancelled") else None,
+        })
+    for task in agent_tasks:
+        if task["parentTaskId"] and task["parentTaskId"] not in task_ids:
+            raise ConversionError(f"task {task['id']} has unknown parent {task['parentTaskId']}")
+
+    summaries = []
+    for row in sorted(summary_rows.values(), key=lambda row: (row["content_id"], row["version"])):
+        if row["task_id"] not in task_ids:
+            raise ConversionError(f"summary {row['summary_resource_id']} references unknown task {row['task_id']}")
+        summaries.append({
+            "resourceId": row["summary_resource_id"],
+            "contentId": row["content_id"],
+            "taskId": row["task_id"],
+            "version": row["version"],
+            "agentId": row["agent_id"],
+            "modelId": row["model_id"],
+            "language": row["language"],
+            "partial": as_bool(row["partial"], f"summary {row['summary_resource_id']}"),
+            "coverage": row["coverage"],
+            "createdAtMs": row["created_at_ms"],
+        })
+
+    summary_claims = [
+        {
+            "summaryResourceId": row["summary_resource_id"],
+            "ordinal": row["ordinal"],
+            "text": row["text"],
+        }
+        for (summary_resource_id, ordinal), text in sorted(claim_rows.items())
+        for row in [{"summary_resource_id": summary_resource_id, "ordinal": ordinal, "text": text}]
+    ]
+    summary_citations = [
+        {
+            "summaryResourceId": row["summary_resource_id"],
+            "claimOrdinal": row["claim_ordinal"],
+            "ordinal": row["ordinal"],
+            "versionId": row["version_id"],
+            "blockId": row["block_id"],
+            "quote": row["quote"],
+            "startRune": row["start_char"],
+            "endRune": row["end_char"],
+            "page": row["page"],
+        }
+        for row in citation_rows
+    ]
+
+    chat_messages = []
+    sequences = {}
+    for row in sorted(chat_message_rows, key=lambda row: (row["created_at_ms"], row["message_id"])):
+        if row["role"] not in ("user", "assistant"):
+            raise ConversionError(f"invalid chat role in {row['message_id']}")
+        if row["task_id"] not in task_ids:
+            raise ConversionError(f"chat message {row['message_id']} references unknown task {row['task_id']}")
+        sequence = sequences.get(row["content_id"], 0) + 1
+        sequences[row["content_id"]] = sequence
+        content = row["text"]
+        if row["role"] == "user" and not content.strip():
+            content = agent_input_rows.get(row["task_id"], "")
+        chat_messages.append({
+            "id": row["message_id"],
+            "contentId": row["content_id"],
+            "taskId": row["task_id"],
+            "role": row["role"],
+            "content": content,
+            "agentId": row["agent_id"],
+            "modelId": row["model_id"],
+            "language": row["language"],
+            "sequence": sequence,
+            "createdAtMs": row["created_at_ms"],
+        })
+    message_ids = {message["id"] for message in chat_messages}
+    chat_citations = []
+    for row in sorted(chat_citation_rows, key=lambda row: (row["message_id"], row["ordinal"])):
+        if row["message_id"] not in message_ids:
+            raise ConversionError(f"chat citation references unknown message {row['message_id']}")
+        check_range(row["start_char"], row["end_char"], f"chat citation {row['message_id']}")
+        check_page(row["page"], f"chat citation {row['message_id']}")
+        check_quote(row["version_id"], row["quote"], row["start_char"], row["end_char"], f"chat citation {row['message_id']}")
+        chat_citations.append({
+            "messageId": row["message_id"],
+            "ordinal": row["ordinal"],
+            "versionId": row["version_id"],
+            "blockId": row["block_id"],
+            "quote": row["quote"],
+            "startRune": row["start_char"],
+            "endRune": row["end_char"],
+            "page": row["page"],
+        })
+
+    converted = {}
+    saved_views = [{
+        "id": row["view_id"],
+        "name": row["name"],
+        "contentType": row["content_type"],
+        "readingState": row["reading_state"],
+        "tagId": row["tag_id"],
+        "sort": row["sort"],
+        "pinnedAtMs": row["pinned_at_ms"],
+        "createdAtMs": row["created_at_ms"],
+        "updatedAtMs": row["updated_at_ms"],
+    } for row in saved_view_rows]
+    settings = [{
+        "key": row["key"],
+        "value": row["value"],
+        "updatedAtMs": row["updated_at_ms"],
+    } for row in setting_rows]
+
     converted = {}
     for table in sorted(CONVERTED_TABLES & set(tables)):
         converted[table] = {"rows": table_counts[table]}
@@ -768,6 +916,14 @@ def convert(db_path, out_dir, blobs_root, generation):
         "relations": relations,
         "relationCitations": relation_citations,
         "relationDismissals": relation_dismissals,
+        "agentTasks": agent_tasks,
+        "summaries": summaries,
+        "summaryClaims": summary_claims,
+        "summaryCitations": summary_citations,
+        "chatMessages": chat_messages,
+        "chatCitations": chat_citations,
+        "savedViews": saved_views,
+        "settings": settings,
     }
 
     report = {
@@ -799,6 +955,14 @@ def convert(db_path, out_dir, blobs_root, generation):
             "relations": len(relations),
             "relationCitations": len(relation_citations),
             "relationDismissals": len(relation_dismissals),
+            "agentTasks": len(agent_tasks),
+            "summaries": len(summaries),
+            "summaryClaims": len(summary_claims),
+            "summaryCitations": len(summary_citations),
+            "chatMessages": len(chat_messages),
+            "chatCitations": len(chat_citations),
+            "savedViews": len(saved_views),
+            "settings": len(settings),
             "blobs": len(blob_paths),
             "blobBytes": sum(referenced.values()),
         },

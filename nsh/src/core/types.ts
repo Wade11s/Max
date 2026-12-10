@@ -39,6 +39,8 @@ export type TagMergeId = Branded<string, "TagMergeId">;
 export type TagAssignmentId = Branded<string, "TagAssignmentId">;
 export type TagAuditId = Branded<string, "TagAuditId">;
 export type RelationId = Branded<string, "RelationId">;
+export type MessageId = Branded<string, "MessageId">;
+export type SavedViewId = Branded<string, "SavedViewId">;
 
 const ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
 
@@ -94,6 +96,10 @@ export const parseTagAuditId = (value: string): TagAuditId =>
   parseBranded(value, "au_", "TagAuditId") as TagAuditId;
 export const parseRelationId = (value: string): RelationId =>
   parseBranded(value, "rl_", "RelationId") as RelationId;
+export const parseMessageId = (value: string): MessageId =>
+  parseBranded(value, "msg_", "MessageId") as MessageId;
+export const parseSavedViewId = (value: string): SavedViewId =>
+  parseBranded(value, "sv_", "SavedViewId") as SavedViewId;
 
 export const newContentId = (): ContentId => newId("ci_") as ContentId;
 export const newVersionId = (): VersionId => newId("cv_") as VersionId;
@@ -108,6 +114,8 @@ export const newTagAssignmentId = (): TagAssignmentId =>
   newId("ta_") as TagAssignmentId;
 export const newTagAuditId = (): TagAuditId => newId("au_") as TagAuditId;
 export const newRelationId = (): RelationId => newId("rl_") as RelationId;
+export const newMessageId = (): MessageId => newId("msg_") as MessageId;
+export const newSavedViewId = (): SavedViewId => newId("sv_") as SavedViewId;
 
 export type RuneRange = { start: number; end: number };
 
@@ -653,6 +661,280 @@ export type ListRelationDismissalsInput = {
   resourceId: string;
 };
 
+export const TASK_KINDS = ["summarize", "chat", "discover_relations"] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
+export const TASK_STATES = [
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+  "cancelled",
+] as const;
+export type TaskState = (typeof TASK_STATES)[number];
+
+export type ChatRole = "user" | "assistant";
+
+export function isTaskKind(value: string): value is TaskKind {
+  return (TASK_KINDS as readonly string[]).includes(value);
+}
+
+export function isTaskState(value: string): value is TaskState {
+  return (TASK_STATES as readonly string[]).includes(value);
+}
+
+export function isTaskActive(task: { state: TaskState }): boolean {
+  return task.state === "queued" || task.state === "running";
+}
+
+// Stored agent task shape. `parentTaskId` is "" for a first submission
+// and the previous task with the same idempotency key for a retry or a
+// regeneration. `resultResourceId` is "" until the task succeeds; for a
+// summarize task it is the summary resource id, for a chat task the
+// assistant message id. `firstResultAtMs` is the wall-clock time of the
+// first streamed delta, not an elapsed duration.
+export type AgentTaskRecord = {
+  id: string;
+  kind: TaskKind;
+  state: TaskState;
+  agentId: string;
+  provider: string;
+  modelId: string;
+  language: string;
+  idempotencyKey: string;
+  contentId: string;
+  parentTaskId: string;
+  resultResourceId: string;
+  attempts: number;
+  errorCode: string;
+  errorMessage: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+  startedAtMs: number | null;
+  firstResultAtMs: number | null;
+  completedAtMs: number | null;
+};
+
+export type SummaryRecord = {
+  resourceId: string;
+  contentId: string;
+  taskId: string;
+  version: number;
+  agentId: string;
+  modelId: string;
+  language: string;
+  partial: boolean;
+  coverage: string;
+  createdAtMs: number;
+};
+
+export type SummaryClaimRecord = {
+  summaryResourceId: string;
+  ordinal: number;
+  text: string;
+};
+
+// Stored citation rows reuse the CitationAnchor field shape, the same
+// flat-anchor idiom as relation citations and passages.
+export type SummaryCitationRecord = {
+  summaryResourceId: string;
+  claimOrdinal: number;
+  ordinal: number;
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startRune: number;
+  endRune: number;
+  page: number | null;
+};
+
+export type ChatMessageRecord = {
+  id: string;
+  contentId: string;
+  taskId: string;
+  role: ChatRole;
+  content: string;
+  agentId: string;
+  modelId: string;
+  language: string;
+  sequence: number;
+  createdAtMs: number;
+};
+
+export type ChatCitationRecord = {
+  messageId: string;
+  ordinal: number;
+  versionId: string;
+  blockId: string;
+  quote: string;
+  startRune: number;
+  endRune: number;
+  page: number | null;
+};
+
+// Boundary DTOs. Service methods return copies, never draft references;
+// summaries and chat messages assemble their stored citation rows into
+// CitationAnchor shapes on the way out.
+export type AgentTask = AgentTaskRecord;
+export type SummaryClaim = SummaryClaimRecord & { citations: CitationAnchor[] };
+export type Summary = SummaryRecord & { claims: SummaryClaim[] };
+export type ChatMessage = ChatMessageRecord & { citations: CitationAnchor[] };
+
+export type SubmitTaskInput = {
+  kind: TaskKind;
+  agentId: string;
+  provider: string;
+  modelId: string;
+  language: string;
+  idempotencyKey: string;
+  contentId: string;
+  question?: string;
+};
+
+export type RegenerateTaskInput = SubmitTaskInput;
+
+export type SubmitTaskOutcome = {
+  task: AgentTask;
+  created: boolean;
+};
+
+export type StartTaskInput = {
+  taskId: string;
+};
+
+export type StreamTaskTextInput = {
+  taskId: string;
+  text: string;
+};
+
+export type CancelTaskInput = {
+  taskId: string;
+};
+
+export type FailTaskInput = {
+  taskId: string;
+  errorCode: string;
+  errorMessage: string;
+};
+
+export type AgentCitationInputAnchor = {
+  versionId: string;
+  blockId: string;
+  startRune: number;
+  endRune: number;
+  quote: string;
+  page?: number | null;
+};
+
+export type SummaryClaimInput = {
+  text: string;
+  citations: AgentCitationInputAnchor[];
+};
+
+export type CompleteSummaryTaskInput = {
+  taskId: string;
+  claims: SummaryClaimInput[];
+  partial?: boolean;
+  coverage?: string;
+};
+
+export type CompleteSummaryTaskOutcome = {
+  task: AgentTask;
+  summary: Summary;
+};
+
+export type CompleteChatTaskInput = {
+  taskId: string;
+  content: string;
+  citations?: AgentCitationInputAnchor[];
+};
+
+export type CompleteChatTaskOutcome = {
+  task: AgentTask;
+  message: ChatMessage;
+};
+
+export type ListTasksInput = {
+  contentId?: string;
+  kind?: TaskKind;
+  state?: TaskState;
+};
+
+export type ListSummariesInput = {
+  contentId: string;
+};
+
+export type ListChatMessagesInput = {
+  contentId: string;
+};
+
+export type ReconcileTasksOutcome = {
+  interrupted: AgentTask[];
+};
+
+export type ViewSort = "newest" | "oldest";
+export type SavedView = {
+  id: SavedViewId;
+  name: string;
+  contentType: string;
+  readingState: string;
+  tagId: string;
+  sort: ViewSort;
+  pinnedAtMs: number | null;
+  createdAtMs: number;
+  updatedAtMs: number;
+};
+export type SettingRecord = {
+  key: string;
+  value: string;
+  updatedAtMs: number;
+};
+export type SaveSavedViewInput = {
+  id?: string;
+  name: string;
+  contentType?: string;
+  readingState?: string;
+  tagId?: string;
+  sort?: string;
+};
+export type ListItemsInput = {
+  savedViewId?: string;
+  contentType?: string;
+  readingState?: string;
+  tagId?: string;
+  sort?: string;
+};
+export type SaveSavedViewOutcome = { view: SavedView; created: boolean };
+export type SetSavedViewPinnedInput = { id: string; pinned: boolean };
+export type DeleteSavedViewInput = { id: string };
+export type PutSettingInput = { key: string; value: string };
+export type AgentSettings = {
+  acknowledged: boolean;
+  provider: string;
+  defaultSummarize: "pi" | "fx";
+  defaultChat: "pi" | "fx";
+  defaultRelations: "pi" | "fx";
+};
+export type SetDefaultAgentInput = { kind: TaskKind; agentId: string };
+export const AGENT_PROVIDER = "magpie";
+export const AGENT_DISCLOSURE_SETTING = "agent.provider.disclosure";
+export const AGENT_DEFAULT_SETTING_PREFIX = "agent.default.";
+export const MAX_SAVED_VIEW_NAME_RUNES = 60;
+export const VIEW_CONTENT_TYPES = new Set(["blog", "x_post", "tech_report", "paper"]);
+export const VIEW_READING_STATES = new Set(["unread", "reading", "finished"]);
+export function foldSavedViewName(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+}
+export function normalizeViewName(raw: string): string {
+  if (typeof raw !== "string") throw CoreError.invalid("saved view name must be a string");
+  const name = raw.trim().split(/\s+/u).filter(Boolean).join(" ");
+  if (name === "") throw CoreError.invalid("saved view name is empty");
+  if (runeCount(name) > MAX_SAVED_VIEW_NAME_RUNES) {
+    throw CoreError.invalid(`saved view name exceeds ${MAX_SAVED_VIEW_NAME_RUNES} runes`);
+  }
+  return name;
+}
+
 export type LibraryStateV1 = {
   schemaVersion: 1;
   generation: number;
@@ -674,6 +956,14 @@ export type LibraryStateV1 = {
   relations: RelationRecord[];
   relationCitations: RelationCitationRecord[];
   relationDismissals: RelationDismissalRecord[];
+  agentTasks: AgentTaskRecord[];
+  summaries: SummaryRecord[];
+  summaryClaims: SummaryClaimRecord[];
+  summaryCitations: SummaryCitationRecord[];
+  chatMessages: ChatMessageRecord[];
+  chatCitations: ChatCitationRecord[];
+  savedViews: SavedView[];
+  settings: SettingRecord[];
 };
 
 export function emptyLibraryState(): LibraryStateV1 {
@@ -698,6 +988,14 @@ export function emptyLibraryState(): LibraryStateV1 {
     relations: [],
     relationCitations: [],
     relationDismissals: [],
+    agentTasks: [],
+    summaries: [],
+    summaryClaims: [],
+    summaryCitations: [],
+    chatMessages: [],
+    chatCitations: [],
+    savedViews: [],
+    settings: [],
   };
 }
 
@@ -777,6 +1075,7 @@ export type ReaderSnapshot = {
   passages: CitationAnchor[];
   agentCitations: CitationAnchor[];
   hasMoreBlocks: boolean;
+  totalBlocks: number;
 };
 
 export type SelectionInput = {

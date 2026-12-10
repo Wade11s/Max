@@ -1,0 +1,950 @@
+import { expect, test } from "nsh/test";
+import { ReaderService } from "./service";
+import { GenerationStore, validateLibraryState } from "./store";
+import { isolatedTestRoot, runeIndexOf } from "./test-fixtures";
+import {
+  CoreError,
+  emptyLibraryState,
+  runeCount,
+  type AgentCitationInputAnchor,
+  type ContentItem,
+  type ContentVersion,
+  type LibraryStateV1,
+  type SubmitTaskInput,
+  type TextBlockRecord,
+} from "./types";
+
+const ITEM_A = "ci_agentitem000000000001";
+const VER_A = "cv_agentver00000000000001";
+const BLOCK_A = "tb_agentblock0000000001";
+const TEXT_A =
+  "Alpha agent marker 🙂 beta 中文 gamma delta citation target OMEGA. " +
+  "Second sentence carries enough ordinary words for the service checks today.";
+
+function seededItem(): ContentItem {
+  return {
+    id: ITEM_A,
+    title: "Seeded agent item",
+    author: "",
+    source: "",
+    canonicalUrl: "https://example.com/agent-item",
+    contentType: "blog",
+    currentVersionId: VER_A,
+    readingState: "unread",
+    completionKind: "",
+    progressBps: 0,
+    acquiredAtMs: 1_700_000_000_000,
+    updatedAtMs: 1_700_000_000_000,
+    lastOpenedAtMs: null,
+    completedAtMs: null,
+    archivedAtMs: null,
+    shortlistedAtMs: null,
+    triagedAtMs: null,
+    plannedForMs: null,
+  };
+}
+
+async function seed(root: string): Promise<void> {
+  const store = new GenerationStore(root);
+  await store.open();
+  const blob = await store.putBlob(new TextEncoder().encode(TEXT_A), "text/plain");
+  const size = new TextEncoder().encode(TEXT_A).length;
+  const version: ContentVersion = {
+    id: VER_A,
+    contentId: ITEM_A,
+    ordinal: 1,
+    state: "succeeded",
+    originalHash: blob.hash,
+    originalSize: size,
+    originalMediaType: "text/plain",
+    normalizedHash: blob.hash,
+    normalizedSize: size,
+    normalizedMediaType: "text/plain",
+    parser: "seed",
+    sanitizer: "seed",
+    retrieval: "seed",
+    aliases: [],
+    createdAtMs: 1_700_000_000_000,
+    finalizedAtMs: 1_700_000_000_000,
+  };
+  const block: TextBlockRecord = {
+    id: BLOCK_A,
+    versionId: VER_A,
+    contentId: ITEM_A,
+    ordinal: 0,
+    kind: "paragraph",
+    startRune: 0,
+    endRune: runeCount(TEXT_A),
+    page: 1,
+    anchor: "seed-agent-block",
+  };
+  await store.transact((draft) => {
+    draft.items.push(seededItem());
+    draft.versions.push(version);
+    draft.blocks.push(block);
+  });
+}
+
+async function storedState(root: string): Promise<LibraryStateV1> {
+  const store = new GenerationStore(root);
+  await store.open();
+  return JSON.parse(JSON.stringify(store.state)) as LibraryStateV1;
+}
+
+async function openSeeded(root: string, nowRef: { now: number }): Promise<ReaderService> {
+  await seed(root);
+  const service = new ReaderService({ nowMs: () => nowRef.now });
+  await service.open(root);
+  return service;
+}
+
+function tick(nowRef: { now: number }, ms = 1000): number {
+  nowRef.now += ms;
+  return nowRef.now;
+}
+
+function citation(quote: string): AgentCitationInputAnchor {
+  const startRune = runeIndexOf(TEXT_A, quote);
+  if (startRune < 0) throw new Error(`seed text lacks quote ${quote}`);
+  return {
+    versionId: VER_A,
+    blockId: BLOCK_A,
+    quote,
+    startRune,
+    endRune: startRune + runeCount(quote),
+    page: 1,
+  };
+}
+
+function submitInput(overrides: Partial<SubmitTaskInput> = {}): SubmitTaskInput {
+  return {
+    kind: "summarize",
+    agentId: "pi",
+    provider: "magpie",
+    modelId: "test-model",
+    language: "en",
+    idempotencyKey: "summary:agent-1",
+    contentId: ITEM_A,
+    ...overrides,
+  };
+}
+
+test("submit reuses an equivalent active or succeeded task and conflicts on changed identity", async () => {
+  const root = isolatedTestRoot("agent-submit");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeeded(root, nowRef);
+
+  const created = await service.submitTask(submitInput());
+  expect(created.created).toBe(true);
+  expect(created.task.id.startsWith("tk_")).toBe(true);
+  expect(created.task).toMatchObject({
+    kind: "summarize",
+    state: "queued",
+    agentId: "pi",
+    provider: "magpie",
+    modelId: "test-model",
+    language: "en",
+    idempotencyKey: "summary:agent-1",
+    contentId: ITEM_A,
+    parentTaskId: "",
+    resultResourceId: "",
+    attempts: 1,
+    errorCode: "",
+    startedAtMs: null,
+    firstResultAtMs: null,
+    completedAtMs: null,
+  });
+  expect(created.task.createdAtMs).toBe(nowRef.now);
+
+  const generationAfterCreate = (await storedState(root)).generation;
+  tick(nowRef);
+  const reused = await service.submitTask(submitInput());
+  expect(reused.created).toBe(false);
+  expect(reused.task.id).toBe(created.task.id);
+  expect((await storedState(root)).generation).toBe(generationAfterCreate);
+  expect((await storedState(root)).agentTasks).toHaveLength(1);
+
+  await expect(
+    service.submitTask(submitInput({ modelId: "other-model" })),
+  ).rejects.toMatchObject({ code: "conflict" });
+  await expect(
+    service.submitTask(submitInput({ contentId: "ci_unknown00000000000001" })),
+  ).rejects.toMatchObject({ code: "not_found" });
+  await expect(
+    service.submitTask(submitInput({ kind: "chat" } as Partial<SubmitTaskInput>)),
+  ).rejects.toMatchObject({ code: "conflict" });
+  expect((await storedState(root)).agentTasks).toHaveLength(1);
+  expect((await storedState(root)).generation).toBe(generationAfterCreate);
+
+  await expect(
+    service.submitTask(submitInput({ agentId: "  " })),
+  ).rejects.toMatchObject({ code: "invalid" });
+});
+
+test("stream stamps first result once, invalid citations fail closed, and completion stores exact ranges", async () => {
+  const root = isolatedTestRoot("agent-summary");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeeded(root, nowRef);
+
+  const submitted = await service.submitTask(submitInput());
+  tick(nowRef);
+  const started = await service.startTask({ taskId: submitted.task.id });
+  expect(started.state).toBe("running");
+  expect(started.startedAtMs).toBe(nowRef.now);
+
+  tick(nowRef);
+  const firstStreamAt = nowRef.now;
+  const streamed = await service.streamTaskText({
+    taskId: submitted.task.id,
+    text: "Alpha agent",
+  });
+  expect(streamed.state).toBe("running");
+  expect(streamed.firstResultAtMs).toBe(firstStreamAt);
+
+  const generationAfterFirstStream = (await storedState(root)).generation;
+  tick(nowRef);
+  const streamedAgain = await service.streamTaskText({
+    taskId: submitted.task.id,
+    text: " marker",
+  });
+  expect(streamedAgain.firstResultAtMs).toBe(firstStreamAt);
+  expect((await storedState(root)).generation).toBe(generationAfterFirstStream);
+  expect((await storedState(root)).summaries).toHaveLength(0);
+
+  tick(nowRef);
+  const wrongQuote = { ...citation("gamma delta"), quote: "gamma DELTA" };
+  await expect(
+    service.completeSummaryTask({
+      taskId: submitted.task.id,
+      claims: [{ text: "Gamma claim", citations: [wrongQuote] }],
+    }),
+  ).rejects.toMatchObject({ code: "invalid" });
+  const afterBad = await storedState(root);
+  expect(afterBad.summaries).toHaveLength(0);
+  expect(afterBad.summaryClaims).toHaveLength(0);
+  expect(afterBad.summaryCitations).toHaveLength(0);
+  expect(afterBad.agentTasks[0].state).toBe("running");
+  expect(afterBad.generation).toBe(generationAfterFirstStream);
+
+  tick(nowRef);
+  const completedAt = nowRef.now;
+  const outcome = await service.completeSummaryTask({
+    taskId: submitted.task.id,
+    partial: true,
+    coverage: "first half",
+    claims: [
+      { text: "Alpha starts the piece", citations: [citation("Alpha agent marker")] },
+      { text: "Gamma carries the citation", citations: [citation("gamma delta citation")] },
+    ],
+  });
+  expect(outcome.task.state).toBe("succeeded");
+  expect(outcome.task.completedAtMs).toBe(completedAt);
+  expect(outcome.task.resultResourceId).toBe(outcome.summary.resourceId);
+  expect(outcome.summary.resourceId.startsWith("rs_")).toBe(true);
+  expect(outcome.summary).toMatchObject({
+    contentId: ITEM_A,
+    taskId: submitted.task.id,
+    version: 1,
+    agentId: "pi",
+    modelId: "test-model",
+    language: "en",
+    partial: true,
+    coverage: "first half",
+    createdAtMs: completedAt,
+  });
+  expect(outcome.summary.claims).toHaveLength(2);
+  expect(outcome.summary.claims[0]).toMatchObject({ ordinal: 0, text: "Alpha starts the piece" });
+  expect(outcome.summary.claims[0].citations).toEqual([{ ...citation("Alpha agent marker") }]);
+  expect(outcome.summary.claims[1].citations).toEqual([
+    { ...citation("gamma delta citation") },
+  ]);
+
+  const stored = await storedState(root);
+  expect(stored.summaries).toHaveLength(1);
+  expect(stored.summaryClaims).toHaveLength(2);
+  expect(stored.summaryCitations).toHaveLength(2);
+  expect(stored.summaryCitations[1]).toMatchObject({
+    summaryResourceId: outcome.summary.resourceId,
+    claimOrdinal: 1,
+    ordinal: 0,
+    ...citation("gamma delta citation"),
+  });
+
+  expect(await service.getSummary(outcome.summary.resourceId)).toEqual(outcome.summary);
+  const listed = await service.listSummaries({ contentId: ITEM_A });
+  expect(listed.map((row) => row.version)).toEqual([1]);
+  expect((await service.getTask(submitted.task.id)).state).toBe("succeeded");
+
+  await expect(
+    service.startTask({ taskId: submitted.task.id }),
+  ).rejects.toMatchObject({ code: "conflict" });
+});
+
+test("chat completion stores the assistant reply with sequence and task result", async () => {
+  const root = isolatedTestRoot("agent-chat");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeeded(root, nowRef);
+
+  async function ask(key: string, content: string): Promise<void> {
+    tick(nowRef);
+    const submitted = await service.submitTask(
+      submitInput({ kind: "chat", idempotencyKey: key }),
+    );
+    tick(nowRef);
+    await service.startTask({ taskId: submitted.task.id });
+    tick(nowRef);
+    await service.streamTaskText({ taskId: submitted.task.id, text: content.slice(0, 4) });
+    tick(nowRef);
+    const outcome = await service.completeChatTask({
+      taskId: submitted.task.id,
+      content,
+      citations: [citation("citation target")],
+    });
+    expect(outcome.task.state).toBe("succeeded");
+    expect(outcome.task.resultResourceId).toBe(outcome.message.id);
+    expect(outcome.message.id.startsWith("msg_")).toBe(true);
+    expect(outcome.message).toMatchObject({
+      contentId: ITEM_A,
+      taskId: submitted.task.id,
+      role: "assistant",
+      content,
+      agentId: "pi",
+      modelId: "test-model",
+      language: "en",
+    });
+    expect(outcome.message.citations).toEqual([{ ...citation("citation target") }]);
+  }
+
+  await ask("chat:agent-1", "First answer");
+  await ask("chat:agent-2", "Second answer");
+
+  const messages = await service.listChatMessages({ contentId: ITEM_A });
+  expect(messages.map((row) => row.sequence)).toEqual([1, 2]);
+  expect(messages.map((row) => row.content)).toEqual(["First answer", "Second answer"]);
+
+  const stored = await storedState(root);
+  expect(stored.chatMessages).toHaveLength(2);
+  expect(stored.chatCitations).toHaveLength(2);
+  expect(stored.agentTasks.map((row) => row.state)).toEqual(["succeeded", "succeeded"]);
+
+  const listed = await service.listTasks({ contentId: ITEM_A, kind: "chat", state: "succeeded" });
+  expect(listed).toHaveLength(2);
+  expect(listed[0].createdAtMs).toBeGreaterThan(listed[1].createdAtMs);
+});
+
+test("regeneration creates a linked task and a new summary version", async () => {
+  const root = isolatedTestRoot("agent-regenerate");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeeded(root, nowRef);
+
+  const first = await service.submitTask(submitInput());
+  tick(nowRef);
+  await service.startTask({ taskId: first.task.id });
+  tick(nowRef);
+  const firstOutcome = await service.completeSummaryTask({
+    taskId: first.task.id,
+    claims: [{ text: "First version claim", citations: [citation("Alpha agent marker")] }],
+  });
+  expect(firstOutcome.summary.version).toBe(1);
+
+  tick(nowRef);
+  const repeat = await service.submitTask(submitInput());
+  expect(repeat.created).toBe(false);
+  expect(repeat.task.id).toBe(first.task.id);
+
+  tick(nowRef);
+  const regenerated = await service.regenerateTask(submitInput());
+  expect(regenerated.created).toBe(true);
+  expect(regenerated.task.id).not.toBe(first.task.id);
+  expect(regenerated.task.parentTaskId).toBe(first.task.id);
+  expect(regenerated.task.state).toBe("queued");
+  expect(regenerated.task.resultResourceId).toBe("");
+
+  await expect(service.regenerateTask(submitInput())).rejects.toMatchObject({
+    code: "conflict",
+  });
+
+  tick(nowRef);
+  await service.startTask({ taskId: regenerated.task.id });
+  tick(nowRef);
+  const secondOutcome = await service.completeSummaryTask({
+    taskId: regenerated.task.id,
+    claims: [{ text: "Second version claim", citations: [citation("gamma delta")] }],
+  });
+  expect(secondOutcome.summary.version).toBe(2);
+  expect(secondOutcome.summary.resourceId).not.toBe(firstOutcome.summary.resourceId);
+  expect(secondOutcome.task.parentTaskId).toBe(first.task.id);
+
+  const summaries = await service.listSummaries({ contentId: ITEM_A });
+  expect(summaries.map((row) => row.version)).toEqual([2, 1]);
+
+  tick(nowRef);
+  const afterRegen = await service.submitTask(submitInput());
+  expect(afterRegen.created).toBe(false);
+  expect(afterRegen.task.id).toBe(regenerated.task.id);
+
+  const stored = await storedState(root);
+  expect(stored.agentTasks).toHaveLength(2);
+  expect(stored.summaries).toHaveLength(2);
+});
+
+test("cancellation and failure write no artifact, and terminal transitions fail closed", async () => {
+  const root = isolatedTestRoot("agent-cancel");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeeded(root, nowRef);
+
+  const submitted = await service.submitTask(submitInput());
+  await expect(
+    service.streamTaskText({ taskId: submitted.task.id, text: "too soon" }),
+  ).rejects.toMatchObject({ code: "conflict" });
+  await expect(
+    service.completeSummaryTask({
+      taskId: submitted.task.id,
+      claims: [{ text: "Claim", citations: [citation("Alpha agent marker")] }],
+    }),
+  ).rejects.toMatchObject({ code: "conflict" });
+
+  tick(nowRef);
+  await service.startTask({ taskId: submitted.task.id });
+  tick(nowRef);
+  await service.streamTaskText({ taskId: submitted.task.id, text: "partial" });
+  tick(nowRef);
+  const cancelledAt = nowRef.now;
+  const cancelled = await service.cancelTask({ taskId: submitted.task.id });
+  expect(cancelled).toMatchObject({
+    state: "cancelled",
+    resultResourceId: "",
+    errorCode: "",
+    errorMessage: "",
+    completedAtMs: cancelledAt,
+  });
+
+  let stored = await storedState(root);
+  expect(stored.summaries).toHaveLength(0);
+  expect(stored.agentTasks).toHaveLength(1);
+
+  await expect(
+    service.completeSummaryTask({
+      taskId: submitted.task.id,
+      claims: [{ text: "Claim", citations: [citation("Alpha agent marker")] }],
+    }),
+  ).rejects.toMatchObject({ code: "conflict" });
+  await expect(service.cancelTask({ taskId: submitted.task.id })).rejects.toMatchObject({
+    code: "conflict",
+  });
+  await expect(
+    service.failTask({ taskId: submitted.task.id, errorCode: "boom", errorMessage: "Boom" }),
+  ).rejects.toMatchObject({ code: "conflict" });
+  stored = await storedState(root);
+  expect(stored.summaries).toHaveLength(0);
+  expect(stored.agentTasks).toHaveLength(1);
+
+  tick(nowRef);
+  const retry = await service.submitTask(submitInput());
+  expect(retry.created).toBe(true);
+  expect(retry.task.parentTaskId).toBe(submitted.task.id);
+  tick(nowRef);
+  await service.startTask({ taskId: retry.task.id });
+  tick(nowRef);
+  const failed = await service.failTask({
+    taskId: retry.task.id,
+    errorCode: "model_mismatch",
+    errorMessage: "the agent answered with another model",
+  });
+  expect(failed).toMatchObject({
+    state: "failed",
+    resultResourceId: "",
+    errorCode: "model_mismatch",
+    errorMessage: "the agent answered with another model",
+  });
+  stored = await storedState(root);
+  expect(stored.summaries).toHaveLength(0);
+  expect(stored.chatMessages).toHaveLength(0);
+  expect(stored.agentTasks).toHaveLength(2);
+
+  await expect(
+    service.completeChatTask({ taskId: retry.task.id, content: "late answer" }),
+  ).rejects.toMatchObject({ code: "invalid" });
+  await expect(service.getTask("tk_unknown0000000000001")).rejects.toMatchObject({
+    code: "not_found",
+  });
+  await expect(service.startTask({ taskId: "tk_unknown0000000000001" })).rejects.toMatchObject({
+    code: "not_found",
+  });
+});
+
+test("restart reconciles queued and running tasks once and preserves identity", async () => {
+  const root = isolatedTestRoot("agent-restart");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeeded(root, nowRef);
+
+  const queued = await service.submitTask(submitInput({ idempotencyKey: "summary:queued-1" }));
+  tick(nowRef);
+  const running = await service.submitTask(submitInput({ idempotencyKey: "summary:running-1" }));
+  tick(nowRef);
+  const startedAt = nowRef.now;
+  await service.startTask({ taskId: running.task.id });
+  tick(nowRef);
+  const firstResultAt = nowRef.now;
+  await service.streamTaskText({ taskId: running.task.id, text: "partial answer" });
+
+  tick(nowRef, 60_000);
+  const restarted = new ReaderService({ nowMs: () => nowRef.now });
+  const report = await restarted.open(root);
+  expect(report.generation).toBeGreaterThan(0);
+
+  const queuedAfter = await restarted.getTask(queued.task.id);
+  const runningAfter = await restarted.getTask(running.task.id);
+  expect(queuedAfter).toMatchObject({
+    id: queued.task.id,
+    kind: "summarize",
+    state: "failed",
+    agentId: "pi",
+    provider: "magpie",
+    modelId: "test-model",
+    language: "en",
+    idempotencyKey: "summary:queued-1",
+    contentId: ITEM_A,
+    resultResourceId: "",
+    errorCode: "interrupted",
+    errorMessage: "the app stopped while the task was running",
+    startedAtMs: null,
+    firstResultAtMs: null,
+    completedAtMs: nowRef.now,
+  });
+  expect(runningAfter).toMatchObject({
+    id: running.task.id,
+    state: "failed",
+    errorCode: "interrupted",
+    startedAtMs: startedAt,
+    firstResultAtMs: firstResultAt,
+    completedAtMs: nowRef.now,
+  });
+
+  let stored = await storedState(root);
+  expect(stored.summaries).toHaveLength(0);
+  const generationAfterReconcile = stored.generation;
+
+  tick(nowRef, 60_000);
+  const again = await restarted.reconcileTasks();
+  expect(again.interrupted).toEqual([]);
+  stored = await storedState(root);
+  expect(stored.generation).toBe(generationAfterReconcile);
+
+  const reopened = new ReaderService({ nowMs: () => nowRef.now });
+  await reopened.open(root);
+  stored = await storedState(root);
+  expect(stored.generation).toBe(generationAfterReconcile);
+  expect((await reopened.getTask(queued.task.id)).state).toBe("failed");
+});
+
+test("listTasks is bounded at 200 rows", async () => {
+  const root = isolatedTestRoot("agent-bound");
+  const nowRef = { now: 1_700_000_000_000 };
+  await seed(root);
+  const store = new GenerationStore(root);
+  await store.open();
+  const boundId = (index: number) => `tk_bound${String(index).padStart(20, "0")}`;
+  await store.transact((draft) => {
+    for (let index = 0; index < 205; index++) {
+      draft.agentTasks.push({
+        id: boundId(index),
+        kind: "summarize",
+        state: "failed",
+        agentId: "pi",
+        provider: "magpie",
+        modelId: "test-model",
+        language: "en",
+        idempotencyKey: `bound:${index}`,
+        contentId: ITEM_A,
+        parentTaskId: "",
+        resultResourceId: "",
+        attempts: 1,
+        errorCode: "boom",
+        errorMessage: "Boom",
+        createdAtMs: 1_700_000_000_000 + index,
+        updatedAtMs: 1_700_000_000_000 + index,
+        startedAtMs: null,
+        firstResultAtMs: null,
+        completedAtMs: 1_700_000_000_000 + index,
+      });
+    }
+  });
+  const service = new ReaderService({ nowMs: () => nowRef.now });
+  await service.open(root);
+  const listed = await service.listTasks({ contentId: ITEM_A });
+  expect(listed).toHaveLength(200);
+  expect(listed[0].id).toBe(boundId(204));
+  expect(listed[199].id).toBe(boundId(5));
+});
+
+function validatorBase(): LibraryStateV1 {
+  const state = emptyLibraryState();
+  state.generation = 1;
+  state.items.push(seededItem());
+  const size = new TextEncoder().encode(TEXT_A).length;
+  state.versions.push({
+    id: VER_A,
+    contentId: ITEM_A,
+    ordinal: 1,
+    state: "succeeded",
+    originalHash: "a".repeat(64),
+    originalSize: size,
+    originalMediaType: "text/plain",
+    normalizedHash: "a".repeat(64),
+    normalizedSize: size,
+    normalizedMediaType: "text/plain",
+    parser: "seed",
+    sanitizer: "seed",
+    retrieval: "seed",
+    aliases: [],
+    createdAtMs: 1,
+    finalizedAtMs: 1,
+  });
+  state.blocks.push({
+    id: BLOCK_A,
+    versionId: VER_A,
+    contentId: ITEM_A,
+    ordinal: 0,
+    kind: "paragraph",
+    startRune: 0,
+    endRune: runeCount(TEXT_A),
+    page: 1,
+    anchor: "seed-agent-block",
+  });
+  const alpha = citation("Alpha agent marker");
+  const gamma = citation("gamma delta");
+  state.agentTasks.push(
+    {
+      id: "tk_agenttask0000000000001",
+      kind: "summarize",
+      state: "succeeded",
+      agentId: "pi",
+      provider: "magpie",
+      modelId: "test-model",
+      language: "en",
+      idempotencyKey: "summary:agent-1",
+      contentId: ITEM_A,
+      parentTaskId: "",
+      resultResourceId: "rs_agentsummary000000001",
+      attempts: 1,
+      errorCode: "",
+      errorMessage: "",
+      createdAtMs: 10,
+      updatedAtMs: 13,
+      startedAtMs: 11,
+      firstResultAtMs: 12,
+      completedAtMs: 13,
+    },
+    {
+      id: "tk_agenttask0000000000002",
+      kind: "chat",
+      state: "succeeded",
+      agentId: "pi",
+      provider: "magpie",
+      modelId: "test-model",
+      language: "en",
+      idempotencyKey: "chat:agent-1",
+      contentId: ITEM_A,
+      parentTaskId: "",
+      resultResourceId: "msg_agentanswer0000000002",
+      attempts: 1,
+      errorCode: "",
+      errorMessage: "",
+      createdAtMs: 20,
+      updatedAtMs: 22,
+      startedAtMs: 21,
+      firstResultAtMs: null,
+      completedAtMs: 22,
+    },
+  );
+  state.summaries.push({
+    resourceId: "rs_agentsummary000000001",
+    contentId: ITEM_A,
+    taskId: "tk_agenttask0000000000001",
+    version: 1,
+    agentId: "pi",
+    modelId: "test-model",
+    language: "en",
+    partial: false,
+    coverage: "full",
+    createdAtMs: 13,
+  });
+  state.summaryClaims.push({
+    summaryResourceId: "rs_agentsummary000000001",
+    ordinal: 0,
+    text: "Alpha claim",
+  });
+  state.summaryCitations.push({
+    summaryResourceId: "rs_agentsummary000000001",
+    claimOrdinal: 0,
+    ordinal: 0,
+    versionId: alpha.versionId,
+    blockId: alpha.blockId,
+    quote: alpha.quote,
+    startRune: alpha.startRune,
+    endRune: alpha.endRune,
+    page: 1,
+  });
+  state.chatMessages.push(
+    {
+      id: "msg_agentquestion00000001",
+      contentId: ITEM_A,
+      taskId: "tk_agenttask0000000000002",
+      role: "user",
+      content: "What does gamma say?",
+      agentId: "",
+      modelId: "",
+      language: "",
+      sequence: 1,
+      createdAtMs: 20,
+    },
+    {
+      id: "msg_agentanswer0000000002",
+      contentId: ITEM_A,
+      taskId: "tk_agenttask0000000000002",
+      role: "assistant",
+      content: "Gamma delta is in the text.",
+      agentId: "pi",
+      modelId: "test-model",
+      language: "en",
+      sequence: 2,
+      createdAtMs: 22,
+    },
+  );
+  state.chatCitations.push({
+    messageId: "msg_agentanswer0000000002",
+    ordinal: 0,
+    versionId: gamma.versionId,
+    blockId: gamma.blockId,
+    quote: gamma.quote,
+    startRune: gamma.startRune,
+    endRune: gamma.endRune,
+    page: 1,
+  });
+  return state;
+}
+
+function cloneBase(): LibraryStateV1 {
+  return JSON.parse(JSON.stringify(validatorBase())) as LibraryStateV1;
+}
+
+function captureError(fn: () => void): Error {
+  try {
+    fn();
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error("expected the validator to throw");
+}
+
+test("validator accepts the valid agent state and rejects corrupt tasks and citations", () => {
+  expect(() => validateLibraryState(validatorBase())).not.toThrow();
+
+  const cases: [string, (state: LibraryStateV1) => void, string][] = [
+    [
+      "missing agentTasks collection",
+      (state) => {
+        (state as unknown as Record<string, unknown>).agentTasks = undefined;
+      },
+      "agentTasks is not an array",
+    ],
+    [
+      "missing chatCitations collection",
+      (state) => {
+        (state as unknown as Record<string, unknown>).chatCitations = undefined;
+      },
+      "chatCitations is not an array",
+    ],
+    [
+      "unknown task state",
+      (state) => {
+        (state.agentTasks[0] as unknown as { state: string }).state = "archived";
+      },
+      "state archived is invalid",
+    ],
+    [
+      "unknown task kind",
+      (state) => {
+        (state.agentTasks[0] as unknown as { kind: string }).kind = "translate";
+      },
+      "kind translate is invalid",
+    ],
+    [
+      "succeeded task with a stale error",
+      (state) => {
+        state.agentTasks[0].errorCode = "boom";
+      },
+      "stale error",
+    ],
+    [
+      "task result points at a missing summary",
+      (state) => {
+        state.agentTasks[0].resultResourceId = "rs_missing0000000000001";
+      },
+      "did not succeed with this summary as its result",
+    ],
+    [
+      "cancelled task carries a result",
+      (state) => {
+        state.agentTasks.push({
+          ...state.agentTasks[0],
+          id: "tk_agenttask0000000000003",
+          state: "cancelled",
+          idempotencyKey: "summary:cancelled-1",
+          resultResourceId: "rs_agentsummary000000001",
+          errorCode: "",
+          errorMessage: "",
+          createdAtMs: 30,
+          updatedAtMs: 32,
+          startedAtMs: 31,
+          firstResultAtMs: null,
+          completedAtMs: 32,
+        });
+      },
+      "carries a result",
+    ],
+    [
+      "parent task is missing",
+      (state) => {
+        state.agentTasks.push({
+          ...state.agentTasks[0],
+          id: "tk_agenttask0000000000003",
+          state: "queued",
+          idempotencyKey: "summary:retry-1",
+          parentTaskId: "tk_missing0000000000001",
+          resultResourceId: "",
+          startedAtMs: null,
+          firstResultAtMs: null,
+          completedAtMs: null,
+          createdAtMs: 30,
+          updatedAtMs: 30,
+        });
+      },
+      "references missing parent",
+    ],
+    [
+      "two active tasks share a key",
+      (state) => {
+        for (const id of ["tk_agenttask0000000000003", "tk_agenttask0000000000004"]) {
+          state.agentTasks.push({
+            ...state.agentTasks[1],
+            id,
+            state: "queued",
+            resultResourceId: "",
+            startedAtMs: null,
+            firstResultAtMs: null,
+            completedAtMs: null,
+            createdAtMs: 30,
+            updatedAtMs: 30,
+          });
+        }
+      },
+      "multiple active agent tasks share idempotency key",
+    ],
+    [
+      "summary task is missing",
+      (state) => {
+        state.summaries[0].taskId = "tk_missing0000000000001";
+      },
+      "references missing task",
+    ],
+    [
+      "summary identity differs from its task",
+      (state) => {
+        state.summaries[0].modelId = "other-model";
+      },
+      "identity does not match its task",
+    ],
+    [
+      "summary has no claims",
+      (state) => {
+        state.summaryClaims = [];
+      },
+      "has no claims",
+    ],
+    [
+      "claim text is empty",
+      (state) => {
+        state.summaryClaims[0].text = " ";
+      },
+      "text is empty",
+    ],
+    [
+      "claim has no citations",
+      (state) => {
+        state.summaryCitations = [];
+      },
+      "has no citations",
+    ],
+    [
+      "citation range outside its block",
+      (state) => {
+        state.summaryCitations[0].endRune = runeCount(TEXT_A) + 1;
+      },
+      "range is outside its block",
+    ],
+    [
+      "citation quote length differs from its range",
+      (state) => {
+        state.summaryCitations[0].quote = "Alpha";
+      },
+      "quote does not match its range",
+    ],
+    [
+      "citation page differs from its block",
+      (state) => {
+        state.summaryCitations[0].page = 2;
+      },
+      "does not match block page",
+    ],
+    [
+      "citation block is missing",
+      (state) => {
+        state.summaryCitations[0].blockId = "tb_missing0000000000001";
+      },
+      "references missing block",
+    ],
+    [
+      "assistant reply belongs to a failed task",
+      (state) => {
+        state.agentTasks[1].state = "failed";
+        state.agentTasks[1].errorCode = "boom";
+        state.agentTasks[1].errorMessage = "Boom";
+        state.agentTasks[1].resultResourceId = "";
+      },
+      "belongs to a non-succeeded task",
+    ],
+    [
+      "user turn carries a citation",
+      (state) => {
+        state.chatCitations.push({ ...state.chatCitations[0], messageId: "msg_agentquestion00000001" });
+      },
+      "belongs to a user turn",
+    ],
+    [
+      "duplicate chat sequence",
+      (state) => {
+        state.chatMessages[0].sequence = 2;
+      },
+      "duplicate chat sequence",
+    ],
+    [
+      "chat result points at a missing message",
+      (state) => {
+        state.agentTasks[1].resultResourceId = "msg_missing0000000000001";
+      },
+      "result references missing chat message",
+    ],
+  ];
+
+  for (const [name, mutate, message] of cases) {
+    const bad = cloneBase();
+    mutate(bad);
+    const error = captureError(() => validateLibraryState(bad));
+    expect(error instanceof CoreError).toBe(true);
+    expect((error as CoreError).code).toBe("store");
+    expect((error as Error).message).toContain(message);
+    expect(name.length).toBeGreaterThan(0);
+  }
+});

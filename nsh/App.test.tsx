@@ -959,3 +959,32 @@ test(
   },
   60000,
 );
+
+test("saved views save, apply, pin, filter and delete against the real service", async () => {
+  const seed = await makeSeed("saved-views-ui");
+  await captureAt(seed, MAIN_URL, Date.now());
+  const app = await openApp(seed.root);
+  await waitForText(app, PARA0);
+  await app.press(MAIN_TITLE);
+  await waitForPrefix(app, "Opened:");
+  const name = "Headless unread view";
+  await app.press("label:Reading state");
+  await app.press("text:Unread");
+  await waitForText(app, "No items yet. Capture a URL to begin.");
+  await app.type("label:Saved view name", name);
+  await app.press("id:save-current-view-button");
+  await app.waitFor(`label:Apply saved view ${name}`);
+  await app.press(`label:Pin ${name}`);
+  await app.waitFor(`label:Unpin ${name}`);
+  await app.press("id:clear-library-filters");
+  await app.waitUntil(() => !hasText(app, "No items yet. Capture a URL to begin."), { timeout: 10000 });
+  await app.press(`label:Apply saved view ${name}`);
+  await waitForText(app, "No items yet. Capture a URL to begin.");
+  const saved = (await freshService(seed)).listSavedViews();
+  expect((await saved).length).toBe(1);
+  expect((await saved)[0]?.readingState).toBe("unread");
+  expect((await saved)[0]?.pinnedAtMs).not.toBeNull();
+  await app.press(`label:Delete saved view ${name}`);
+  await app.waitUntil(() => !hasText(app, name), { timeout: 10000 });
+  expect((await (await freshService(seed)).listSavedViews()).length).toBe(0);
+}, 60000);

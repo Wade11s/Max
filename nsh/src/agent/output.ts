@@ -1,0 +1,469 @@
+// Port of the legacy envelope contract: the last <final_json> block is the
+// answer, unknown fields fail closed, and citation coordinates come from
+// locating the copied quote in a supplied block.
+
+import { isTaskKind, type TaskKind } from "../core/types";
+import { agentError } from "./types";
+
+export const ENVELOPE_OPEN = "<final_json>";
+export const ENVELOPE_END = "</final_json>";
+
+export const MAX_CLAIM_RUNES = 600;
+export const MAX_REPLY_RUNES = 4000;
+export const MAX_QUOTE_RUNES = 1000;
+export const MAX_CLAIMS = 8;
+export const MAX_CLAIM_QUOTES = 4;
+export const MAX_REPLY_QUOTES = 6;
+
+export type AgentSourceBlock = {
+  id: string;
+  versionId: string;
+  startRune: number;
+  page: number | null;
+  text: string;
+};
+
+export type AgentCitationAnchor = {
+  versionId: string;
+  blockId: string;
+  startRune: number;
+  endRune: number;
+  quote: string;
+  page: number | null;
+};
+
+export type OutputClaim = {
+  text: string;
+  citations: AgentCitationAnchor[];
+};
+
+export type ParsedAgentResult = {
+  kind: TaskKind;
+  claims: OutputClaim[];
+  message: string;
+  diagnostics: number;
+};
+
+type EnvelopeClaim = { text: string; quotes: string[] };
+
+type ParsedEnvelope = {
+  claims: EnvelopeClaim[];
+  message: string;
+  quotes: string[];
+  relations: unknown[];
+  recommendations: unknown[];
+  tagOperations: unknown[];
+};
+
+const ENVELOPE_KEYS = new Set([
+  "claims",
+  "message",
+  "quotes",
+  "relations",
+  "recommendations",
+  "tag_operations",
+]);
+
+const CLAIM_KEYS = new Set(["text", "quotes"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function invalidOutput(message: string): never {
+  throw agentError("invalid_output", message);
+}
+
+function invalidJson(): never {
+  return invalidOutput("the final_json envelope is not valid JSON");
+}
+
+// The last complete envelope is the answer. Anything outside it is
+// diagnostics, never answer text.
+export function extractEnvelope(text: string): { body: string; diagnostics: number } {
+  const end = text.lastIndexOf(ENVELOPE_END);
+  if (end < 0) invalidOutput("the answer has no final_json envelope");
+  const start = text.lastIndexOf(ENVELOPE_OPEN, end);
+  if (start < 0) invalidOutput("the answer has no final_json envelope");
+  const body = text.slice(start + ENVELOPE_OPEN.length, end);
+  if (body.trim() === "") invalidOutput("the final_json envelope is empty");
+  const outside = text.slice(0, start) + text.slice(end + ENVELOPE_END.length);
+  return { body, diagnostics: outside.length };
+}
+
+// The first JSON value in the envelope body, and whatever follows it. The
+// caller rejects trailing data, as the strict Go decoder did.
+function scanFirstJsonValue(text: string): { value: string; rest: string } | null {
+  const begin = text.search(/\S/);
+  if (begin < 0) return null;
+  const first = text[begin];
+  if (first !== "{" && first !== "[") return { value: text.slice(begin), rest: "" };
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = begin; index < text.length; index += 1) {
+    const char = text[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      continue;
+    }
+    if (char === "{" || char === "[") {
+      depth += 1;
+      continue;
+    }
+    if (char === "}" || char === "]") {
+      depth -= 1;
+      if (depth === 0) {
+        return { value: text.slice(begin, index + 1), rest: text.slice(index + 1) };
+      }
+      if (depth < 0) return null;
+    }
+  }
+  return null;
+}
+
+function readString(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") invalidJson();
+  return value;
+}
+
+function readStringArray(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) invalidJson();
+  const out: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") invalidJson();
+    out.push(entry);
+  }
+  return out;
+}
+
+function readRecords(value: unknown): unknown[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) invalidJson();
+  for (const entry of value) {
+    if (!isRecord(entry)) invalidJson();
+  }
+  return value;
+}
+
+// One envelope, decoded strictly. Unknown fields and wrong types fail
+// closed instead of being ignored.
+export function parseEnvelope(body: string): ParsedEnvelope {
+  const scanned = scanFirstJsonValue(body);
+  if (scanned === null) invalidJson();
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(scanned.value);
+  } catch {
+    invalidJson();
+  }
+  if (scanned.rest.trim() !== "") {
+    invalidOutput("the final_json envelope has trailing data");
+  }
+  if (!isRecord(decoded)) invalidJson();
+  for (const key of Object.keys(decoded)) {
+    if (!ENVELOPE_KEYS.has(key)) invalidJson();
+  }
+  const claims: EnvelopeClaim[] = [];
+  const rawClaims = decoded.claims;
+  if (rawClaims !== undefined && rawClaims !== null) {
+    if (!Array.isArray(rawClaims)) invalidJson();
+    for (const entry of rawClaims) {
+      if (!isRecord(entry)) invalidJson();
+      for (const key of Object.keys(entry)) {
+        if (!CLAIM_KEYS.has(key)) invalidJson();
+      }
+      claims.push({ text: readString(entry.text), quotes: readStringArray(entry.quotes) });
+    }
+  }
+  return {
+    claims,
+    message: readString(decoded.message),
+    quotes: readStringArray(decoded.quotes),
+    relations: readRecords(decoded.relations),
+    recommendations: readRecords(decoded.recommendations),
+    tagOperations: readRecords(decoded.tag_operations),
+  };
+}
+
+function runeLength(text: string): number {
+  return [...text].length;
+}
+
+function hasHan(text: string): boolean {
+  for (const char of text) {
+    const point = char.codePointAt(0) ?? 0;
+    if (
+      (point >= 0x2e80 && point <= 0x2eff) ||
+      (point >= 0x2f00 && point <= 0x2fdf) ||
+      point === 0x3005 ||
+      point === 0x3007 ||
+      (point >= 0x3021 && point <= 0x3029) ||
+      (point >= 0x3038 && point <= 0x303b) ||
+      (point >= 0x3400 && point <= 0x4dbf) ||
+      (point >= 0x4e00 && point <= 0x9fff) ||
+      (point >= 0xf900 && point <= 0xfaff) ||
+      (point >= 0x20000 && point <= 0x3ffff)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function answerText(value: string, limit: number, language: string): string {
+  const trimmed = value.trim();
+  if (trimmed === "") throw agentError("invalid_output", "is empty");
+  if (runeLength(trimmed) > limit) {
+    throw agentError("invalid_output", `is longer than ${limit} characters`);
+  }
+  if (language === "zh-Hans" && !hasHan(trimmed)) {
+    throw agentError("invalid_output", "is not written in Simplified Chinese");
+  }
+  return trimmed;
+}
+
+function locateQuote(
+  block: AgentSourceBlock,
+  quote: string,
+): { start: number; end: number } | null {
+  const haystack = [...block.text];
+  const needle = [...quote];
+  for (let start = 0; start + needle.length <= haystack.length; start += 1) {
+    let matched = true;
+    for (let offset = 0; offset < needle.length; offset += 1) {
+      if (haystack[start + offset] !== needle[offset]) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) return { start, end: start + needle.length };
+  }
+  return null;
+}
+
+// Quotes are the only evidence a model returns. Their coordinates always
+// come from locating the copied text in a supplied block, never from a
+// number the model wrote.
+export function resolveQuotes(
+  blocks: readonly AgentSourceBlock[],
+  quotes: readonly string[],
+): AgentCitationAnchor[] {
+  const citations: AgentCitationAnchor[] = [];
+  const seen = new Set<string>();
+  for (const raw of quotes) {
+    const quote = raw.trim();
+    if (quote === "") {
+      throw agentError("invalid_output", "has an empty quote");
+    }
+    if (runeLength(quote) > MAX_QUOTE_RUNES) {
+      throw agentError(
+        "invalid_output",
+        `has a quote longer than ${MAX_QUOTE_RUNES} characters`,
+      );
+    }
+    let found = false;
+    for (const block of blocks) {
+      const located = locateQuote(block, quote);
+      if (located === null) continue;
+      found = true;
+      const key = `${block.id}:${located.start}`;
+      if (seen.has(key)) break;
+      seen.add(key);
+      citations.push({
+        versionId: block.versionId,
+        blockId: block.id,
+        quote,
+        startRune: block.startRune + located.start,
+        endRune: block.startRune + located.end,
+        page: block.page,
+      });
+      break;
+    }
+    if (!found) {
+      throw agentError(
+        "invalid_output",
+        "quotes text that is not in the supplied blocks",
+      );
+    }
+  }
+  return citations;
+}
+
+function wrap(message: string, cause: unknown): never {
+  const detail = cause instanceof Error ? cause.message : String(cause);
+  const prefix = "invalid_output: ";
+  const text = detail.startsWith(prefix) ? detail.slice(prefix.length) : detail;
+  throw agentError("invalid_output", `${message}: ${text}`);
+}
+
+export function parseResult(
+  kind: TaskKind,
+  language: string,
+  text: string,
+  blocks: readonly AgentSourceBlock[],
+): ParsedAgentResult {
+  if (!isTaskKind(kind)) {
+    throw agentError("invalid_output", `task kind "${kind}" has no output contract`);
+  }
+  const { body, diagnostics } = extractEnvelope(text);
+  const envelope = parseEnvelope(body);
+  if (
+    envelope.relations.length !== 0 ||
+    envelope.recommendations.length !== 0 ||
+    envelope.tagOperations.length !== 0
+  ) {
+    invalidOutput(
+      "only a relation task may return relations, recommendations, or tag operations",
+    );
+  }
+  if (kind === "summarize") {
+    if (envelope.message !== "" || envelope.quotes.length !== 0) {
+      invalidOutput("a summary answer may only contain claims");
+    }
+    if (envelope.claims.length === 0 || envelope.claims.length > MAX_CLAIMS) {
+      invalidOutput(`a summary needs 1 to ${MAX_CLAIMS} claims`);
+    }
+    const claims: OutputClaim[] = [];
+    envelope.claims.forEach((raw, index) => {
+      let claimText: string;
+      try {
+        claimText = answerText(raw.text, MAX_CLAIM_RUNES, language);
+      } catch (error) {
+        wrap(`claim ${index + 1}`, error);
+      }
+      if (raw.quotes.length === 0 || raw.quotes.length > MAX_CLAIM_QUOTES) {
+        invalidOutput(
+          `claim ${index + 1} needs 1 to ${MAX_CLAIM_QUOTES} quotes`,
+        );
+      }
+      let citations: AgentCitationAnchor[];
+      try {
+        citations = resolveQuotes(blocks, raw.quotes);
+      } catch (error) {
+        wrap(`claim ${index + 1}`, error);
+      }
+      claims.push({ text: claimText, citations });
+    });
+    return { kind, claims, message: "", diagnostics };
+  }
+  if (kind === "chat") {
+    if (envelope.claims.length !== 0) {
+      invalidOutput("a chat answer may not contain claims");
+    }
+    let message: string;
+    try {
+      message = answerText(envelope.message, MAX_REPLY_RUNES, language);
+    } catch (error) {
+      wrap("reply", error);
+    }
+    if (envelope.quotes.length > MAX_REPLY_QUOTES) {
+      invalidOutput(`a reply allows at most ${MAX_REPLY_QUOTES} quotes`);
+    }
+    let citations: AgentCitationAnchor[];
+    try {
+      citations = resolveQuotes(blocks, envelope.quotes);
+    } catch (error) {
+      wrap("reply", error);
+    }
+    return {
+      kind,
+      claims: citations.length > 0 ? [{ text: message, citations }] : [],
+      message,
+      diagnostics,
+    };
+  }
+  invalidOutput("a relation answer needs its own parser");
+}
+
+export function replyCitations(result: ParsedAgentResult): AgentCitationAnchor[] {
+  return result.claims.length === 0 ? [] : result.claims[0].citations;
+}
+
+const SIMPLE_ESCAPES: Record<string, string> = {
+  '"': '"',
+  "\\": "\\",
+  "/": "/",
+  n: "\n",
+  t: "\t",
+  r: "\r",
+  b: "\b",
+  f: "\f",
+};
+
+const HEX4 = /^[0-9a-fA-F]{4}$/;
+
+// Streamed deltas are raw model output ending in a JSON envelope. Only the
+// open "message" string is display text; an incomplete escape or surrogate
+// stops the decode instead of showing half a character or JSON syntax.
+export function streamedMessage(text: string): string {
+  const start = text.lastIndexOf(ENVELOPE_OPEN);
+  if (start < 0) return "";
+  let rest = text.slice(start + ENVELOPE_OPEN.length);
+  const key = rest.indexOf('"message"');
+  if (key < 0) return "";
+  rest = rest.slice(key + '"message"'.length).replace(/^[ \t\r\n]+/, "");
+  if (!rest.startsWith(":")) return "";
+  rest = rest.slice(1).replace(/^[ \t\r\n]+/, "");
+  if (!rest.startsWith('"')) return "";
+  rest = rest.slice(1);
+  let out = "";
+  let index = 0;
+  while (index < rest.length) {
+    const char = rest[index];
+    if (char === '"') break;
+    if (char !== "\\") {
+      const code = rest.charCodeAt(index);
+      if (code >= 0xd800 && code <= 0xdbff) {
+        if (index + 1 >= rest.length) break;
+        const low = rest.charCodeAt(index + 1);
+        if (low < 0xdc00 || low > 0xdfff) break;
+        out += rest.slice(index, index + 2);
+        index += 2;
+        continue;
+      }
+      if (code >= 0xdc00 && code <= 0xdfff) break;
+      out += char;
+      index += 1;
+      continue;
+    }
+    if (index + 1 >= rest.length) break;
+    const escape = rest[index + 1];
+    if (SIMPLE_ESCAPES[escape] !== undefined) {
+      out += SIMPLE_ESCAPES[escape];
+      index += 2;
+      continue;
+    }
+    if (escape !== "u") break;
+    if (index + 6 > rest.length) break;
+    const hex = rest.slice(index + 2, index + 6);
+    if (!HEX4.test(hex)) break;
+    const high = Number.parseInt(hex, 16);
+    if (high >= 0xd800 && high <= 0xdbff) {
+      if (index + 12 > rest.length || rest.slice(index + 6, index + 8) !== "\\u") break;
+      const lowHex = rest.slice(index + 8, index + 12);
+      if (!HEX4.test(lowHex)) break;
+      const low = Number.parseInt(lowHex, 16);
+      if (low < 0xdc00 || low > 0xdfff) break;
+      out += String.fromCodePoint(0x10000 + ((high - 0xd800) << 10) + (low - 0xdc00));
+      index += 12;
+      continue;
+    }
+    if (high >= 0xdc00 && high <= 0xdfff) break;
+    out += String.fromCharCode(high);
+    index += 6;
+  }
+  return out;
+}

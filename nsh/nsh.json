@@ -9,7 +9,12 @@
     "windows": true,
     "homeDir": true,
     "process": {
-      "env": ["MAX_READER_DATA_DIR", "MAX_READER_FIXTURE_URL", "MAX_PDF_FIXTURE"]
+      "env": ["MAX_READER_DATA_DIR", "MAX_READER_FIXTURE_URL", "MAX_PDF_FIXTURE", "MAX_AGENT_HOME_DIR", "MAX_AGENT_DIR"],
+      "execute": [
+        "/Users/hwj/.pi/agent/bin/pi",
+        "/Users/hwj/.local/bin/fx",
+        "/usr/bin/env"
+      ]
     },
     "network": {
       "hosts": ["*"]

@@ -33,6 +33,11 @@ SCHEMA = {
     "relations": "relation_id TEXT PRIMARY KEY, from_resource_id TEXT, to_resource_id TEXT, relation_type TEXT, from_version_id TEXT, to_version_id TEXT, rationale TEXT, evidence TEXT, origin TEXT, status TEXT, task_id TEXT, created_at_ms INTEGER, updated_at_ms INTEGER",
     "relation_citations": "relation_id TEXT, side TEXT, ordinal INTEGER, version_id TEXT, block_id TEXT, quote TEXT, start_char INTEGER, end_char INTEGER, page INTEGER",
     "relation_dismissals": "from_resource_id TEXT, to_resource_id TEXT, relation_type TEXT, from_version_id TEXT, to_version_id TEXT, dismissed_at_ms INTEGER",
+    "agent_tasks": "task_id TEXT PRIMARY KEY, kind TEXT, state TEXT, agent_id TEXT, provider TEXT, model TEXT, language TEXT, idempotency_key TEXT, content_id TEXT, parent_task_id TEXT, result_resource_id TEXT, attempts INTEGER, error_code TEXT, error_message TEXT, created_at_ms INTEGER, updated_at_ms INTEGER, started_at_ms INTEGER, first_result_ms INTEGER, runtime_provider TEXT, runtime_model TEXT, runtime_response_model TEXT",
+    "chat_messages": "message_id TEXT PRIMARY KEY, content_id TEXT, task_id TEXT, role TEXT, text TEXT, agent_id TEXT, model_id TEXT, language TEXT, created_at_ms INTEGER",
+    "chat_citations": "message_id TEXT, ordinal INTEGER, version_id TEXT, block_id TEXT, quote TEXT, start_char INTEGER, end_char INTEGER, page INTEGER",
+    "saved_views": "view_id TEXT PRIMARY KEY, name TEXT, content_type TEXT, reading_state TEXT, tag_id TEXT, sort TEXT, pinned_at_ms INTEGER, created_at_ms INTEGER, updated_at_ms INTEGER",
+    "settings": "key TEXT PRIMARY KEY, value TEXT, updated_at_ms INTEGER",
 }
 
 NORMALIZED = "AB🙂CD\n\nEF"
@@ -70,6 +75,7 @@ def build_fixture(base, schema_version=5):
     conn.execute("INSERT INTO text_blocks VALUES (?,?,?,?,?,?,?,?,?)", ("tb_2", "cv_1", "ci_1", 1, 7, 9, None, "b", "paragraph"))
     conn.execute("INSERT INTO passages VALUES (?,?,?,?,?,?,?,?,?)", ("rs_pass", "ci_1", "cv_1", "tb_1", "B🙂C", 1, 4, None, 400))
     conn.execute("INSERT INTO highlights VALUES (?,?,?,?,?,?,?,?,?)", ("rs_high", "ci_1", "cv_1", "tb_2", "EF", 7, 9, None, 500))
+    conn.execute("INSERT INTO agent_tasks (task_id, kind, state, agent_id, provider, model, language, idempotency_key, content_id, parent_task_id, result_resource_id, attempts, error_code, error_message, created_at_ms, updated_at_ms, started_at_ms, first_result_ms, runtime_provider, runtime_model, runtime_response_model) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ('task_1', 'summarize', 'succeeded', 'agent', 'provider', 'model', 'en', 'key-1', 'ci_1', '', 'rs_sum', 1, '', '', 600, 600, 600, 25, '', '', ''))
     conn.execute("INSERT INTO summaries VALUES (?,?,?,?,?,?,?,?,?,?)", ("rs_sum", "ci_1", "task_1", 1, "agent", "model", "en", 0, "full", 600))
     conn.execute("INSERT INTO summary_claims VALUES (?,?,?)", ("rs_sum", 0, "Claim text"))
     conn.execute("INSERT INTO summary_citations VALUES (?,?,?,?,?,?,?,?,?)", ("rs_sum", 0, 0, "cv_1", "tb_1", "AB🙂", 0, 3, None))
@@ -85,6 +91,8 @@ def build_fixture(base, schema_version=5):
     conn.execute("INSERT INTO tag_assignments VALUES (?,?,?,?,?,?,?,?,?)", ("ta_1", "tag_1", "ci_1", "human", "", "", "", "", 1200))
     conn.execute("INSERT INTO relations VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", ("rl_1", "ci_1", "ci_other", "related", "cv_1", "", "why", "evidence", "human", "suggested", "", 1300, 1300))
     conn.execute("INSERT INTO relation_citations VALUES (?,?,?,?,?,?,?,?,?)", ("rl_1", "from", 0, "cv_1", "tb_1", "AB🙂", 0, 3, None))
+    conn.execute("INSERT INTO saved_views VALUES (?,?,?,?,?,?,?,?,?)", ("sv_1", "Deep reads", "paper", "reading", "tag_1", "newest", 1400, 1350, 1400))
+    conn.execute("INSERT INTO settings VALUES (?,?,?)", ("review.stale_days", "45", 1450))
     conn.commit()
     conn.close()
     return db, norm_path
@@ -129,6 +137,9 @@ class LegacySqliteToJsonTest(unittest.TestCase):
         self.assertEqual(state["items"][0]["readingState"], "reading")
         self.assertEqual(state["versions"][0]["aliases"], ["https://example.com/a"])
         self.assertEqual(state["versions"][0]["normalizedHash"], hashlib.sha256(NORMALIZED.encode()).hexdigest())
+        self.assertEqual(state["savedViews"], [{"id": "sv_1", "name": "Deep reads", "contentType": "paper", "readingState": "reading", "tagId": "tag_1", "sort": "newest", "pinnedAtMs": 1400, "createdAtMs": 1350, "updatedAtMs": 1400}])
+        self.assertEqual(state["settings"], [{"key": "review.stale_days", "value": "45", "updatedAtMs": 1450}])
+        self.assertEqual(state["agentTasks"][0]["firstResultAtMs"], 625)
         self.assertEqual([(b["id"], b["ordinal"], b["startRune"], b["endRune"]) for b in state["blocks"]], [("tb_1", 0, 0, 5), ("tb_2", 1, 7, 9)])
         self.assertEqual(
             [(p["resourceId"], p["kind"], p["quote"], p["startRune"], p["endRune"]) for p in state["passages"]],

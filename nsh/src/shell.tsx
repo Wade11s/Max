@@ -1,6 +1,19 @@
 import { keymap, signal, Text, View, windowSize, type ViewRef } from "nsh";
+import { homedir } from "os";
+import { sha256Hex } from "./core/hash";
 import {
   assignTag,
+  agentSettings as fetchAgentSettings,
+  acknowledgeAgentProvider,
+  setDefaultAgent,
+  runAgentTask,
+  cancelAgentTask,
+  reconcileAgentTasks,
+  listSummaries,
+  listChatMessages,
+  listTasks,
+  saveSummaryToNote,
+  saveChatToNote,
   captureUrl,
   createTag,
   deleteTag,
@@ -8,6 +21,10 @@ import {
   hideTodayItem,
   insightsSnapshot as fetchInsights,
   listItems,
+  listSavedViews,
+  saveSavedView,
+  setSavedViewPinned,
+  deleteSavedView,
   listRelationCitations,
   listRelations,
   listTagAssignments,
@@ -31,9 +48,16 @@ import {
   unhideTodayItem,
 } from "./api/reader-core";
 import type {
+  AgentSettings,
+  AgentTask,
+  Summary,
+  ChatMessage,
+  TaskKind,
   CitationAnchor,
   InsightsSnapshot,
   ItemSummary,
+  ListItemsInput,
+  SavedView,
   Note,
   NotesSnapshot,
   ReaderSnapshot,
@@ -48,11 +72,13 @@ import type {
 } from "./api/types";
 import { isTagActive } from "./api/types";
 import { Button } from "./ui/Button";
+import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
 import { DetailPane } from "./views/DetailPane";
 import { InsightsView } from "./views/InsightsView";
 import { ItemList } from "./views/ItemList";
+import { LibraryControls } from "./views/LibraryControls";
 import { ReaderPane } from "./views/ReaderPane";
 import { ReadingControls } from "./views/ReadingControls";
 import type { RelationsPanelProps } from "./views/RelationsPanel";
@@ -82,7 +108,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-type ShellView = "library" | "today" | "timeline" | "insights";
+type ShellView = "library" | "today" | "timeline" | "insights" | "agent";
 
 function normalizeSnapshot(snapshot: ReaderSnapshot): ReaderSnapshot {
   const anchor = (value: CitationAnchor): CitationAnchor => ({
@@ -195,6 +221,22 @@ function BootError(props: { message: string; onRetry: () => void }) {
 
 export function Shell() {
   const items = signal<ItemSummary[]>([]);
+  const libraryFilters = signal<ListItemsInput>({ sort: "newest" });
+  const savedViews = signal<SavedView[]>([]);
+  const savedViewName = signal("");
+  const savedViewsBusy = signal(false);
+  const savedViewsError = signal<string | null>(null);
+  const agentSettings = signal<AgentSettings | null>(null);
+  const agentSummary = signal<Summary | null>(null);
+  const agentChat = signal<ChatMessage[]>([]);
+  const agentTasks = signal<AgentTask[]>([]);
+  const agentLanguage = signal<"zh-Hans" | "en">("zh-Hans");
+  const agentQuestion = signal("");
+  const agentStreamText = signal("");
+  const agentBusy = signal(false);
+  const agentError = signal<string | null>(null);
+  let agentGeneration = 0;
+  let agentPollTimer: ReturnType<typeof setInterval> | null = null;
   const selectedItemId = signal<string | null>(null);
   const snapshot = signal<ReaderSnapshot | null>(null);
   const snapshotLoading = signal(false);
@@ -255,6 +297,7 @@ export function Shell() {
   let insightsVisited = false;
 
   let booting = false;
+  let itemsGeneration = 0;
   let snapshotGeneration = 0;
   let notesGeneration = 0;
   let tagsGeneration = 0;
@@ -343,6 +386,48 @@ export function Shell() {
     }
   };
 
+  const activeAgentTask = (): AgentTask | null =>
+    agentTasks().find((task) => task.state === "queued" || task.state === "running") ?? null;
+
+  const loadAgent = async (): Promise<void> => {
+    const contentId = selectedItemId();
+    const generation = ++agentGeneration;
+    if (!contentId) {
+      agentSummary.set(null);
+      agentChat.set([]);
+      agentTasks.set([]);
+      agentStreamText.set("");
+      return;
+    }
+    try {
+      const [settings, summaries, chat, tasks] = await Promise.all([
+        fetchAgentSettings(),
+        listSummaries({ contentId }),
+        listChatMessages({ contentId }),
+        listTasks({ contentId }),
+      ]);
+      if (generation !== agentGeneration || selectedItemId() !== contentId) return;
+      agentSettings.set(settings);
+      agentSummary.set(summaries[0] ?? null);
+      agentChat.set(chat);
+      agentTasks.set(tasks);
+    } catch (error) {
+      if (generation !== agentGeneration) return;
+      agentError.set(`Could not load Agent state: ${errorMessage(error)}`);
+    }
+  };
+
+  const stopAgentPolling = (): void => {
+    if (agentPollTimer !== null) clearInterval(agentPollTimer);
+    agentPollTimer = null;
+  };
+
+  const startAgentPolling = (): void => {
+    stopAgentPolling();
+    agentPollTimer = setInterval(() => void loadAgent(), 300);
+    void loadAgent();
+  };
+
   const reloadSnapshot = async (): Promise<void> => {
     const itemId = selectedItemId();
     if (!itemId) return;
@@ -355,6 +440,7 @@ export function Shell() {
       void loadNotes();
       void loadTags();
       void loadRelations();
+      void loadAgent();
     } catch (error) {
       if (generation !== snapshotGeneration) return;
       status.set(`Could not load this item: ${errorMessage(error)}`);
@@ -442,6 +528,7 @@ export function Shell() {
           void loadNotes();
           void loadTags();
           void loadRelations();
+          void loadAgent();
         }
         refreshProjections();
       } catch (error) {
@@ -460,6 +547,13 @@ export function Shell() {
 
   const selectItem = (itemId: string, explicit = false): void => {
     selectedItemId.set(itemId);
+    agentGeneration += 1;
+    agentSummary.set(null);
+    agentChat.set([]);
+    agentTasks.set([]);
+    agentStreamText.set("");
+    agentError.set(null);
+    agentQuestion.set("");
     activeCitation.set(null);
     pendingSelection.set(null);
     notes.set(null);
@@ -503,6 +597,152 @@ export function Shell() {
     if (next === "today") void loadToday();
     if (next === "timeline") void loadTimeline();
     if (next === "insights") void loadInsights();
+    if (next === "agent") void loadAgent();
+  };
+
+  const enableAgent = (): void => {
+    if (agentBusy()) return;
+    agentBusy.set(true);
+    agentError.set(null);
+    void acknowledgeAgentProvider(true)
+      .then((settings) => agentSettings.set(settings))
+      .catch((error) => agentError.set(errorMessage(error)))
+      .finally(() => agentBusy.set(false));
+  };
+
+  const changeDefaultAgent = (kind: TaskKind, agentId: string): void => {
+    if (agentBusy()) return;
+    agentBusy.set(true);
+    agentError.set(null);
+    void setDefaultAgent({ kind, agentId })
+      .then((settings) => agentSettings.set(settings))
+      .catch((error) => agentError.set(errorMessage(error)))
+      .finally(() => agentBusy.set(false));
+  };
+
+  const runAgent = async (kind: "summarize" | "chat", regenerate: boolean): Promise<void> => {
+    const current = snapshot();
+    const contentId = selectedItemId();
+    const settings = agentSettings();
+    if (!current || !contentId || agentBusy() || activeAgentTask()) return;
+    if (!settings?.acknowledged) {
+      agentError.set("Confirm where Agent content is sent before the first run");
+      return;
+    }
+    const question = kind === "chat" ? agentQuestion().trim() : "";
+    if (kind === "chat" && question === "") return;
+    if ([...question].length > 2000) {
+      agentError.set("The question is too long");
+      return;
+    }
+    const agentId = kind === "summarize" ? settings.defaultSummarize : settings.defaultChat;
+    const provider = "magpie";
+    const modelId = "dgx-spark/Inkling-2-Mini";
+    const selection = kind === "chat" ? activeCitation() : null;
+    const key = sha256Hex(new TextEncoder().encode(JSON.stringify([
+      kind, agentId, provider, modelId, agentLanguage(), contentId, current.versionId,
+      question, selection?.blockId ?? "", selection?.startRune ?? "", selection?.endRune ?? "",
+    ])));
+    const context = {
+      title: current.item.title,
+      source: current.item.canonicalUrl,
+      contentType: current.item.contentType,
+      blocks: current.blocks.map((block) => ({ id: block.id, versionId: current.versionId, text: block.text, startRune: block.startRune, page: block.page ?? null })),
+      selection: selection ? { blockId: selection.blockId, quote: selection.quote } : null,
+      notes: (notes()?.notes ?? []).map((note) => ({ title: note.title, markdown: note.markdown })),
+      history: kind === "chat" ? agentChat().slice(-12).map((message) => ({ role: message.role, text: message.content })) : [],
+      question,
+      partial: current.hasMoreBlocks,
+      coverage: current.hasMoreBlocks
+        ? `The prompt includes ${current.blocks.length} of ${current.totalBlocks} blocks, about ${Math.floor(current.blocks.length * 100 / current.totalBlocks)}% of the item.`
+        : "",
+    };
+    agentBusy.set(true);
+    agentError.set(null);
+    agentStreamText.set("");
+    startAgentPolling();
+    try {
+      const outcome = await runAgentTask({
+        kind,
+        agentId,
+        provider,
+        modelId,
+        language: agentLanguage(),
+        idempotencyKey: `${kind}:${key}`,
+        contentId,
+        context,
+        regenerate,
+        homeDir: process.env.MAX_AGENT_HOME_DIR ?? homedir(),
+        agentDir: process.env.MAX_AGENT_DIR ?? `${process.env.MAX_AGENT_HOME_DIR ?? homedir()}/.pi/agent`,
+        onStreamedReply: (_taskId, reply) => {
+          if (selectedItemId() === contentId) agentStreamText.set(reply);
+        },
+      });
+      if (selectedItemId() !== contentId) return;
+      if (outcome.task.state === "failed") {
+        agentError.set(outcome.task.errorMessage || "The Agent task failed");
+      } else if (outcome.task.state === "cancelled") {
+        agentStreamText.set("");
+      } else if (outcome.task.state === "succeeded") {
+        agentStreamText.set("");
+        if (kind === "chat") agentQuestion.set("");
+      }
+    } catch (error) {
+      if (selectedItemId() === contentId) agentError.set(errorMessage(error));
+    } finally {
+      stopAgentPolling();
+      agentBusy.set(false);
+      await loadAgent();
+    }
+  };
+
+  const cancelAgent = async (taskId: string): Promise<void> => {
+    if (!taskId) return;
+    try {
+      await cancelAgentTask(taskId);
+      agentStreamText.set("");
+    } catch (error) {
+      agentError.set(errorMessage(error));
+    } finally {
+      await loadAgent();
+    }
+  };
+
+  const saveAgentSummary = async (): Promise<void> => {
+    const summary = agentSummary();
+    const contentId = selectedItemId();
+    if (!summary || !contentId || agentBusy()) return;
+    agentBusy.set(true);
+    agentError.set(null);
+    try {
+      await saveSummaryToNote(summary.resourceId, true);
+      if (selectedItemId() === contentId) {
+        status.set("Summary saved to Notes");
+        await loadNotes();
+      }
+    } catch (error) {
+      if (selectedItemId() === contentId) agentError.set(errorMessage(error));
+    } finally {
+      agentBusy.set(false);
+    }
+  };
+
+  const saveAgentChat = async (messageId: string): Promise<void> => {
+    const contentId = selectedItemId();
+    if (!contentId || agentBusy()) return;
+    agentBusy.set(true);
+    agentError.set(null);
+    try {
+      await saveChatToNote(messageId, true);
+      if (selectedItemId() === contentId) {
+        status.set("Chat answer saved to Notes");
+        await loadNotes();
+      }
+    } catch (error) {
+      if (selectedItemId() === contentId) agentError.set(errorMessage(error));
+    } finally {
+      agentBusy.set(false);
+    }
   };
 
   const runTodayMutation = async (
@@ -521,7 +761,9 @@ export function Shell() {
   };
 
   const reloadItems = async (preferItemId?: string): Promise<void> => {
-    const list = await listItems();
+    const generation = ++itemsGeneration;
+    const list = await listItems(libraryFilters());
+    if (generation !== itemsGeneration) return;
     items.set(list);
     const target = preferItemId ?? selectedItemId() ?? list[0]?.id;
     if (target && target !== selectedItemId()) {
@@ -529,6 +771,84 @@ export function Shell() {
     } else if (target) {
       await reloadSnapshot();
     }
+  };
+
+  const reloadSavedViews = async (): Promise<void> => {
+    try {
+      savedViews.set(await listSavedViews());
+      savedViewsError.set(null);
+    } catch (error) {
+      savedViewsError.set(`Could not load saved views: ${errorMessage(error)}`);
+    }
+  };
+
+  const updateLibraryFilters = (next: ListItemsInput): void => {
+    libraryFilters.set({ ...next, savedViewId: undefined });
+    void reloadItems().catch((error) => {
+      savedViewsError.set(`Could not filter Library: ${errorMessage(error)}`);
+    });
+  };
+
+  const runSavedViewMutation = async (
+    operation: () => Promise<unknown>,
+    clearName = false,
+  ): Promise<void> => {
+    if (savedViewsBusy()) return;
+    savedViewsBusy.set(true);
+    savedViewsError.set(null);
+    try {
+      await operation();
+      if (clearName) savedViewName.set("");
+      await reloadSavedViews();
+    } catch (error) {
+      savedViewsError.set(`Could not update saved views: ${errorMessage(error)}`);
+    } finally {
+      savedViewsBusy.set(false);
+    }
+  };
+
+  const saveCurrentView = (): void => {
+    const name = savedViewName().trim();
+    if (!name) return;
+    const current = libraryFilters();
+    void runSavedViewMutation(() => saveSavedView({
+      name,
+      contentType: current.contentType ?? "",
+      readingState: current.readingState ?? "",
+      tagId: current.tagId ?? "",
+      sort: current.sort ?? "newest",
+    }), true);
+  };
+
+  const applySavedView = (saved: SavedView): void => {
+    const next: ListItemsInput = {
+      savedViewId: saved.id,
+      contentType: saved.contentType,
+      readingState: saved.readingState,
+      tagId: saved.tagId,
+      sort: saved.sort,
+    };
+    libraryFilters.set(next);
+    void reloadItems().catch((error) => {
+      savedViewsError.set(`Could not apply saved view: ${errorMessage(error)}`);
+    });
+  };
+
+  const pinSavedView = (saved: SavedView): void => {
+    void runSavedViewMutation(() => setSavedViewPinned({
+      id: saved.id,
+      pinned: saved.pinnedAtMs === null,
+    }));
+  };
+
+  const deleteSavedViewById = (saved: SavedView): void => {
+    void runSavedViewMutation(async () => {
+      await deleteSavedView({ id: saved.id });
+      if (libraryFilters().savedViewId === saved.id) {
+        libraryFilters.set({ sort: "newest" });
+        await reloadItems();
+      }
+    });
   };
 
   const boot = async (): Promise<void> => {
@@ -542,7 +862,8 @@ export function Shell() {
     bootError.set(null);
     try {
       await openReaderCore(dataDir);
-      await reloadItems();
+      await reconcileAgentTasks();
+      await Promise.all([reloadItems(), reloadSavedViews(), loadAgent()]);
     } catch (error) {
       bootError.set(`Could not open your library: ${errorMessage(error)}`);
     } finally {
@@ -638,11 +959,12 @@ export function Shell() {
 
   const activateCitation = (anchor: CitationAnchor): void => {
     activeCitation.set(anchor);
+    view.set("library");
     status.set(`Showing citation: ${anchor.quote}`);
-    const view = blockViews.get(anchor.blockId);
-    if (view) {
+    const blockView = blockViews.get(anchor.blockId);
+    if (blockView) {
       setTimeout(() => {
-        view.reveal({ vertical: "center" });
+        blockView.reveal({ vertical: "center" });
       }, 0);
     }
   };
@@ -764,6 +1086,7 @@ export function Shell() {
         tagName.set("");
         status.set(`Tag added: ${outcome.tag.name}`);
         await loadTags();
+        await reloadItems();
       }
     } catch (error) {
       if (isCurrentItem(contentId)) tagsError.set(errorMessage(error));
@@ -820,6 +1143,7 @@ export function Shell() {
         if (deleteTagId() === assignment.tagId) deleteTagId.set(null);
         status.set("Tag removed from this item");
         await loadTags();
+        await reloadItems();
       }
     } catch (error) {
       if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
@@ -854,6 +1178,7 @@ export function Shell() {
           `Merged ${outcome.merge.sourceName} into ${outcome.merge.targetName}`,
         );
         await loadTags();
+        await reloadItems();
       }
     } catch (error) {
       if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
@@ -876,6 +1201,7 @@ export function Shell() {
         if (mergeSourceTagId() === tagId) mergeSourceTagId.set(null);
         status.set("Tag deleted");
         await loadTags();
+        await reloadItems();
       }
     } catch (error) {
       if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
@@ -1057,6 +1383,35 @@ export function Shell() {
     active: activeCitation,
   };
 
+  const agentPanelProps = {
+    itemId: selectedItemId,
+    readable: () => (snapshot()?.blocks.length ?? 0) > 0,
+    settings: agentSettings,
+    summary: agentSummary,
+    chat: agentChat,
+    tasks: agentTasks,
+    active: activeAgentTask,
+    streamText: agentStreamText,
+    language: agentLanguage,
+    question: agentQuestion,
+    selection: activeCitation,
+    busy: agentBusy,
+    error: agentError,
+    onLanguage: (value: string) => {
+      if (value === "zh-Hans" || value === "en") agentLanguage.set(value);
+    },
+    onQuestion: (value: string) => agentQuestion.set(value),
+    onEnable: enableAgent,
+    onDefaultAgent: changeDefaultAgent,
+    onSummary: (regenerate: boolean) => void runAgent("summarize", regenerate),
+    onChat: () => void runAgent("chat", false),
+    onCancel: (taskId: string) => void cancelAgent(taskId),
+    onClearSelection: () => activeCitation.set(null),
+    onCitation: activateCitation,
+    onSaveSummary: () => void saveAgentSummary(),
+    onSaveChat: (messageId: string) => void saveAgentChat(messageId),
+  };
+
   const renderDetailPane = (onClose?: () => void) => (
     <DetailPane
       snapshot={snapshot}
@@ -1083,6 +1438,7 @@ export function Shell() {
       onLinkNote={(note) => void linkNote(note)}
       tagsPanel={tagsPanel}
       relationsPanel={relationsPanel}
+      agentPanel={agentPanelProps}
       onClose={onClose}
     />
   );
@@ -1151,6 +1507,16 @@ export function Shell() {
           >
             <Text class="text-foreground">Insights</Text>
           </Button>
+          <Button
+            variant="ghost"
+            selected={view() === "agent"}
+            testID="nav-agent-button"
+            accessibilityLabel="Agent"
+            onPress={() => showView("agent")}
+            class="w-full justify-start"
+          >
+            <Text class="text-foreground">Agent</Text>
+          </Button>
         </View>
         <Text
           role="header"
@@ -1207,8 +1573,32 @@ export function Shell() {
             loading={insightsLoading}
             error={insightsError}
           />
+        ) : view() === "agent" ? (
+          <AgentView
+            {...agentPanelProps}
+            title={() => snapshot()?.item.title ?? "Select an item"}
+            onOpen={() => {
+              const itemId = selectedItemId();
+              if (itemId) openItem(itemId);
+            }}
+          />
         ) : (
-          <ReaderPane
+          <>
+            <LibraryControls
+              filters={libraryFilters}
+              savedViews={savedViews}
+              tags={allTags}
+              viewName={savedViewName}
+              busy={savedViewsBusy}
+              error={savedViewsError}
+              onFilters={updateLibraryFilters}
+              onViewName={(value) => savedViewName.set(value)}
+              onSave={saveCurrentView}
+              onApply={applySavedView}
+              onPin={pinSavedView}
+              onDelete={deleteSavedViewById}
+            />
+            <ReaderPane
             snapshot={snapshot}
             loading={snapshotLoading}
             status={status}
@@ -1251,6 +1641,7 @@ export function Shell() {
               />
             }
           />
+          </>
         )}
       </View>
 

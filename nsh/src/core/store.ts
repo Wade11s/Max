@@ -16,12 +16,18 @@ import {
   BLOCK_KINDS,
   CoreError,
   emptyLibraryState,
+  foldSavedViewName,
   isBlockKind,
   isRelationStatus,
   isRelationType,
+  isTaskKind,
+  isTaskState,
   MAX_RELATION_EVIDENCE_PER_SIDE,
   normalizeTagName,
+  normalizeViewName,
   runeCount,
+  VIEW_CONTENT_TYPES,
+  VIEW_READING_STATES,
   type BlobRef,
   type LibraryStateV1,
   type OpenMode,
@@ -82,6 +88,14 @@ export function validateLibraryState(state: LibraryStateV1): void {
     "relations",
     "relationCitations",
     "relationDismissals",
+    "agentTasks",
+    "summaries",
+    "summaryClaims",
+    "summaryCitations",
+    "chatMessages",
+    "chatCitations",
+    "savedViews",
+    "settings",
   ] as const) {
     if (!Array.isArray(state[key])) fail(`${key} is not an array`);
   }
@@ -872,6 +886,535 @@ export function validateLibraryState(state: LibraryStateV1): void {
       fail("duplicate relation dismissal key");
     }
     dismissalKeys.add(key);
+  }
+
+  // Agent tasks and their artifacts. A task is the lifecycle record;
+  // summaries and assistant chat messages are its visible artifacts.
+  // The validator proves every stored fact it can from state alone:
+  // identity, state/timestamp consistency, parent lineage, result
+  // pointers that resolve to the artifact the task produced, and
+  // citation anchors inside their blocks with matching quote length
+  // and page. The exact normalized-blob slice is checked by the
+  // service at write time, as for relation citations.
+  const tasksById = new Map<string, LibraryStateV1["agentTasks"][number]>();
+  const activeTaskByKey = new Map<string, string>();
+  const taskKeyIdentity = new Map<string, string>();
+  for (const task of state.agentTasks) {
+    if (
+      !isRecord(task) ||
+      typeof task.id !== "string" ||
+      !task.id.startsWith("tk_")
+    ) {
+      fail("agent task id is malformed");
+    }
+    if (tasksById.has(task.id)) fail(`duplicate agent task ${task.id}`);
+    tasksById.set(task.id, task);
+    if (typeof task.kind !== "string" || !isTaskKind(task.kind)) {
+      fail(`agent task ${task.id} kind ${String(task.kind)} is invalid`);
+    }
+    if (typeof task.state !== "string" || !isTaskState(task.state)) {
+      fail(`agent task ${task.id} state ${String(task.state)} is invalid`);
+    }
+    for (const field of ["agentId", "provider", "modelId", "language", "idempotencyKey"] as const) {
+      if (typeof task[field] !== "string" || task[field].trim() === "") {
+        fail(`agent task ${task.id} field ${field} is empty`);
+      }
+    }
+    if (typeof task.contentId !== "string" || !itemIds.has(task.contentId)) {
+      fail(`agent task ${task.id} references missing item ${String(task.contentId)}`);
+    }
+    if (typeof task.parentTaskId !== "string") {
+      fail(`agent task ${task.id} parentTaskId is not a string`);
+    }
+    if (
+      task.parentTaskId !== "" &&
+      (!task.parentTaskId.startsWith("tk_") || task.parentTaskId === task.id)
+    ) {
+      fail(`agent task ${task.id} parentTaskId is malformed`);
+    }
+    if (typeof task.resultResourceId !== "string") {
+      fail(`agent task ${task.id} resultResourceId is not a string`);
+    }
+    if (!isInt(task.attempts) || task.attempts < 1) {
+      fail(`agent task ${task.id} attempts is invalid`);
+    }
+    if (typeof task.errorCode !== "string" || typeof task.errorMessage !== "string") {
+      fail(`agent task ${task.id} error fields must be strings`);
+    }
+    if (!isInt(task.createdAtMs) || !isInt(task.updatedAtMs)) {
+      fail(`agent task ${task.id} timestamps must be integers`);
+    }
+    for (const field of ["startedAtMs", "firstResultAtMs", "completedAtMs"] as const) {
+      if (task[field] !== null && !isInt(task[field])) {
+        fail(`agent task ${task.id} field ${field} is not an integer or null`);
+      }
+    }
+    const terminal =
+      task.state === "succeeded" || task.state === "failed" || task.state === "cancelled";
+    if (task.state === "queued") {
+      if (task.startedAtMs !== null || task.firstResultAtMs !== null || task.completedAtMs !== null) {
+        fail(`agent task ${task.id} is queued but has lifecycle timestamps`);
+      }
+    }
+    if (task.state === "running") {
+      if (task.startedAtMs === null || task.completedAtMs !== null) {
+        fail(`agent task ${task.id} is running without a start time`);
+      }
+    }
+    if (task.state === "succeeded") {
+      if (task.startedAtMs === null || task.completedAtMs === null) {
+        fail(`agent task ${task.id} succeeded without start and completion times`);
+      }
+      if (task.kind === "summarize" && task.resultResourceId === "") {
+        fail(`agent task ${task.id} succeeded without a summary result`);
+      }
+      if (task.errorCode !== "" || task.errorMessage !== "") {
+        fail(`agent task ${task.id} succeeded with a stale error`);
+      }
+    }
+    if (task.state === "failed") {
+      if (task.completedAtMs === null || task.errorCode === "") {
+        fail(`agent task ${task.id} failed without a completion time and error code`);
+      }
+    }
+    if (task.state === "cancelled" && task.completedAtMs === null) {
+      fail(`agent task ${task.id} cancelled without a completion time`);
+    }
+    if (terminal && task.resultResourceId !== "" && task.state !== "succeeded") {
+      fail(`agent task ${task.id} is ${task.state} but carries a result`);
+    }
+    if (!terminal && (task.resultResourceId !== "" || task.errorCode !== "" || task.errorMessage !== "")) {
+      fail(`agent task ${task.id} is ${task.state} but carries a result or an error`);
+    }
+    if (task.state === "cancelled" && (task.errorCode !== "" || task.errorMessage !== "")) {
+      fail(`agent task ${task.id} cancelled with a stale error`);
+    }
+    if (task.startedAtMs !== null && task.startedAtMs < task.createdAtMs) {
+      fail(`agent task ${task.id} started before it was created`);
+    }
+    if (task.firstResultAtMs !== null) {
+      if (task.startedAtMs === null || task.firstResultAtMs < task.startedAtMs) {
+        fail(`agent task ${task.id} first result precedes its start`);
+      }
+    }
+    if (task.completedAtMs !== null) {
+      if (task.completedAtMs < task.createdAtMs) {
+        fail(`agent task ${task.id} completed before it was created`);
+      }
+      if (task.startedAtMs !== null && task.completedAtMs < task.startedAtMs) {
+        fail(`agent task ${task.id} completed before it started`);
+      }
+    }
+    const identity = JSON.stringify([
+      task.kind,
+      task.contentId,
+      task.agentId,
+      task.provider,
+      task.modelId,
+      task.language,
+    ]);
+    const knownIdentity = taskKeyIdentity.get(task.idempotencyKey);
+    if (knownIdentity !== undefined && knownIdentity !== identity) {
+      fail(`agent task ${task.id} reuses its idempotency key for another task identity`);
+    }
+    taskKeyIdentity.set(task.idempotencyKey, identity);
+    if (task.state === "queued" || task.state === "running") {
+      if (activeTaskByKey.has(task.idempotencyKey)) {
+        fail(`multiple active agent tasks share idempotency key ${task.idempotencyKey}`);
+      }
+      activeTaskByKey.set(task.idempotencyKey, task.id);
+    }
+  }
+  for (const task of state.agentTasks) {
+    if (task.parentTaskId === "") continue;
+    const parent = tasksById.get(task.parentTaskId);
+    if (!parent) {
+      fail(`agent task ${task.id} references missing parent ${task.parentTaskId}`);
+    }
+    if (parent.idempotencyKey !== task.idempotencyKey) {
+      fail(`agent task ${task.id} parent belongs to another idempotency key`);
+    }
+    const seen = new Set<string>([task.id]);
+    let cursor: string = task.parentTaskId;
+    while (cursor !== "") {
+      if (seen.has(cursor)) {
+        fail(`agent task ${task.id} has a cyclic parent chain`);
+      }
+      seen.add(cursor);
+      const next = tasksById.get(cursor);
+      if (!next) break;
+      cursor = next.parentTaskId;
+    }
+  }
+
+  const checkAgentAnchor = (
+    owner: string,
+    contentId: string,
+    citation: {
+      versionId: string;
+      blockId: string;
+      quote: string;
+      startRune: number;
+      endRune: number;
+      page: number | null;
+    },
+  ): void => {
+    for (const field of ["versionId", "blockId"] as const) {
+      if (typeof citation[field] !== "string" || citation[field] === "") {
+        fail(`${owner} field ${field} is empty`);
+      }
+    }
+    const version = versionsById.get(citation.versionId);
+    if (!version) fail(`${owner} references missing version ${citation.versionId}`);
+    if (version.contentId !== contentId) {
+      fail(`${owner} version ${citation.versionId} belongs to ${version.contentId}, not ${contentId}`);
+    }
+    const block = blocksById.get(citation.blockId);
+    if (!block) fail(`${owner} references missing block ${citation.blockId}`);
+    if (block.versionId !== citation.versionId || block.contentId !== contentId) {
+      fail(`${owner} block does not belong to its version and item`);
+    }
+    if (
+      !isInt(citation.startRune) ||
+      !isInt(citation.endRune) ||
+      citation.startRune < block.startRune ||
+      citation.endRune > block.endRune ||
+      citation.endRune <= citation.startRune
+    ) {
+      fail(`${owner} range is outside its block`);
+    }
+    if (typeof citation.quote !== "string" || citation.quote === "") {
+      fail(`${owner} quote is empty`);
+    }
+    if (runeCount(citation.quote) !== citation.endRune - citation.startRune) {
+      fail(`${owner} quote does not match its range`);
+    }
+    if (citation.page !== null && (!isInt(citation.page) || citation.page < 1)) {
+      fail(`${owner} page is invalid`);
+    }
+    if (citation.page !== block.page) {
+      fail(`${owner} page ${String(citation.page)} does not match block page ${String(block.page)}`);
+    }
+  };
+
+  const checkOrdinals = (owner: string, ordinals: number[]): void => {
+    const sorted = [...ordinals].sort((a, b) => a - b);
+    for (let index = 0; index < sorted.length; index++) {
+      if (sorted[index] !== index) {
+        fail(`${owner} ordinals are not contiguous from 0`);
+      }
+    }
+  };
+
+  const summariesByResourceId = new Map<string, LibraryStateV1["summaries"][number]>();
+  const summaryVersions = new Set<string>();
+  for (const summary of state.summaries) {
+    if (
+      !isRecord(summary) ||
+      typeof summary.resourceId !== "string" ||
+      !summary.resourceId.startsWith("rs_")
+    ) {
+      fail("summary resource id is malformed");
+    }
+    if (summariesByResourceId.has(summary.resourceId)) {
+      fail(`duplicate summary ${summary.resourceId}`);
+    }
+    summariesByResourceId.set(summary.resourceId, summary);
+    if (typeof summary.contentId !== "string" || !itemIds.has(summary.contentId)) {
+      fail(`summary ${summary.resourceId} references missing item ${String(summary.contentId)}`);
+    }
+    if (typeof summary.taskId !== "string") {
+      fail(`summary ${summary.resourceId} taskId is not a string`);
+    }
+    const task = tasksById.get(summary.taskId);
+    if (!task) {
+      fail(`summary ${summary.resourceId} references missing task ${summary.taskId}`);
+    }
+    if (task.kind !== "summarize") {
+      fail(`summary ${summary.resourceId} task ${task.id} is ${task.kind}, not summarize`);
+    }
+    if (task.contentId !== summary.contentId) {
+      fail(`summary ${summary.resourceId} task belongs to another item`);
+    }
+    if (task.state !== "succeeded" || task.resultResourceId !== summary.resourceId) {
+      fail(`summary ${summary.resourceId} task did not succeed with this summary as its result`);
+    }
+    if (!isInt(summary.version) || summary.version < 1) {
+      fail(`summary ${summary.resourceId} version is invalid`);
+    }
+    const versionKey = `${summary.contentId}#${summary.version}`;
+    if (summaryVersions.has(versionKey)) {
+      fail(`duplicate summary version ${summary.version} for item ${summary.contentId}`);
+    }
+    summaryVersions.add(versionKey);
+    if (
+      summary.agentId !== task.agentId ||
+      summary.modelId !== task.modelId ||
+      summary.language !== task.language
+    ) {
+      fail(`summary ${summary.resourceId} identity does not match its task`);
+    }
+    if (typeof summary.partial !== "boolean") {
+      fail(`summary ${summary.resourceId} partial is not a boolean`);
+    }
+    if (typeof summary.coverage !== "string") {
+      fail(`summary ${summary.resourceId} coverage is not a string`);
+    }
+    if (!isInt(summary.createdAtMs)) {
+      fail(`summary ${summary.resourceId} createdAtMs is not an integer`);
+    }
+  }
+
+  const claimOrdinalsBySummary = new Map<string, number[]>();
+  const claimKeys = new Set<string>();
+  for (const claim of state.summaryClaims) {
+    if (!isRecord(claim)) fail("summary claim is not an object");
+    if (typeof claim.summaryResourceId !== "string") {
+      fail("summary claim summaryResourceId is not a string");
+    }
+    if (!summariesByResourceId.has(claim.summaryResourceId)) {
+      fail(`summary claim references missing summary ${claim.summaryResourceId}`);
+    }
+    if (!isInt(claim.ordinal) || claim.ordinal < 0) {
+      fail(`summary claim ${claim.summaryResourceId} ordinal is invalid`);
+    }
+    const key = `${claim.summaryResourceId}#${claim.ordinal}`;
+    if (claimKeys.has(key)) fail(`duplicate summary claim ${key}`);
+    claimKeys.add(key);
+    const ordinals = claimOrdinalsBySummary.get(claim.summaryResourceId) ?? [];
+    ordinals.push(claim.ordinal);
+    claimOrdinalsBySummary.set(claim.summaryResourceId, ordinals);
+    if (typeof claim.text !== "string" || claim.text.trim() === "") {
+      fail(`summary claim ${key} text is empty`);
+    }
+  }
+  for (const summary of state.summaries) {
+    const ordinals = claimOrdinalsBySummary.get(summary.resourceId) ?? [];
+    if (ordinals.length === 0) {
+      fail(`summary ${summary.resourceId} has no claims`);
+    }
+    checkOrdinals(`summary ${summary.resourceId} claims`, ordinals);
+  }
+
+  const summaryCitationKeys = new Set<string>();
+  const summaryCitationOrdinals = new Map<string, number[]>();
+  for (const citation of state.summaryCitations) {
+    if (!isRecord(citation)) fail("summary citation is not an object");
+    if (typeof citation.summaryResourceId !== "string") {
+      fail("summary citation summaryResourceId is not a string");
+    }
+    const summary = summariesByResourceId.get(citation.summaryResourceId);
+    if (!summary) {
+      fail(`summary citation references missing summary ${citation.summaryResourceId}`);
+    }
+    if (!isInt(citation.claimOrdinal) || citation.claimOrdinal < 0) {
+      fail(`summary citation ${citation.summaryResourceId} claim ordinal is invalid`);
+    }
+    if (!claimKeys.has(`${citation.summaryResourceId}#${citation.claimOrdinal}`)) {
+      fail(
+        `summary citation ${citation.summaryResourceId} references missing claim ${citation.claimOrdinal}`,
+      );
+    }
+    if (!isInt(citation.ordinal) || citation.ordinal < 0) {
+      fail(`summary citation ${citation.summaryResourceId} ordinal is invalid`);
+    }
+    const key = `${citation.summaryResourceId}#${citation.claimOrdinal}#${citation.ordinal}`;
+    if (summaryCitationKeys.has(key)) fail(`duplicate summary citation ${key}`);
+    summaryCitationKeys.add(key);
+    const group = `${citation.summaryResourceId}#${citation.claimOrdinal}`;
+    const ordinals = summaryCitationOrdinals.get(group) ?? [];
+    ordinals.push(citation.ordinal);
+    summaryCitationOrdinals.set(group, ordinals);
+    checkAgentAnchor(`summary citation ${key}`, summary.contentId, citation);
+  }
+  for (const claim of state.summaryClaims) {
+    const group = `${claim.summaryResourceId}#${claim.ordinal}`;
+    const ordinals = summaryCitationOrdinals.get(group) ?? [];
+    if (ordinals.length === 0) {
+      fail(`summary claim ${group} has no citations`);
+    }
+    checkOrdinals(`summary claim ${group} citations`, ordinals);
+  }
+
+  const messagesById = new Map<string, LibraryStateV1["chatMessages"][number]>();
+  const messageSequences = new Set<string>();
+  const assistantByTask = new Map<string, string>();
+  for (const message of state.chatMessages) {
+    if (
+      !isRecord(message) ||
+      typeof message.id !== "string" ||
+      !message.id.startsWith("msg_")
+    ) {
+      fail("chat message id is malformed");
+    }
+    if (messagesById.has(message.id)) fail(`duplicate chat message ${message.id}`);
+    messagesById.set(message.id, message);
+    if (typeof message.contentId !== "string" || !itemIds.has(message.contentId)) {
+      fail(`chat message ${message.id} references missing item ${String(message.contentId)}`);
+    }
+    if (typeof message.taskId !== "string") {
+      fail(`chat message ${message.id} taskId is not a string`);
+    }
+    const task = tasksById.get(message.taskId);
+    if (!task) {
+      fail(`chat message ${message.id} references missing task ${message.taskId}`);
+    }
+    if (task.kind !== "chat") {
+      fail(`chat message ${message.id} task ${task.id} is ${task.kind}, not chat`);
+    }
+    if (task.contentId !== message.contentId) {
+      fail(`chat message ${message.id} task belongs to another item`);
+    }
+    if (message.role !== "user" && message.role !== "assistant") {
+      fail(`chat message ${message.id} role ${String(message.role)} is invalid`);
+    }
+    if (typeof message.content !== "string" || message.content.trim() === "") {
+      fail(`chat message ${message.id} content is empty`);
+    }
+    if (!isInt(message.sequence) || message.sequence < 1) {
+      fail(`chat message ${message.id} sequence is invalid`);
+    }
+    const sequenceKey = `${message.contentId}#${message.sequence}`;
+    if (messageSequences.has(sequenceKey)) {
+      fail(`duplicate chat sequence ${message.sequence} for item ${message.contentId}`);
+    }
+    messageSequences.add(sequenceKey);
+    if (!isInt(message.createdAtMs)) {
+      fail(`chat message ${message.id} createdAtMs is not an integer`);
+    }
+    for (const field of ["agentId", "modelId", "language"] as const) {
+      if (typeof message[field] !== "string") {
+        fail(`chat message ${message.id} field ${field} is not a string`);
+      }
+    }
+    if (message.role === "user") {
+      if (message.agentId !== "" || message.modelId !== "" || message.language !== "") {
+        fail(`chat message ${message.id} user turn carries agent identity`);
+      }
+    } else {
+      if (
+        message.agentId === "" ||
+        message.modelId === "" ||
+        message.language === "" ||
+        message.agentId !== task.agentId ||
+        message.modelId !== task.modelId ||
+        message.language !== task.language
+      ) {
+        fail(`chat message ${message.id} assistant identity does not match its task`);
+      }
+      if (task.state !== "succeeded") {
+        fail(`chat message ${message.id} assistant reply belongs to a non-succeeded task`);
+      }
+      if (assistantByTask.has(message.taskId)) {
+        fail(`chat task ${message.taskId} has multiple assistant replies`);
+      }
+      assistantByTask.set(message.taskId, message.id);
+    }
+  }
+
+  const chatCitationKeys = new Set<string>();
+  const chatCitationOrdinals = new Map<string, number[]>();
+  for (const citation of state.chatCitations) {
+    if (!isRecord(citation)) fail("chat citation is not an object");
+    if (typeof citation.messageId !== "string") {
+      fail("chat citation messageId is not a string");
+    }
+    const message = messagesById.get(citation.messageId);
+    if (!message) {
+      fail(`chat citation references missing message ${citation.messageId}`);
+    }
+    if (message.role !== "assistant") {
+      fail(`chat citation ${citation.messageId} belongs to a user turn`);
+    }
+    if (!isInt(citation.ordinal) || citation.ordinal < 0) {
+      fail(`chat citation ${citation.messageId} ordinal is invalid`);
+    }
+    const key = `${citation.messageId}#${citation.ordinal}`;
+    if (chatCitationKeys.has(key)) fail(`duplicate chat citation ${key}`);
+    chatCitationKeys.add(key);
+    const ordinals = chatCitationOrdinals.get(citation.messageId) ?? [];
+    ordinals.push(citation.ordinal);
+    chatCitationOrdinals.set(citation.messageId, ordinals);
+    checkAgentAnchor(`chat citation ${key}`, message.contentId, citation);
+  }
+  for (const [messageId, ordinals] of chatCitationOrdinals) {
+    checkOrdinals(`chat message ${messageId} citations`, ordinals);
+  }
+
+  // Every succeeded task must resolve its result pointer to the
+  // artifact that task produced. A legacy chat completion left the
+  // pointer empty, so a chat task may instead resolve through its
+  // sole assistant reply; the service always writes the pointer.
+  for (const task of state.agentTasks) {
+    if (task.state !== "succeeded") continue;
+    if (task.kind === "summarize") {
+      const summary = summariesByResourceId.get(task.resultResourceId);
+      if (!summary || summary.taskId !== task.id) {
+        fail(`agent task ${task.id} result references missing summary ${task.resultResourceId}`);
+      }
+    } else if (task.kind === "chat") {
+      if (task.resultResourceId === "") {
+        if (!assistantByTask.has(task.id)) {
+          fail(`agent task ${task.id} succeeded without an assistant reply`);
+        }
+      } else {
+        const message = messagesById.get(task.resultResourceId);
+        if (!message || message.taskId !== task.id || message.role !== "assistant") {
+          fail(`agent task ${task.id} result references missing chat message ${task.resultResourceId}`);
+        }
+      }
+    } else if (task.resultResourceId !== "") {
+      const relation = relationsById.get(task.resultResourceId);
+      if (!relation || relation.taskId !== task.id) {
+        fail(`agent task ${task.id} result references missing relation ${task.resultResourceId}`);
+      }
+    }
+  }
+
+  const savedViewIds = new Set<string>();
+  const savedViewNames = new Set<string>();
+  for (const view of state.savedViews) {
+    if (!isRecord(view) || typeof view.id !== "string" || !view.id.startsWith("sv_")) {
+      fail("saved view id is malformed");
+    }
+    if (savedViewIds.has(view.id)) fail(`duplicate saved view ${view.id}`);
+    savedViewIds.add(view.id);
+    let name = "";
+    try { name = normalizeViewName(view.name); } catch { fail(`saved view ${view.id} name is invalid`); }
+    if (name !== view.name) fail(`saved view ${view.id} name is not normalized`);
+    const foldedName = foldSavedViewName(name);
+    if (savedViewNames.has(foldedName)) fail(`duplicate saved view name ${name}`);
+    savedViewNames.add(foldedName);
+    for (const field of ["contentType", "readingState", "tagId", "sort"] as const) {
+      if (typeof view[field] !== "string") fail(`saved view ${view.id} field ${field} is not a string`);
+    }
+    if (view.contentType !== "" && !VIEW_CONTENT_TYPES.has(view.contentType)) {
+      fail(`saved view ${view.id} contentType is invalid`);
+    }
+    if (view.readingState !== "" && !VIEW_READING_STATES.has(view.readingState)) {
+      fail(`saved view ${view.id} readingState is invalid`);
+    }
+    if (view.sort !== "newest" && view.sort !== "oldest") fail(`saved view ${view.id} sort is invalid`);
+    // Legacy saved views intentionally have no tag foreign key. A deleted tag
+    // leaves an orphaned filter that matches no items; saving that filter on
+    // a view requires the tag to exist, but opening old state must still work.
+    if (view.tagId !== "" && !view.tagId.startsWith("tg_")) fail(`saved view ${view.id} tagId is malformed`);
+    for (const field of ["createdAtMs", "updatedAtMs"] as const) {
+      if (!isInt(view[field])) fail(`saved view ${view.id} field ${field} is not an integer`);
+    }
+    if (view.pinnedAtMs !== null && !isInt(view.pinnedAtMs)) fail(`saved view ${view.id} pinnedAtMs is invalid`);
+  }
+
+  const settingKeys = new Set<string>();
+  for (const setting of state.settings) {
+    if (!isRecord(setting) || typeof setting.key !== "string" || setting.key.trim() === "") {
+      fail("setting key is empty or malformed");
+    }
+    if (settingKeys.has(setting.key)) fail(`duplicate setting ${setting.key}`);
+    settingKeys.add(setting.key);
+    if (typeof setting.value !== "string" || !isInt(setting.updatedAtMs)) {
+      fail(`setting ${setting.key} is malformed`);
+    }
   }
 }
 

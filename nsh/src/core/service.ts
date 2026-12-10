@@ -15,6 +15,7 @@ import {
   newContentId,
   newEventId,
   newNoteId,
+  newMessageId,
   newRelationId,
   newResourceId,
   newTagAssignmentId,
@@ -23,39 +24,68 @@ import {
   newTagMergeId,
   newTaskId,
   newVersionId,
+  newSavedViewId,
+  foldSavedViewName,
+  normalizeViewName,
   newRuneRange,
   normalizeTagName,
   isRelationType,
+  isTaskActive,
+  isTaskKind,
+  isTaskState,
   nowMs,
   parseContentId,
   parseNoteId,
+  parseResourceId,
   parseRelationId,
   parseTagAssignmentId,
   parseTagId,
+  parseTaskId,
   parseTagMergeId,
   parseVersionId,
+  parseMessageId,
+  parseSavedViewId,
   parseBlockId,
   runeArray,
   runeCount,
   sliceRuneArray,
   type AgentCitationInput,
+  type AgentCitationInputAnchor,
+  type AgentTask,
+  type AgentTaskRecord,
+  type AgentSettings,
+  AGENT_PROVIDER,
+  AGENT_DISCLOSURE_SETTING,
+  AGENT_DEFAULT_SETTING_PREFIX,
   type AssignTagInput,
   type AssignTagOutcome,
+  type CancelTaskInput,
   type CaptureOutcome,
+  type ChatMessage,
+  type ChatMessageRecord,
   type CitationAnchor,
   type ContentVersion,
   type CreateTagInput,
+  type CompleteChatTaskInput,
+  type CompleteChatTaskOutcome,
+  type CompleteSummaryTaskInput,
+  type CompleteSummaryTaskOutcome,
   type CreateTagOutcome,
   type DeleteTagInput,
   type DismissRelationInput,
+  type FailTaskInput,
   type Document,
   type InsightsSnapshot,
   type ItemSummary,
   type LibraryStateV1,
   type LinkNoteInput,
+  type ListChatMessagesInput,
+  type ListItemsInput,
   type ListRelationCitationsInput,
   type ListRelationDismissalsInput,
   type ListRelationsInput,
+  type ListSummariesInput,
+  type ListTasksInput,
   type ListTagAssignmentsInput,
   type ListTagsInput,
   type MergeTagsInput,
@@ -66,6 +96,8 @@ import {
   type NotesSnapshot,
   type OpenReport,
   type PinRelationInput,
+  type ReconcileTasksOutcome,
+  type RegenerateTaskInput,
   type ReaderSnapshot,
   type ReadingAction,
   type ReadingCommandInput,
@@ -77,15 +109,32 @@ import {
   type RelationRecord,
   type RenameTagInput,
   type SaveNoteInput,
+  type SavedView,
+  type SaveSavedViewInput,
+  type SaveSavedViewOutcome,
+  type SetSavedViewPinnedInput,
+  type SetDefaultAgentInput,
+  type DeleteSavedViewInput,
+  type PutSettingInput,
+  type SettingRecord,
+  VIEW_CONTENT_TYPES,
+  VIEW_READING_STATES,
+  type StartTaskInput,
+  type StreamTaskTextInput,
+  type SubmitTaskInput,
+  type SubmitTaskOutcome,
+  type Summary,
   type SelectionInput,
   type SelectionOutcome,
   type SuggestRelationInput,
   type SuggestRelationOutcome,
+  type SummaryClaimInput,
   type Tag,
   type TagAssignment,
   type TagAuditAction,
   type TagMerge,
   type TagOrigin,
+  type TaskKind,
   type TagRecord,
   type TimelineSnapshot,
   type TodayEntry,
@@ -114,8 +163,13 @@ const MAX_NOTES = 50;
 const MAX_NOTE_LINKS = 200;
 const MAX_TAG_LIST_READS = 200;
 const MAX_RELATION_LIST_READS = 200;
+const MAX_AGENT_LIST_READS = 200;
+const MAX_SAVED_VIEWS = 200;
+const INTERRUPTED_ERROR_CODE = "interrupted";
+const INTERRUPTED_ERROR_MESSAGE = "the app stopped while the task was running";
 const MAX_MERGE_ASSIGNMENTS = 10000;
 const DEFAULT_STALE_DAYS = 30;
+const REVIEW_STALE_DAYS_SETTING = "review.stale_days";
 
 type ContentItemRecord = LibraryStateV1["items"][number];
 
@@ -148,6 +202,46 @@ type RelationKeyFields = {
   fromVersionId: string;
   toVersionId: string;
 };
+
+type TaskIdentityFields = {
+  kind: string;
+  agentId: string;
+  provider: string;
+  modelId: string;
+  language: string;
+  idempotencyKey: string;
+  contentId: string;
+};
+
+function taskIdentityKey(fields: TaskIdentityFields): string {
+  return JSON.stringify([
+    fields.kind,
+    fields.contentId,
+    fields.agentId,
+    fields.provider,
+    fields.modelId,
+    fields.language,
+    fields.idempotencyKey,
+  ]);
+}
+
+function validateTaskSubmission(input: SubmitTaskInput): void {
+  if (typeof input?.kind !== "string" || !isTaskKind(input.kind)) {
+    throw CoreError.invalid(`task kind ${String(input?.kind)} is invalid`);
+  }
+  parseContentId(input.contentId);
+  for (const field of ["agentId", "provider", "modelId", "language", "idempotencyKey"] as const) {
+    if (typeof input[field] !== "string" || input[field].trim() === "") {
+      throw CoreError.invalid(`task ${field} is empty`);
+    }
+  }
+  if (input.question !== undefined) {
+    if (input.kind !== "chat" || typeof input.question !== "string" || input.question.trim() === "") {
+      throw CoreError.invalid("chat question is empty or belongs to another task kind");
+    }
+    if (runeCount(input.question) > 2000) throw CoreError.invalid("chat question is too long");
+  }
+}
 
 function relationKeyOf(fields: RelationKeyFields): string {
   return JSON.stringify([
@@ -306,6 +400,7 @@ export class ReaderService {
       const store = new GenerationStore(dataDir);
       await store.open();
       this.store = store;
+      await this.reconcileTasksLocked();
       const info = store.openInfo;
       const mode = info?.mode ?? "clean";
       const report: OpenReport = {
@@ -418,11 +513,35 @@ export class ReaderService {
     return version ? version.contentId : null;
   }
 
-  async listItems(): Promise<ItemSummary[]> {
+  async listItems(filter: string | ListItemsInput = ""): Promise<ItemSummary[]> {
     this.requireStore();
+    const input: ListItemsInput = typeof filter === "string" ? { savedViewId: filter } : filter;
+    if (!input || typeof input !== "object") throw CoreError.invalid("library filter is invalid");
+    const savedViewId = input.savedViewId ?? "";
+    if (typeof savedViewId !== "string") throw CoreError.invalid("saved view id must be a string");
+    if (savedViewId !== "") parseSavedViewId(savedViewId);
     const state = this.state();
+    const view = savedViewId === "" ? null : state.savedViews.find((candidate) => candidate.id === savedViewId);
+    if (savedViewId !== "" && !view) throw CoreError.notFound(`saved view ${savedViewId}`);
+    const contentType = input.contentType ?? view?.contentType ?? "";
+    const readingState = input.readingState ?? view?.readingState ?? "";
+    const tagId = input.tagId ?? view?.tagId ?? "";
+    const sort = input.sort ?? view?.sort ?? "newest";
+    if (typeof contentType !== "string" || (contentType !== "" && !VIEW_CONTENT_TYPES.has(contentType))) throw CoreError.invalid("library content type is invalid");
+    if (typeof readingState !== "string" || (readingState !== "" && !VIEW_READING_STATES.has(readingState))) throw CoreError.invalid("library reading state is invalid");
+    if (typeof tagId !== "string") throw CoreError.invalid("library tag id is invalid");
+    if (tagId !== "") parseTagId(tagId);
+    if (sort !== "newest" && sort !== "oldest") throw CoreError.invalid("library sort is invalid");
+    const taggedItems = tagId
+      ? new Set(state.tagAssignments.filter((assignment) => assignment.tagId === tagId).map((assignment) => assignment.resourceId))
+      : null;
+    const direction = sort === "oldest" ? 1 : -1;
     return [...state.items]
-      .sort((a, b) => b.acquiredAtMs - a.acquiredAtMs || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+      .filter((item) =>
+        (contentType === "" || item.contentType === contentType) &&
+        (readingState === "" || item.readingState === readingState) &&
+        (!taggedItems || taggedItems.has(item.id)))
+      .sort((a, b) => direction * (a.acquiredAtMs - b.acquiredAtMs) || direction * (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .slice(0, MAX_LIST_ITEMS)
       .map((item) => this.itemSummary(state, item));
   }
@@ -697,6 +816,7 @@ export class ReaderService {
       passages,
       agentCitations,
       hasMoreBlocks,
+      totalBlocks: ordered.length,
     };
   }
 
@@ -944,8 +1064,23 @@ export class ReaderService {
       hidden,
       recommendations: [],
       totalMinutes,
-      staleDays: DEFAULT_STALE_DAYS,
+      staleDays: this.staleDays(state),
     };
+  }
+
+  private staleDays(state: LibraryStateV1): number {
+    const raw = state.settings.find((setting) => setting.key === REVIEW_STALE_DAYS_SETTING)?.value;
+    if (raw === undefined || !/^\d+$/.test(raw)) return DEFAULT_STALE_DAYS;
+    const days = Number(raw);
+    return Number.isSafeInteger(days) && days >= 1 && days <= 365 ? days : DEFAULT_STALE_DAYS;
+  }
+
+  async setStaleDays(days: number): Promise<number> {
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      throw CoreError.invalid("stale threshold must be within 1..365 days");
+    }
+    await this.putSetting({ key: REVIEW_STALE_DAYS_SETTING, value: String(days) });
+    return days;
   }
 
   private applyTodayOrder(
@@ -2505,6 +2640,979 @@ export class ReaderService {
       )
       .slice(0, MAX_RELATION_LIST_READS)
       .map((row) => ({ ...row }));
+  }
+
+  private findTaskRecord(state: LibraryStateV1, taskId: string): AgentTaskRecord {
+    const task = state.agentTasks.find((row) => row.id === taskId);
+    if (!task) throw CoreError.notFound(`agent task ${taskId}`);
+    return task;
+  }
+
+  private latestTaskForKey(
+    state: LibraryStateV1,
+    idempotencyKey: string,
+  ): AgentTaskRecord | undefined {
+    return state.agentTasks
+      .filter((row) => row.idempotencyKey === idempotencyKey)
+      .sort((a, b) => b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id))[0];
+  }
+
+  private activeTaskForKey(
+    state: LibraryStateV1,
+    idempotencyKey: string,
+  ): AgentTaskRecord | undefined {
+    return state.agentTasks.find(
+      (row) => row.idempotencyKey === idempotencyKey && isTaskActive(row),
+    );
+  }
+
+  private summaryView(
+    state: LibraryStateV1,
+    summary: LibraryStateV1["summaries"][number],
+  ): Summary {
+    const claims = state.summaryClaims
+      .filter((row) => row.summaryResourceId === summary.resourceId)
+      .sort((a, b) => a.ordinal - b.ordinal)
+      .map((claim) => ({
+        ...claim,
+        citations: state.summaryCitations
+          .filter(
+            (row) =>
+              row.summaryResourceId === summary.resourceId &&
+              row.claimOrdinal === claim.ordinal,
+          )
+          .sort((a, b) => a.ordinal - b.ordinal)
+          .map((row) => toAnchor(row)),
+      }));
+    return { ...summary, claims };
+  }
+
+  private chatMessageView(
+    state: LibraryStateV1,
+    message: ChatMessageRecord,
+  ): ChatMessage {
+    return {
+      ...message,
+      citations: state.chatCitations
+        .filter((row) => row.messageId === message.id)
+        .sort((a, b) => a.ordinal - b.ordinal)
+        .map((row) => toAnchor(row)),
+    };
+  }
+
+  private async prepareAgentCitations(
+    state: LibraryStateV1,
+    contentId: string,
+    citations: AgentCitationInputAnchor[],
+    owner: string,
+  ): Promise<CitationAnchor[]> {
+    const prepared: CitationAnchor[] = [];
+    const blobCache = new Map<string, string>();
+    for (const raw of citations) {
+      if (!raw || typeof raw !== "object") {
+        throw CoreError.invalid(`${owner} citation is not an object`);
+      }
+      if (typeof raw.versionId !== "string" || typeof raw.blockId !== "string") {
+        throw CoreError.invalid(`${owner} citation version and block must be strings`);
+      }
+      parseVersionId(raw.versionId);
+      parseBlockId(raw.blockId);
+      const version = this.findVersion(state, raw.versionId);
+      if (version.contentId !== contentId) {
+        throw CoreError.invalid(
+          `${owner} citation version ${raw.versionId} belongs to ${version.contentId}, not ${contentId}`,
+        );
+      }
+      if (version.state !== "succeeded") {
+        throw CoreError.conflict(
+          `${owner} citations require a finalized successful version`,
+        );
+      }
+      const block = state.blocks.find((candidate) => candidate.id === raw.blockId);
+      if (!block) throw CoreError.notFound(`block ${raw.blockId}`);
+      if (block.versionId !== raw.versionId || block.contentId !== contentId) {
+        throw CoreError.invalid(
+          `${owner} citation block ${raw.blockId} does not belong to its version and item`,
+        );
+      }
+      const range = newRuneRange(raw.startRune, raw.endRune);
+      if (range.start < block.startRune || range.end > block.endRune) {
+        throw CoreError.invalid(
+          `${owner} citation range ${range.start}..${range.end} is outside block ${block.startRune}..${block.endRune}`,
+        );
+      }
+      const page = raw.page === undefined ? block.page : raw.page;
+      if (page !== block.page) {
+        throw CoreError.invalid(
+          `${owner} citation page ${String(page)} does not match block page ${String(block.page)}`,
+        );
+      }
+      if (typeof raw.quote !== "string" || raw.quote === "") {
+        throw CoreError.invalid(`${owner} citation quote is empty`);
+      }
+      if (runeCount(raw.quote) !== range.end - range.start) {
+        throw CoreError.invalid(`${owner} citation quote does not match its range`);
+      }
+      let normalized = blobCache.get(version.id);
+      if (normalized === undefined) {
+        normalized = await this.requireStore().blobText(version.normalizedHash);
+        blobCache.set(version.id, normalized);
+      }
+      const slice = sliceRuneArray(runeArray(normalized), range.start, range.end);
+      if (slice !== raw.quote) {
+        throw CoreError.invalid(
+          `${owner} citation quote does not match the normalized range`,
+        );
+      }
+      prepared.push({
+        versionId: raw.versionId,
+        blockId: raw.blockId,
+        startRune: range.start,
+        endRune: range.end,
+        quote: raw.quote,
+        page,
+      });
+    }
+    return prepared;
+  }
+
+  async submitTask(input: SubmitTaskInput): Promise<SubmitTaskOutcome> {
+    this.requireStore();
+    validateTaskSubmission(input);
+    const wanted = taskIdentityKey(input);
+    return this.enqueue(async () => {
+      const state = this.state();
+      this.findItem(state, input.contentId);
+      const active = this.activeTaskForKey(state, input.idempotencyKey);
+      if (active) {
+        if (taskIdentityKey(active) === wanted) {
+          return { task: { ...active }, created: false };
+        }
+        throw CoreError.conflict(
+          `idempotency key ${input.idempotencyKey} already belongs to agent task ${active.id} with different task fields`,
+        );
+      }
+      const latest = this.latestTaskForKey(state, input.idempotencyKey);
+      if (latest && latest.state === "succeeded") {
+        if (taskIdentityKey(latest) === wanted) {
+          return { task: { ...latest }, created: false };
+        }
+        throw CoreError.conflict(
+          `idempotency key ${input.idempotencyKey} already belongs to agent task ${latest.id} with different task fields`,
+        );
+      }
+      const now = this.clock();
+      let outcome: SubmitTaskOutcome | null = null;
+      await this.requireStore().transact((draft) => {
+        this.findItem(draft, input.contentId);
+        const racedActive = this.activeTaskForKey(draft, input.idempotencyKey);
+        if (racedActive) {
+          if (taskIdentityKey(racedActive) === wanted) {
+            outcome = { task: { ...racedActive }, created: false };
+            return;
+          }
+          throw CoreError.conflict(
+            `idempotency key ${input.idempotencyKey} already belongs to agent task ${racedActive.id} with different task fields`,
+          );
+        }
+        const racedLatest = this.latestTaskForKey(draft, input.idempotencyKey);
+        if (racedLatest && racedLatest.state === "succeeded") {
+          if (taskIdentityKey(racedLatest) === wanted) {
+            outcome = { task: { ...racedLatest }, created: false };
+            return;
+          }
+          throw CoreError.conflict(
+            `idempotency key ${input.idempotencyKey} already belongs to agent task ${racedLatest.id} with different task fields`,
+          );
+        }
+        const task: AgentTaskRecord = {
+          id: newTaskId(),
+          kind: input.kind,
+          state: "queued",
+          agentId: input.agentId,
+          provider: input.provider,
+          modelId: input.modelId,
+          language: input.language,
+          idempotencyKey: input.idempotencyKey,
+          contentId: input.contentId,
+          parentTaskId: racedLatest?.id ?? "",
+          resultResourceId: "",
+          attempts: 1,
+          errorCode: "",
+          errorMessage: "",
+          createdAtMs: now,
+          updatedAtMs: now,
+          startedAtMs: null,
+          firstResultAtMs: null,
+          completedAtMs: null,
+        };
+        draft.agentTasks.push(task);
+        if (input.kind === "chat" && input.question !== undefined) {
+          const sequence = draft.chatMessages
+            .filter((row) => row.contentId === task.contentId)
+            .reduce((max, row) => Math.max(max, row.sequence), 0) + 1;
+          draft.chatMessages.push({
+            id: newMessageId(),
+            contentId: task.contentId,
+            taskId: task.id,
+            role: "user",
+            content: input.question,
+            agentId: "",
+            modelId: "",
+            language: "",
+            sequence,
+            createdAtMs: now,
+          });
+        }
+        outcome = { task: { ...task }, created: true };
+      });
+      if (!outcome) throw CoreError.store("submitTask transaction produced no task");
+      return outcome;
+    });
+  }
+
+  async regenerateTask(input: RegenerateTaskInput): Promise<SubmitTaskOutcome> {
+    this.requireStore();
+    validateTaskSubmission(input);
+    const wanted = taskIdentityKey(input);
+    return this.enqueue(async () => {
+      const state = this.state();
+      this.findItem(state, input.contentId);
+      const active = this.activeTaskForKey(state, input.idempotencyKey);
+      if (active) {
+        throw CoreError.conflict(`agent task ${active.id} is still ${active.state}`);
+      }
+      const latest = this.latestTaskForKey(state, input.idempotencyKey);
+      if (latest && taskIdentityKey(latest) !== wanted) {
+        throw CoreError.conflict(
+          `idempotency key ${input.idempotencyKey} already belongs to agent task ${latest.id} with different task fields`,
+        );
+      }
+      const now = this.clock();
+      let outcome: SubmitTaskOutcome | null = null;
+      await this.requireStore().transact((draft) => {
+        this.findItem(draft, input.contentId);
+        const racedActive = this.activeTaskForKey(draft, input.idempotencyKey);
+        if (racedActive) {
+          throw CoreError.conflict(`agent task ${racedActive.id} is still ${racedActive.state}`);
+        }
+        const racedLatest = this.latestTaskForKey(draft, input.idempotencyKey);
+        if (racedLatest && taskIdentityKey(racedLatest) !== wanted) {
+          throw CoreError.conflict(
+            `idempotency key ${input.idempotencyKey} already belongs to agent task ${racedLatest.id} with different task fields`,
+          );
+        }
+        const task: AgentTaskRecord = {
+          id: newTaskId(),
+          kind: input.kind,
+          state: "queued",
+          agentId: input.agentId,
+          provider: input.provider,
+          modelId: input.modelId,
+          language: input.language,
+          idempotencyKey: input.idempotencyKey,
+          contentId: input.contentId,
+          parentTaskId: racedLatest?.id ?? "",
+          resultResourceId: "",
+          attempts: 1,
+          errorCode: "",
+          errorMessage: "",
+          createdAtMs: now,
+          updatedAtMs: now,
+          startedAtMs: null,
+          firstResultAtMs: null,
+          completedAtMs: null,
+        };
+        draft.agentTasks.push(task);
+        outcome = { task: { ...task }, created: true };
+      });
+      if (!outcome) throw CoreError.store("regenerateTask transaction produced no task");
+      return outcome;
+    });
+  }
+
+  async startTask(input: StartTaskInput): Promise<AgentTask> {
+    this.requireStore();
+    parseTaskId(input.taskId);
+    return this.enqueue(async () => {
+      const current = this.findTaskRecord(this.state(), input.taskId);
+      if (current.state !== "queued") {
+        throw CoreError.conflict(`agent task ${current.id} is ${current.state}, not queued`);
+      }
+      const now = this.clock();
+      let started: AgentTask | null = null;
+      await this.requireStore().transact((draft) => {
+        const task = this.findTaskRecord(draft, input.taskId);
+        if (task.state !== "queued") {
+          throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not queued`);
+        }
+        task.state = "running";
+        task.startedAtMs = now;
+        task.updatedAtMs = now;
+        started = { ...task };
+      });
+      if (!started) throw CoreError.store("startTask transaction produced no task");
+      return started;
+    });
+  }
+
+  // Streamed text itself is not persisted, matching the legacy
+  // in-memory stream buffers. The first delta stamps
+  // firstResultAtMs in one transact; later deltas return the running
+  // task unchanged. The runner accumulates text and passes the final
+  // content to the completion methods.
+  async streamTaskText(input: StreamTaskTextInput): Promise<AgentTask> {
+    this.requireStore();
+    parseTaskId(input.taskId);
+    if (typeof input.text !== "string" || input.text === "") {
+      throw CoreError.invalid("streamed task text is empty");
+    }
+    return this.enqueue(async () => {
+      const current = this.findTaskRecord(this.state(), input.taskId);
+      if (current.state !== "running") {
+        throw CoreError.conflict(`agent task ${current.id} is ${current.state}, not running`);
+      }
+      if (current.firstResultAtMs !== null) return { ...current };
+      const now = this.clock();
+      let streamed: AgentTask | null = null;
+      await this.requireStore().transact((draft) => {
+        const task = this.findTaskRecord(draft, input.taskId);
+        if (task.state !== "running") {
+          throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not running`);
+        }
+        if (task.firstResultAtMs === null) {
+          task.firstResultAtMs = now;
+          task.updatedAtMs = now;
+        }
+        streamed = { ...task };
+      });
+      if (!streamed) throw CoreError.store("streamTaskText transaction produced no task");
+      return streamed;
+    });
+  }
+
+  async cancelTask(input: CancelTaskInput): Promise<AgentTask> {
+    this.requireStore();
+    parseTaskId(input.taskId);
+    return this.enqueue(async () => {
+      const current = this.findTaskRecord(this.state(), input.taskId);
+      if (!isTaskActive(current)) {
+        throw CoreError.conflict(`agent task ${current.id} is ${current.state}, not active`);
+      }
+      const now = this.clock();
+      let cancelled: AgentTask | null = null;
+      await this.requireStore().transact((draft) => {
+        const task = this.findTaskRecord(draft, input.taskId);
+        if (!isTaskActive(task)) {
+          throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not active`);
+        }
+        task.state = "cancelled";
+        task.completedAtMs = now;
+        task.updatedAtMs = now;
+        task.resultResourceId = "";
+        task.errorCode = "";
+        task.errorMessage = "";
+        cancelled = { ...task };
+      });
+      if (!cancelled) throw CoreError.store("cancelTask transaction produced no task");
+      return cancelled;
+    });
+  }
+
+  async failTask(input: FailTaskInput): Promise<AgentTask> {
+    this.requireStore();
+    parseTaskId(input.taskId);
+    if (typeof input.errorCode !== "string" || input.errorCode.trim() === "") {
+      throw CoreError.invalid("task failure code is empty");
+    }
+    if (typeof input.errorMessage !== "string" || input.errorMessage.trim() === "") {
+      throw CoreError.invalid("task failure message is empty");
+    }
+    return this.enqueue(async () => {
+      const current = this.findTaskRecord(this.state(), input.taskId);
+      if (!isTaskActive(current)) {
+        throw CoreError.conflict(`agent task ${current.id} is ${current.state}, not active`);
+      }
+      const now = this.clock();
+      let failed: AgentTask | null = null;
+      await this.requireStore().transact((draft) => {
+        const task = this.findTaskRecord(draft, input.taskId);
+        if (!isTaskActive(task)) {
+          throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not active`);
+        }
+        task.state = "failed";
+        task.completedAtMs = now;
+        task.updatedAtMs = now;
+        task.resultResourceId = "";
+        task.errorCode = input.errorCode;
+        task.errorMessage = input.errorMessage;
+        failed = { ...task };
+      });
+      if (!failed) throw CoreError.store("failTask transaction produced no task");
+      return failed;
+    });
+  }
+
+  async completeSummaryTask(
+    input: CompleteSummaryTaskInput,
+  ): Promise<CompleteSummaryTaskOutcome> {
+    this.requireStore();
+    parseTaskId(input.taskId);
+    if (input.partial !== undefined && typeof input.partial !== "boolean") {
+      throw CoreError.invalid("summary partial flag must be a boolean");
+    }
+    if (input.coverage !== undefined && typeof input.coverage !== "string") {
+      throw CoreError.invalid("summary coverage must be a string");
+    }
+    if (!Array.isArray(input.claims) || input.claims.length === 0) {
+      throw CoreError.invalid("summary has no claims");
+    }
+    const claimsInput: SummaryClaimInput[] = input.claims;
+    return this.enqueue(async () => {
+      const state = this.state();
+      const task = this.findTaskRecord(state, input.taskId);
+      if (task.kind !== "summarize") {
+        throw CoreError.invalid(`agent task ${task.id} is ${task.kind}, not summarize`);
+      }
+      if (task.state !== "running") {
+        throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not running`);
+      }
+      this.findItem(state, task.contentId);
+      const preparedClaims: { text: string; citations: CitationAnchor[] }[] = [];
+      for (let index = 0; index < claimsInput.length; index++) {
+        const claim = claimsInput[index];
+        if (!claim || typeof claim !== "object") {
+          throw CoreError.invalid(`summary claim ${index} is not an object`);
+        }
+        if (typeof claim.text !== "string" || claim.text.trim() === "") {
+          throw CoreError.invalid(`summary claim ${index} is empty`);
+        }
+        if (!Array.isArray(claim.citations) || claim.citations.length === 0) {
+          throw CoreError.invalid(`summary claim ${index} has no citations`);
+        }
+        const citations = await this.prepareAgentCitations(
+          state,
+          task.contentId,
+          claim.citations,
+          `summary claim ${index}`,
+        );
+        preparedClaims.push({ text: claim.text, citations });
+      }
+      const now = this.clock();
+      let outcome: CompleteSummaryTaskOutcome | null = null;
+      await this.requireStore().transact((draft) => {
+        const draftTask = this.findTaskRecord(draft, input.taskId);
+        if (draftTask.kind !== "summarize") {
+          throw CoreError.invalid(`agent task ${draftTask.id} is ${draftTask.kind}, not summarize`);
+        }
+        if (draftTask.state !== "running") {
+          throw CoreError.conflict(`agent task ${draftTask.id} is ${draftTask.state}, not running`);
+        }
+        this.findItem(draft, draftTask.contentId);
+        const version =
+          draft.summaries
+            .filter((row) => row.contentId === draftTask.contentId)
+            .reduce((max, row) => Math.max(max, row.version), 0) + 1;
+        const resourceId = newResourceId();
+        const summaryRecord: LibraryStateV1["summaries"][number] = {
+          resourceId,
+          contentId: draftTask.contentId,
+          taskId: draftTask.id,
+          version,
+          agentId: draftTask.agentId,
+          modelId: draftTask.modelId,
+          language: draftTask.language,
+          partial: input.partial ?? false,
+          coverage: input.coverage ?? "",
+          createdAtMs: now,
+        };
+        draft.summaries.push(summaryRecord);
+        const claims: Summary["claims"] = preparedClaims.map((claim, claimOrdinal) => {
+          draft.summaryClaims.push({
+            summaryResourceId: resourceId,
+            ordinal: claimOrdinal,
+            text: claim.text,
+          });
+          claim.citations.forEach((citation, ordinal) => {
+            draft.summaryCitations.push({
+              summaryResourceId: resourceId,
+              claimOrdinal,
+              ordinal,
+              ...citation,
+            });
+          });
+          return {
+            summaryResourceId: resourceId,
+            ordinal: claimOrdinal,
+            text: claim.text,
+            citations: claim.citations.map((citation) => ({ ...citation })),
+          };
+        });
+        draftTask.state = "succeeded";
+        draftTask.resultResourceId = resourceId;
+        draftTask.completedAtMs = now;
+        draftTask.updatedAtMs = now;
+        draftTask.errorCode = "";
+        draftTask.errorMessage = "";
+        outcome = {
+          task: { ...draftTask },
+          summary: { ...summaryRecord, claims },
+        };
+      });
+      if (!outcome) throw CoreError.store("completeSummaryTask transaction produced no summary");
+      return outcome;
+    });
+  }
+
+  async completeChatTask(input: CompleteChatTaskInput): Promise<CompleteChatTaskOutcome> {
+    this.requireStore();
+    parseTaskId(input.taskId);
+    if (typeof input.content !== "string" || input.content.trim() === "") {
+      throw CoreError.invalid("chat assistant content is empty");
+    }
+    if (input.citations !== undefined && !Array.isArray(input.citations)) {
+      throw CoreError.invalid("chat citations must be an array");
+    }
+    const citationsInput: AgentCitationInputAnchor[] = input.citations ?? [];
+    return this.enqueue(async () => {
+      const state = this.state();
+      const task = this.findTaskRecord(state, input.taskId);
+      if (task.kind !== "chat") {
+        throw CoreError.invalid(`agent task ${task.id} is ${task.kind}, not chat`);
+      }
+      if (task.state !== "running") {
+        throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not running`);
+      }
+      this.findItem(state, task.contentId);
+      const prepared = await this.prepareAgentCitations(
+        state,
+        task.contentId,
+        citationsInput,
+        "chat",
+      );
+      const now = this.clock();
+      let outcome: CompleteChatTaskOutcome | null = null;
+      await this.requireStore().transact((draft) => {
+        const draftTask = this.findTaskRecord(draft, input.taskId);
+        if (draftTask.kind !== "chat") {
+          throw CoreError.invalid(`agent task ${draftTask.id} is ${draftTask.kind}, not chat`);
+        }
+        if (draftTask.state !== "running") {
+          throw CoreError.conflict(`agent task ${draftTask.id} is ${draftTask.state}, not running`);
+        }
+        this.findItem(draft, draftTask.contentId);
+        const sequence =
+          draft.chatMessages
+            .filter((row) => row.contentId === draftTask.contentId)
+            .reduce((max, row) => Math.max(max, row.sequence), 0) + 1;
+        const messageId = newMessageId();
+        const messageRecord: ChatMessageRecord = {
+          id: messageId,
+          contentId: draftTask.contentId,
+          taskId: draftTask.id,
+          role: "assistant",
+          content: input.content,
+          agentId: draftTask.agentId,
+          modelId: draftTask.modelId,
+          language: draftTask.language,
+          sequence,
+          createdAtMs: now,
+        };
+        draft.chatMessages.push(messageRecord);
+        prepared.forEach((citation, ordinal) => {
+          draft.chatCitations.push({ messageId, ordinal, ...citation });
+        });
+        draftTask.state = "succeeded";
+        draftTask.resultResourceId = messageId;
+        draftTask.completedAtMs = now;
+        draftTask.updatedAtMs = now;
+        draftTask.errorCode = "";
+        draftTask.errorMessage = "";
+        outcome = {
+          task: { ...draftTask },
+          message: {
+            ...messageRecord,
+            citations: prepared.map((citation) => ({ ...citation })),
+          },
+        };
+      });
+      if (!outcome) throw CoreError.store("completeChatTask transaction produced no message");
+      return outcome;
+    });
+  }
+
+  async getTask(taskId: string): Promise<AgentTask> {
+    this.requireStore();
+    parseTaskId(taskId);
+    return { ...this.findTaskRecord(this.state(), taskId) };
+  }
+
+  async listTasks(input: ListTasksInput = {}): Promise<AgentTask[]> {
+    this.requireStore();
+    const contentId = input?.contentId;
+    const kind = input?.kind;
+    const stateFilter = input?.state;
+    if (contentId !== undefined) {
+      if (typeof contentId !== "string" || contentId === "") {
+        throw CoreError.invalid("task content filter is empty");
+      }
+      parseContentId(contentId);
+    }
+    if (kind !== undefined && (typeof kind !== "string" || !isTaskKind(kind))) {
+      throw CoreError.invalid(`task kind ${String(kind)} is invalid`);
+    }
+    if (stateFilter !== undefined && (typeof stateFilter !== "string" || !isTaskState(stateFilter))) {
+      throw CoreError.invalid(`task state ${String(stateFilter)} is invalid`);
+    }
+    return this.state()
+      .agentTasks.filter(
+        (row) =>
+          (contentId === undefined || row.contentId === contentId) &&
+          (kind === undefined || row.kind === kind) &&
+          (stateFilter === undefined || row.state === stateFilter),
+      )
+      .sort((a, b) => b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id))
+      .slice(0, MAX_AGENT_LIST_READS)
+      .map((row) => ({ ...row }));
+  }
+
+  async getSummary(resourceId: string): Promise<Summary> {
+    this.requireStore();
+    parseResourceId(resourceId);
+    const state = this.state();
+    const summary = state.summaries.find((row) => row.resourceId === resourceId);
+    if (!summary) throw CoreError.notFound(`summary ${resourceId}`);
+    return this.summaryView(state, summary);
+  }
+
+  async listSummaries(input: ListSummariesInput): Promise<Summary[]> {
+    this.requireStore();
+    if (typeof input?.contentId !== "string" || input.contentId === "") {
+      throw CoreError.invalid("summary content filter is empty");
+    }
+    parseContentId(input.contentId);
+    const state = this.state();
+    return state.summaries
+      .filter((row) => row.contentId === input.contentId)
+      .sort(
+        (a, b) => b.version - a.version || compareDesc(a.resourceId, b.resourceId),
+      )
+      .slice(0, MAX_AGENT_LIST_READS)
+      .map((row) => this.summaryView(state, row));
+  }
+
+  async listChatMessages(input: ListChatMessagesInput): Promise<ChatMessage[]> {
+    this.requireStore();
+    if (typeof input?.contentId !== "string" || input.contentId === "") {
+      throw CoreError.invalid("chat content filter is empty");
+    }
+    parseContentId(input.contentId);
+    const state = this.state();
+    return state.chatMessages
+      .filter((row) => row.contentId === input.contentId)
+      .sort(
+        (a, b) =>
+          a.sequence - b.sequence || a.createdAtMs - b.createdAtMs || compareDesc(b.id, a.id),
+      )
+      .slice(0, MAX_AGENT_LIST_READS)
+      .map((row) => this.chatMessageView(state, row));
+  }
+
+  async saveSummaryToNote(resourceId: string, confirmed: boolean): Promise<Note> {
+    this.requireStore();
+    if (confirmed !== true) throw CoreError.invalid("saving Agent output needs explicit confirmation");
+    parseResourceId(resourceId);
+    const summary = this.getSummaryFromState(this.state(), resourceId);
+    const title = `Summary v${summary.version}`;
+    let markdown = `## ${title}\n\n`;
+    for (const claim of summary.claims) {
+      markdown += `${claim.text}\n\n`;
+      for (const citation of claim.citations) {
+        markdown += `> ${citation.quote}\n`;
+        if (citation.page !== null && citation.page > 0) markdown += `>\n> Page ${citation.page}\n`;
+        markdown += "\n";
+      }
+    }
+    markdown += `Generated by ${summary.agentId} · ${summary.modelId}`;
+    if (summary.partial && summary.coverage !== "") markdown += `\n\n${summary.coverage}`;
+    return this.createAgentOutputNote({
+      contentId: summary.contentId,
+      title,
+      markdown,
+      taskId: summary.taskId,
+    });
+  }
+
+  async saveChatToNote(messageId: string, confirmed: boolean): Promise<Note> {
+    this.requireStore();
+    if (confirmed !== true) throw CoreError.invalid("saving Agent output needs explicit confirmation");
+    parseMessageId(messageId);
+    const state = this.state();
+    const row = state.chatMessages.find((message) => message.id === messageId);
+    if (!row) throw CoreError.notFound(`chat message ${messageId}`);
+    if (row.role !== "assistant") throw CoreError.invalid("only an Agent reply can be saved");
+    const message = this.chatMessageView(state, row);
+    const item = this.findItem(state, message.contentId);
+    const title = item.title === "" ? "Chat answer" : `Chat answer on ${item.title}`;
+    let markdown = `${message.content}\n\n`;
+    for (const citation of message.citations) {
+      markdown += `> ${citation.quote}\n`;
+      if (citation.page !== null && citation.page > 0) markdown += `>\n> Page ${citation.page}\n`;
+      markdown += "\n";
+    }
+    markdown += `Generated by ${message.agentId} · ${message.modelId}`;
+    if (item.title !== "") markdown += `\n\nFrom ${item.title}`;
+    return this.createAgentOutputNote({
+      contentId: message.contentId,
+      title,
+      markdown,
+      taskId: message.taskId,
+    });
+  }
+
+  private async createAgentOutputNote(input: {
+    contentId: string;
+    title: string;
+    markdown: string;
+    taskId: string;
+  }): Promise<Note> {
+    return this.enqueue(async () => {
+      const now = this.clock();
+      let saved: Note | null = null;
+      await this.requireStore().transact((draft) => {
+        this.findItem(draft, input.contentId);
+        const task = this.findTaskRecord(draft, input.taskId);
+        if (task.contentId !== input.contentId || task.state !== "succeeded") {
+          throw CoreError.conflict("Agent output task is not a succeeded task for this item");
+        }
+        const record: Note = {
+          id: newNoteId(),
+          resourceId: newResourceId(),
+          contentId: input.contentId,
+          title: input.title,
+          markdown: input.markdown,
+          revision: 1,
+          createdAtMs: now,
+          updatedAtMs: now,
+        };
+        draft.notes.push(record);
+        draft.noteRevisions.push({
+          noteId: record.id,
+          revision: 1,
+          parentRevision: 0,
+          title: input.title,
+          markdown: input.markdown,
+          origin: "human",
+          taskId: input.taskId,
+          createdAtMs: now,
+        });
+        saved = { ...record };
+      });
+      if (!saved) throw CoreError.store("Agent output note transaction produced no note");
+      return saved;
+    });
+  }
+
+  private getSummaryFromState(state: LibraryStateV1, resourceId: string): Summary {
+    const row = state.summaries.find((summary) => summary.resourceId === resourceId);
+    if (!row) throw CoreError.notFound(`summary ${resourceId}`);
+    return this.summaryView(state, row);
+  }
+
+  private async reconcileTasksLocked(): Promise<AgentTask[]> {
+    const pending = this.state().agentTasks.filter((row) => isTaskActive(row));
+    if (pending.length === 0) return [];
+    const now = this.clock();
+    const interrupted: AgentTask[] = [];
+    await this.requireStore().transact((draft) => {
+      for (const task of draft.agentTasks) {
+        if (!isTaskActive(task)) continue;
+        task.state = "failed";
+        task.errorCode = INTERRUPTED_ERROR_CODE;
+        task.errorMessage = INTERRUPTED_ERROR_MESSAGE;
+        task.completedAtMs = now;
+        task.updatedAtMs = now;
+        task.resultResourceId = "";
+        interrupted.push({ ...task });
+      }
+    });
+    return interrupted;
+  }
+
+  async reconcileTasks(): Promise<ReconcileTasksOutcome> {
+    this.requireStore();
+    return this.enqueue(async () => ({
+      interrupted: await this.reconcileTasksLocked(),
+    }));
+  }
+
+  async listSavedViews(): Promise<SavedView[]> {
+    this.requireStore();
+    return this.state().savedViews
+      .map((view) => ({ ...view }))
+      .sort((a, b) => {
+        if ((a.pinnedAtMs !== null) !== (b.pinnedAtMs !== null)) {
+          return a.pinnedAtMs !== null ? -1 : 1;
+        }
+        return b.updatedAtMs - a.updatedAtMs || compareDesc(a.id, b.id);
+      })
+      .slice(0, MAX_SAVED_VIEWS);
+  }
+
+  async saveSavedView(input: SaveSavedViewInput): Promise<SaveSavedViewOutcome> {
+    this.requireStore();
+    if (!input || typeof input !== "object") throw CoreError.invalid("saved view input is required");
+    const id = input.id ?? "";
+    if (typeof id !== "string") throw CoreError.invalid("saved view id must be a string");
+    if (id !== "") parseSavedViewId(id);
+    const name = normalizeViewName(input.name);
+    const contentType = input.contentType ?? "";
+    const readingState = input.readingState ?? "";
+    const tagId = input.tagId ?? "";
+    const sort = input.sort || "newest";
+    if (typeof contentType !== "string" || (contentType !== "" && !VIEW_CONTENT_TYPES.has(contentType))) {
+      throw CoreError.invalid(`saved view content type ${String(contentType)} is invalid`);
+    }
+    if (typeof readingState !== "string" || (readingState !== "" && !VIEW_READING_STATES.has(readingState))) {
+      throw CoreError.invalid(`saved view reading state ${String(readingState)} is invalid`);
+    }
+    if (typeof tagId !== "string") throw CoreError.invalid("saved view tag id must be a string");
+    if (tagId !== "") parseTagId(tagId);
+    if (sort !== "newest" && sort !== "oldest") throw CoreError.invalid("saved view sort is invalid");
+    return this.enqueue(async () => {
+      const now = this.clock();
+      let outcome: SaveSavedViewOutcome | null = null;
+      await this.requireStore().transact((draft) => {
+        const folded = foldSavedViewName(name);
+        const byName = draft.savedViews.find((view) => foldSavedViewName(view.name) === folded);
+        const existing = id !== ""
+          ? draft.savedViews.find((view) => view.id === id)
+          : byName;
+        if (id !== "" && !existing) throw CoreError.notFound(`saved view ${id}`);
+        if (byName && existing && byName.id !== existing.id) {
+          throw CoreError.conflict(`saved view name ${name} is already used`);
+        }
+        if (tagId !== "") this.findTagRecord(draft, tagId);
+        if (existing) {
+          existing.name = name;
+          existing.contentType = contentType;
+          existing.readingState = readingState;
+          existing.tagId = tagId;
+          existing.sort = sort;
+          existing.updatedAtMs = now;
+          outcome = { view: { ...existing }, created: false };
+        } else {
+          const view: SavedView = {
+            id: newSavedViewId(),
+            name,
+            contentType,
+            readingState,
+            tagId,
+            sort,
+            pinnedAtMs: null,
+            createdAtMs: now,
+            updatedAtMs: now,
+          };
+          draft.savedViews.push(view);
+          outcome = { view: { ...view }, created: true };
+        }
+      });
+      if (!outcome) throw CoreError.store("saveSavedView transaction produced no view");
+      return outcome;
+    });
+  }
+
+  async setSavedViewPinned(input: SetSavedViewPinnedInput): Promise<SavedView> {
+    this.requireStore();
+    if (!input || typeof input.pinned !== "boolean") throw CoreError.invalid("saved view pinned must be a boolean");
+    parseSavedViewId(input.id);
+    return this.enqueue(async () => {
+      let pinned: SavedView | null = null;
+      const now = this.clock();
+      await this.requireStore().transact((draft) => {
+        const view = draft.savedViews.find((candidate) => candidate.id === input.id);
+        if (!view) throw CoreError.notFound(`saved view ${input.id}`);
+        if (input.pinned && view.pinnedAtMs === null) view.pinnedAtMs = now;
+        if (!input.pinned) view.pinnedAtMs = null;
+        view.updatedAtMs = now;
+        pinned = { ...view };
+      });
+      if (!pinned) throw CoreError.store("pin transaction produced no view");
+      return pinned;
+    });
+  }
+
+  async deleteSavedView(input: DeleteSavedViewInput): Promise<void> {
+    this.requireStore();
+    parseSavedViewId(input.id);
+    await this.enqueue(async () => {
+      await this.requireStore().transact((draft) => {
+        const index = draft.savedViews.findIndex((view) => view.id === input.id);
+        if (index < 0) throw CoreError.notFound(`saved view ${input.id}`);
+        draft.savedViews.splice(index, 1);
+      });
+    });
+  }
+
+  async listSettings(): Promise<SettingRecord[]> {
+    this.requireStore();
+    return this.state().settings.map((setting) => ({ ...setting }));
+  }
+
+  async putSetting(input: PutSettingInput): Promise<SettingRecord> {
+    this.requireStore();
+    if (!input || typeof input.key !== "string" || input.key.trim() === "") {
+      throw CoreError.invalid("setting key is empty");
+    }
+    if (typeof input.value !== "string") throw CoreError.invalid("setting value must be a string");
+    return this.enqueue(async () => {
+      const now = this.clock();
+      let saved: SettingRecord | null = null;
+      await this.requireStore().transact((draft) => {
+        const existing = draft.settings.find((setting) => setting.key === input.key);
+        if (existing) {
+          existing.value = input.value;
+          existing.updatedAtMs = now;
+          saved = { ...existing };
+        } else {
+          saved = { key: input.key, value: input.value, updatedAtMs: now };
+          draft.settings.push(saved);
+        }
+      });
+      if (!saved) throw CoreError.store("setting transaction produced no setting");
+      return saved;
+    });
+  }
+
+  async agentSettings(): Promise<AgentSettings> {
+    this.requireStore();
+    const values = new Map(this.state().settings.map((setting) => [setting.key, setting.value]));
+    const agentFor = (kind: TaskKind): "pi" | "fx" => {
+      const stored = values.get(AGENT_DEFAULT_SETTING_PREFIX + kind);
+      return stored === "fx" ? "fx" : "pi";
+    };
+    return {
+      acknowledged: values.get(AGENT_DISCLOSURE_SETTING) === AGENT_PROVIDER,
+      provider: AGENT_PROVIDER,
+      defaultSummarize: agentFor("summarize"),
+      defaultChat: agentFor("chat"),
+      defaultRelations: agentFor("discover_relations"),
+    };
+  }
+
+  async acknowledgeAgentProvider(confirmed: boolean): Promise<AgentSettings> {
+    if (confirmed !== true) {
+      throw CoreError.invalid("provider disclosure needs explicit confirmation");
+    }
+    await this.putSetting({ key: AGENT_DISCLOSURE_SETTING, value: AGENT_PROVIDER });
+    return this.agentSettings();
+  }
+
+  async setDefaultAgent(input: SetDefaultAgentInput): Promise<AgentSettings> {
+    if (!input || !isTaskKind(input.kind)) throw CoreError.invalid("agent task kind is invalid");
+    if (input.agentId !== "pi" && input.agentId !== "fx") throw CoreError.invalid("agent id is invalid");
+    await this.putSetting({ key: AGENT_DEFAULT_SETTING_PREFIX + input.kind, value: input.agentId });
+    return this.agentSettings();
   }
 }
 

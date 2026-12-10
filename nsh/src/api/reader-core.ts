@@ -18,33 +18,71 @@ import type {
   TodaySnapshot,
 } from "./types";
 import type {
+  AgentCitationInputAnchor,
+  AgentTask,
   AssignTagInput,
   AssignTagOutcome,
+  CancelTaskInput,
+  ChatMessage,
+  CompleteChatTaskInput,
+  CompleteChatTaskOutcome,
+  CompleteSummaryTaskInput,
+  CompleteSummaryTaskOutcome,
   CreateTagInput,
   CreateTagOutcome,
   DeleteTagInput,
   DismissRelationInput,
+  FailTaskInput,
+  ListChatMessagesInput,
+  ListItemsInput,
   ListRelationCitationsInput,
   ListRelationDismissalsInput,
   ListRelationsInput,
+  ListSummariesInput,
   ListTagAssignmentsInput,
   ListTagsInput,
+  ListTasksInput,
   MergeTagsInput,
   MergeTagsOutcome,
   PinRelationInput,
+  ReconcileTasksOutcome,
+  SaveSavedViewInput,
+  SaveSavedViewOutcome,
+  SavedView,
+  SetSavedViewPinnedInput,
+  DeleteSavedViewInput,
+  SettingRecord,
+  AgentSettings,
+  SetDefaultAgentInput,
+  RegenerateTaskInput,
   Relation,
   RelationCitation,
   RelationDismissal,
   RenameTagInput,
+  StartTaskInput,
+  StreamTaskTextInput,
+  SubmitTaskInput,
+  SubmitTaskOutcome,
   SuggestRelationInput,
   SuggestRelationOutcome,
+  Summary,
+  SummaryClaimInput,
   Tag,
   TagAssignment,
   TagAudit,
   TagMerge,
+  TaskKind,
+  TaskState,
   UnassignTagInput,
   UndoTagMergeInput,
 } from "../core/types";
+import { AgentTaskRunner } from "../agent/runner";
+import type {
+  AgentRunCallOptions,
+  AgentRunOutcome,
+  AgentRunRequest,
+  AgentRunnerOptions,
+} from "../agent/runner";
 
 let service: ReaderService | null = null;
 let opening: Promise<ReaderService> | null = null;
@@ -127,8 +165,9 @@ export const capturePdf = async (
 ): Promise<CaptureOutcome> =>
   (await ensureService()).capturePdf(bytes, fileName);
 
-export const listItems = async (): Promise<ItemSummary[]> =>
-  (await ensureService()).listItems();
+export const listItems = async (
+  filter: ListItemsInput = {},
+): Promise<ItemSummary[]> => (await ensureService()).listItems(filter);
 
 export const readerSnapshot = async (
   itemId: string,
@@ -308,3 +347,226 @@ export const listRelationCitations = async (
 export const listRelationDismissals = async (
   input: ListRelationDismissalsInput,
 ): Promise<RelationDismissal[]> => (await ensureService()).listRelationDismissals(input);
+
+// Agent task types live in the pure TS core until the shell boundary
+// in ./types gains the matching shapes; re-export them here so
+// callers only need this module.
+export type {
+  AgentCitationInputAnchor,
+  AgentTask,
+  CancelTaskInput,
+  ChatMessage,
+  CompleteChatTaskInput,
+  CompleteChatTaskOutcome,
+  CompleteSummaryTaskInput,
+  CompleteSummaryTaskOutcome,
+  FailTaskInput,
+  ListChatMessagesInput,
+  ListSummariesInput,
+  ListTasksInput,
+  ReconcileTasksOutcome,
+  RegenerateTaskInput,
+  StartTaskInput,
+  StreamTaskTextInput,
+  SubmitTaskInput,
+  SubmitTaskOutcome,
+  Summary,
+  SummaryClaimInput,
+  TaskKind,
+  TaskState,
+} from "../core/types";
+
+export const submitTask = async (
+  input: SubmitTaskInput,
+): Promise<SubmitTaskOutcome> => (await ensureService()).submitTask(input);
+
+export const regenerateTask = async (
+  input: RegenerateTaskInput,
+): Promise<SubmitTaskOutcome> => (await ensureService()).regenerateTask(input);
+
+export const startTask = async (
+  input: StartTaskInput,
+): Promise<AgentTask> => (await ensureService()).startTask(input);
+
+export const streamTaskText = async (
+  input: StreamTaskTextInput,
+): Promise<AgentTask> => (await ensureService()).streamTaskText(input);
+
+export const cancelTask = async (
+  input: CancelTaskInput,
+): Promise<AgentTask> => (await ensureService()).cancelTask(input);
+
+export const failTask = async (
+  input: FailTaskInput,
+): Promise<AgentTask> => (await ensureService()).failTask(input);
+
+export const completeSummaryTask = async (
+  input: CompleteSummaryTaskInput,
+): Promise<CompleteSummaryTaskOutcome> => (await ensureService()).completeSummaryTask(input);
+
+export const completeChatTask = async (
+  input: CompleteChatTaskInput,
+): Promise<CompleteChatTaskOutcome> => (await ensureService()).completeChatTask(input);
+
+export const getTask = async (taskId: string): Promise<AgentTask> =>
+  (await ensureService()).getTask(taskId);
+
+export const listTasks = async (
+  input: ListTasksInput = {},
+): Promise<AgentTask[]> => (await ensureService()).listTasks(input);
+
+export const getSummary = async (resourceId: string): Promise<Summary> =>
+  (await ensureService()).getSummary(resourceId);
+
+export const listSummaries = async (
+  input: ListSummariesInput,
+): Promise<Summary[]> => (await ensureService()).listSummaries(input);
+
+export const listChatMessages = async (
+  input: ListChatMessagesInput,
+): Promise<ChatMessage[]> => (await ensureService()).listChatMessages(input);
+
+export const saveSummaryToNote = async (
+  resourceId: string,
+  confirmed: boolean,
+): Promise<Note> => (await ensureService()).saveSummaryToNote(resourceId, confirmed);
+export const saveChatToNote = async (
+  messageId: string,
+  confirmed: boolean,
+): Promise<Note> => (await ensureService()).saveChatToNote(messageId, confirmed);
+
+export const reconcileTasks = async (): Promise<ReconcileTasksOutcome> =>
+  (await ensureService()).reconcileTasks();
+
+export const listSavedViews = async (): Promise<SavedView[]> =>
+  (await ensureService()).listSavedViews();
+export const saveSavedView = async (
+  input: SaveSavedViewInput,
+): Promise<SaveSavedViewOutcome> => (await ensureService()).saveSavedView(input);
+export const setSavedViewPinned = async (
+  input: SetSavedViewPinnedInput,
+): Promise<SavedView> => (await ensureService()).setSavedViewPinned(input);
+export const deleteSavedView = async (
+  input: DeleteSavedViewInput,
+): Promise<void> => (await ensureService()).deleteSavedView(input);
+export const listSettings = async (): Promise<SettingRecord[]> =>
+  (await ensureService()).listSettings();
+export const setStaleDays = async (days: number): Promise<number> =>
+  (await ensureService()).setStaleDays(days);
+export const agentSettings = async (): Promise<AgentSettings> =>
+  (await ensureService()).agentSettings();
+export const acknowledgeAgentProvider = async (
+  confirmed: boolean,
+): Promise<AgentSettings> => (await ensureService()).acknowledgeAgentProvider(confirmed);
+export const setDefaultAgent = async (
+  input: SetDefaultAgentInput,
+): Promise<AgentSettings> => (await ensureService()).setDefaultAgent(input);
+
+// Provider adapters live in ../agent until the runner unit wires them to
+// the task lifecycle above. Re-exported here so the shell and live probes
+// reach both runners through the same module as the task operations.
+export { runPiTask } from "../agent/pi";
+export { runFxTask } from "../agent/fx";
+export { spawnTransportFactory } from "../agent/spawn-transport";
+export { AgentAdapterError } from "../agent/types";
+export type {
+  AgentErrorCode,
+  AgentEvent,
+  AgentEventSink,
+  AgentRunOptions,
+  AgentRunResult,
+  AgentTaskInput,
+  LineTransport,
+  SpawnExit,
+  TransportFactory,
+  TransportRequest,
+} from "../agent/types";
+
+// One live attempt per task, run through the same service singleton the task
+// operations above use. Callers pass the captured, bounded prompt context;
+// adapters spawn through their injected transport or the real NSH process.
+export type RunAgentTaskInput = AgentRunRequest & AgentRunCallOptions;
+
+export type AgentTaskApi = {
+  run(input: RunAgentTaskInput): Promise<AgentRunOutcome>;
+  cancel(taskId: string): Promise<AgentTask>;
+  reconcile(): Promise<AgentTask[]>;
+};
+
+export type {
+  AgentAdapterSeams,
+  AgentRunCallOptions,
+  AgentRunOutcome,
+  AgentRunRequest,
+  AgentStreamCallbacks,
+  AgentTaskStore,
+} from "../agent/runner";
+export type {
+  AgentSourceBlock,
+  ParsedAgentResult,
+} from "../agent/output";
+export type {
+  PromptCandidate,
+  PromptContext,
+  PromptNote,
+  PromptSelection,
+  PromptTagTarget,
+  PromptTurn,
+} from "../agent/prompts";
+
+// The same API bound to an explicit service, for tests and alternate hosts;
+// the wrappers below bind it to the open reader instead.
+export const createAgentTaskApi = (options: AgentRunnerOptions): AgentTaskApi => {
+  const runner = new AgentTaskRunner(options);
+  return {
+    run: (input) => {
+      const {
+        regenerate,
+        signal,
+        cwd,
+        agentDir,
+        homeDir,
+        binary,
+        onTextDelta,
+        onStreamedReply,
+        ...request
+      } = input;
+      return runner.run(request, {
+        regenerate,
+        signal,
+        cwd,
+        agentDir,
+        homeDir,
+        binary,
+        onTextDelta,
+        onStreamedReply,
+      });
+    },
+    cancel: (taskId) => runner.cancel(taskId),
+    reconcile: () => runner.reconcile(),
+  };
+};
+
+let agentTaskApi: AgentTaskApi | null = null;
+let agentTaskApiService: ReaderService | null = null;
+
+const ensureAgentTaskApi = async (): Promise<AgentTaskApi> => {
+  const active = await ensureService();
+  if (agentTaskApi === null || agentTaskApiService !== active) {
+    agentTaskApi = createAgentTaskApi({ service: active, dataDir: openedDir ?? undefined });
+    agentTaskApiService = active;
+  }
+  return agentTaskApi;
+};
+
+export const runAgentTask = async (
+  input: RunAgentTaskInput,
+): Promise<AgentRunOutcome> => (await ensureAgentTaskApi()).run(input);
+
+export const cancelAgentTask = async (taskId: string): Promise<AgentTask> =>
+  (await ensureAgentTaskApi()).cancel(taskId);
+
+// Returns the tasks reconciliation marked interrupted, unlike reconcileTasks
+// above, which returns the service outcome for the same step.
+export const reconcileAgentTasks = async (): Promise<AgentTask[]> =>
+  (await ensureAgentTaskApi()).reconcile();

@@ -1,6 +1,7 @@
 import { computed, Scroll, Text, View } from "nsh";
 import type { CitationAnchor, Note, NotesSnapshot, ReaderSnapshot } from "../api/types";
 import { Button } from "../ui/Button";
+import { AgentPanel, type AgentPanelProps } from "./AgentPanel";
 import { NotesPanel } from "./NotesPanel";
 import { RelationsPanel, type RelationsPanelProps } from "./RelationsPanel";
 import { TagsPanel, type TagsPanelProps } from "./TagsPanel";
@@ -101,6 +102,7 @@ export function DetailPane(props: {
   onLinkNote: (note: Note) => void;
   tagsPanel: TagsPanelProps;
   relationsPanel: RelationsPanelProps;
+  agentPanel: AgentPanelProps;
   onClose?: () => void;
 }) {
   const activePassage = computed(() => {
@@ -199,6 +201,7 @@ export function DetailPane(props: {
               />
               <TagsPanel {...props.tagsPanel} />
               <RelationsPanel {...props.relationsPanel} />
+              <AgentPanel {...props.agentPanel} />
             </View>
           )}
         </If>
