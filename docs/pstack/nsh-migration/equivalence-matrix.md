@@ -4,8 +4,8 @@ Status contract: `PASS` has a command and an artifact at the recorded head.
 `FAIL` reproduces a defect. `BLOCKED` is a measured gap with the missing input
 named. `NOT_MEASURED` and `NOT_IMPLEMENTED` never count as passes.
 
-Final code head: `481152b`. Acceptance run:
-`.scratch/nsh-migration/runs/acceptance/20261210T193523Z` (15 PASS, 1 manual
+Final code head: `e2c81eb`. Acceptance run:
+`.scratch/nsh-migration/runs/acceptance/20261210T194920Z` (15 PASS, 1 manual
 smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
 | Area | Operation or invariant | Result | Evidence |

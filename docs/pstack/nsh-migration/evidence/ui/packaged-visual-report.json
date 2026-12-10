@@ -465,6 +465,16 @@
       {
         "disabled": false,
         "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "group",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
         "name": "Minimize",
         "nativeId": null,
         "role": "button",
@@ -1034,7 +1044,7 @@
         "disabled": false,
         "expanded": false,
         "name": "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable",
-        "nativeId": "item-ci_qpwznftvsefqpec51qvdm0gvhd",
+        "nativeId": "item-ci_jfd43qp5dhwerpf2dnqw8mtk45",
         "role": "button",
         "selected": true,
         "states": [
@@ -1046,7 +1056,7 @@
         "disabled": false,
         "expanded": false,
         "name": "NSH slice one fixture case 2",
-        "nativeId": "item-ci_sze5sb8nsd4c0093j5w4kx2h21",
+        "nativeId": "item-ci_8jyax1f6aenqf2v3etbcm9n214",
         "role": "button",
         "selected": false,
         "states": [],
@@ -1056,7 +1066,7 @@
         "disabled": false,
         "expanded": false,
         "name": "NSH slice one fixture",
-        "nativeId": "item-ci_kj51hyeyk125nexjvqe150wbdx",
+        "nativeId": "item-ci_bgtaakyzs82ge2j6jdjv89tq4y",
         "role": "button",
         "selected": false,
         "states": [],

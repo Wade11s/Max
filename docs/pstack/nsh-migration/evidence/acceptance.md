@@ -1,7 +1,8 @@
 # Final acceptance
 
-Code head `481152b` (post review fixes). One command ran every gate and wrote
-its logs under `.scratch/nsh-migration/runs/acceptance/20261210T193523Z/`:
+Code head `e2c81eb` (post review fixes and fix verification). One command ran
+every gate and wrote its logs under
+`.scratch/nsh-migration/runs/acceptance/20261210T194920Z/`:
 
 ```bash
 tools/verify/acceptance.sh
@@ -33,11 +34,11 @@ Result: 15 PASS, 1 manual smoke, 0 FAIL.
 `perf.json` measured three cold launches and three launches over the converted
 1,000-item `legacy-perf-1000` store, each in a new scratch HOME and bundle clone.
 
-- Process start: 164, 181 and 193 ms. The 3.1-3.4 s "cold launch" figure is the
+- Process start: 186, 190 and 237 ms. The 3.5-3.6 s "cold launch" figure is the
   first accessibility snapshot, not app readiness; the snapshot tool is the
   limiter. Legacy process-to-window was 0.861 s, so this is not a like-for-like
   comparison and no speed claim is made.
-- Idle RSS: 136-142 MB on the empty store and 137-142 MB on the 1,000-item
+- Idle RSS: 122-132 MB on the empty store and 137-141 MB on the 1,000-item
   store. Legacy idle was 125,952 KiB; the medians are comparable.
 - Long library work: one 30-item page from 1,000 stored items, 1,000 versions
   and 1,000 blocks. The measured work is the page, not the whole store.
