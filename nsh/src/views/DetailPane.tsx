@@ -2,6 +2,8 @@ import { computed, Scroll, Text, View } from "nsh";
 import type { CitationAnchor, Note, NotesSnapshot, ReaderSnapshot } from "../api/types";
 import { Button } from "../ui/Button";
 import { NotesPanel } from "./NotesPanel";
+import { RelationsPanel, type RelationsPanelProps } from "./RelationsPanel";
+import { TagsPanel, type TagsPanelProps } from "./TagsPanel";
 
 function sameAnchor(a: CitationAnchor | null, b: CitationAnchor): boolean {
   return (
@@ -97,6 +99,8 @@ export function DetailPane(props: {
   onNewNote: (linkSelection: boolean) => void;
   onEditNote: (note: Note) => void;
   onLinkNote: (note: Note) => void;
+  tagsPanel: TagsPanelProps;
+  relationsPanel: RelationsPanelProps;
   onClose?: () => void;
 }) {
   const activePassage = computed(() => {
@@ -193,6 +197,8 @@ export function DetailPane(props: {
                 onSave={props.onSaveNote}
                 onCancel={props.onCancelNote}
               />
+              <TagsPanel {...props.tagsPanel} />
+              <RelationsPanel {...props.relationsPanel} />
             </View>
           )}
         </If>

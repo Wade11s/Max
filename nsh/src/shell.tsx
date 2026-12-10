@@ -1,20 +1,33 @@
 import { keymap, signal, Text, View, windowSize, type ViewRef } from "nsh";
 import {
+  assignTag,
   captureUrl,
+  createTag,
+  deleteTag,
+  dismissRelation,
   hideTodayItem,
   insightsSnapshot as fetchInsights,
   listItems,
+  listRelationCitations,
+  listRelations,
+  listTagAssignments,
+  listTags,
   linkNoteToPassage,
+  mergeTags,
   moveTodayItem,
   notesSnapshot as fetchNotes,
   open as openReaderCore,
+  pinRelation,
   readingCommand,
   readerSnapshot,
+  renameTag,
   saveAgentCitation,
   saveNote,
   saveSelection,
+  suggestRelation,
   timelineSnapshot as fetchTimeline,
   todaySnapshot as fetchToday,
+  unassignTag,
   unhideTodayItem,
 } from "./api/reader-core";
 import type {
@@ -25,9 +38,15 @@ import type {
   NotesSnapshot,
   ReaderSnapshot,
   ReadingCommandInput,
+  Relation,
+  RelationCitation,
+  RelationType,
+  Tag,
+  TagAssignment,
   TimelineSnapshot,
   TodaySnapshot,
 } from "./api/types";
+import { isTagActive } from "./api/types";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
@@ -36,6 +55,8 @@ import { InsightsView } from "./views/InsightsView";
 import { ItemList } from "./views/ItemList";
 import { ReaderPane } from "./views/ReaderPane";
 import { ReadingControls } from "./views/ReadingControls";
+import type { RelationsPanelProps } from "./views/RelationsPanel";
+import type { TagsPanelProps } from "./views/TagsPanel";
 import { TimelineView, type TimelineMode } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
 import {
@@ -197,6 +218,25 @@ export function Shell() {
   const noteError = signal<string | null>(null);
   const noteBusy = signal(false);
   const noteLinkOnSave = signal(false);
+  const allTags = signal<Tag[]>([]);
+  const tagAssignments = signal<TagAssignment[]>([]);
+  const tagsLoading = signal(false);
+  const tagsError = signal<string | null>(null);
+  const tagsBusy = signal(false);
+  const tagName = signal("");
+  const renameTagId = signal<string | null>(null);
+  const renameTagValue = signal("");
+  const mergeSourceTagId = signal<string | null>(null);
+  const deleteTagId = signal<string | null>(null);
+  const relations = signal<Relation[]>([]);
+  const relationCitations = signal<Record<string, RelationCitation[]>>({});
+  const relationsLoading = signal(false);
+  const relationsError = signal<string | null>(null);
+  const relationsBusy = signal(false);
+  const relationTargetId = signal<string | null>(null);
+  const relationType = signal<RelationType>("related");
+  const relationRationale = signal("");
+  const relationEvidence = signal("");
   const view = signal<ShellView>("library");
   const readingBusy = signal(false);
   const today = signal<TodaySnapshot | null>(null);
@@ -217,6 +257,8 @@ export function Shell() {
   let booting = false;
   let snapshotGeneration = 0;
   let notesGeneration = 0;
+  let tagsGeneration = 0;
+  let relationsGeneration = 0;
   let surfaceView: ViewRef | null = null;
   let captureTrigger: ViewRef | null = null;
   const blockViews = new Map<string, ViewRef>();
@@ -244,6 +286,63 @@ export function Shell() {
     }
   };
 
+  const loadTags = async (): Promise<void> => {
+    const contentId = selectedItemId();
+    if (!contentId) {
+      allTags.set([]);
+      tagAssignments.set([]);
+      return;
+    }
+    const generation = ++tagsGeneration;
+    tagsLoading.set(true);
+    tagsError.set(null);
+    try {
+      const [nextTags, nextAssignments] = await Promise.all([
+        listTags(),
+        listTagAssignments({ resourceId: contentId }),
+      ]);
+      if (generation !== tagsGeneration) return;
+      allTags.set(nextTags.filter((tag) => isTagActive(tag)));
+      tagAssignments.set(nextAssignments);
+    } catch (error) {
+      if (generation !== tagsGeneration) return;
+      tagsError.set(`Could not load tags: ${errorMessage(error)}`);
+    } finally {
+      if (generation === tagsGeneration) tagsLoading.set(false);
+    }
+  };
+
+  const loadRelations = async (): Promise<void> => {
+    const contentId = selectedItemId();
+    if (!contentId) {
+      relations.set([]);
+      relationCitations.set({});
+      return;
+    }
+    const generation = ++relationsGeneration;
+    relationsLoading.set(true);
+    relationsError.set(null);
+    try {
+      const next = await listRelations({ resourceId: contentId });
+      const entries = await Promise.all(
+        next.map(async (relation) =>
+          [
+            relation.id,
+            await listRelationCitations({ relationId: relation.id }),
+          ] as const,
+        ),
+      );
+      if (generation !== relationsGeneration) return;
+      relations.set(next);
+      relationCitations.set(Object.fromEntries(entries));
+    } catch (error) {
+      if (generation !== relationsGeneration) return;
+      relationsError.set(`Could not load relations: ${errorMessage(error)}`);
+    } finally {
+      if (generation === relationsGeneration) relationsLoading.set(false);
+    }
+  };
+
   const reloadSnapshot = async (): Promise<void> => {
     const itemId = selectedItemId();
     if (!itemId) return;
@@ -254,6 +353,8 @@ export function Shell() {
       if (generation !== snapshotGeneration) return;
       snapshot.set(next);
       void loadNotes();
+      void loadTags();
+      void loadRelations();
     } catch (error) {
       if (generation !== snapshotGeneration) return;
       status.set(`Could not load this item: ${errorMessage(error)}`);
@@ -337,7 +438,11 @@ export function Shell() {
           list.map((item) => (item.id === next.item.id ? next.item : item)),
         );
         status.set(readingSuccess(input, next));
-        if (input.action === "open") void loadNotes();
+        if (input.action === "open") {
+          void loadNotes();
+          void loadTags();
+          void loadRelations();
+        }
         refreshProjections();
       } catch (error) {
         if (generation !== snapshotGeneration) return;
@@ -360,6 +465,27 @@ export function Shell() {
     notes.set(null);
     noteEditorOpen.set(false);
     noteError.set(null);
+    tagsGeneration += 1;
+    relationsGeneration += 1;
+    tagsLoading.set(false);
+    relationsLoading.set(false);
+    tagsBusy.set(false);
+    relationsBusy.set(false);
+    allTags.set([]);
+    tagAssignments.set([]);
+    tagsError.set(null);
+    tagName.set("");
+    renameTagId.set(null);
+    renameTagValue.set("");
+    mergeSourceTagId.set(null);
+    deleteTagId.set(null);
+    relations.set([]);
+    relationCitations.set({});
+    relationsError.set(null);
+    relationTargetId.set(null);
+    relationType.set("related");
+    relationRationale.set("");
+    relationEvidence.set("");
     if (explicit) {
       void runReadingCommand({ itemId, action: "open" });
     } else {
@@ -618,6 +744,227 @@ export function Shell() {
     }
   };
 
+  const isCurrentItem = (itemId: string | null): boolean =>
+    itemId !== null && selectedItemId() === itemId;
+
+  const addTag = async (): Promise<void> => {
+    const contentId = selectedItemId();
+    if (!contentId || tagsBusy()) return;
+    const name = tagName().trim();
+    if (!name) {
+      tagsError.set("Enter a tag name to add.");
+      return;
+    }
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      const outcome = await createTag({ name });
+      await assignTag({ tagId: outcome.tag.id, resourceId: contentId });
+      if (isCurrentItem(contentId)) {
+        tagName.set("");
+        status.set(`Tag added: ${outcome.tag.name}`);
+        await loadTags();
+      }
+    } catch (error) {
+      if (isCurrentItem(contentId)) tagsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(contentId)) tagsBusy.set(false);
+    }
+  };
+
+  const startRenameTag = (tag: Tag): void => {
+    renameTagId.set(tag.id);
+    renameTagValue.set(tag.name);
+    mergeSourceTagId.set(null);
+    deleteTagId.set(null);
+    tagsError.set(null);
+  };
+
+  const saveRenameTag = async (): Promise<void> => {
+    const tagId = renameTagId();
+    const itemId = selectedItemId();
+    if (!tagId || tagsBusy()) return;
+    const name = renameTagValue().trim();
+    if (!name) {
+      tagsError.set("Enter a tag name.");
+      return;
+    }
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      const renamed = await renameTag({ tagId, name });
+      if (isCurrentItem(itemId)) {
+        renameTagId.set(null);
+        status.set(`Tag renamed: ${renamed.name}`);
+        await loadTags();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) tagsBusy.set(false);
+    }
+  };
+
+  const removeTagAssignment = async (
+    assignment: TagAssignment,
+  ): Promise<void> => {
+    const itemId = selectedItemId();
+    if (tagsBusy()) return;
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      await unassignTag({ assignmentId: assignment.id });
+      if (isCurrentItem(itemId)) {
+        if (renameTagId() === assignment.tagId) renameTagId.set(null);
+        if (mergeSourceTagId() === assignment.tagId) mergeSourceTagId.set(null);
+        if (deleteTagId() === assignment.tagId) deleteTagId.set(null);
+        status.set("Tag removed from this item");
+        await loadTags();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) tagsBusy.set(false);
+    }
+  };
+
+  const startMergeTag = (tag: Tag): void => {
+    mergeSourceTagId.set(tag.id);
+    renameTagId.set(null);
+    deleteTagId.set(null);
+    tagsError.set(null);
+  };
+
+  const mergeTagInto = async (target: Tag): Promise<void> => {
+    const sourceTagId = mergeSourceTagId();
+    const itemId = selectedItemId();
+    if (!sourceTagId || tagsBusy()) return;
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      const outcome = await mergeTags({
+        sourceTagId,
+        targetTagId: target.id,
+      });
+      if (isCurrentItem(itemId)) {
+        mergeSourceTagId.set(null);
+        if (renameTagId() === sourceTagId) renameTagId.set(null);
+        if (deleteTagId() === sourceTagId) deleteTagId.set(null);
+        status.set(
+          `Merged ${outcome.merge.sourceName} into ${outcome.merge.targetName}`,
+        );
+        await loadTags();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) tagsBusy.set(false);
+    }
+  };
+
+  const confirmDeleteTag = async (): Promise<void> => {
+    const tagId = deleteTagId();
+    const itemId = selectedItemId();
+    if (!tagId || tagsBusy()) return;
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      await deleteTag({ tagId, confirmed: true });
+      if (isCurrentItem(itemId)) {
+        deleteTagId.set(null);
+        if (renameTagId() === tagId) renameTagId.set(null);
+        if (mergeSourceTagId() === tagId) mergeSourceTagId.set(null);
+        status.set("Tag deleted");
+        await loadTags();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) tagsBusy.set(false);
+    }
+  };
+
+  const submitRelation = async (): Promise<void> => {
+    const contentId = selectedItemId();
+    const current = snapshot();
+    if (!contentId || !current || relationsBusy()) return;
+    if (current.item.id !== contentId) return;
+    const itemId = contentId;
+    const targetId = relationTargetId();
+    if (!targetId) {
+      relationsError.set("Choose a target item for the relation.");
+      return;
+    }
+    if (!relationRationale().trim()) {
+      relationsError.set("Enter a rationale for the relation.");
+      return;
+    }
+    if (!relationEvidence().trim()) {
+      relationsError.set("Enter evidence for the relation.");
+      return;
+    }
+    relationsBusy.set(true);
+    relationsError.set(null);
+    try {
+      const outcome = await suggestRelation({
+        fromResourceId: contentId,
+        toResourceId: targetId,
+        relationType: relationType(),
+        fromVersionId: current.versionId,
+        rationale: relationRationale().trim(),
+        evidence: relationEvidence().trim(),
+      });
+      if (isCurrentItem(itemId)) {
+        relationRationale.set("");
+        relationEvidence.set("");
+        status.set(
+          outcome.created ? "Relation suggested" : "Relation already suggested",
+        );
+        await loadRelations();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) relationsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) relationsBusy.set(false);
+    }
+  };
+
+  const pinRelationById = async (relation: Relation): Promise<void> => {
+    const itemId = selectedItemId();
+    if (relationsBusy()) return;
+    relationsBusy.set(true);
+    relationsError.set(null);
+    try {
+      await pinRelation({ relationId: relation.id });
+      if (isCurrentItem(itemId)) {
+        status.set("Relation pinned");
+        await loadRelations();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) relationsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) relationsBusy.set(false);
+    }
+  };
+
+  const dismissRelationById = async (relation: Relation): Promise<void> => {
+    const itemId = selectedItemId();
+    if (relationsBusy()) return;
+    relationsBusy.set(true);
+    relationsError.set(null);
+    try {
+      await dismissRelation({ relationId: relation.id });
+      if (isCurrentItem(itemId)) {
+        status.set("Relation dismissed");
+        await loadRelations();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) relationsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) relationsBusy.set(false);
+    }
+  };
+
   const submitCapture = async (): Promise<void> => {
     if (captureBusy()) return;
     const url = captureValue().trim();
@@ -648,6 +995,97 @@ export function Shell() {
     captureError.set(null);
     captureOpen.set(true);
   };
+
+  const tagsPanel: TagsPanelProps = {
+    tags: allTags,
+    assignments: tagAssignments,
+    loading: tagsLoading,
+    error: tagsError,
+    busy: tagsBusy,
+    newTagName: tagName,
+    onNewTagName: (value) => tagName.set(value),
+    onAddTag: () => void addTag(),
+    onRemoveAssignment: (assignment) => void removeTagAssignment(assignment),
+    renameTagId,
+    renameValue: renameTagValue,
+    onRenameValue: (value) => renameTagValue.set(value),
+    onStartRename: startRenameTag,
+    onSaveRename: () => void saveRenameTag(),
+    onCancelRename: () => {
+      renameTagId.set(null);
+      tagsError.set(null);
+    },
+    mergeSourceTagId,
+    onStartMerge: startMergeTag,
+    onMergeInto: (target) => void mergeTagInto(target),
+    onCancelMerge: () => {
+      mergeSourceTagId.set(null);
+      tagsError.set(null);
+    },
+    deleteTagId,
+    onStartDelete: (tag) => {
+      deleteTagId.set(tag.id);
+      tagsError.set(null);
+    },
+    onConfirmDelete: () => void confirmDeleteTag(),
+    onCancelDelete: () => {
+      deleteTagId.set(null);
+      tagsError.set(null);
+    },
+  };
+
+  const relationsPanel: RelationsPanelProps = {
+    relations,
+    citations: relationCitations,
+    items: () => items(),
+    currentItemId: selectedItemId,
+    loading: relationsLoading,
+    error: relationsError,
+    busy: relationsBusy,
+    targetId: relationTargetId,
+    onSelectTarget: (itemId) => relationTargetId.set(itemId),
+    relationType,
+    onSelectType: (type) => relationType.set(type),
+    rationale: relationRationale,
+    onRationale: (value) => relationRationale.set(value),
+    evidence: relationEvidence,
+    onEvidence: (value) => relationEvidence.set(value),
+    onSuggest: () => void submitRelation(),
+    onPin: (relation) => void pinRelationById(relation),
+    onDismiss: (relation) => void dismissRelationById(relation),
+    onActivate: activateCitation,
+    active: activeCitation,
+  };
+
+  const renderDetailPane = (onClose?: () => void) => (
+    <DetailPane
+      snapshot={snapshot}
+      active={activeCitation}
+      onActivate={activateCitation}
+      notes={notes}
+      notesLoading={notesLoading}
+      notesError={notesError}
+      noteEditorOpen={noteEditorOpen}
+      noteEditing={noteEditing}
+      noteTitle={noteTitle}
+      noteMarkdown={noteMarkdown}
+      noteError={noteError}
+      noteBusy={noteBusy}
+      onNoteTitle={(value) => noteTitle.set(value)}
+      onNoteMarkdown={(value) => noteMarkdown.set(value)}
+      onSaveNote={() => void saveNoteEditor()}
+      onCancelNote={() => {
+        noteEditorOpen.set(false);
+        noteError.set(null);
+      }}
+      onNewNote={openNewNote}
+      onEditNote={openEditNote}
+      onLinkNote={(note) => void linkNote(note)}
+      tagsPanel={tagsPanel}
+      relationsPanel={relationsPanel}
+      onClose={onClose}
+    />
+  );
 
   return (
     <View testID="shell" class="flex-1 flex-row bg-background">
@@ -822,30 +1260,7 @@ export function Shell() {
           style={{ width: DETAIL_PANE_WIDTH }}
           class="flex-col border-l border-border bg-card"
         >
-          <DetailPane
-            snapshot={snapshot}
-            active={activeCitation}
-            onActivate={activateCitation}
-            notes={notes}
-            notesLoading={notesLoading}
-            notesError={notesError}
-            noteEditorOpen={noteEditorOpen}
-            noteEditing={noteEditing}
-            noteTitle={noteTitle}
-            noteMarkdown={noteMarkdown}
-            noteError={noteError}
-            noteBusy={noteBusy}
-            onNoteTitle={(value) => noteTitle.set(value)}
-            onNoteMarkdown={(value) => noteMarkdown.set(value)}
-            onSaveNote={() => void saveNoteEditor()}
-            onCancelNote={() => {
-              noteEditorOpen.set(false);
-              noteError.set(null);
-            }}
-            onNewNote={openNewNote}
-            onEditNote={openEditNote}
-            onLinkNote={(note) => void linkNote(note)}
-          />
+          {renderDetailPane()}
         </View>
       ) : null}
       {!isWide() && detailOpen() && view() === "library" ? (
@@ -860,31 +1275,7 @@ export function Shell() {
           }}
           class="flex-col border-l border-border bg-card shadow-lg"
         >
-          <DetailPane
-            snapshot={snapshot}
-            active={activeCitation}
-            onActivate={activateCitation}
-            notes={notes}
-            notesLoading={notesLoading}
-            notesError={notesError}
-            noteEditorOpen={noteEditorOpen}
-            noteEditing={noteEditing}
-            noteTitle={noteTitle}
-            noteMarkdown={noteMarkdown}
-            noteError={noteError}
-            noteBusy={noteBusy}
-            onNoteTitle={(value) => noteTitle.set(value)}
-            onNoteMarkdown={(value) => noteMarkdown.set(value)}
-            onSaveNote={() => void saveNoteEditor()}
-            onCancelNote={() => {
-              noteEditorOpen.set(false);
-              noteError.set(null);
-            }}
-            onNewNote={openNewNote}
-            onEditNote={openEditNote}
-            onLinkNote={(note) => void linkNote(note)}
-            onClose={() => detailOpen.set(false)}
-          />
+          {renderDetailPane(() => detailOpen.set(false))}
         </View>
       ) : null}
 

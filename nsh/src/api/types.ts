@@ -206,3 +206,13 @@ export type SaveNoteInput = {
 export type LinkNoteInput = SelectionInput & {
   noteId: string;
 };
+
+export type {
+  Relation,
+  RelationCitation,
+  RelationStatus,
+  RelationType,
+  Tag,
+  TagAssignment,
+} from "../core/types";
+export { isTagActive, RELATION_TYPES } from "../core/types";
