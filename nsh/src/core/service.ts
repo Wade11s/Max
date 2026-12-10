@@ -6,6 +6,7 @@ import {
   extractPdf,
   fetchDefault,
   FETCH_USER_AGENT,
+  SANITIZER_ID,
   type Canonical,
   type Fetcher,
 } from "./ingest";
@@ -434,7 +435,12 @@ export class ReaderService {
     state: LibraryStateV1,
     item: LibraryStateV1["items"][number],
   ): ItemSummary {
-    const version = state.versions.find((candidate) => candidate.id === item.currentVersionId);
+    const readable = this.readableVersion(state, item);
+    const latest = this.latestVersion(state, item.id);
+    const failure =
+      latest !== null && latest.state === "failed"
+        ? { code: latest.failureCode ?? "", message: latest.failureMessage ?? "" }
+        : null;
     return {
       id: item.id,
       title: item.title,
@@ -452,7 +458,17 @@ export class ReaderService {
       shortlistedAtMs: item.shortlistedAtMs,
       triagedAtMs: item.triagedAtMs,
       plannedForMs: item.plannedForMs,
-      normalizedSize: version ? version.normalizedSize : 0,
+      normalizedSize: readable ? readable.normalizedSize : 0,
+      ...(latest !== null
+        ? {
+            latestVersionId: latest.id,
+            latestOrdinal: latest.ordinal,
+            latestVersionState: latest.state,
+          }
+        : {}),
+      ...(failure !== null && failure.code !== ""
+        ? { failureCode: failure.code, failureMessage: failure.message }
+        : {}),
     };
   }
 
@@ -468,25 +484,41 @@ export class ReaderService {
     return version;
   }
 
-  private latestSucceededVersion(
+  private latestVersion(
     state: LibraryStateV1,
     itemId: string,
-  ): ContentVersion {
+  ): ContentVersion | null {
+    const candidates = state.versions
+      .filter((version) => version.contentId === itemId)
+      .sort((a, b) => b.ordinal - a.ordinal || (a.id < b.id ? 1 : -1));
+    return candidates.length === 0 ? null : candidates[0];
+  }
+
+  private latestSucceededVersionOrNull(
+    state: LibraryStateV1,
+    itemId: string,
+  ): ContentVersion | null {
     const candidates = state.versions
       .filter((version) => version.contentId === itemId && version.state === "succeeded")
       .sort((a, b) => b.ordinal - a.ordinal || (a.id < b.id ? 1 : -1));
-    if (candidates.length === 0) throw CoreError.notFound("no successful version");
-    return candidates[0];
+    return candidates.length === 0 ? null : candidates[0];
   }
 
-  private currentVersion(
+  // The version a reader can display: the item's current version
+  // when it succeeded, else the newest succeeded version for
+  // items whose current pointer was never set. A failed attempt
+  // is never readable and never replaces this version.
+  private readableVersion(
     state: LibraryStateV1,
     item: LibraryStateV1["items"][number],
-  ): ContentVersion {
-    if (item.currentVersionId === "") {
-      return this.latestSucceededVersion(state, item.id);
+  ): ContentVersion | null {
+    if (item.currentVersionId !== "") {
+      const current = state.versions.find(
+        (candidate) => candidate.id === item.currentVersionId,
+      );
+      return current !== undefined && current.state === "succeeded" ? current : null;
     }
-    return this.findVersion(state, item.currentVersionId);
+    return this.latestSucceededVersionOrNull(state, item.id);
   }
 
   private findItemByCanonical(
@@ -549,26 +581,233 @@ export class ReaderService {
   private async duplicateOutcome(itemId: string): Promise<CaptureOutcome> {
     const state = this.state();
     const item = this.findItem(state, itemId);
-    const version = this.currentVersion(state, item);
-    const normalized = await this.requireStore().blobText(version.normalizedHash);
+    const latest = this.latestVersion(state, itemId);
+    const readable = this.readableVersion(state, item);
+    const failure =
+      latest !== null && latest.state === "failed"
+        ? { code: latest.failureCode ?? "", message: latest.failureMessage ?? "" }
+        : null;
+    const failureFields =
+      failure !== null && failure.code !== ""
+        ? { failed: true, failureCode: failure.code, failureMessage: failure.message }
+        : {};
+    if (readable !== null) {
+      const normalized = await this.requireStore().blobText(readable.normalizedHash);
+      return {
+        item: this.itemSummary(state, item),
+        versionId: readable.id,
+        ordinal: readable.ordinal,
+        duplicate: true,
+        normalizedHash: readable.normalizedHash,
+        normalizedChars: runeCount(normalized),
+        invalidations: ["items", `reader:${itemId}`],
+        ...failureFields,
+      };
+    }
+    if (latest !== null) {
+      return {
+        item: this.itemSummary(state, item),
+        versionId: latest.id,
+        ordinal: latest.ordinal,
+        duplicate: true,
+        normalizedHash: "",
+        normalizedChars: 0,
+        invalidations: ["items", `reader:${itemId}`],
+        ...failureFields,
+      };
+    }
+    throw CoreError.notFound("no successful version");
+  }
+
+  private failureDetail(
+    error: unknown,
+    fallbackCode: string,
+  ): { code: string; message: string } {
+    let code = fallbackCode;
+    let message = error instanceof Error ? error.message : String(error);
+    const coded =
+      error instanceof CoreError
+        ? error
+        : typeof error === "object" &&
+            error !== null &&
+            "code" in error &&
+            typeof (error as { code: unknown }).code === "string" &&
+            "message" in error &&
+            typeof (error as { message: unknown }).message === "string"
+          ? (error as { code: string; message: string })
+          : null;
+    if (coded !== null) {
+      code = coded.code !== "" ? coded.code : fallbackCode;
+      message = coded.message;
+      const prefix = `${code}: `;
+      if (message.startsWith(prefix)) message = message.slice(prefix.length);
+    }
+    if (code === "http_status") {
+      const status = /HTTP (\d{3})/u.exec(message)?.[1];
+      if (status === "401" || status === "402" || status === "403") {
+        code = "restricted";
+      } else if (status === "404" || status === "410") {
+        code = "not_found";
+      } else if (status === "429") {
+        code = "rate_limited";
+      } else {
+        code = "http_error";
+      }
+    }
+    return { code, message };
+  }
+
+  private titleForUrl(canonical: Canonical): string {
+    try {
+      const segments = new URL(canonical.url).pathname
+        .split("/")
+        .filter((segment) => segment !== "");
+      const last = segments.length > 0 ? segments[segments.length - 1] : "";
+      if (last !== "") {
+        try {
+          return decodeURIComponent(last);
+        } catch {
+          return last;
+        }
+      }
+    } catch {
+      // Fall through to the source label.
+    }
+    return canonical.source !== "" ? canonical.source : canonical.url || "Untitled";
+  }
+
+  private parseRetrieval(raw: string): { capture?: string; fetch_url?: string; final_url?: string } {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === "object" && parsed !== null) {
+        return parsed as { capture?: string; fetch_url?: string; final_url?: string };
+      }
+    } catch {
+      // A retrieval blob that does not parse carries no retry address.
+    }
+    return {};
+  }
+
+  // Records one immutable failed attempt. With no original bytes
+  // (a fetch failure) the version holds no blob; with bytes (an
+  // extraction failure) it holds the original. Either way the
+  // item's current version and reading state stay untouched, so
+  // a failed retry preserves the last readable version.
+  private async storeFailedVersion(input: {
+    existingItemId?: string | null;
+    canonicalUrl: string;
+    title: string;
+    source: string;
+    contentType: string;
+    aliases: string[];
+    retrieval: string;
+    originalBytes?: Uint8Array;
+    originalMediaType?: string;
+    failureCode: string;
+    failureMessage: string;
+  }): Promise<CaptureOutcome> {
+    const store = this.requireStore();
+    const original =
+      input.originalBytes !== undefined
+        ? await store.putBlob(input.originalBytes, input.originalMediaType ?? "text/html")
+        : null;
+    const now = this.clock();
+    const aliases = [...new Set([...input.aliases, input.canonicalUrl])]
+      .filter((alias) => alias !== "")
+      .sort();
+    const outcome = await store.transact((draft) => {
+      const existingId =
+        input.existingItemId ??
+        (input.canonicalUrl === ""
+          ? null
+          : (draft.items.find((item) => item.canonicalUrl === input.canonicalUrl)?.id ?? null));
+      const itemId = existingId ?? newContentId();
+      if (existingId === null) {
+        draft.items.push({
+          id: itemId,
+          title: input.title,
+          author: "",
+          source: input.source,
+          canonicalUrl: input.canonicalUrl,
+          contentType: input.contentType,
+          currentVersionId: "",
+          readingState: "unread",
+          completionKind: "",
+          progressBps: 0,
+          acquiredAtMs: now,
+          updatedAtMs: now,
+          lastOpenedAtMs: null,
+          completedAtMs: null,
+          archivedAtMs: null,
+          shortlistedAtMs: null,
+          triagedAtMs: null,
+          plannedForMs: null,
+        });
+      }
+      const ordinal =
+        draft.versions
+          .filter((version) => version.contentId === itemId)
+          .reduce((max, version) => Math.max(max, version.ordinal), 0) + 1;
+      const versionId = newVersionId();
+      draft.versions.push({
+        id: versionId,
+        contentId: itemId,
+        ordinal,
+        state: "failed",
+        originalHash: original?.hash ?? "",
+        originalSize: original?.size ?? 0,
+        originalMediaType: original?.mediaType ?? "",
+        normalizedHash: "",
+        normalizedSize: 0,
+        normalizedMediaType: "",
+        parser: "none",
+        sanitizer: SANITIZER_ID,
+        retrieval: input.retrieval,
+        aliases,
+        createdAtMs: now,
+        finalizedAtMs: now,
+        failureCode: input.failureCode,
+        failureMessage: input.failureMessage,
+      });
+      if (existingId !== null) {
+        const item = draft.items.find((candidate) => candidate.id === itemId);
+        if (item) item.updatedAtMs = now;
+      }
+      return { itemId, versionId, ordinal };
+    });
+    const state = this.state();
+    const item = this.findItem(state, outcome.itemId);
     return {
       item: this.itemSummary(state, item),
-      versionId: version.id,
-      ordinal: version.ordinal,
-      duplicate: true,
-      normalizedHash: version.normalizedHash,
-      normalizedChars: runeCount(normalized),
-      invalidations: ["items", `reader:${itemId}`],
+      versionId: outcome.versionId,
+      ordinal: outcome.ordinal,
+      duplicate: false,
+      normalizedHash: "",
+      normalizedChars: 0,
+      invalidations: ["items", `reader:${outcome.itemId}`],
+      failed: true,
+      failureCode: input.failureCode,
+      failureMessage: input.failureMessage,
     };
   }
 
-  async captureUrl(rawUrl: string): Promise<CaptureOutcome> {
+  async captureUrl(rawUrl: string, contentType?: string): Promise<CaptureOutcome> {
     this.requireStore();
+    if (
+      contentType !== undefined &&
+      contentType !== "" &&
+      !VIEW_CONTENT_TYPES.has(contentType)
+    ) {
+      throw CoreError.invalid(`content type ${String(contentType)} is invalid`);
+    }
     return this.enqueue(async () => {
-      const canonical = canonicalize(rawUrl);
+      let canonical = canonicalize(rawUrl);
+      if (contentType !== undefined && contentType !== "") {
+        canonical = { ...canonical, contentType };
+      }
       const existing = this.findItemByCanonical(this.state(), canonical);
       if (existing !== null) return this.duplicateOutcome(existing);
-      return this.captureCanonicalUrl(canonical, false);
+      return this.captureCanonicalUrl(canonical, false, null);
     });
   }
 
@@ -576,48 +815,196 @@ export class ReaderService {
     this.requireStore();
     parseContentId(itemId);
     return this.enqueue(async () => {
-      const item = this.findItem(this.state(), itemId);
-      if (item.canonicalUrl === "") {
-        throw CoreError.invalid("this item has no URL to retry");
+      const state = this.state();
+      const item = this.findItem(state, itemId);
+      const latest = this.latestVersion(state, itemId);
+      if (item.canonicalUrl !== "") {
+        const retrieval = this.parseRetrieval(latest?.retrieval ?? "");
+        const source =
+          typeof retrieval.fetch_url === "string" && retrieval.fetch_url !== ""
+            ? retrieval.fetch_url
+            : item.canonicalUrl;
+        let canonical = canonicalize(source);
+        if (VIEW_CONTENT_TYPES.has(item.contentType)) {
+          canonical = { ...canonical, contentType: item.contentType };
+        }
+        return this.captureCanonicalUrl(canonical, true, item.id);
       }
-      const canonical = canonicalize(item.canonicalUrl);
-      return this.captureCanonicalUrl(canonical, true);
+      if (latest !== null && latest.originalHash !== "") {
+        return this.retryFileVersion(item, latest);
+      }
+      throw CoreError.invalid("this item has no URL to retry");
     });
+  }
+
+  private async retryFileVersion(
+    item: ContentItemRecord,
+    latest: ContentVersion,
+  ): Promise<CaptureOutcome> {
+    const store = this.requireStore();
+    let bytes: Uint8Array;
+    try {
+      bytes = await store.blobBytes(latest.originalHash);
+    } catch {
+      return this.storeFailedVersion({
+        existingItemId: item.id,
+        canonicalUrl: item.canonicalUrl,
+        title: item.title,
+        source: item.source,
+        contentType: item.contentType,
+        aliases: latest.aliases,
+        retrieval: latest.retrieval,
+        failureCode: "original_missing",
+        failureMessage: "the original file is missing",
+      });
+    }
+    const now = this.clock();
+    let document: Document;
+    try {
+      document = await extractPdf(bytes, item.contentType || "paper", "", now);
+    } catch (error) {
+      const failure = this.failureDetail(error, "extraction_failed");
+      return this.storeFailedVersion({
+        existingItemId: item.id,
+        canonicalUrl: item.canonicalUrl,
+        title: item.title,
+        source: item.source,
+        contentType: item.contentType,
+        aliases: latest.aliases,
+        retrieval: latest.retrieval,
+        originalBytes: bytes,
+        originalMediaType: latest.originalMediaType || "application/pdf",
+        failureCode: failure.code,
+        failureMessage: failure.message,
+      });
+    }
+    if (document.title === "PDF document") document.title = item.title;
+    const canonical: Canonical = {
+      url: "",
+      fetchUrl: "",
+      aliases: [],
+      contentType: item.contentType || "paper",
+      source: "",
+    };
+    return this.storeDocument(canonical, bytes, document, true, item.id);
   }
 
   private async captureCanonicalUrl(
     canonical: Canonical,
     forceNewVersion: boolean,
+    existingItemId: string | null,
   ): Promise<CaptureOutcome> {
-    const fetched = await this.fetcher(canonical.fetchUrl, FETCH_USER_AGENT);
+    let fetched: Awaited<ReturnType<Fetcher>>;
+    try {
+      fetched = await this.fetcher(canonical.fetchUrl, FETCH_USER_AGENT);
+    } catch (error) {
+      const failure = this.failureDetail(error, "fetch_failed");
+      return this.storeFailedVersion({
+        existingItemId,
+        canonicalUrl: canonical.url,
+        title: this.titleForUrl(canonical),
+        source: canonical.source,
+        contentType: canonical.contentType,
+        aliases: canonical.aliases,
+        retrieval: JSON.stringify({
+          capture: "url",
+          final_url: canonical.url,
+          fetch_url: canonical.fetchUrl,
+        }),
+        failureCode: failure.code,
+        failureMessage: failure.message,
+      });
+    }
     let finalCanonical: Canonical;
     try {
       finalCanonical = canonicalize(fetched.finalUrl);
     } catch {
       finalCanonical = canonical;
     }
+    if (canonical.contentType !== "" && VIEW_CONTENT_TYPES.has(canonical.contentType)) {
+      finalCanonical = { ...finalCanonical, contentType: canonical.contentType };
+    }
     const mergedAliases = [
       ...new Set([...finalCanonical.aliases, ...canonical.aliases, canonical.url]),
     ].sort();
     finalCanonical = { ...finalCanonical, aliases: mergedAliases };
+    if (!forceNewVersion && existingItemId === null) {
+      const byFinal = this.findItemByCanonical(this.state(), finalCanonical);
+      if (byFinal !== null) return this.duplicateOutcome(byFinal);
+    }
     const isPdf =
       fetched.mediaType.toLowerCase() === "application/pdf" ||
       (fetched.bytes[0] === 0x25 &&
         fetched.bytes[1] === 0x50 &&
         fetched.bytes[2] === 0x44 &&
         fetched.bytes[3] === 0x46);
+    const originalMediaType = isPdf ? "application/pdf" : "text/html";
     const now = this.clock();
-    const document = isPdf
-      ? await extractPdf(fetched.bytes, finalCanonical.contentType, finalCanonical.fetchUrl, now)
-      : extractHtml(fetched.bytes, finalCanonical.fetchUrl, finalCanonical.contentType, now);
-    return this.storeDocument(finalCanonical, fetched.bytes, document, forceNewVersion);
+    let document: Document;
+    try {
+      document = isPdf
+        ? await extractPdf(fetched.bytes, finalCanonical.contentType, finalCanonical.fetchUrl, now)
+        : extractHtml(fetched.bytes, finalCanonical.fetchUrl, finalCanonical.contentType, now);
+    } catch (error) {
+      const failure = this.failureDetail(error, "extraction_failed");
+      if (!forceNewVersion && existingItemId === null) {
+        const original = await this.requireStore().putBlob(fetched.bytes, originalMediaType);
+        const byHash = this.findItemByHash(this.state(), original.hash);
+        if (byHash !== null) return this.duplicateOutcome(byHash);
+      }
+      return this.storeFailedVersion({
+        existingItemId,
+        canonicalUrl: finalCanonical.url,
+        title: this.titleForUrl(finalCanonical),
+        source: finalCanonical.source,
+        contentType: finalCanonical.contentType,
+        aliases: mergedAliases,
+        retrieval: JSON.stringify({
+          capture: "url",
+          final_url: finalCanonical.url,
+          content_type: fetched.mediaType,
+          fetch_url: fetched.finalUrl,
+        }),
+        originalBytes: fetched.bytes,
+        originalMediaType,
+        failureCode: failure.code,
+        failureMessage: failure.message,
+      });
+    }
+    return this.storeDocument(finalCanonical, fetched.bytes, document, forceNewVersion, existingItemId);
   }
 
   async capturePdf(bytes: Uint8Array, fileName: string): Promise<CaptureOutcome> {
     this.requireStore();
     return this.enqueue(async () => {
       const now = this.clock();
-      const document = await extractPdf(bytes, "paper", "", now);
+      let document: Document;
+      try {
+        document = await extractPdf(bytes, "paper", "", now);
+      } catch (error) {
+        const failure = this.failureDetail(error, "extraction_failed");
+        const original = await this.requireStore().putBlob(bytes, "application/pdf");
+        const byHash = this.findItemByHash(this.state(), original.hash);
+        if (byHash !== null) return this.duplicateOutcome(byHash);
+        const title = fileName.trim() !== "" ? fileName.trim() : "PDF document";
+        return this.storeFailedVersion({
+          existingItemId: null,
+          canonicalUrl: "",
+          title,
+          source: "",
+          contentType: "paper",
+          aliases: [],
+          retrieval: JSON.stringify({
+            capture: "file",
+            final_url: "",
+            content_type: "application/pdf",
+          }),
+          originalBytes: bytes,
+          originalMediaType: "application/pdf",
+          failureCode: failure.code,
+          failureMessage: failure.message,
+        });
+      }
       if (document.title === "PDF document" && fileName.trim() !== "") {
         document.title = fileName.trim();
       }
@@ -637,6 +1024,7 @@ export class ReaderService {
     originalBytes: Uint8Array,
     document: Document,
     forceNewVersion: boolean,
+    existingItemId?: string | null,
   ): Promise<CaptureOutcome> {
     const store = this.requireStore();
     const mediaType = document.sourceKind === "html" ? "text/html" : "application/pdf";
@@ -663,7 +1051,8 @@ export class ReaderService {
         }
       }
       const existingId =
-        canonical.url === "" ? null : this.findItemByCanonical(draft, canonical);
+        existingItemId ??
+        (canonical.url === "" ? null : this.findItemByCanonical(draft, canonical));
       const itemId = existingId ?? newContentId();
       if (existingId === null) {
         draft.items.push({
@@ -765,8 +1154,16 @@ export class ReaderService {
     this.requireStore();
     const state = this.state();
     const item = this.findItem(state, itemId);
-    const version = this.currentVersion(state, item);
-    const normalized = await this.requireStore().blobText(version.normalizedHash);
+    const latest = this.latestVersion(state, itemId);
+    const readable = this.readableVersion(state, item);
+    const version = readable ?? latest;
+    if (version === null) {
+      throw CoreError.notFound("no successful version");
+    }
+    const normalized =
+      readable !== null
+        ? await this.requireStore().blobText(readable.normalizedHash)
+        : "";
     const runes = runeArray(normalized);
     const ordered = state.blocks
       .filter((block) => block.versionId === version.id)
@@ -811,12 +1208,26 @@ export class ReaderService {
       item: this.itemSummary(state, item),
       versionId: version.id,
       ordinal: version.ordinal,
-      normalizedHash: version.normalizedHash,
+      normalizedHash: readable !== null ? readable.normalizedHash : "",
       blocks,
       passages,
       agentCitations,
       hasMoreBlocks,
       totalBlocks: ordered.length,
+      readable: readable !== null,
+      ...(latest !== null
+        ? {
+            latestVersionId: latest.id,
+            latestOrdinal: latest.ordinal,
+            latestVersionState: latest.state,
+          }
+        : {}),
+      ...(latest !== null && latest.state === "failed" && (latest.failureCode ?? "") !== ""
+        ? {
+            failureCode: latest.failureCode ?? "",
+            failureMessage: latest.failureMessage ?? "",
+          }
+        : {}),
     };
   }
 

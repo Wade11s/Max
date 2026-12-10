@@ -1,6 +1,6 @@
 import { computed, Scroll, Text, View, type ViewRef } from "nsh";
 import { TextView } from "nsh/base";
-import type { CitationAnchor, ReaderSnapshot, TextBlock } from "../api/types";
+import { explainFailure, type CitationAnchor, type ReaderSnapshot, type TextBlock } from "../api/types";
 import { Button } from "../ui/Button";
 import { buildBlockDocument, type PendingSegment } from "./reader-text";
 
@@ -51,6 +51,8 @@ export function ReaderPane(props: {
   onSaveSelection: () => void;
   onSaveAgentCitation: () => void;
   onClearSelection: () => void;
+  onRetry?: () => void;
+  retrying?: () => boolean;
   registerBlockView: (blockId: string, view: ViewRef) => void;
   headerAccessory?: import("nsh").JSX.Element;
   readingControls?: import("nsh").JSX.Element;
@@ -95,6 +97,36 @@ export function ReaderPane(props: {
         <If when={props.snapshot()}>
           {(snapshot) => (
             <View>
+              <If when={snapshot().failureCode}>
+                <View
+                  testID="reader-failure"
+                  class="mx-auto w-full max-w-2xl flex-col gap-2 px-6 pt-6"
+                >
+                  <Text
+                    testID="reader-failure-code"
+                    class="text-sm font-semibold text-foreground"
+                  >
+                    {`Capture failed (${snapshot().failureCode})`}
+                  </Text>
+                  <Text class="text-sm text-muted-foreground">
+                    {explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
+                  </Text>
+                  <If when={props.onRetry}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      testID="retry-capture-button"
+                      accessibilityLabel="Retry capture"
+                      busy={props.retrying?.() ?? false}
+                      disabled={props.retrying?.() ?? false}
+                      onPress={() => props.onRetry?.()}
+                      class="self-start"
+                    >
+                      <Text class="text-secondary-foreground">Retry</Text>
+                    </Button>
+                  </If>
+                </View>
+              </If>
               <View
                 ref={props.onSurfaceRef}
                 testID="reader-surface"
@@ -119,7 +151,7 @@ export function ReaderPane(props: {
                   Showing the first part of this item.
                 </Text>
               </If>
-              <If when={snapshot().blocks.length === 0}>
+              <If when={snapshot().blocks.length === 0 && !snapshot().failureCode}>
                 <Text class="px-6 pb-6 text-sm text-muted-foreground">
                   No text found in this item yet.
                 </Text>

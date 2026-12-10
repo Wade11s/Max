@@ -1,5 +1,5 @@
 import { computed, Scroll, Text, View } from "nsh";
-import type { CitationAnchor, Note, NotesSnapshot, ReaderSnapshot } from "../api/types";
+import { explainFailure, type CitationAnchor, type Note, type NotesSnapshot, type ReaderSnapshot } from "../api/types";
 import { Button } from "../ui/Button";
 import { AgentPanel, type AgentPanelProps } from "./AgentPanel";
 import { NotesPanel } from "./NotesPanel";
@@ -103,6 +103,8 @@ export function DetailPane(props: {
   tagsPanel: TagsPanelProps;
   relationsPanel: RelationsPanelProps;
   agentPanel: AgentPanelProps;
+  onRetry?: () => void;
+  retrying?: () => boolean;
   onClose?: () => void;
 }) {
   const activePassage = computed(() => {
@@ -162,6 +164,33 @@ export function DetailPane(props: {
                   <Text class="text-xs text-muted-foreground">Planned for today</Text>
                 </If>
               </View>
+              <If when={snapshot().failureCode}>
+                <View testID="detail-failure" class="gap-2">
+                  <Text
+                    testID="detail-failure-code"
+                    class="text-sm font-semibold text-foreground"
+                  >
+                    {`Capture failed (${snapshot().failureCode})`}
+                  </Text>
+                  <Text class="text-sm text-muted-foreground">
+                    {explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
+                  </Text>
+                  <If when={props.onRetry}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      testID="detail-retry-button"
+                      accessibilityLabel="Retry capture"
+                      busy={props.retrying?.() ?? false}
+                      disabled={props.retrying?.() ?? false}
+                      onPress={() => props.onRetry?.()}
+                      class="self-start"
+                    >
+                      <Text class="text-secondary-foreground">Retry</Text>
+                    </Button>
+                  </If>
+                </View>
+              </If>
               <AnchorSection
                 title="Saved selections"
                 anchors={() => snapshot().passages}

@@ -3,7 +3,7 @@ import { mkdir, readdir, rmdir, unlink, writeFile } from "fs/promises";
 import type { Fetched } from "./src/core/ingest";
 import { ReaderService } from "./src/core/service";
 import { GenerationStore } from "./src/core/store";
-import { runeIndexOf } from "./src/core/test-fixtures";
+import { makeSyntheticPdf, runeIndexOf } from "./src/core/test-fixtures";
 import type { ReadingCommandInput } from "./src/api/types";
 
 const PARA0 =
@@ -988,3 +988,77 @@ test("saved views save, apply, pin, filter and delete against the real service",
   await app.waitUntil(() => !hasText(app, name), { timeout: 10000 });
   expect((await (await freshService(seed)).listSavedViews()).length).toBe(0);
 }, 60000);
+
+test(
+  "failed capture stays openable with failure state and a working Retry",
+  async () => {
+    const seed = await makeSeed("capture-failure");
+    // The seed fetcher has no page for the fixture URL, so this
+    // capture fails in-process and stores a failed item. The app
+    // process fetches for real, and the harness fixture server
+    // answers the same URL, so its Retry succeeds.
+    const failed = await seed.service.captureUrl(FIXTURE_CAPTURE_URL);
+    expect(failed.failed).toBe(true);
+    expect(failed.failureCode).toBe("fetch_failed");
+    const app = await openApp(seed.root);
+    await app.waitUntil(() => app.layout("id:reader-failure") !== null, {
+      timeout: 10000,
+    });
+    expect(app.texts().some((t) => t.includes("Failed to capture"))).toBe(
+      true,
+    );
+    expect(hasText(app, "Capture failed (fetch_failed)")).toBe(true);
+    expect(hasPrefix(app, "This page could not be fetched.")).toBe(true);
+    expect(app.layout("id:detail-failure")).not.toBeNull();
+    expect(app.layout("id:detail-retry-button")).not.toBeNull();
+
+    await app.press("id:retry-capture-button");
+    await waitForPrefix(app, `Captured: ${FIXTURE_CAPTURE_TITLE}`);
+    await app.waitUntil(() => app.layout("id:reader-failure") === null, {
+      timeout: 10000,
+    });
+    const snapshot = await freshSnapshot(seed, failed.item.id);
+    expect(snapshot.readable).toBe(true);
+    expect(snapshot.ordinal).toBe(2);
+    expect(snapshot.latestVersionState).toBe("succeeded");
+    expect(snapshot.failureCode).toBeUndefined();
+  },
+  60000,
+);
+
+test(
+  "Add PDF picks a PDF file and captures it through the native picker",
+  async () => {
+    const { seed } = await seedMain("capture-pdf");
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    const seen: string[] = [];
+    app.onPick((pick) => {
+      seen.push(pick.kind);
+      return [
+        {
+          name: "journey.pdf",
+          type: "application/pdf",
+          data: makeSyntheticPdf(),
+        },
+      ];
+    });
+    await app.press("id:capture-pdf-button");
+    await waitForPrefix(app, "Captured: journey.pdf");
+    await waitForPrefix(app, "Mode probe PDF page one marker");
+    expect(seen).toEqual(["files"]);
+    const picks = app.picks();
+    expect(picks.length).toBe(1);
+    expect(picks[0].filters).toEqual([
+      { name: "PDF files", extensions: ["pdf"] },
+    ]);
+    const listed = await (await freshService(seed)).listItems();
+    const pdf = listed.find((item) => item.title === "journey.pdf");
+    expect(pdf).toBeTruthy();
+    const snapshot = await freshSnapshot(seed, pdf!.id);
+    expect(snapshot.blocks.length).toBe(2);
+    expect(snapshot.blocks[0].page).toBe(1);
+    expect(snapshot.blocks[1].page).toBe(2);
+  },
+  60000,
+);

@@ -29,6 +29,11 @@ export type ItemSummary = {
   triagedAtMs?: number | null;
   plannedForMs?: number | null;
   normalizedSize?: number;
+  latestVersionId?: string;
+  latestOrdinal?: number;
+  latestVersionState?: string;
+  failureCode?: string;
+  failureMessage?: string;
 };
 
 export type CaptureOutcome = {
@@ -39,6 +44,9 @@ export type CaptureOutcome = {
   normalizedHash: string;
   normalizedChars: number;
   invalidations: string[];
+  failed?: boolean;
+  failureCode?: string;
+  failureMessage?: string;
 };
 
 export type TextBlock = {
@@ -72,6 +80,12 @@ export type ReaderSnapshot = {
   agentCitations: CitationAnchor[];
   hasMoreBlocks: boolean;
   totalBlocks: number;
+  readable?: boolean;
+  latestVersionId?: string;
+  latestOrdinal?: number;
+  latestVersionState?: string;
+  failureCode?: string;
+  failureMessage?: string;
 };
 
 export type SelectionInput = {
@@ -224,4 +238,4 @@ export type {
   Tag,
   TagAssignment,
 } from "../core/types";
-export { isTagActive, RELATION_TYPES } from "../core/types";
+export { explainFailure, isTagActive, RELATION_TYPES } from "../core/types";
