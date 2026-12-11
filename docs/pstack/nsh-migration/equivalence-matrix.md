@@ -76,7 +76,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
 - The app has no search command or Tag focus shortcut. Shortcuts exist for
   Capture, Shortlist, Archive and Agent.
-- The real NSOpenPanel pick was not driven. The headless picker path passes.
+- The real NSOpenPanel opens from Add PDF. Choosing a file inside it was not driven; the headless picker path passes.
 - Motion is a reduced-motion navigation pass, not a per-frame suppression audit.
 - Agent binary paths are allowlisted as the operator's absolute Pi and fx paths.
   Another macOS account must edit `nsh.json`.
