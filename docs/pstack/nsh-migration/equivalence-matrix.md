@@ -4,8 +4,8 @@ Status contract: `PASS` has a command and an artifact at the recorded head.
 `FAIL` reproduces a defect. `BLOCKED` is a measured gap with the missing input
 named. `NOT_MEASURED` and `NOT_IMPLEMENTED` never count as passes.
 
-Final code head: `d213895`. Acceptance run:
-`.scratch/nsh-migration/runs/acceptance/20261211T033146Z` (15 PASS, 1 manual
+Final code head: `4a2c06c`. Acceptance run:
+`.scratch/nsh-migration/runs/acceptance/20261211T034146Z` (15 PASS, 1 manual
 smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
 | Area | Operation or invariant | Result | Evidence |
@@ -70,7 +70,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Themes | Light and dark tokens and contrast match the app | PASS | `evidence/ui/empty-light.png`, `empty-dark.png`, packaged equivalents |
 | Motion | Inventory, reduced motion, popups, panel transitions | PASS for inventory and reduced-motion navigation; frame suppression unmeasured | `evidence/motion.md`; Button uses `motion-reduce:transition-none`, dialogs use the host transition, macOS reduced-motion Today journey passes |
 | Packaging | Debug app contains native assets and no legacy runtime | PASS | Final package 56,231,952 bytes; strict codesign; no Go/MyGo/React/Rust/Node |
-| Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 154-171ms, first AX 3.1-3.9s, idle RSS 128-135MB, 1,000-item page one, 53.63MiB bundle; AX snapshot is the limiter |
+| Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 167-172ms, first AX 3.2-3.6s, idle RSS 125-135MB, 1,000-item page one, 53.63MiB bundle; AX snapshot is the limiter |
 
 ## Known gaps
 
