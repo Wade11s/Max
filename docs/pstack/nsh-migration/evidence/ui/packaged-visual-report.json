@@ -1,5 +1,5 @@
 {
-  "appearanceBefore": "dark",
+  "appearanceBefore": "light",
   "ax": {
     "dialog": [
       {
@@ -1044,7 +1044,7 @@
         "disabled": false,
         "expanded": false,
         "name": "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable",
-        "nativeId": "item-ci_jfd43qp5dhwerpf2dnqw8mtk45",
+        "nativeId": "item-ci_tv8srf933p0zf3ra71cnwgaajf",
         "role": "button",
         "selected": true,
         "states": [
@@ -1056,7 +1056,7 @@
         "disabled": false,
         "expanded": false,
         "name": "NSH slice one fixture case 2",
-        "nativeId": "item-ci_8jyax1f6aenqf2v3etbcm9n214",
+        "nativeId": "item-ci_gdan890d2smvnxc9b7bdve099y",
         "role": "button",
         "selected": false,
         "states": [],
@@ -1066,7 +1066,7 @@
         "disabled": false,
         "expanded": false,
         "name": "NSH slice one fixture",
-        "nativeId": "item-ci_bgtaakyzs82ge2j6jdjv89tq4y",
+        "nativeId": "item-ci_rnrvbfc287yd8dc2hxgg9930e4",
         "role": "button",
         "selected": false,
         "states": [],
@@ -1404,6 +1404,16 @@
         "disabled": false,
         "expanded": false,
         "name": null,
+        "nativeId": "details-scroll",
+        "role": "scrollarea",
+        "selected": false,
+        "states": [],
+        "value": null
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": null,
         "nativeId": null,
         "role": "heading",
         "selected": false,
@@ -1449,6 +1459,16 @@
         "selected": false,
         "states": [],
         "value": "Reading: unread \u00b7 0%"
+      },
+      {
+        "disabled": false,
+        "expanded": false,
+        "name": "Refresh from source",
+        "nativeId": "detail-refresh-button",
+        "role": "button",
+        "selected": false,
+        "states": [],
+        "value": null
       },
       {
         "disabled": false,
@@ -1517,7 +1537,9 @@
         "nativeId": null,
         "role": "statictext",
         "selected": false,
-        "states": [],
+        "states": [
+          "offscreen"
+        ],
         "value": "No notes for this item yet."
       },
       {
@@ -1617,7 +1639,9 @@
         "nativeId": "relation-target-0",
         "role": "button",
         "selected": false,
-        "states": [],
+        "states": [
+          "offscreen"
+        ],
         "value": null
       },
       {
@@ -1812,6 +1836,18 @@
           "offscreen"
         ],
         "value": null
+      },
+      {
+        "disabled": true,
+        "expanded": false,
+        "name": null,
+        "nativeId": null,
+        "role": "scrollbar",
+        "selected": false,
+        "states": [
+          "disabled"
+        ],
+        "value": "0"
       },
       {
         "disabled": false,
