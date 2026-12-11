@@ -115,17 +115,19 @@ export function ReaderPane(props: {
                     testID="reader-failure-code"
                     class="text-sm font-semibold text-foreground"
                   >
-                    {`Capture failed (${snapshot().failureCode})`}
+                    {`${snapshot().readable ? "Refresh" : "Capture"} failed (${snapshot().failureCode})`}
                   </Text>
                   <Text class="text-sm text-muted-foreground">
-                    {explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
+                    {snapshot().readable
+                      ? "The last refresh failed. The saved version is still readable."
+                      : explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
                   </Text>
                   <If when={props.onRetry}>
                     <Button
                       variant="secondary"
                       size="sm"
                       testID="retry-capture-button"
-                      accessibilityLabel="Retry capture"
+                      accessibilityLabel={snapshot().readable ? "Retry refresh" : "Retry capture"}
                       busy={props.retrying?.() ?? false}
                       disabled={props.retrying?.() ?? false}
                       onPress={() => props.onRetry?.()}

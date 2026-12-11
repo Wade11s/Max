@@ -1,0 +1,61 @@
+{
+  "agent": "pi",
+  "mode": "cancel",
+  "model": "openrouter/meta/muse-ember-1.1:free",
+  "ok": true,
+  "seeded": [
+    {
+      "failed": false,
+      "id": "ci_qyav051vyez08d3xsme7hj9p85",
+      "title": "Linear on rebuilding its local-first sync engine backend"
+    },
+    {
+      "failed": false,
+      "id": "ci_22qm1apsq7ytqwcth74k1q1023",
+      "title": "Cory House on the local-first web app ecosystem"
+    }
+  ],
+  "steps": [
+    "launched",
+    "opened item",
+    "acknowledged",
+    "sent chat",
+    "cancelled"
+  ],
+  "store": {
+    "items": [
+      "Linear on rebuilding its local-first sync engine backend",
+      "Cory House on the local-first web app ecosystem"
+    ],
+    "recommendations": 0,
+    "relations": [],
+    "tasks": [
+      {
+        "errorCode": "",
+        "errorMessage": "",
+        "kind": "chat",
+        "modelId": "openrouter/meta/muse-ember-1.1:free",
+        "provider": "magpie",
+        "state": "cancelled"
+      }
+    ]
+  },
+  "storeAfter": {
+    "items": [
+      "Linear on rebuilding its local-first sync engine backend",
+      "Cory House on the local-first web app ecosystem"
+    ],
+    "recommendations": 0,
+    "relations": [],
+    "tasks": [
+      {
+        "errorCode": "",
+        "errorMessage": "",
+        "kind": "chat",
+        "modelId": "openrouter/meta/muse-ember-1.1:free",
+        "provider": "magpie",
+        "state": "cancelled"
+      }
+    ]
+  }
+}

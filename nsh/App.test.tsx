@@ -185,6 +185,43 @@ async function storedState(seed: Seed) {
   return store.state;
 }
 
+async function seedRecommendation(
+  seed: Seed,
+  contentId: string,
+  taskContentId: string,
+  id: string,
+  reason: string,
+  atMs: number,
+): Promise<void> {
+  const task = (
+    await seed.service.submitTask({
+      kind: "discover_relations",
+      agentId: "pi",
+      provider: "magpie",
+      modelId: "test-model",
+      language: "en",
+      idempotencyKey: `recommendation-${id}`,
+      contentId: taskContentId,
+    })
+  ).task;
+  const store = new GenerationStore(seed.root);
+  await store.open();
+  await store.transact((draft) => {
+    draft.readingRecommendations = [
+      ...(draft.readingRecommendations ?? []),
+      {
+        id,
+        contentId,
+        taskId: task.id,
+        reason,
+        status: "suggested",
+        createdAtMs: atMs,
+        dismissedAtMs: null,
+      },
+    ];
+  });
+}
+
 async function seedMain(
   label: string,
   options: { citation?: boolean; boundedExtras?: number } = {},
@@ -801,35 +838,57 @@ test(
   60000,
 );
 
-// BLOCKED: no Agent recommendation reaches the JSON store yet, so
-// todaySnapshot().recommendations is always [] (equivalence matrix).
-test.skip(
-  "BLOCKED Today recommendations open in the reader",
+test(
+  "Today shows a suggested Agent recommendation and opens it",
   async () => {
-    const seed = await makeSeed("today-recommendation");
-    const base = Date.now();
-    const recommended = await captureAt(
+    const { seed, main, base } = await seedMain("today-recommendation");
+    const recommended = await captureAt(seed, RECOMMENDED_URL, base - DAY_MS);
+    await seedRecommendation(
       seed,
-      RECOMMENDED_URL,
-      base - 2 * DAY_MS,
+      recommended.itemId,
+      main.itemId,
+      "rc_today00000000000000000001",
+      "Worth reading next",
+      base,
     );
-    await commandAt(
-      seed,
-      { itemId: recommended.itemId, action: "shortlist", shortlisted: true },
-      base - DAY_MS,
-    );
-    const main = await captureAt(seed, MAIN_URL, base - HOUR_MS);
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
     await app.press("id:nav-today-button");
-    await app.waitUntil(
-      () => app.layout(`id:today-recommendation-${recommended.itemId}`) !== null,
-      { timeout: 10000 },
-    );
+    await app.waitFor(`id:today-recommendation-${recommended.itemId}`);
+    expect(hasText(app, "Recommendations")).toBe(true);
+    expect(app.texts().some((t) => t.includes("Worth reading next"))).toBe(true);
     await app.press(`id:today-recommendation-${recommended.itemId}`);
     await waitForText(app, RECOMMENDED_TEXT);
     await waitForPrefix(app, `Opened: ${RECOMMENDED_TITLE}`);
-    expect(main.itemId).toBeTruthy();
+  },
+  60000,
+);
+
+test(
+  "Today dismisses a suggested Agent recommendation",
+  async () => {
+    const { seed, main, base } = await seedMain("today-dismiss");
+    const recommended = await captureAt(seed, RECOMMENDED_URL, base - DAY_MS);
+    await seedRecommendation(
+      seed,
+      recommended.itemId,
+      main.itemId,
+      "rc_today00000000000000000002",
+      "Dismiss me",
+      base,
+    );
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    await app.press("id:nav-today-button");
+    await app.waitFor("id:today-dismiss-rc_today00000000000000000002");
+    await app.press("id:today-dismiss-rc_today00000000000000000002");
+    await app.waitUntil(
+      () => app.layout(`id:today-recommendation-${recommended.itemId}`) === null,
+      { timeout: 10000 },
+    );
+    const state = await storedState(seed);
+    expect(state.readingRecommendations?.[0]?.status).toBe("dismissed");
+    expect(state.readingRecommendations?.[0]?.dismissedAtMs).not.toBeNull();
   },
   60000,
 );
@@ -960,6 +1019,54 @@ test(
       true,
     );
     expect(hasText(app, shortDayLabelForTest(currentWeek))).toBe(true);
+  },
+  60000,
+);
+
+test(
+  "App shortcuts open Capture, shortlist, archive and Agent",
+  async () => {
+    const { seed, main } = await seedMain("shortcuts");
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+
+    await app.keyboard.press("mod+n");
+    await waitForText(app, "Capture a URL");
+    await app.keyboard.press("escape");
+    await app.waitUntil(() => !hasText(app, "Capture a URL"), { timeout: 10000 });
+
+    await app.keyboard.press("mod+shift+s");
+    await waitForPrefix(app, "Shortlisted");
+    const shortlisted = await freshSnapshot(seed, main.itemId);
+    expect(shortlisted.item.shortlistedAtMs).not.toBeNull();
+
+    await app.keyboard.press("mod+shift+a");
+    await waitForPrefix(app, "Archived");
+    const archived = await freshSnapshot(seed, main.itemId);
+    expect(archived.item.archivedAtMs).not.toBeNull();
+
+    await app.keyboard.press("mod+shift+g");
+    await app.waitFor("id:agent-view");
+  },
+  60000,
+);
+
+test(
+  "Refresh appends a failed attempt while keeping the readable version",
+  async () => {
+    const { seed, main } = await seedMain("refresh");
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    await app.press("id:detail-refresh-button");
+    await waitForPrefix(app, "Refresh failed:");
+    expect(app.layout("id:reader-failure")).not.toBeNull();
+    expect(hasText(app, "Refresh failed (not_found)")).toBe(true);
+    const snapshot = await freshSnapshot(seed, main.itemId);
+    expect(snapshot.readable).toBe(true);
+    expect(snapshot.ordinal).toBe(1);
+    expect(snapshot.latestOrdinal).toBe(2);
+    expect(snapshot.latestVersionState).toBe("failed");
+    expect(hasText(app, PARA0)).toBe(true);
   },
   60000,
 );

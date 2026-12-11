@@ -1,0 +1,72 @@
+{
+  "agent": "pi",
+  "model": "openrouter/meta/muse-ember-1.1:free",
+  "ok": true,
+  "screenOutcome": "relation shown",
+  "seeded": [
+    {
+      "failed": false,
+      "id": "ci_xy3kesm5b72xkd6wvnht0vxkpk",
+      "title": "Linear on rebuilding its local-first sync engine backend"
+    },
+    {
+      "failed": false,
+      "id": "ci_7pnma94mxg8mddkmheq46f3spf",
+      "title": "Cory House on the local-first web app ecosystem"
+    }
+  ],
+  "steps": [
+    "launched",
+    "opened item",
+    "acknowledged",
+    "submitted"
+  ],
+  "store": {
+    "items": [
+      "Linear on rebuilding its local-first sync engine backend",
+      "Cory House on the local-first web app ecosystem"
+    ],
+    "recommendations": 0,
+    "relations": [
+      {
+        "rationale": "\u8be5\u6761\u76ee\u63cf\u8ff0\u4e86\u4e00\u4e2a\u672c\u5730\u4f18\u5148\u540c\u6b65\u5f15\u64ce\u7684\u5177\u4f53\u91cd\u5efa\u5b9e\u4f8b\uff0c\u53ef\u4e0e\u5019\u9009\u6761\u76ee\u6240\u5217\u7684\u540c\u6b65\u5f15\u64ce\u751f\u6001\u76f8\u8054\u7cfb\u3002",
+        "status": "suggested",
+        "type": "related"
+      }
+    ],
+    "tasks": [
+      {
+        "errorCode": "",
+        "errorMessage": "",
+        "kind": "discover_relations",
+        "modelId": "openrouter/meta/muse-ember-1.1:free",
+        "provider": "magpie",
+        "state": "succeeded"
+      }
+    ]
+  },
+  "storeAfter": {
+    "items": [
+      "Linear on rebuilding its local-first sync engine backend",
+      "Cory House on the local-first web app ecosystem"
+    ],
+    "recommendations": 0,
+    "relations": [
+      {
+        "rationale": "\u8be5\u6761\u76ee\u63cf\u8ff0\u4e86\u4e00\u4e2a\u672c\u5730\u4f18\u5148\u540c\u6b65\u5f15\u64ce\u7684\u5177\u4f53\u91cd\u5efa\u5b9e\u4f8b\uff0c\u53ef\u4e0e\u5019\u9009\u6761\u76ee\u6240\u5217\u7684\u540c\u6b65\u5f15\u64ce\u751f\u6001\u76f8\u8054\u7cfb\u3002",
+        "status": "suggested",
+        "type": "related"
+      }
+    ],
+    "tasks": [
+      {
+        "errorCode": "",
+        "errorMessage": "",
+        "kind": "discover_relations",
+        "modelId": "openrouter/meta/muse-ember-1.1:free",
+        "provider": "magpie",
+        "state": "succeeded"
+      }
+    ]
+  }
+}

@@ -14,7 +14,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Capture | URL extraction creates one canonical item and bounded blocks | PASS | Packaged 7/7 rows; `src/core/service.test.tsx` |
 | Capture | Local PDF extraction preserves text and page locators | PASS | `App.test.tsx` PDF picker journey with the generated two-page PDF; `core.test.tsx` 7,359-rune fixture |
 | Capture | Duplicate canonical URL preserves all user state | PASS | Corpus `duplicate redirect converges`; duplicate service tests |
-| Capture | Source change creates a new content version | BLOCKED | Retry appends ordinal+1, but a succeeded item has no refetch action; the legacy row is not ported |
+| Capture | Source change creates a new content version | PASS | Details Refresh calls the same immutable retry path; a failed refresh keeps the readable version and appends a failed attempt |
 | Capture failure | Dead link leaves a manageable failed item | PASS | Corpus `dead link reports a failed outcome`; `not_found` |
 | Capture failure | Restricted extraction creates no empty knowledge | PASS | Corpus `restricted ... restricted`; no blocks |
 | Capture failure | Missing body creates no successful empty document | PASS | Corpus `missing-body` holds the original and stores no text |
@@ -28,7 +28,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Reading | Reopen clears completion but preserves prior events | PASS | Headless and macOS reopen journeys |
 | Reading | Archive is independent and supports undo | PASS | macOS archive/unarchive |
 | Reading | Summary and Chat never finish or triage an item | PASS | Agent UI tests; Summary/Chat are separate task kinds |
-| Today | Continue, Shortlist, and recommendations stay separate | PASS for Continue/Shortlist; Agent recommendations BLOCKED | Today projections and macOS Today journey; the `recommendations` list is always `[]` and the recommendation journey is skipped |
+| Today | Continue, Shortlist, and recommendations stay separate | PASS | Today surfaces suggested `readingRecommendations` with the stored reason and a Dismiss action; dismissed rows disappear and persist |
 | Today | Manual order, hide, restore, stale threshold persist | PASS | Core and macOS Today journeys |
 | Today | Today works without an Agent | PASS | Today snapshot reads no Agent task |
 | Timeline | Acquisition and completion counts match reading events | PASS | Timeline projections and macOS history open |
@@ -41,7 +41,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Relations | Directed version pair is never sorted or collapsed | PASS | Relations unit tests; converter direction checks |
 | Relations | Pin, dismiss, later-version suggestion preserve history | PASS | Relations unit and macOS pin/dismiss journey |
 | Relations | Evidence is required on both sides | PASS | `suggestRelation` validation, parser and store tests |
-| Relations | Agent Find connections proposes evidence-bound suggestions | PASS for stored behavior; live provider BLOCKED | `evidence/relations-discovery.md`; parser/runner/UI tests pass, real Pi discovery could not be driven (provider spawn unavailable to the test host and the packaged capture modal did not submit under automation) |
+| Relations | Agent Find connections proposes evidence-bound suggestions | PASS | `evidence/relations-live.md`; real Pi and fx runs with `openrouter/meta/muse-ember-1.1:free` stored suggested relations |
 | Tags | Human and Agent provenance remains visible and stored | PASS | Tags unit tests and Details UI journeys |
 | Tags | Create, assign, rename, confirmed delete preserve content | PASS | Tags unit and macOS journey |
 | Tags | Merge records moved, duplicate, alias, audit rows | PASS | Tags merge/undo tests; converter counts |
@@ -52,15 +52,16 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Agent | Pi selects the required provider and model and streams text | PASS | `evidence/ts-agent-runner-live.md`, real packaged Pi run at magpie/dgx-spark/Inkling-2-Mini |
 | Agent | fx selects the required provider and model and streams text | PASS | `evidence/ts-agent-runner-live.md`, real packaged fx run |
 | Agent | Invalid output or unexpected permission fails closed | PASS | Adapter tests: strict envelopes, permission refusal, identity checks |
-| Agent cancellation | Cancel writes no result artifact or duplicate task | PASS | Runner live cancellation; packaged UI cancellation BLOCKED (the button was not driven live) |
+| Agent cancellation | Cancel writes no result artifact or duplicate task | PASS | `evidence/relations-live.md`; packaged UI Cancel left a cancelled Chat task with the user turn only |
 | Restart | Running work becomes failed with interrupted identity | PASS | Live restart evidence; reconciliation tests |
 | Restart | Reconciliation is idempotent and does not retry silently | PASS | Reconciliation tests and live restart |
 | Migration | Existing schema opens with backup and no duplicate rows | PASS | `evidence/ts-offline-migration.md`; 9/9 libraries, backup hash proof |
 | Migration | Repeating migration converges and rollback restores the copy | PASS | Byte-identical double conversion; interrupted-generation recovery 2->1 |
+| Migration | Operator library converts read-only | PASS for an empty library | `evidence/operator-library.md`; source hash unchanged, store valid with 0 items |
 | Migration | Agent reading recommendations and their dismissals survive | PASS | `readingRecommendations[]` keeps all 3 rows including the dismissed one; validator and offline proof counts match |
 | Storage | Every read is bounded and writes are transactional | PASS | Store tests; single serialized writer |
 | Storage | Blob writes use temporary files and atomic rename | PASS | Store/blob tests; data contract |
-| Keyboard | Capture, search, Shortlist, Archive, Tag and Agent shortcuts | BLOCKED | The NSH app has the visible controls and Tab/Return capture, but no app-wide shortcut map is implemented |
+| Keyboard | Capture, search, Shortlist, Archive, Tag and Agent shortcuts | PASS for Capture, Shortlist, Archive and Agent; search and Tag focus BLOCKED | `mod+n`, `mod+shift+s`, `mod+shift+a`, `mod+shift+g` covered by a headless journey; the app has no search or tag-focus command |
 | Keyboard | Tab, arrows, Enter, Space and Escape complete journeys | PASS | macOS keyboard select-all, dialog Escape, chart arrows; packaged Tab/Return Capture |
 | Focus | Dialogs and overlays restore focus to their trigger | PASS | Headless dialog focus test; macOS Escape/return journey |
 | Accessibility | Roles, names, states and native tree match controls | PASS | `evidence/ui/accessibility.json`; macOS AX assertions |
@@ -73,12 +74,15 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
 ## Known gaps
 
-- A succeeded item has no refetch action, so a changed source does not create a
-  new version without a failed retry.
-- App-wide keyboard shortcuts are not implemented; the visible controls and
-  focus order work.
-- Packaged UI cancellation and a real NSOpenPanel pick were not driven.
-- Live Find connections with a real provider is unverified. The parser, runner,
-  storage and UI are proven with deterministic transports.
-- The operator's real library was never opened; only preserved copies were.
+- The app has no search command or Tag focus shortcut. Shortcuts exist for
+  Capture, Shortlist, Archive and Agent.
+- The real NSOpenPanel pick was not driven. The headless picker path passes.
 - Motion is a reduced-motion navigation pass, not a per-frame suppression audit.
+- Agent binary paths are allowlisted as the operator's absolute Pi and fx paths.
+  Another macOS account must edit `nsh.json`.
+- Relation discovery is relation-only. The legacy envelope also carried
+  reading recommendations and tag operations.
+- One pending Tag delete proposal from the preserved data has no representation
+  in the new store. Two resolved proposals survive in the tag audit rows.
+- The operator's legacy library is empty. The read-only conversion succeeded
+  with zero items, so a populated operator library remains untested.

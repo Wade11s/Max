@@ -432,6 +432,21 @@
         "children": []
       },
       {
+        "role": "button",
+        "name": "Refresh from source",
+        "label": "Refresh from source",
+        "disabled": false,
+        "selected": false,
+        "expanded": null,
+        "checked": null,
+        "pressed": null,
+        "busy": false,
+        "level": null,
+        "description": null,
+        "value": null,
+        "children": []
+      },
+      {
         "role": "header",
         "name": "Saved selections",
         "label": null,

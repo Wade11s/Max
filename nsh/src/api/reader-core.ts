@@ -202,6 +202,10 @@ export const moveTodayItem = async (
   delta: -1 | 1,
 ): Promise<TodaySnapshot> => (await ensureService()).moveTodayItem(itemId, delta);
 
+export const dismissRecommendation = async (
+  recommendationId: string,
+): Promise<TodaySnapshot> => (await ensureService()).dismissRecommendation(recommendationId);
+
 export const hideTodayItem = async (
   itemId: string,
 ): Promise<TodaySnapshot> => (await ensureService()).hideTodayItem(itemId);

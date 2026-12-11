@@ -133,6 +133,7 @@ export function TodayView(props: {
   onMove: (itemId: string, delta: -1 | 1) => void;
   onHide: (itemId: string) => void;
   onUnhide: (itemId: string) => void;
+  onDismissRecommendation?: (recommendationId: string) => void;
 }) {
   return (
     <Scroll testID="today-scroll" class="flex-1">
@@ -214,6 +215,16 @@ export function TodayView(props: {
                         entry={entry}
                         testIDPrefix="today-recommendation"
                         onOpen={props.onOpen}
+                        actionLabel="Dismiss"
+                        actionTestID={`today-dismiss-${entry().recommendationId ?? ""}`}
+                        onAction={
+                          props.onDismissRecommendation
+                            ? () =>
+                                props.onDismissRecommendation?.(
+                                  entry().recommendationId ?? "",
+                                )
+                            : undefined
+                        }
                       />
                     )}
                   </Each>

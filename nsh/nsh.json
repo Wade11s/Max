@@ -135,7 +135,8 @@
         "MAX_READER_FIXTURE_URL",
         "MAX_PDF_FIXTURE",
         "MAX_AGENT_HOME_DIR",
-        "MAX_AGENT_DIR"
+        "MAX_AGENT_DIR",
+        "MAX_AGENT_MODEL"
       ],
       "execute": [
         "/Users/hwj/.pi/agent/bin/pi",

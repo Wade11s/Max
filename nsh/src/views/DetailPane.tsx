@@ -104,6 +104,7 @@ export function DetailPane(props: {
   relationsPanel: RelationsPanelProps;
   agentPanel: AgentPanelProps;
   onRetry?: () => void;
+  onRefresh?: () => void;
   retrying?: () => boolean;
   onClose?: () => void;
 }) {
@@ -116,7 +117,7 @@ export function DetailPane(props: {
     );
   });
   return (
-    <Scroll class="flex-1">
+    <Scroll testID="details-scroll" class="flex-1">
       <View class="gap-4 p-4">
         <View class="flex-row items-center justify-between gap-2">
           <Text role="header" class="text-base font-semibold text-foreground">
@@ -161,6 +162,26 @@ export function DetailPane(props: {
                 >
                   {`Reading: ${snapshot().item.readingState ?? "unread"}${snapshot().item.completionKind ? ` · ${snapshot().item.completionKind}` : ""} · ${Math.round((snapshot().item.progressBps ?? 0) / 100)}%`}
                 </Text>
+                <If
+                  when={
+                    snapshot().item.canonicalUrl !== "" &&
+                    !snapshot().failureCode &&
+                    props.onRefresh !== undefined
+                  }
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    testID="detail-refresh-button"
+                    accessibilityLabel="Refresh from source"
+                    busy={props.retrying?.() ?? false}
+                    disabled={props.retrying?.() ?? false}
+                    onPress={() => props.onRefresh?.()}
+                    class="self-start"
+                  >
+                    <Text class="text-secondary-foreground">Refresh</Text>
+                  </Button>
+                </If>
                 <If when={(snapshot().item.archivedAtMs ?? null) !== null}>
                   <View class="self-start rounded-full border border-border px-2 py-0.5">
                     <Text class="text-xs text-muted-foreground">Archived</Text>
@@ -183,17 +204,19 @@ export function DetailPane(props: {
                     testID="detail-failure-code"
                     class="text-sm font-semibold text-foreground"
                   >
-                    {`Capture failed (${snapshot().failureCode})`}
+                    {`${snapshot().readable ? "Refresh" : "Capture"} failed (${snapshot().failureCode})`}
                   </Text>
                   <Text class="text-sm text-muted-foreground">
-                    {explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
+                    {snapshot().readable
+                      ? "The last refresh failed. The saved version is still readable."
+                      : explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
                   </Text>
                   <If when={props.onRetry}>
                     <Button
                       variant="secondary"
                       size="sm"
                       testID="detail-retry-button"
-                      accessibilityLabel="Retry capture"
+                      accessibilityLabel={snapshot().readable ? "Retry refresh" : "Retry capture"}
                       busy={props.retrying?.() ?? false}
                       disabled={props.retrying?.() ?? false}
                       onPress={() => props.onRetry?.()}

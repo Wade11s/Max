@@ -174,6 +174,7 @@ const INTERRUPTED_ERROR_CODE = "interrupted";
 const INTERRUPTED_ERROR_MESSAGE = "the app stopped while the task was running";
 const MAX_MERGE_ASSIGNMENTS = 10000;
 const DEFAULT_STALE_DAYS = 30;
+const MAX_TODAY_RECOMMENDATIONS = 4;
 const REVIEW_STALE_DAYS_SETTING = "review.stale_days";
 
 type ContentItemRecord = LibraryStateV1["items"][number];
@@ -1478,10 +1479,28 @@ export class ReaderService {
         entries.push(entry);
       }
     }
+    const visible = new Set([...entries, ...hidden].map((entry) => entry.item.id));
+    const recommendations = [...(state.readingRecommendations ?? [])]
+      .filter((recommendation) => recommendation.status === "suggested")
+      .sort((a, b) => b.createdAtMs - a.createdAtMs || (a.id < b.id ? 1 : -1))
+      .flatMap((recommendation) => {
+        if (visible.has(recommendation.contentId)) return [];
+        const item = state.items.find((candidate) => candidate.id === recommendation.contentId);
+        if (!item) return [];
+        return [
+          {
+            item: this.itemSummary(state, item),
+            source: "agent",
+            reason: recommendation.reason,
+            recommendationId: recommendation.id,
+          },
+        ];
+      })
+      .slice(0, MAX_TODAY_RECOMMENDATIONS);
     return {
       entries,
       hidden,
-      recommendations: [],
+      recommendations,
       totalMinutes,
       staleDays: this.staleDays(state),
     };
@@ -1592,6 +1611,34 @@ export class ReaderService {
       const now = this.clock();
       await this.requireStore().transact((draft) => {
         this.applyTodayOrder(draft, slots, now);
+      });
+      return this.buildTodaySnapshot(this.state());
+    });
+  }
+
+  async dismissRecommendation(recommendationId: string): Promise<TodaySnapshot> {
+    this.requireStore();
+    if (!recommendationId.startsWith("rc_")) {
+      throw CoreError.invalid("recommendation id is malformed");
+    }
+    return this.enqueue(async () => {
+      const existing = (this.state().readingRecommendations ?? []).find(
+        (recommendation) => recommendation.id === recommendationId,
+      );
+      if (existing === undefined) {
+        throw CoreError.notFound(`recommendation ${recommendationId}`);
+      }
+      if (existing.status === "dismissed") return this.buildTodaySnapshot(this.state());
+      const now = this.clock();
+      await this.requireStore().transact((draft) => {
+        const recommendation = (draft.readingRecommendations ?? []).find(
+          (candidate) => candidate.id === recommendationId,
+        );
+        if (recommendation === undefined) {
+          throw CoreError.notFound(`recommendation ${recommendationId}`);
+        }
+        recommendation.status = "dismissed";
+        recommendation.dismissedAtMs = now;
       });
       return this.buildTodaySnapshot(this.state());
     });

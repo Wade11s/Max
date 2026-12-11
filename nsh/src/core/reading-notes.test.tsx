@@ -263,6 +263,65 @@ test("every reading transition updates the item and appends exactly one event", 
   ).toBe(0);
 });
 
+test("today surfaces suggested agent recommendations and skips dismissed ones", async () => {
+  const root = isolatedTestRoot("today-recommendations");
+  const base = Date.UTC(2024, 0, 16, 9, 0, 0);
+  const nowRef = { now: base };
+  const service = makeService(nowRef);
+  await service.open(root);
+  const main = await capture(service, "recommendation-main");
+  nowRef.now = base + HOUR_MS;
+  const other = await capture(service, "recommendation-other");
+  nowRef.now = base + 2 * HOUR_MS;
+  const dismissed = await capture(service, "recommendation-dismissed");
+
+  const task = (
+    await service.submitTask({
+      kind: "discover_relations",
+      agentId: "pi",
+      provider: "magpie",
+      modelId: "test-model",
+      language: "en",
+      idempotencyKey: "recommendation-test",
+      contentId: main,
+    })
+  ).task;
+
+  const store = new GenerationStore(root);
+  await store.open();
+  await store.transact((draft) => {
+    draft.readingRecommendations = [
+      {
+        id: "rc_suggested0000000000000001",
+        contentId: other,
+        taskId: task.id,
+        reason: "Read this next",
+        status: "suggested",
+        createdAtMs: base + 3 * HOUR_MS,
+        dismissedAtMs: null,
+      },
+      {
+        id: "rc_dismissed0000000000000002",
+        contentId: dismissed,
+        taskId: task.id,
+        reason: "Already dismissed",
+        status: "dismissed",
+        createdAtMs: base + 4 * HOUR_MS,
+        dismissedAtMs: base + 5 * HOUR_MS,
+      },
+    ];
+  });
+
+  const reopened = makeService(nowRef);
+  await reopened.open(root);
+  const today = await reopened.todaySnapshot();
+  expect(today.recommendations.map((entry) => entry.item.id)).toEqual([other]);
+  expect(today.recommendations[0].reason).toBe("Read this next");
+  expect(today.recommendations[0].source).toBe("agent");
+  expect(today.recommendations[0].recommendationId).toBe("rc_suggested0000000000000001");
+  expect(today.entries.map((entry) => entry.item.id)).not.toContain(other);
+});
+
 test("today orders overrides first, skips hidden slots on move, and restores position", async () => {
   const root = isolatedTestRoot("today");
   const base = Date.UTC(2024, 0, 15, 9, 0, 0);

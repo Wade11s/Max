@@ -19,6 +19,7 @@ import {
   retryVersion,
   createTag,
   deleteTag,
+  dismissRecommendation,
   dismissRelation,
   hideTodayItem,
   insightsSnapshot as fetchInsights,
@@ -648,7 +649,7 @@ export function Shell() {
     }
     const agentId = kind === "summarize" ? settings.defaultSummarize : settings.defaultChat;
     const provider = "magpie";
-    const modelId = "dgx-spark/Inkling-2-Mini";
+    const modelId = process.env.MAX_AGENT_MODEL ?? "dgx-spark/Inkling-2-Mini";
     const selection = kind === "chat" ? activeCitation() : null;
     const key = sha256Hex(new TextEncoder().encode(JSON.stringify([
       kind, agentId, provider, modelId, agentLanguage(), contentId, current.versionId,
@@ -917,6 +918,36 @@ export function Shell() {
     "mod+a",
     () => {
       surfaceView?.selectAll();
+    },
+    { when: "notEditing" },
+  );
+
+  const toggleShortlist = (): void => {
+    const current = snapshot();
+    if (!current) return;
+    void runReadingCommand({
+      itemId: current.item.id,
+      action: "shortlist",
+      shortlisted: current.item.shortlistedAtMs === null,
+    });
+  };
+
+  const toggleArchive = (): void => {
+    const current = snapshot();
+    if (!current) return;
+    void runReadingCommand({
+      itemId: current.item.id,
+      action: "archive",
+      archived: current.item.archivedAtMs === null,
+    });
+  };
+
+  keymap.bind(
+    {
+      "mod+n": () => openCapture(),
+      "mod+shift+s": toggleShortlist,
+      "mod+shift+a": toggleArchive,
+      "mod+shift+g": () => showView("agent"),
     },
     { when: "notEditing" },
   );
@@ -1342,7 +1373,7 @@ export function Shell() {
         return;
       }
       const provider = "magpie";
-      const modelId = "dgx-spark/Inkling-2-Mini";
+      const modelId = process.env.MAX_AGENT_MODEL ?? "dgx-spark/Inkling-2-Mini";
       const key = sha256Hex(
         new TextEncoder().encode(
           JSON.stringify([
@@ -1488,6 +1519,25 @@ export function Shell() {
       );
     } catch (error) {
       status.set(`Could not retry capture: ${errorMessage(error)}`);
+    } finally {
+      retryBusy.set(false);
+    }
+  };
+
+  const refreshItem = async (): Promise<void> => {
+    const itemId = selectedItemId();
+    if (!itemId || retryBusy()) return;
+    retryBusy.set(true);
+    try {
+      const outcome = await retryVersion(itemId);
+      await reloadItems(outcome.item.id);
+      status.set(
+        outcome.failed
+          ? `Refresh failed: ${outcome.failureCode ?? "capture failed"}`
+          : `Refreshed: ${outcome.item.title}`,
+      );
+    } catch (error) {
+      status.set(`Could not refresh: ${errorMessage(error)}`);
     } finally {
       retryBusy.set(false);
     }
@@ -1648,6 +1698,7 @@ export function Shell() {
       relationsPanel={relationsPanel}
       agentPanel={agentPanelProps}
       onRetry={() => void retryCapture()}
+      onRefresh={() => void refreshItem()}
       retrying={retryBusy}
       onClose={onClose}
     />
@@ -1843,6 +1894,12 @@ export function Shell() {
             }
             onUnhide={(itemId) =>
               void runTodayMutation(() => unhideTodayItem(itemId), "Could not unhide item")
+            }
+            onDismissRecommendation={(recommendationId) =>
+              void runTodayMutation(
+                () => dismissRecommendation(recommendationId),
+                "Could not dismiss recommendation",
+              )
             }
           />
         ) : view() === "timeline" ? (

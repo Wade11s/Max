@@ -7,8 +7,11 @@ function itemDate(item: ItemSummary): string {
 }
 
 function itemState(item: ItemSummary): string {
-  if (item.latestVersionState === "failed" || item.failureCode) {
+  if (item.latestVersionState === "failed" && item.currentVersionId === "") {
     return " · Failed to capture";
+  }
+  if (item.latestVersionState === "failed") {
+    return " · refresh failed";
   }
   const progress = item.progressBps ?? 0;
   if (item.readingState === "finished") {
