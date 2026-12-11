@@ -68,7 +68,7 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Layout | Three panes above 1120px keep 216px and 344px | PASS | macOS layout journey; narrow overlay |
 | Layout | Narrow detail, long titles, scroll ownership, main minimum | PASS | `evidence/ui/narrow-*.png`, `long-title.png`, packaged equivalents |
 | Themes | Light and dark tokens and contrast match the app | PASS | `evidence/ui/empty-light.png`, `empty-dark.png`, packaged equivalents |
-| Motion | Inventory, reduced motion, popups, panel transitions | PASS for reduced-motion navigation; suppression BLOCKED | macOS reduced-motion Today journey; no per-frame animation inventory |
+| Motion | Inventory, reduced motion, popups, panel transitions | PASS for inventory and reduced-motion navigation; frame suppression unmeasured | `evidence/motion.md`; Button uses `motion-reduce:transition-none`, dialogs use the host transition, macOS reduced-motion Today journey passes |
 | Packaging | Debug app contains native assets and no legacy runtime | PASS | Final package 56,231,952 bytes; strict codesign; no Go/MyGo/React/Rust/Node |
 | Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 154-171ms, first AX 3.1-3.9s, idle RSS 128-135MB, 1,000-item page one, 53.63MiB bundle; AX snapshot is the limiter |
 
@@ -82,7 +82,5 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
   Another macOS account must edit `nsh.json`.
 - Relation discovery is relation-only. The legacy envelope also carried
   reading recommendations and tag operations.
-- One pending Tag delete proposal from the preserved data has no representation
-  in the new store. Two resolved proposals survive in the tag audit rows.
 - The operator's legacy library is empty. The read-only conversion succeeded
   with zero items, so a populated operator library remains untested.

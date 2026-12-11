@@ -649,7 +649,7 @@ export function Shell() {
     }
     const agentId = kind === "summarize" ? settings.defaultSummarize : settings.defaultChat;
     const provider = "magpie";
-    const modelId = process.env.MAX_AGENT_MODEL ?? "dgx-spark/Inkling-2-Mini";
+    const modelId = process.env.MAX_AGENT_MODEL ?? "openrouter/meta/muse-ember-1.1:free";
     const selection = kind === "chat" ? activeCitation() : null;
     const key = sha256Hex(new TextEncoder().encode(JSON.stringify([
       kind, agentId, provider, modelId, agentLanguage(), contentId, current.versionId,
@@ -1373,7 +1373,7 @@ export function Shell() {
         return;
       }
       const provider = "magpie";
-      const modelId = process.env.MAX_AGENT_MODEL ?? "dgx-spark/Inkling-2-Mini";
+      const modelId = process.env.MAX_AGENT_MODEL ?? "openrouter/meta/muse-ember-1.1:free";
       const key = sha256Hex(
         new TextEncoder().encode(
           JSON.stringify([

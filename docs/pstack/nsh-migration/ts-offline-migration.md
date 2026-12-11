@@ -37,7 +37,7 @@ The output directory mirrors the runtime layout from `data-contract.md`, plus on
   migration-report.json              counts, converted/folded/unconverted tables, blob hashes
 ```
 
-State JSON is one object with `schemaVersion: 1`, `generation`, and arrays `items`, `versions`, `blocks`, `passages`, `agentCitations`, `readingEvents`, `todayOverrides`, `notes`, `noteRevisions`, `noteLinks`, `tags`, `tagAliases`, `tagAssignments`, `tagAuditRows`, `tagMerges`, `relations`, `relationCitations`, `relationDismissals`, `agentTasks`, `readingRecommendations`, `summaries`, `summaryClaims`, `chatMessages`, `chatCitations`, `savedViews`, and `settings`. Keys are sorted and the encoding is UTF-8, so reruns produce identical bytes. The report carries no timestamps and no absolute paths, for the same reason.
+State JSON is one object with `schemaVersion: 1`, `generation`, and arrays `items`, `versions`, `blocks`, `passages`, `agentCitations`, `readingEvents`, `todayOverrides`, `notes`, `noteRevisions`, `noteLinks`, `tags`, `tagAliases`, `tagAssignments`, `tagAuditRows`, `tagMerges`, `relations`, `relationCitations`, `relationDismissals`, `agentTasks`, `readingRecommendations`, `tagDeleteProposals`, `summaries`, `summaryClaims`, `chatMessages`, `chatCitations`, `savedViews`, and `settings`. Keys are sorted and the encoding is UTF-8, so reruns produce identical bytes. The report carries no timestamps and no absolute paths, for the same reason.
 
 ## Mapping
 
@@ -65,6 +65,7 @@ Field names follow the concurrent TS types in `nsh/src/core/types.ts` where the 
 | `relationCitations[]` | `relation_citations` by relation, side, ordinal | The side (`from`/`to`) and the exact range are preserved. |
 | `relationDismissals[]` | `relation_dismissals` by relation | Dismissal history is preserved. |
 | `agentTasks[]` | `agent_tasks` by `created_at_ms, task_id` | `first_result_ms` becomes elapsed `firstResultAtMs` with the documented rule; `runtime_provider`/`runtime_model` win over `provider`/`model` when set. `runtime_response_model` has no V1 field and is empty in every preserved row. |
+| `tagDeleteProposals[]` | `tag_delete_proposals` by `created_at_ms, proposal_id` | Pending and resolved agent delete proposals keep their task, tag name, reason and resolution time. The new UI does not offer proposals yet, but the record is not dropped. |
 | `readingRecommendations[]` | `reading_recommendations` by `status, created_at_ms, recommendation_id` | Suggested and dismissed rows preserve the task, reason, timestamps and the dismissal time. The new UI does not yet show Agent recommendations, but the record is not dropped. |
 | `summaries[]` and `summaryClaims[]` | `summaries` and `summary_claims` | Summaries keep their resource, task, version and partial flags; claims keep ordinal, coverage and text. Summary citations also feed `agentCitations[]` for the Reader snapshot. |
 | `chatMessages[]` | `chat_messages` by `created_at_ms, message_id` | User and assistant turns keep task, agent, model and language provenance. |
@@ -90,14 +91,14 @@ Publish order after validation is blobs, then `state.json`, then `migration-repo
 
 ## Unconverted tables
 
-Nothing unmapped disappears quietly. Each run lists tables in the report under `converted`, `folded`, `validatedOnly`, or `unconverted` with row counts, and prints the unconverted names on stdout. A table the converter has never seen lands in `unconverted` with reason `unknown table; no schema-5 mapping defined` and also in `unknownTables`. All nine preserved databases carry the same 39 tables and produced the same 10 unconverted names. Folded sources are reported inside `converted` with a `foldedInto` field; the separate `folded` list is empty.
+Nothing unmapped disappears quietly. Each run lists tables in the report under `converted`, `folded`, `validatedOnly`, or `unconverted` with row counts, and prints the unconverted names on stdout. A table the converter has never seen lands in `unconverted` with reason `unknown table; no schema-5 mapping defined` and also in `unknownTables`. All nine preserved databases carry the same 39 tables and produced the same 9 unconverted names. Folded sources are reported inside `converted` with a `foldedInto` field; the separate `folded` list is empty.
 
 - `validatedOnly`: `schema_migrations` (proves version 5).
 - Derived: `search_chunks` and its FTS5 shadow tables (`search_chunks_config`, `search_chunks_content`, `search_chunks_data`, `search_chunks_docsize`, `search_chunks_idx`) are rebuilt from blocks. `resources` is the legacy resource-kind registry; every owning record carries its own id and kind, so the registry has no durable state of its own.
-- Transient UI state: `tag_delete_proposals` has three rows across the preserved set: one unresolved pending prompt and two resolved rows whose `delete` action and timestamp survive in `tagAuditRows`. `tag_pins` is empty in every preserved copy; the new Tag list has no pin ordering.
+- `tag_pins` is empty in every preserved copy; the new Tag list has no pin ordering. Tag delete proposals now convert into `tagDeleteProposals`.
 - `agent_task_inputs`: three rows, all in `agent-summary-chat-bl2-agent-pi`. Their questions duplicate a `chat_messages` user turn and the one selection lies inside the preserved block. They are not replayed because the app's Agent task history reads results, not past prompts. The prompt snapshot is not durable user state.
 
-The proof run leaves these 10 unconverted names plus `schema_migrations` (validated only) in `migration-report.json` for every library; it never calls them converted.
+The proof run leaves these 9 unconverted names plus `schema_migrations` (validated only) in `migration-report.json` for every library; it never calls them converted.
 
 ## Verification
 
@@ -112,7 +113,7 @@ PASS agent-summary-chat-bl2-agent-pi          items=1     rollback=2->1
 libraries: 9 failed: 0
 ```
 
-Source SHA-256 values before and after are identical. Totals across the nine runs: 1039 items, 1040 versions, 21647 blocks, 34 passages, 51 agent citations, 235 reading events, 2 today overrides, 5 notes, 5 note revisions, 2 note links, 15 agent task rows and 3 reading recommendations per the extended mapping, and 71 distinct blobs per-run summed (2,839,420 bytes). The report is `.scratch/nsh-migration/runs/offline-migration-proof/verification.json`.
+Source SHA-256 values before and after are identical. Totals across the nine runs: 1039 items, 1040 versions, 21647 blocks, 34 passages, 51 agent citations, 235 reading events, 2 today overrides, 5 notes, 5 note revisions, 2 note links, 15 agent task rows, 3 reading recommendations and 3 tag delete proposals per the extended mapping, and 71 distinct blobs per-run summed (2,839,420 bytes). The report is `.scratch/nsh-migration/runs/offline-migration-proof/verification.json`.
 
 | Preserved copy | Items | Versions | Blocks | Passages | Agent citations | Events | Notes | Revisions | Links | Blobs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -42,6 +42,7 @@ COUNTS = (
     "relations",
     "agentTasks",
     "readingRecommendations",
+    "tagDeleteProposals",
     "savedViews",
 )
 
@@ -148,6 +149,7 @@ def verify_one(name: str, source_db: Path, out_root: Path) -> dict:
         "relations": first_report["counts"]["relations"],
         "agentTasks": first_report["counts"]["agentTasks"],
         "readingRecommendations": first_report["counts"]["readingRecommendations"],
+        "tagDeleteProposals": first_report["counts"]["tagDeleteProposals"],
         "savedViews": first_report["counts"]["savedViews"],
     }
     if rows[0]["counts"] != report_counts:

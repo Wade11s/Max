@@ -49,6 +49,7 @@ COLUMNS = {
     "relation_dismissals": ["from_resource_id", "to_resource_id", "relation_type", "from_version_id", "to_version_id", "dismissed_at_ms"],
     "agent_tasks": ["task_id", "kind", "state", "agent_id", "provider", "model", "language", "idempotency_key", "content_id", "parent_task_id", "result_resource_id", "attempts", "error_code", "error_message", "created_at_ms", "updated_at_ms", "started_at_ms", "first_result_ms", "runtime_provider", "runtime_model", "runtime_response_model"],
     "reading_recommendations": ["recommendation_id", "content_id", "task_id", "reason", "status", "created_at_ms", "dismissed_at_ms"],
+    "tag_delete_proposals": ["proposal_id", "task_id", "tag_id", "tag_name", "reason", "created_at_ms", "resolved_at_ms"],
     "chat_messages": ["message_id", "content_id", "task_id", "role", "text", "agent_id", "model_id", "language", "created_at_ms"],
     "chat_citations": ["message_id", "ordinal", "version_id", "block_id", "quote", "start_char", "end_char", "page"],
     "saved_views": ["view_id", "name", "content_type", "reading_state", "tag_id", "sort", "pinned_at_ms", "created_at_ms", "updated_at_ms"],
@@ -64,7 +65,7 @@ CONVERTED_TABLES = {
     "relations", "relation_dismissals", "relation_citations",
     "agent_tasks", "chat_messages", "chat_citations",
     "summaries", "summary_claims", "saved_views", "settings",
-    "reading_recommendations",
+    "reading_recommendations", "tag_delete_proposals",
 }
 FOLDED_TABLES = set()
 VALIDATED_ONLY_TABLES = {"schema_migrations"}
@@ -72,7 +73,6 @@ VALIDATED_ONLY_TABLES = {"schema_migrations"}
 UNCONVERTED_REASONS = {
     "agent_task_inputs": "transient prompt snapshot; chat turns, claims and the content id already carry the result provenance",
     "resources": "derived registry; every owning record carries its own id and kind",
-    "tag_delete_proposals": "transient confirmation state; empty in every preserved copy",
     "tag_pins": "empty in every preserved copy; the new Tag list has no pin order",
 }
 
@@ -201,6 +201,7 @@ def convert(db_path, out_dir, blobs_root, generation):
         relation_dismissal_rows = select("relation_dismissals", "from_resource_id, to_resource_id, relation_type")
         agent_task_rows = select("agent_tasks", "created_at_ms, task_id")
         recommendation_rows = select("reading_recommendations", "status, created_at_ms, recommendation_id")
+        delete_proposal_rows = select("tag_delete_proposals", "created_at_ms, proposal_id")
         chat_message_rows = select("chat_messages", "created_at_ms, message_id")
         chat_citation_rows = select("chat_citations", "message_id, ordinal")
         saved_view_rows = select("saved_views", "view_id")
@@ -782,6 +783,20 @@ def convert(db_path, out_dir, blobs_root, generation):
             "dismissedAtMs": row["dismissed_at_ms"],
         })
 
+    tag_delete_proposals = []
+    for row in delete_proposal_rows:
+        if row["task_id"] not in task_ids:
+            raise ConversionError(f"tag delete proposal {row['proposal_id']} references unknown task {row['task_id']}")
+        tag_delete_proposals.append({
+            "id": row["proposal_id"],
+            "taskId": row["task_id"],
+            "tagId": row["tag_id"],
+            "tagName": row["tag_name"],
+            "reason": row["reason"],
+            "createdAtMs": row["created_at_ms"],
+            "resolvedAtMs": row["resolved_at_ms"],
+        })
+
     summaries = []
     for row in sorted(summary_rows.values(), key=lambda row: (row["content_id"], row["version"])):
         if row["task_id"] not in task_ids:
@@ -938,6 +953,7 @@ def convert(db_path, out_dir, blobs_root, generation):
         "relationDismissals": relation_dismissals,
         "agentTasks": agent_tasks,
         "readingRecommendations": reading_recommendations,
+        "tagDeleteProposals": tag_delete_proposals,
         "summaries": summaries,
         "summaryClaims": summary_claims,
         "summaryCitations": summary_citations,
@@ -978,6 +994,7 @@ def convert(db_path, out_dir, blobs_root, generation):
             "relationDismissals": len(relation_dismissals),
             "agentTasks": len(agent_tasks),
             "readingRecommendations": len(reading_recommendations),
+            "tagDeleteProposals": len(tag_delete_proposals),
             "summaries": len(summaries),
             "summaryClaims": len(summary_claims),
             "summaryCitations": len(summary_citations),

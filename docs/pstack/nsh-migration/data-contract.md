@@ -13,7 +13,7 @@ The runtime layout is:
 - `blobs/sha256/<two hex digits>/<remaining hash>` for original and normalized bytes.
 - Temporary files ending in `.tmp`, which are not valid committed state.
 
-`LibraryStateV1` contains typed arrays for items, versions, blocks, passages, Agent citations, reading events, Today overrides, notes, note revisions, note links, Tags and their audit/merge records, Relations and their evidence/dismissals, Agent tasks, Agent reading recommendations, summaries and claims/citations, chat messages/citations, saved views, and settings. Later schema changes require an explicit version and migration. Unknown newer versions fail closed.
+`LibraryStateV1` contains typed arrays for items, versions, blocks, passages, Agent citations, reading events, Today overrides, notes, note revisions, note links, Tags and their audit/merge records, Relations and their evidence/dismissals, Agent tasks, Agent reading recommendations, Tag delete proposals, summaries and claims/citations, chat messages/citations, saved views, and settings. Later schema changes require an explicit version and migration. Unknown newer versions fail closed.
 
 Saved-view names use legacy SQLite ASCII `NOCASE` identity. Their tag filters intentionally have no foreign key, so a deleted Tag leaves a valid orphaned filter that matches no assignments. `review.stale_days` is read with the legacy 1–365 validation and 30-day fallback. Agent disclosure and defaults use the existing settings keys. Legacy `first_result_ms` is elapsed time and converts to `firstResultAtMs = startedAtMs + first_result_ms` only when it is positive.
 

@@ -54,7 +54,5 @@ Result: 15 PASS, 1 manual smoke, 0 FAIL.
 - Agent binary paths are allowlisted as the operator's absolute Pi and fx paths.
 - Relation discovery is relation-only. Recommendations and tag operations from
   the legacy envelope are not implemented.
-- One pending Tag delete proposal from the preserved data has no representation
-  in the new store. Resolved proposals survive in the tag audit rows.
 - The operator's legacy library is empty, so a populated operator library
   remains untested.

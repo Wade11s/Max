@@ -1421,6 +1421,27 @@ export function validateLibraryState(state: LibraryStateV1): void {
     }
   }
 
+  const proposals = state.tagDeleteProposals ?? [];
+  if (!Array.isArray(proposals)) fail("tagDeleteProposals is not an array");
+  const proposalIds = new Set<string>();
+  for (const proposal of proposals) {
+    if (!isRecord(proposal) || typeof proposal.id !== "string" || !proposal.id.startsWith("dp_")) {
+      fail("tag delete proposal id is malformed");
+    }
+    if (proposalIds.has(proposal.id)) fail(`duplicate tag delete proposal ${proposal.id}`);
+    proposalIds.add(proposal.id);
+    if (typeof proposal.taskId !== "string" || !knownTaskIds.has(proposal.taskId)) {
+      fail(`tag delete proposal ${proposal.id} references a missing task`);
+    }
+    if (typeof proposal.tagId !== "string" || typeof proposal.tagName !== "string" || typeof proposal.reason !== "string") {
+      fail(`tag delete proposal ${proposal.id} has a malformed field`);
+    }
+    if (!isInt(proposal.createdAtMs)) fail(`tag delete proposal ${proposal.id} createdAtMs is invalid`);
+    if (proposal.resolvedAtMs !== null && !isInt(proposal.resolvedAtMs)) {
+      fail(`tag delete proposal ${proposal.id} resolvedAtMs is invalid`);
+    }
+  }
+
   const settingKeys = new Set<string>();
   for (const setting of state.settings) {
     if (!isRecord(setting) || typeof setting.key !== "string" || setting.key.trim() === "") {

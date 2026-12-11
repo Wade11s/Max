@@ -779,6 +779,16 @@ export type ReadingRecommendationRecord = {
   dismissedAtMs: number | null;
 };
 
+export type TagDeleteProposalRecord = {
+  id: string;
+  taskId: string;
+  tagId: string;
+  tagName: string;
+  reason: string;
+  createdAtMs: number;
+  resolvedAtMs: number | null;
+};
+
 export type AgentTask = AgentTaskRecord;
 export type SummaryClaim = SummaryClaimRecord & { citations: CitationAnchor[] };
 export type Summary = SummaryRecord & { claims: SummaryClaim[] };
@@ -986,6 +996,7 @@ export type LibraryStateV1 = {
   relationDismissals: RelationDismissalRecord[];
   agentTasks: AgentTaskRecord[];
   readingRecommendations?: ReadingRecommendationRecord[];
+  tagDeleteProposals?: TagDeleteProposalRecord[];
   summaries: SummaryRecord[];
   summaryClaims: SummaryClaimRecord[];
   summaryCitations: SummaryCitationRecord[];
@@ -1019,6 +1030,7 @@ export function emptyLibraryState(): LibraryStateV1 {
     relationDismissals: [],
     agentTasks: [],
     readingRecommendations: [],
+    tagDeleteProposals: [],
     summaries: [],
     summaryClaims: [],
     summaryCitations: [],
