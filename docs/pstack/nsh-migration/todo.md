@@ -120,3 +120,5 @@
 - [ ] 118 118 Deterministic refresh verification - reproduce the base fetch_failed/not_found mismatch, drive the 404 through a local NSH network route, and prove the behavior without public-network dependence
 - [x] 119 119 Focused keyboard verifier handle 149a06 - independent non-author at ba86598; stuck after 30 min; reruns narrow overlay test and nsh check (done 2026-12-14T07:10:43Z: Independent verifier PASS at ba8659814ac988a2b4137174012c9633a62c9c9f. Narrow test passed twice and nsh check passed. Wide lane is covered by the parent real macOS run. Rex tab removed.)
 - [ ] 120 120 Delegate agent-discovery-owner handle e40f8c - active local implementation; stuck after 60 min without a new commit or evidence; owns atomic Find recommendations, Tag operations and proposal UI
+- [ ] 121 121 Delegate Comment Sicko Agent discovery review handle fd7de2 - read-only; stuck after 45 min; reviews 023fc17..5d49e5c for atomicity, provenance, deletion and suppressions
+- [ ] 122 122 Delegate agent-fix-owner handle 759277 - active fix round at 5d49e5c; stuck after 60 min without new evidence; owns proposal lifecycle, replay fidelity and deterministic Find journey
