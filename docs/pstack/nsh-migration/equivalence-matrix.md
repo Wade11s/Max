@@ -4,8 +4,8 @@ Status contract: `PASS` has a command and an artifact at the recorded head.
 `FAIL` reproduces a defect. `BLOCKED` is a measured gap with the missing input
 named. `NOT_MEASURED` and `NOT_IMPLEMENTED` never count as passes.
 
-Final code head: `4a2c06c`. Acceptance run:
-`.scratch/nsh-migration/runs/acceptance/20261211T034146Z` (15 PASS, 1 manual
+Final code head: `320d431`. Acceptance run:
+`.scratch/nsh-migration/runs/acceptance/20261214T100529Z` (17 PASS, 1 manual
 smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
 | Area | Operation or invariant | Result | Evidence |
@@ -61,26 +61,23 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Migration | Agent reading recommendations and their dismissals survive | PASS | `readingRecommendations[]` keeps all 3 rows including the dismissed one; validator and offline proof counts match |
 | Storage | Every read is bounded and writes are transactional | PASS | Store tests; single serialized writer |
 | Storage | Blob writes use temporary files and atomic rename | PASS | Store/blob tests; data contract |
-| Keyboard | Capture, search, Shortlist, Archive, Tag and Agent shortcuts | PASS for Capture, Shortlist, Archive and Agent; search and Tag focus BLOCKED | `mod+n`, `mod+shift+s`, `mod+shift+a`, `mod+shift+g` covered by a headless journey; the app has no search or tag-focus command |
+| Keyboard | Capture, search, Shortlist, Archive, Tag and Agent shortcuts | PASS | `mod+n`, `mod+f`, `mod+shift+t`, `mod+shift+s`, `mod+shift+a`, and `mod+shift+g` covered by headless and real macOS journeys, including the narrow overlay |
 | Keyboard | Tab, arrows, Enter, Space and Escape complete journeys | PASS | macOS keyboard select-all, dialog Escape, chart arrows; packaged Tab/Return Capture |
 | Focus | Dialogs and overlays restore focus to their trigger | PASS | Headless dialog focus test; macOS Escape/return journey |
 | Accessibility | Roles, names, states and native tree match controls | PASS | `evidence/ui/accessibility.json`; macOS AX assertions |
 | Layout | Three panes above 1120px keep 216px and 344px | PASS | macOS layout journey; narrow overlay |
 | Layout | Narrow detail, long titles, scroll ownership, main minimum | PASS | `evidence/ui/narrow-*.png`, `long-title.png`, packaged equivalents |
 | Themes | Light and dark tokens and contrast match the app | PASS | `evidence/ui/empty-light.png`, `empty-dark.png`, packaged equivalents |
-| Motion | Inventory, reduced motion, popups, panel transitions | PASS for inventory and reduced-motion navigation; frame suppression unmeasured | `evidence/motion.md`; Button uses `motion-reduce:transition-none`, dialogs use the host transition, macOS reduced-motion Today journey passes |
-| Packaging | Debug app contains native assets and no legacy runtime | PASS | Final package 56,231,952 bytes; strict codesign; no Go/MyGo/React/Rust/Node |
-| Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 167-172ms, first AX 3.2-3.6s, idle RSS 125-135MB, 1,000-item page one, 53.63MiB bundle; AX snapshot is the limiter |
+| Motion | Inventory, reduced motion, popups, panel transitions | PASS | `evidence/motion.md`; normal Button transition and Dialog Fade are present, reduced motion emits no transition and Dialog animation None; PID-isolated 60 fps audit measured 4 normal fade frames and 0 reduced-motion intermediate frames |
+| Packaging | Debug app contains native assets and no legacy runtime | PASS | Final package 56,261,886 bytes; strict codesign; no Go/MyGo/React/Rust/Node |
+| Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 168.5-186.9ms, first AX 1.20-1.25s, idle RSS 137,760-141,936KiB, one 30-item page from 1,000 items, 53.65MiB bundle; AX snapshot is the limiter |
 
 ## Known gaps
 
-- The app has no search command or Tag focus shortcut. Shortcuts exist for
-  Capture, Shortlist, Archive and Agent.
-- The real NSOpenPanel opens from Add PDF. Choosing a file inside it was not driven; the headless picker path passes.
-- Motion is a reduced-motion navigation pass, not a per-frame suppression audit.
-- Agent binary paths are allowlisted as the operator's absolute Pi and fx paths.
-  Another macOS account must edit `nsh.json`.
-- Relation discovery is relation-only. The legacy envelope also carried
-  reading recommendations and tag operations.
 - The operator's legacy library is empty. The read-only conversion succeeded
   with zero items, so a populated operator library remains untested.
+- Packaged live Summary and a packaged streamed Chat answer are not claimed by
+  the final acceptance run. Live discovery is proven for Pi and fx, and live
+  Chat cancellation is proven.
+- The 1,000-assignment Tag merge timing gate is not part of the current
+  acceptance script. Correctness and undo remain covered by tests.
