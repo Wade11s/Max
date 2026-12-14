@@ -192,6 +192,7 @@ test(
     const { seed, main } = await seedPair("tags-journey");
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-tags");
     await waitForText(app, "No tags on this item yet.");
 
     await app.press("id:tag-add-button");
@@ -315,6 +316,7 @@ test(
     const { seed, main, second } = await seedPair("relations-journey");
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-relations");
     await waitForText(app, "No relations for this item yet.");
 
     await app.press("id:relation-suggest-button");
@@ -439,6 +441,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-relations");
     await waitForText(app, "Seeded citation relation");
     const citedSelector =
       `id:reader-text-${mainBlock.ordinal} >> text:${CITATION_QUOTE}`;
@@ -559,6 +562,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-relations");
     await app.waitFor("id:find-connections-button");
     await waitForText(app, "Agent found a connection");
     expect(hasText(app, "related \u00b7 suggested")).toBe(true);
@@ -623,6 +627,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-tags");
     await app.waitFor("id:tag-delete-proposals");
     await waitForText(app, "Tag deletion proposals");
     await waitForText(app, "Delete tag proposal tag?");
@@ -690,6 +695,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-tags");
     await waitForText(app, "Delete tag stale proposal?");
     await app.press("label:Rename tag: stale proposal");
     await app.waitFor("id:tag-rename-editor");

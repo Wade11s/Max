@@ -79,6 +79,7 @@ function CitationList(props: {
 export type AgentPanelProps = {
   itemId: () => string | null;
   readable: () => boolean;
+  mode?: "summary" | "chat" | "all";
   settings: () => AgentSettings | null;
   summary: () => Summary | null;
   chat: () => ChatMessage[];
@@ -154,6 +155,7 @@ export function AgentPanel(props: AgentPanelProps) {
             <Text testID="agent-error" accessibilityLiveRegion="assertive" class="text-sm text-destructive">{props.error()}</Text>
           </If>
 
+          <If when={props.mode !== "chat"}>
           <View class="gap-2">
             <View class="flex-row items-center justify-between gap-2">
               <Text role="header" class="text-sm font-semibold text-foreground">Summary</Text>
@@ -186,7 +188,9 @@ export function AgentPanel(props: AgentPanelProps) {
               </View>
             </If>
           </View>
+          </If>
 
+          <If when={props.mode !== "summary"}>
           <View class="gap-2">
             <Text role="header" class="text-sm font-semibold text-foreground">Chat</Text>
             <If when={props.selection()}>
@@ -222,6 +226,7 @@ export function AgentPanel(props: AgentPanelProps) {
               <Text class="text-primary-foreground">Send</Text>
             </Button>
           </View>
+          </If>
 
           <If when={latestTasks().length > 0}>
             <View class="gap-1">

@@ -310,9 +310,12 @@ test(
     expect(hasText(app, MAIN_TITLE)).toBe(true);
     expect(hasText(app, main.title)).toBe(true);
     expect(app.texts().some((t) => t.includes("Version 1"))).toBe(true);
+    await app.press("id:nav-library-button");
     expect(hasText(app, "Bounded fixture 31")).toBe(true);
     expect(hasText(app, "Bounded fixture 02")).toBe(false);
     expect(hasText(app, "Bounded fixture 01")).toBe(false);
+    await app.press(`id:open-item-${main.itemId}`);
+    await waitForText(app, PARA0);
 
     const citedSelector = "id:reader-text-0 >> text:citation target";
     const inactive = app.spanStyle(citedSelector).backgroundColor ?? null;
@@ -623,6 +626,31 @@ test("Inbox, Notes and Library selection use read-only projections", async () =>
   expect((await freshSnapshot(seed, main.itemId)).item.readingState).toBe("reading");
 }, 60000);
 
+test("inspector tabs isolate tasks and reset to Summary on item changes", async () => {
+  const { seed } = await seedMain("inspector-tabs", { boundedExtras: 1 });
+  const app = await openApp(seed.root);
+  await waitForText(app, PARA0);
+  await app.press("id:inspector-tab-relations");
+  await app.waitFor("id:relations-panel");
+  expect(app.layout("id:agent-panel")).toBeNull();
+
+  const other = (await (await freshService(seed)).listItems()).find(
+    (item) => item.title === "Bounded fixture 01",
+  );
+  expect(other).toBeTruthy();
+  await app.press("id:nav-library-button");
+  await app.press(`id:item-${other!.id}`);
+  await app.waitFor("id:agent-panel");
+  expect(app.layout("id:relations-panel")).toBeNull();
+
+  await app.press("id:inspector-tab-notes");
+  await app.waitFor("id:notes-panel");
+  expect(app.layout("id:agent-panel")).toBeNull();
+  await app.press("id:inspector-tab-summary");
+  await app.waitFor("id:agent-panel");
+  expect(app.layout("id:notes-panel")).toBeNull();
+}, 60000);
+
 test(
   "reading controls send finish, reopen, archive, shortlist, plan and triage",
   async () => {
@@ -719,6 +747,7 @@ async function driveNoteToRevisionTwo(
   await waitForPrefix(app, "Selection saved");
   await app.press("id:saved-selection-0");
   await waitForPrefix(app, "Showing citation:");
+  await app.press("id:inspector-tab-notes");
   await app.press("id:note-from-selection-button");
   await app.waitFor("id:note-editor");
   await app.type("label:Note title", "Native note");

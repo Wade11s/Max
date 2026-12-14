@@ -6,6 +6,7 @@ export function RelationEvidence(props: {
   rationale: string;
   evidence?: string;
   provenance?: string;
+  status?: string;
   testID?: string;
 }) {
   return (
@@ -22,6 +23,9 @@ export function RelationEvidence(props: {
         </If>
       </View>
       <Text class="text-sm font-medium text-foreground">{props.target}</Text>
+      <If when={props.status}>
+        <Text class="text-xs text-muted-foreground">{props.status}</Text>
+      </If>
       <Text class="text-sm leading-relaxed text-ink-secondary">{props.rationale}</Text>
       <If when={props.evidence}>
         <View class="border-t border-border pt-2">

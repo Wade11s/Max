@@ -97,6 +97,7 @@ import type { TagsPanelProps } from "./views/TagsPanel";
 import { TimelineView, type TimelineMode } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
 import { SearchField } from "./ui/SearchField";
+import type { InspectorTab } from "./ui/InspectorTabs";
 import {
   segmentsForSelection,
   type PendingSegment,
@@ -305,6 +306,7 @@ export function Shell(props: ShellProps = {}) {
   const savingSelection = signal(false);
   const activeCitation = signal<CitationAnchor | null>(null);
   const detailOpen = signal(false);
+  const inspectorRequest = signal<{ tab: InspectorTab; serial: number } | null>(null);
   const notes = signal<NotesSnapshot | null>(null);
   const notesLoading = signal(false);
   const notesError = signal<string | null>(null);
@@ -361,6 +363,7 @@ export function Shell(props: ShellProps = {}) {
   let notesPageVisited = false;
   let timelineVisited = false;
   let insightsVisited = false;
+  let inspectorRequestSerial = 0;
 
   let booting = false;
   let libraryRequest = 0;
@@ -688,9 +691,14 @@ export function Shell(props: ShellProps = {}) {
     }
   };
 
+  const requestInspectorTab = (tab: InspectorTab): void => {
+    inspectorRequest.set({ tab, serial: ++inspectorRequestSerial });
+  };
+
   const openItem = (itemId: string): void => {
     view.set("library");
     libraryDisplay.set("reader");
+    requestInspectorTab("summary");
     selectItem(itemId, true);
   };
 
@@ -1057,6 +1065,7 @@ export function Shell(props: ShellProps = {}) {
   const focusNewTag = (): void => {
     if (!selectedItemId()) return;
     showView("library");
+    requestInspectorTab("tags");
     if (!isWide()) detailOpen.set(true);
     setTimeout(() => {
       newTagInput?.reveal({ vertical: "nearest" });
@@ -1968,6 +1977,13 @@ export function Shell(props: ShellProps = {}) {
       tagsPanel={tagsPanel}
       relationsPanel={relationsPanel}
       agentPanel={agentPanelProps}
+      request={inspectorRequest}
+      onOpenReader={() => {
+        const itemId = selectedItemId();
+        if (itemId) openItem(itemId);
+      }}
+      onToggleArchive={toggleArchive}
+      onToggleShortlist={toggleShortlist}
       onRetry={() => void retryCapture()}
       onRefresh={() => void refreshItem()}
       retrying={retryBusy}
@@ -2084,7 +2100,10 @@ export function Shell(props: ShellProps = {}) {
         </View>
         <View class="gap-0.5 px-2">
           <Text class="px-2 pb-1 pt-2 text-xs text-muted-foreground">MORE</Text>
-          <NavigationButton label="Tags" testID="nav-tags-button" selected={false} onPress={() => showView("library")} />
+          <NavigationButton label="Tags" testID="nav-tags-button" selected={view() === "library" && inspectorRequest()?.tab === "tags"} onPress={() => {
+            showView("library");
+            requestInspectorTab("tags");
+          }} />
           <NavigationButton label="Review" accessibilityLabel="Insights" testID="nav-insights-button" selected={view() === "insights"} onPress={() => showView("insights")} />
           <NavigationButton label="Agent" testID="nav-agent-button" selected={view() === "agent"} onPress={() => showView("agent")} />
         </View>

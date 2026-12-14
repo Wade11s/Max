@@ -304,6 +304,7 @@ test(
     await requireSeededReader(app);
     await app.press("id:saved-selection-0");
     await waitForPrefix(app, "Showing citation:");
+    await app.press("id:inspector-tab-notes");
     await app.press("id:note-from-selection-button");
     await app.waitFor("id:note-editor");
     const title = `Native macOS note ${Date.now()}`;

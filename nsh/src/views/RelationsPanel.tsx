@@ -9,6 +9,7 @@ import type {
 import { RELATION_TYPES } from "../api/types";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
+import { RelationEvidence } from "../ui/RelationEvidence";
 
 export type RelationsPanelProps = {
   relations: () => Relation[];
@@ -60,16 +61,14 @@ function RelationRow(props: {
       testID={`relation-row-${props.index()}`}
       class="gap-2 rounded-md border border-border p-3"
     >
-      <View class="gap-1">
-        <Text class="text-sm font-medium text-foreground">
-          {`${outgoing() ? "→" : "←"} ${props.otherTitle()}`}
-        </Text>
-        <Text class="text-xs text-muted-foreground">
-          {`${relation().relationType} · ${relation().status}`}
-        </Text>
-        <Text class="text-sm text-muted-foreground">{relation().rationale}</Text>
-        <Text class="text-sm text-muted-foreground">{relation().evidence}</Text>
-      </View>
+      <RelationEvidence
+        relationType={relation().relationType}
+        target={`${outgoing() ? "→" : "←"} ${props.otherTitle()}`}
+        rationale={relation().rationale}
+        evidence={relation().evidence}
+        provenance={`${outgoing() ? "Outgoing" : "Incoming"} · ${relation().origin}`}
+        status={`${relation().relationType} · ${relation().status}`}
+      />
       <If when={ownCitations().length > 0}>
         <View class="gap-1">
           <Each

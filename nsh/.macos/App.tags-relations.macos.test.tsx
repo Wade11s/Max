@@ -38,8 +38,7 @@ const waitForText = async (app: OpenedApp, text: string): Promise<void> => {
 const requireMainItem = async (app: OpenedApp): Promise<void> => {
   await app.press(MAIN_TITLE);
   await waitForPrefix(app, "Opened:");
-  await app.waitFor("id:tags-panel");
-  await app.waitFor("id:relations-panel");
+  await app.waitFor("id:inspector-tabs");
 };
 
 async function captureFixture(app: OpenedApp, path: string): Promise<void> {
@@ -60,6 +59,7 @@ test(
   async () => {
     const app = await openReal();
     await requireMainItem(app);
+    await app.press("id:inspector-tab-tags");
     const stamp = Date.now();
     const alpha = `macos alpha ${stamp}`;
     const beta = `macos beta ${stamp}`;
@@ -125,6 +125,7 @@ test(
     await requireMainItem(app);
     await captureFixture(app, "http://127.0.0.1:8934/article-2");
     await requireMainItem(app);
+    await app.press("id:inspector-tab-relations");
 
     const stamp = Date.now();
     const rationale = `macos relation rationale ${stamp}`;
@@ -169,6 +170,7 @@ test(
   async () => {
     const app = await openReal();
     await requireMainItem(app);
+    await app.press("id:inspector-tab-relations");
     await waitForText(app, "Seeded macOS citation relation");
     const citedSelector = "id:reader-text-0 >> text:citation target";
     const neighbourSelector = "id:reader-text-0 >> text:OMEGA";
@@ -200,6 +202,7 @@ test(
       network: "live",
     });
     await requireMainItem(app);
+    await app.press("id:inspector-tab-tags");
     await app.waitFor("id:tag-delete-proposals");
     await waitForText(app, "Tag deletion proposals");
     await waitForText(app, `Delete tag ${PROPOSAL_TAG_NAME}?`);
