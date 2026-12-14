@@ -138,11 +138,7 @@
         "MAX_AGENT_DIR",
         "MAX_AGENT_MODEL"
       ],
-      "execute": [
-        "/Users/hwj/.pi/agent/bin/pi",
-        "/Users/hwj/.local/bin/fx",
-        "/usr/bin/env"
-      ]
+      "execute": ["/usr/bin/env"]
     },
     "network": {
       "hosts": ["*"]

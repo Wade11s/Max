@@ -101,8 +101,8 @@ export const DEFAULT_FIRST_RESPONSE_TIMEOUT_MS = 30_000;
 export const DEFAULT_TIMEOUT_MS = 120_000;
 export const DEFAULT_CANCEL_GRACE_MS = 10_000;
 
-export const PI_BINARY = "/Users/hwj/.pi/agent/bin/pi";
-export const FX_BINARY = "/Users/hwj/.local/bin/fx";
+export const PI_BINARY = "pi";
+export const FX_BINARY = "fx";
 export const ENV_BINARY = "/usr/bin/env";
 
 export const PI_ISOLATION_ARGS = [

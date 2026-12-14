@@ -1,12 +1,39 @@
+import { homedir } from "os";
 import { spawn } from "process";
 import { agentError, ENV_BINARY, type TransportFactory } from "./types";
 
-// NSH `process.spawn` has no per-child env option, so a request with env
+export function agentProcessPath(homeDir?: string): string {
+  const homes = [
+    homeDir?.trim() ?? "",
+    process.env.MAX_AGENT_HOME_DIR?.trim() ?? "",
+    homedir(),
+  ].filter((entry, index, list) => entry !== "" && list.indexOf(entry) === index);
+  const raw = [
+    ...homes.flatMap((home) => [`${home}/.local/bin`, `${home}/.pi/agent/bin`]),
+    ...(process.env.PATH ?? "").split(":"),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "/usr/bin",
+    "/bin",
+    "/usr/sbin",
+    "/sbin",
+  ];
+  const deduped: string[] = [];
+  for (const entry of raw) {
+    if (entry !== "" && !deduped.includes(entry)) deduped.push(entry);
+  }
+  return deduped.join(":");
+}
+
+// NSH `process.spawn` has no per-child env option, so every request
 // spawns through /usr/bin/env with explicit KEY=value assignments. No shell.
 export const spawnTransportFactory: TransportFactory = (request) => {
   let child;
   try {
-    const entries = Object.entries(request.env ?? {});
+    const entries = Object.entries({
+      PATH: agentProcessPath(request.env?.HOME),
+      ...(request.env ?? {}),
+    });
     const command = entries.length > 0 ? ENV_BINARY : request.command;
     const args =
       entries.length > 0
