@@ -912,6 +912,37 @@ test("notes create, edit with revision conflicts, and link by exact passage coor
   expect(persisted.hasMoreNotes).toBe(false);
   expect(persisted.hasMoreLinks).toBe(false);
 
+  const itemStore = new GenerationStore(root);
+  await itemStore.open();
+  await itemStore.transact((draft) => {
+    const other = draft.items.find((item) => item.id === otherId);
+    if (other) other.title = "Other article";
+  });
+  const acrossItems = makeService(nowRef);
+  await acrossItems.open(root);
+  nowRef.now += 1000;
+  await acrossItems.saveNote({
+    contentId: otherId,
+    title: "Other item note",
+    markdown: "Across items",
+    expectedRevision: null,
+  });
+  const generationBeforeOverview = await currentGeneration(root);
+  const overview = await acrossItems.notesOverview();
+  expect(overview.hasMore).toBe(false);
+  expect(overview.notes.length).toBe(2);
+  expect(overview.notes[0]).toMatchObject({
+    title: "Other item note",
+    contentTitle: "Other article",
+    sourceUrl: "https://example.com/notes-other",
+  });
+  expect(overview.notes[1]).toMatchObject({
+    title: "Edited title",
+    contentTitle: "Fixture Article",
+    sourceUrl: "https://example.com/notes",
+  });
+  expect(await currentGeneration(root)).toBe(generationBeforeOverview);
+
   const empty = await reopened.notesSnapshot(unknownItem);
   expect(empty).toEqual({
     notes: [],
@@ -940,6 +971,13 @@ test("notes snapshot bounds notes at 50 and links at 200 with hasMore flags", as
   expect(bounded.notes.length).toBe(50);
   expect(bounded.hasMoreNotes).toBe(true);
   expect(bounded.hasMoreLinks).toBe(false);
+  const overview = await service.notesOverview();
+  expect(overview.notes.length).toBe(50);
+  expect(overview.hasMore).toBe(true);
+  expect(overview.notes[0]).toMatchObject({
+    contentTitle: "Fixture Article",
+    sourceUrl: "https://example.com/notes-bounds",
+  });
 
   const noteId = bounded.notes[0].id;
   const store = new GenerationStore(root);

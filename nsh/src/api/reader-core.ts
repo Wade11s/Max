@@ -7,6 +7,7 @@ import type {
   ItemSummary,
   LinkNoteInput,
   Note,
+  NotesOverview,
   NotesSnapshot,
   OpenReport,
   ReaderSnapshot,
@@ -233,6 +234,9 @@ export const saveNote = async (input: SaveNoteInput): Promise<Note> =>
 export const notesSnapshot = async (
   contentId: string,
 ): Promise<NotesSnapshot> => (await ensureService()).notesSnapshot(contentId);
+
+export const notesOverview = async (): Promise<NotesOverview> =>
+  (await ensureService()).notesOverview();
 
 export const linkNoteToPassage = async (
   input: LinkNoteInput,

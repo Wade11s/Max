@@ -995,6 +995,8 @@ export type ListItemsInput = {
   tagId?: string;
   sort?: string;
   offset?: number;
+  // Read-only Inbox projection. Undefined preserves the Library query.
+  triaged?: boolean;
   // Ephemeral metadata search: matched against title, author, source,
   // and canonical URL. Never persisted and never part of a saved view.
   query?: string;
@@ -1341,6 +1343,16 @@ export type NotesSnapshot = {
   links: NoteLink[];
   hasMoreNotes: boolean;
   hasMoreLinks: boolean;
+};
+
+export type NoteListItem = Note & {
+  contentTitle: string;
+  sourceUrl: string;
+};
+
+export type NotesOverview = {
+  notes: NoteListItem[];
+  hasMore: boolean;
 };
 
 export type SaveNoteInput = {

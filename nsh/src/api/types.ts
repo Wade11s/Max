@@ -210,6 +210,16 @@ export type NotesSnapshot = {
   hasMoreLinks: boolean;
 };
 
+export type NoteListItem = Note & {
+  contentTitle: string;
+  sourceUrl: string;
+};
+
+export type NotesOverview = {
+  notes: NoteListItem[];
+  hasMore: boolean;
+};
+
 export type SaveNoteInput = {
   noteId?: string | null;
   contentId: string;

@@ -4,7 +4,9 @@ import {
   hideTodayItem,
   insightsSnapshot,
   linkNoteToPassage,
+  listItems,
   moveTodayItem,
+  notesOverview,
   notesSnapshot,
   open,
   readerSnapshot,
@@ -48,6 +50,13 @@ test("api reading, today, timeline, insights, and notes delegate to the core", a
   expect(linked.links.length).toBe(1);
   expect(linked.links[0].quote).toBe("page one marker");
   expect((await notesSnapshot(itemId)).notes[0].title).toBe("API note");
+  const overview = await notesOverview();
+  expect(overview).toMatchObject({ hasMore: false });
+  expect(overview.notes[0]).toMatchObject({
+    title: "API note",
+    contentTitle: "api-notes.pdf",
+    sourceUrl: "",
+  });
 
   const opened = await readingCommand({ itemId, action: "open" });
   expect(opened.item.readingState).toBe("reading");
@@ -87,4 +96,8 @@ test("api reading, today, timeline, insights, and notes delegate to the core", a
   expect(insights.weeks[11].saved).toBe(1);
   expect(insights.weeks[11].read).toBe(1);
   expect(insights.ages).toEqual([0, 0, 0, 0, 0]);
+
+  await readingCommand({ itemId, action: "triage" });
+  expect((await listItems({ triaged: true })).map((item) => item.id)).toEqual([itemId]);
+  expect(await listItems({ triaged: false })).toEqual([]);
 });
