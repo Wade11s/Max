@@ -80,8 +80,12 @@ python_tests() {
   python3 -m py_compile tools/verify/motion_audit.py tools/verify/pdf_picker_live.py
 }
 run_step "python suites" "python.log" python_tests || true
-run_step "vendor check" "vendor.log" python3 tools/migration/prepare_ts_vendors.py --check || true
-run_step "offline migration proof" "offline.log" python3 tools/migration/verify_offline_migration.py || true
+run_step "vendor check" "vendor.log" python3 tools/migration/prepare_ts_vendors.py --check --bootstrap || true
+if compgen -G ".scratch/nsh-migration/baseline/dbs/*/reader.db" >/dev/null; then
+  run_step "offline migration proof" "offline.log" python3 tools/migration/verify_offline_migration.py || true
+else
+  record "offline migration proof" SKIP "schema-5 copies absent; preserved operator data is an external input"
+fi
 run_step "corpus twice and anomalies" "corpus.log" python3 tools/verify/corpus_acceptance.py || true
 
 if [ -z "$APP" ]; then

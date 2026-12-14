@@ -1,5 +1,3 @@
-// Seed two isolated fixture articles for the live discovery verification.
-// Bun-only development tool; it never ships with the app.
 import { ReaderService } from "../../nsh/src/core/service";
 
 const [dataDir, base] = process.argv.slice(2);

@@ -331,7 +331,14 @@ def main() -> int:
             "normalDistinctIntermediateFrames": normal_count,
             "reducedDistinctIntermediateFrames": reduced_count,
         }
-    except Exception as error:  # noqa: BLE001 - preserve the failed gate in the report
+    except (
+        OSError,
+        RuntimeError,
+        ValueError,
+        KeyError,
+        json.JSONDecodeError,
+        subprocess.SubprocessError,
+    ) as error:
         report["error"] = str(error)
     (out / "results.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print(json.dumps({"ok": report["ok"], "verdict": report.get("verdict"), "error": report.get("error")}, indent=2))

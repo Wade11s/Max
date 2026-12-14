@@ -1138,6 +1138,44 @@ test("replay never substitutes recycled merge or create records from a later tas
   expect(replay1.tagOperations[1].merge?.id).toBe(firstMerge.id);
 });
 
+test("merge replay accepts one unambiguous pre-upgrade row without taskId", async () => {
+  const root = isolatedTestRoot("agent-replay-legacy-merge");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const source = (await service.createTag({ name: "Legacy Source" })).tag;
+  const target = (await service.createTag({ name: "Legacy Target" })).tag;
+  const taskId = await runningDiscoveryTask(service, "relations:legacy-merge");
+  tick(nowRef);
+  const input: CompleteRelationsTaskInput = {
+    taskId,
+    proposals: [],
+    tagOperations: [
+      {
+        kind: "merge",
+        source: "legacy source",
+        target: "legacy target",
+        reason: "duplicate",
+      },
+    ],
+  };
+  const first = await service.completeRelationsTask(input);
+  const merge = first.tagOperations[0].merge;
+  if (!merge) throw new Error("merge outcome is missing");
+  const legacyStore = new GenerationStore(root);
+  await legacyStore.open();
+  await legacyStore.transact((draft) => {
+    const row = draft.tagMerges.find((candidate) => candidate.id === merge.id);
+    if (!row) throw new Error("stored merge is missing");
+    delete row.taskId;
+  });
+
+  const reopened = new ReaderService({ nowMs: () => nowRef.now });
+  await reopened.open(root);
+  const replay = await reopened.completeRelationsTask(input);
+  expect(replay.tagOperations[0].merge?.id).toBe(merge.id);
+  expect(replay.tagOperations[0].changed).toBe(false);
+});
+
 test("submit reuses an equivalent active or succeeded task and conflicts on changed identity", async () => {
   const root = isolatedTestRoot("agent-submit");
   const nowRef = { now: 1_700_000_000_000 };

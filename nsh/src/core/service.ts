@@ -3009,6 +3009,8 @@ export class ReaderService {
       .map((row) => ({ ...row }));
   }
 
+  // Executes a stored proposal in one transaction. Deletes only the Tag layer,
+  // resolves every open proposal for that Tag, and leaves item content unchanged.
   async confirmTagDeleteProposal(
     input: ConfirmTagDeleteProposalInput,
   ): Promise<Tag> {
@@ -4226,28 +4228,36 @@ export class ReaderService {
           this.tagByNameOrAlias(state, op.target) ??
           this.tagByNameIncludingMerged(state, op.target);
         const sourceAlias = state.tagAliases.find((row) => row.name === op.source);
-        const merge = [...state.tagMerges]
-          .filter((row) => {
-            if (row.taskId !== taskId) return false;
-            const sourceMatch =
-              row.sourceName === op.source ||
-              row.requestedSourceName === op.source ||
-              (source !== undefined &&
-                (row.sourceTagId === source.id || row.sourceName === source.name)) ||
-              (sourceAlias !== undefined &&
-                (sourceAlias.originTagId === row.sourceTagId ||
-                  (sourceAlias.originTagId === "" &&
-                    sourceAlias.tagId === row.sourceTagId)));
-            const targetMatch =
-              row.targetName === op.target ||
-              row.requestedTargetName === op.target ||
-              (target !== undefined &&
-                (row.targetTagId === target.id || row.targetName === target.name));
-            return sourceMatch && targetMatch;
-          })
-          .sort(
-            (a, b) => b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id),
-          )[0];
+        const matches = (row: TagMerge): boolean => {
+          const sourceMatch =
+            row.sourceName === op.source ||
+            row.requestedSourceName === op.source ||
+            (source !== undefined &&
+              (row.sourceTagId === source.id || row.sourceName === source.name)) ||
+            (sourceAlias !== undefined &&
+              (sourceAlias.originTagId === row.sourceTagId ||
+                (sourceAlias.originTagId === "" &&
+                  sourceAlias.tagId === row.sourceTagId)));
+          const targetMatch =
+            row.targetName === op.target ||
+            row.requestedTargetName === op.target ||
+            (target !== undefined &&
+              (row.targetTagId === target.id || row.targetName === target.name));
+          return sourceMatch && targetMatch;
+        };
+        const owned = state.tagMerges.filter(
+          (row) => row.taskId === taskId && matches(row),
+        );
+        const legacy = state.tagMerges.filter(
+          (row) =>
+            row.taskId === undefined &&
+            row.origin === "agent" &&
+            task.completedAtMs !== null &&
+            row.createdAtMs === task.completedAtMs &&
+            matches(row),
+        );
+        const candidates = owned.length > 0 ? owned : legacy;
+        const merge = candidates.length === 1 ? candidates[0] : undefined;
         return {
           kind: "merge",
           changed: false,

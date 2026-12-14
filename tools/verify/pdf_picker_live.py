@@ -6,13 +6,11 @@ import argparse
 import json
 import os
 import subprocess
-import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import nsh_slice1 as driver  # noqa: E402
-from corpus_fixtures import minimal_pdf  # noqa: E402
+import nsh_slice1 as driver
+from corpus_fixtures import minimal_pdf
 
 ROOT = driver.ROOT
 
@@ -158,7 +156,17 @@ def main() -> int:
             and bool(blocks)
             and blocks[0].get("page") == 1
         )
-    except Exception as error:  # noqa: BLE001 - preserve the failed gate in the report
+    except (
+        OSError,
+        RuntimeError,
+        ValueError,
+        KeyError,
+        StopIteration,
+        json.JSONDecodeError,
+        subprocess.SubprocessError,
+        driver.AgentError,
+        driver.CliError,
+    ) as error:
         report["error"] = str(error)
         try:
             driver.screenshot_app(
