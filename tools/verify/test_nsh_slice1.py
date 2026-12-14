@@ -663,6 +663,7 @@ class VerificationEdgeTests(unittest.TestCase):
                 "_agent_desktop",
                 side_effect=[nsh.AgentError("temporary"), tree],
             ),
+            mock.patch.object(nsh, "find_window_id", return_value="w-1"),
             mock.patch.object(nsh.time, "sleep", lambda seconds: None),
         ):
             self.assertEqual(

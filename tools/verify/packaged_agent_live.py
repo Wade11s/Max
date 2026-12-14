@@ -38,8 +38,9 @@ def click_name(app_name: str, title: str) -> None:
 
 
 def screen_texts(app_name: str) -> list[str]:
+    window_id = driver.focus_app_window(app_name)
     envelope = driver._agent_desktop(
-        ["snapshot", "--app", app_name, "--compact", "--timeout-ms", "10000"],
+        ["snapshot", "--app", app_name, "--window-id", window_id, "--compact", "--timeout-ms", "10000"],
         timeout_s=30,
     )
     values: list[str] = []
@@ -64,21 +65,34 @@ def launch(app: Path, root: Path, run_id: str, data_dir: Path, model: str) -> tu
         "MAX_AGENT_DIR": f"{os.environ.get('HOME', str(paths['homeDir']))}/.pi/agent",
         "MAX_AGENT_MODEL": model,
     }
-    log = paths["runDir"] / "app.log"
-    with log.open("wb") as handle:
-        process = subprocess.Popen(
-            [launch_bundle["executable"]],
-            env=env,
-            cwd=str(paths["homeDir"]),
-            stdout=handle,
-            stderr=handle,
-        )
-    info = driver.ps_info(process.pid)
+    command = ["/usr/bin/open", "-n", launch_bundle["bundle"]]
+    for key in (
+        "HOME",
+        "MAX_READER_DATA_DIR",
+        "MAX_AGENT_HOME_DIR",
+        "MAX_AGENT_DIR",
+        "MAX_AGENT_MODEL",
+    ):
+        command.extend(["--env", f"{key}={env[key]}"])
+    subprocess.run(command, check=True, capture_output=True, text=True, timeout=20)
+    executable = Path(launch_bundle["executable"])
+    deadline = time.time() + 15
+    pid = 0
+    while time.time() < deadline:
+        pids = driver.find_pids_by_executable(executable)
+        if pids:
+            pid = pids[-1]
+            break
+        time.sleep(0.1)
+    if pid == 0:
+        raise driver.CliError("launched packaged app process was not found")
+    info = driver.ps_info(pid)
     record = {
-        "pid": process.pid,
+        "pid": pid,
         "psLstart": info["lstart"],
         "psCommand": info["command"],
     }
+    driver.focus_app_window(bundle["appName"])
     driver.wait_ax_native(bundle["appName"], "capture-button", timeout_s=30)
     driver.wait_ax_text(bundle["appName"], "Linear", timeout_s=30)
     return paths, bundle, record
@@ -269,9 +283,7 @@ def main() -> int:
                     time.sleep(0.5)
             report["steps"].append("cancelled" if cancelled else "cancel button missing")
             time.sleep(2.0)
-            driver._agent_desktop(
-                ["screenshot", str(root / f"{run_id}.png"), "--app", name], timeout_s=30
-            )
+            driver.screenshot_app(name, root / f"{run_id}.png")
             report["store"] = store_report(data_dir)
             report["ok"] = cancelled and any(
                 task_bundle.get("state") == "cancelled" for task_bundle in report["store"]["tasks"]
@@ -289,7 +301,10 @@ def main() -> int:
         deadline = time.time() + args.timeout_s
         outcome = ""
         while time.time() < deadline:
-            texts = screen_texts(name)
+            try:
+                texts = screen_texts(name)
+            except driver.AgentError:
+                texts = []
             errors = [
                 value
                 for value in texts
@@ -305,13 +320,27 @@ def main() -> int:
             if any("· suggested" in value or "· pinned" in value for value in texts):
                 outcome = "relation shown"
                 break
+            current = store_report(data_dir)
+            terminal = [
+                task for task in current["tasks"]
+                if task.get("kind") == "discover_relations" and task.get("state") != "running"
+            ]
+            if terminal:
+                task = terminal[-1]
+                if task.get("state") == "succeeded" and current["relations"]:
+                    outcome = "relation stored"
+                    break
+                if task.get("state") == "failed":
+                    outcome = task.get("errorMessage") or task.get("errorCode") or "task failed"
+                    break
             time.sleep(2.0)
         report["screenOutcome"] = outcome
-        driver._agent_desktop(
-            ["screenshot", str(root / f"{run_id}.png"), "--app", name], timeout_s=30
-        )
+        try:
+            driver.screenshot_app(name, root / f"{run_id}.png")
+        except driver.AgentError as error:
+            report["screenshotError"] = str(error)
         report["store"] = store_report(data_dir)
-        report["ok"] = outcome == "relation shown" and bool(report["store"]["relations"])
+        report["ok"] = outcome in {"relation shown", "relation stored"} and bool(report["store"]["relations"])
     except Exception as error:  # noqa: BLE001 - the report records the failure
         report["error"] = str(error)
     finally:

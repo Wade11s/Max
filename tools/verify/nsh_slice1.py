@@ -373,6 +373,48 @@ def has_ax_text(tree, prefix: str) -> bool:
     return False
 
 
+def focus_app_window(app_name: str, title: str | None = None) -> str:
+    deadline = time.monotonic() + 15
+    last_error = None
+    while True:
+        try:
+            envelope = _agent_desktop(["list-windows", "--app", app_name], timeout_s=15)
+            windows = [
+                window for window in envelope.get("data", [])
+                if window.get("accessible", True)
+                and (title is None or window.get("title") == title)
+            ]
+            windows.sort(key=lambda window: int(str(window.get("id", "w-0")).removeprefix("w-")))
+            if windows:
+                window_id = str(windows[-1]["id"])
+                if os.environ.get("MAX_NSH_VERIFY_HEADED") == "1":
+                    _agent_desktop(
+                        ["focus-window", "--app", app_name, "--window-id", window_id],
+                        timeout_s=20,
+                        headed=True,
+                    )
+                return window_id
+            last_error = AgentError(f"no accessible window for {app_name!r} with title {title!r}")
+        except AgentError as err:
+            last_error = err
+        if time.monotonic() >= deadline:
+            raise last_error
+        time.sleep(0.2)
+
+
+def find_window_id(app_name: str, title: str | None = None) -> str:
+    envelope = _agent_desktop(["list-windows", "--app", app_name], timeout_s=15)
+    windows = [
+        window for window in envelope.get("data", [])
+        if window.get("visible", True)
+        and (title is None or window.get("title") == title)
+    ]
+    windows.sort(key=lambda window: int(str(window.get("id", "w-0")).removeprefix("w-")))
+    if not windows:
+        raise AgentError(f"no visible window for {app_name!r} with title {title!r}")
+    return str(windows[-1]["id"])
+
+
 def _poll_ax(app_name: str, timeout_s: float, matches, description: str) -> dict:
     deadline = time.monotonic() + timeout_s
     last_error = None
@@ -383,8 +425,15 @@ def _poll_ax(app_name: str, timeout_s: float, matches, description: str) -> dict
                 raise AgentError(f"{description}: {last_error}")
             raise AgentError(f"timed out waiting for {description}")
         try:
+            try:
+                window_id = find_window_id(app_name)
+            except AgentError as err:
+                last_error = err
+                envelope = None
+                time.sleep(min(0.25, max(0, deadline - time.monotonic())))
+                continue
             envelope = _agent_desktop(
-                ["snapshot", "--app", app_name, "--compact", "--timeout-ms", "10000"],
+                ["snapshot", "--app", app_name, "--window-id", window_id, "--compact", "--timeout-ms", "10000"],
                 timeout_s=min(30, max(1, remaining + 1)),
             )
             last_error = None
@@ -835,13 +884,16 @@ def capture_ax(paths: dict[str, Path], app_name: str, label: str) -> dict:
     }
 
 
-def capture_screenshot(paths: dict[str, Path], app_name: str, name: str) -> dict:
-    out = paths["sliceDir"] / f"{name}.png"
+def screenshot_app(app_name: str, out: Path) -> dict:
     out.parent.mkdir(parents=True, exist_ok=True)
     last_error = None
     for attempt in range(3):
         try:
-            _agent_desktop(["screenshot", str(out), "--app", app_name], timeout_s=30)
+            window_id = focus_app_window(app_name)
+            _agent_desktop(
+                ["screenshot", str(out), "--app", app_name, "--window-id", window_id],
+                timeout_s=30,
+            )
             last_error = None
             break
         except AgentError as err:
@@ -852,7 +904,11 @@ def capture_screenshot(paths: dict[str, Path], app_name: str, name: str) -> dict
         raise last_error
     if not out.is_file() or out.stat().st_size == 0:
         raise AgentError(f"screenshot produced no file at {out}")
-    return {"name": name, "path": str(out), "sha256": sha256_file(out), "bytes": out.stat().st_size}
+    return {"name": out.stem, "path": str(out), "sha256": sha256_file(out), "bytes": out.stat().st_size}
+
+
+def capture_screenshot(paths: dict[str, Path], app_name: str, name: str) -> dict:
+    return screenshot_app(app_name, paths["sliceDir"] / f"{name}.png")
 
 
 

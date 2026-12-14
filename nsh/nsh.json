@@ -136,7 +136,10 @@
         "MAX_PDF_FIXTURE",
         "MAX_AGENT_HOME_DIR",
         "MAX_AGENT_DIR",
-        "MAX_AGENT_MODEL"
+        "MAX_AGENT_MODEL",
+        "MAX_LIVE_AGENT",
+        "MAX_LIVE_MODEL",
+        "MAX_LIVE_FIXTURE_BASE"
       ],
       "execute": ["/usr/bin/env"]
     },

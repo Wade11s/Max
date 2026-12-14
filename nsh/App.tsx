@@ -3,7 +3,13 @@ import { Window } from "nsh/desktop";
 import { Shell } from "./src/shell";
 
 mount(() => (
-  <Window id="main" title="Max Reader" defaultSize={{ width: 1440, height: 900 }}>
+  <Window
+    id="main"
+    title="Max Reader"
+    defaultSize={{ width: 1440, height: 900 }}
+    minSize={{ width: 960, height: 600 }}
+    defaultPosition="center"
+  >
     <Shell />
   </Window>
 ));
