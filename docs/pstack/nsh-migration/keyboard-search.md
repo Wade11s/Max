@@ -140,3 +140,26 @@ focused Search and New tag name controls, plus the finishing-checklist
 groups (radius, typography, spacing, alignment, color, hover, pressed,
 focus, other states) read off those screenshots. Groups with no change
 are reported as unchanged, not re-litigated.
+
+## Verification at ba86598
+
+The parent and a non-author verifier checked the committed result.
+
+- `nsh check` and `nsh build` passed.
+- `tools/verify/run_nsh_tests.sh --only 'src/core/service.test.tsx'`
+  passed. The saved-view suite also passed.
+- `tools/verify/run_nsh_tests.sh --target macos --only macos` passed all
+  four files at `.scratch/nsh-migration/runs/nsh-tests/20261214T065739Z-macos`.
+  This run covers the wide Search and Tag paths.
+- `nsh test App.test.tsx --filter 'narrow Details overlay' -j 1` passed
+  at 1000 by 900 points. The independent verifier repeated it twice.
+  The test opens the overlay, types into the focused field, and reads the
+  new Tag and assignment from a fresh service.
+- Comment Sicko returned PASS at `0c483b3`. It found no blocking comment,
+  suppression, or dead-path issue. The narrow test landed at `ba86598`.
+- The four new screenshots show visible focus in light and dark.
+
+The Refresh test still expects a public-network 404. It returned
+`fetch_failed` at this head and at base `6bcd676`. Todo 118 tracks that
+pre-existing verification defect. Native menu-bar clicks and VoiceOver
+are not claimed as verified.
