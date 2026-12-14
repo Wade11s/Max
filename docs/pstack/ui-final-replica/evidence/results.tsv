@@ -1,0 +1,11 @@
+status	check	log
+PASS	nsh-check	docs/pstack/ui-final-replica/evidence/logs/nsh-check.log
+PASS	nsh-build	docs/pstack/ui-final-replica/evidence/logs/nsh-build.log
+PASS	app-test	docs/pstack/ui-final-replica/evidence/logs/app-test.log
+PASS	app-agent	docs/pstack/ui-final-replica/evidence/logs/app-agent.log
+PASS	app-discovery	docs/pstack/ui-final-replica/evidence/logs/app-discovery.log
+PASS	app-tags-relations	docs/pstack/ui-final-replica/evidence/logs/app-tags-relations.log
+PASS	query-reading-notes	docs/pstack/ui-final-replica/evidence/logs/query-reading-notes.log
+PASS	query-service	docs/pstack/ui-final-replica/evidence/logs/query-service.log
+PASS	macos-app-visual	docs/pstack/ui-final-replica/evidence/logs/macos-app-visual.log
+PASS	macos-final-frames	docs/pstack/ui-final-replica/evidence/logs/macos-final-frames.log

@@ -1,0 +1,300 @@
+{
+  "id": "wQaqoJEMqf",
+  "pageId": "QVxoe56Dq2",
+  "name": "F10 Agent Chat · citations, running/cancel, failed + retry with fx",
+  "status": "Draft",
+  "statusCategory": "draft",
+  "approvalStatus": "draft",
+  "approval": null,
+  "x": 4200,
+  "y": 3200,
+  "width": 1280,
+  "height": 800,
+  "updatedAt": "2026-12-14T18:42:52.043Z",
+  "updatedBy": "Max Design Orchestrator",
+  "htmlBytes": 22420,
+  "image_url": "http://localhost:4300/i/wQaqoJEMqf.png?scale=2",
+  "html": "<style data-doop-tokens>:root{--color-m2-smart-ground:#F7F7F5;--color-m2-smart-sidebar:#EEEEEB;--color-m2-smart-surface:#FFFFFF;--color-m2-smart-panel:#FBFBFA;--color-m2-smart-ink:#1B1C1E;--color-m2-smart-ink2:#3D3F44;--color-m2-smart-muted:#5F6268;--color-m2-smart-subtle:#76797F;--color-m2-smart-hairline:#E3E3E0;--color-m2-smart-hairline-strong:#CFCFCB;--color-m2-smart-fill:#EFEFEC;--color-m2-smart-fill-active:#E6E6E2;--color-m2-smart-selected:#E8EBF8;--color-m2-smart-accent:#3B4FC4;--color-m2-smart-accent-fill:#3B4FC4;--color-m2-smart-accent-hover:#3243AE;--color-m2-smart-on-accent:#FFFFFF;--color-m2-smart-danger:#B42318;--color-m2-smart-danger-wash:#FDECEA;--color-m2-smart-ok:#226532;--color-m2-smart-pending:#7A5300;--radius-m2-smart-tag:4px;--radius-m2-smart-control:6px;--radius-m2-smart-card:8px;--space-m2-smart-8:8px;--space-m2-smart-12:12px;--spacing-m2-smart-control:30px;--spacing-m2-smart-control-sm:26px;--container-m2-smart-measure:34em;--font-m2-smart-ui:\"Geist\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, sans-serif;--font-m2-smart-read:\"Source Serif 4\", \"Songti SC\", \"Noto Serif SC\", serif;--font-m2-smart-mono:\"Geist Mono\", ui-monospace, Menlo, monospace;--text-m2-smart-micro:11px;--text-m2-smart-small:12px;--text-m2-smart-body:13px;--text-m2-smart-read:17px;--leading-m2-smart-read:1.7}\n:root[data-doop-theme=\"dark\"],[data-doop-theme=\"dark\"]{--color-m2-smart-ground:#161718;--color-m2-smart-sidebar:#1D1E20;--color-m2-smart-surface:#1F2022;--color-m2-smart-panel:#1A1B1D;--color-m2-smart-ink:#EDEDEB;--color-m2-smart-ink2:#C9CACC;--color-m2-smart-muted:#9C9FA5;--color-m2-smart-subtle:#73767C;--color-m2-smart-hairline:#2C2D30;--color-m2-smart-hairline-strong:#3B3C40;--color-m2-smart-fill:#26272A;--color-m2-smart-fill-active:#2E2F33;--color-m2-smart-selected:#232842;--color-m2-smart-accent:#8E9CFF;--color-m2-smart-accent-fill:#4253CA;--color-m2-smart-accent-hover:#3846B4;--color-m2-smart-on-accent:#FFFFFF;--color-m2-smart-danger:#F97066;--color-m2-smart-danger-wash:#3A1E1C;--color-m2-smart-ok:#63C482;--color-m2-smart-pending:#E3B55C;--radius-m2-smart-tag:4px;--radius-m2-smart-control:6px;--radius-m2-smart-card:8px;--space-m2-smart-8:8px;--space-m2-smart-12:12px;--spacing-m2-smart-control:30px;--spacing-m2-smart-control-sm:26px;--container-m2-smart-measure:34em;--font-m2-smart-ui:\"Geist\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, sans-serif;--font-m2-smart-read:\"Source Serif 4\", \"Songti SC\", \"Noto Serif SC\", serif;--font-m2-smart-mono:\"Geist Mono\", ui-monospace, Menlo, monospace;--text-m2-smart-micro:11px;--text-m2-smart-small:12px;--text-m2-smart-body:13px;--text-m2-smart-read:17px;--leading-m2-smart-read:1.7}</style><style data-doop-component-css=\"cuu8rzoyk4\">\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b, .m2b:where([data-doop-instance=\"cuu8rzoyk4\"]) {font-family:var(--font-m2-smart-ui);font-size:var(--text-m2-smart-body);font-weight:520;height:var(--spacing-m2-smart-control);padding:0 var(--space-m2-smart-12);border-radius:var(--radius-m2-smart-control);border:1px solid var(--color-m2-smart-hairline-strong);background:var(--color-m2-smart-surface);color:var(--color-m2-smart-ink);display:inline-flex;align-items:center;gap:var(--space-m2-smart-8);cursor:pointer;white-space:nowrap;transition:background 100ms cubic-bezier(.25,.46,.45,.94)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b .k, .m2b:where([data-doop-instance=\"cuu8rzoyk4\"]) .k {font-family:var(--font-m2-smart-mono);font-size:var(--text-m2-smart-micro);color:var(--color-m2-smart-muted)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b .k:empty, .m2b:where([data-doop-instance=\"cuu8rzoyk4\"]) .k:empty {display:none}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b:hover, .m2b:where([data-doop-instance=\"cuu8rzoyk4\"]):hover, :where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-state=hover], .m2b[data-state=hover]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:var(--color-m2-smart-fill)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b:active, .m2b:where([data-doop-instance=\"cuu8rzoyk4\"]):active, :where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-state=pressed], .m2b[data-state=pressed]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:var(--color-m2-smart-fill-active)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b:focus-visible, .m2b:where([data-doop-instance=\"cuu8rzoyk4\"]):focus-visible, :where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-state=focus], .m2b[data-state=focus]:where([data-doop-instance=\"cuu8rzoyk4\"]) {outline:2px solid var(--color-m2-smart-accent);outline-offset:2px}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-size=sm], .m2b[data-size=sm]:where([data-doop-instance=\"cuu8rzoyk4\"]) {height:var(--spacing-m2-smart-control-sm);padding:0 var(--space-m2-smart-8);font-size:var(--text-m2-smart-small)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=primary], .m2b[data-tone=primary]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:var(--color-m2-smart-accent-fill);border-color:transparent;color:var(--color-m2-smart-on-accent)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=primary] .k, .m2b[data-tone=primary]:where([data-doop-instance=\"cuu8rzoyk4\"]) .k {color:var(--color-m2-smart-on-accent);opacity:.8}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=primary]:hover, .m2b[data-tone=primary]:where([data-doop-instance=\"cuu8rzoyk4\"]):hover, :where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=primary][data-state=hover], .m2b[data-tone=primary][data-state=hover]:where([data-doop-instance=\"cuu8rzoyk4\"]), :where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=primary][data-state=pressed], .m2b[data-tone=primary][data-state=pressed]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:var(--color-m2-smart-accent-hover)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=ghost], .m2b[data-tone=ghost]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:transparent;border-color:transparent;color:var(--color-m2-smart-ink2)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=ghost]:hover, .m2b[data-tone=ghost]:where([data-doop-instance=\"cuu8rzoyk4\"]):hover, :where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=ghost][data-state=hover], .m2b[data-tone=ghost][data-state=hover]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:var(--color-m2-smart-fill)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=danger], .m2b[data-tone=danger]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:var(--color-m2-smart-danger);border-color:transparent;color:var(--color-m2-smart-on-accent)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-state=disabled], .m2b[data-state=disabled]:where([data-doop-instance=\"cuu8rzoyk4\"]) {color:var(--color-m2-smart-subtle);background:transparent;border-color:var(--color-m2-smart-hairline);cursor:not-allowed}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-tone=primary][data-state=disabled], .m2b[data-tone=primary][data-state=disabled]:where([data-doop-instance=\"cuu8rzoyk4\"]) {background:var(--color-m2-smart-fill);color:var(--color-m2-smart-subtle)}\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b[data-state=busy]::before, .m2b[data-state=busy]:where([data-doop-instance=\"cuu8rzoyk4\"])::before {content:\"\";width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor;border-right-color:transparent}\n@media (prefers-reduced-motion:reduce) {\n:where([data-doop-instance=\"cuu8rzoyk4\"]) .m2b, .m2b:where([data-doop-instance=\"cuu8rzoyk4\"]) {transition:none}\n}\n</style>\n<style data-doop-component-css=\"cakf7il627\">\n:where([data-doop-instance=\"cakf7il627\"]) .m2f, .m2f:where([data-doop-instance=\"cakf7il627\"]) {font-family:var(--font-m2-smart-ui);display:flex;align-items:center;gap:var(--space-m2-smart-8);height:var(--spacing-m2-smart-control);padding:0 var(--space-m2-smart-8);border:1px solid var(--color-m2-smart-hairline-strong);border-radius:var(--radius-m2-smart-control);background:var(--color-m2-smart-surface);color:var(--color-m2-smart-subtle);font-size:var(--text-m2-smart-body)}\n:where([data-doop-instance=\"cakf7il627\"]) .m2f .p, .m2f:where([data-doop-instance=\"cakf7il627\"]) .p {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n:where([data-doop-instance=\"cakf7il627\"]) .m2f .h, .m2f:where([data-doop-instance=\"cakf7il627\"]) .h {font-family:var(--font-m2-smart-mono);font-size:var(--text-m2-smart-micro);color:var(--color-m2-smart-muted)}\n:where([data-doop-instance=\"cakf7il627\"]) .m2f[data-state=focus], .m2f[data-state=focus]:where([data-doop-instance=\"cakf7il627\"]) {outline:2px solid var(--color-m2-smart-accent);outline-offset:1px;color:var(--color-m2-smart-ink)}\n</style>\n<style data-doop-component-css=\"c4xiz8rkcf\">\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n, .m2n:where([data-doop-instance=\"c4xiz8rkcf\"]) {font-family:var(--font-m2-smart-ui);display:flex;align-items:center;gap:var(--space-m2-smart-8);height:28px;padding:0 var(--space-m2-smart-8);border-radius:var(--radius-m2-smart-control);font-size:var(--text-m2-smart-body);color:var(--color-m2-smart-ink2);cursor:default;text-decoration:none}\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n .ic, .m2n:where([data-doop-instance=\"c4xiz8rkcf\"]) .ic {width:14px;height:14px;display:flex;color:var(--color-m2-smart-muted)}\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n .l, .m2n:where([data-doop-instance=\"c4xiz8rkcf\"]) .l {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n .c, .m2n:where([data-doop-instance=\"c4xiz8rkcf\"]) .c {font-size:var(--text-m2-smart-small);color:var(--color-m2-smart-muted);font-variant-numeric:tabular-nums}\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n:hover, .m2n:where([data-doop-instance=\"c4xiz8rkcf\"]):hover {background:var(--color-m2-smart-fill)}\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n[data-state=active], .m2n[data-state=active]:where([data-doop-instance=\"c4xiz8rkcf\"]) {background:var(--color-m2-smart-selected);color:var(--color-m2-smart-ink);font-weight:540}\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n[data-state=active] .ic, .m2n[data-state=active]:where([data-doop-instance=\"c4xiz8rkcf\"]) .ic {color:var(--color-m2-smart-accent)}\n:where([data-doop-instance=\"c4xiz8rkcf\"]) .m2n:focus-visible, .m2n:where([data-doop-instance=\"c4xiz8rkcf\"]):focus-visible {outline:2px solid var(--color-m2-smart-accent);outline-offset:-2px}\n</style>\n<style data-doop-component-css=\"c6aec15uhe\">\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s, .m2s:where([data-doop-instance=\"c6aec15uhe\"]) {font-family:var(--font-m2-smart-ui);display:inline-flex;align-items:center;gap:5px;font-size:var(--text-m2-smart-micro);font-weight:510;color:var(--color-m2-smart-muted);white-space:nowrap}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s i, .m2s:where([data-doop-instance=\"c6aec15uhe\"]) i {width:6px;height:6px;border-radius:50%;border:1.5px solid currentColor}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=accent], .m2s[data-tone=accent]:where([data-doop-instance=\"c6aec15uhe\"]) {color:var(--color-m2-smart-accent)}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=accent] i, .m2s[data-tone=accent]:where([data-doop-instance=\"c6aec15uhe\"]) i {background:currentColor}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=ok], .m2s[data-tone=ok]:where([data-doop-instance=\"c6aec15uhe\"]) {color:var(--color-m2-smart-ok)}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=ok] i, .m2s[data-tone=ok]:where([data-doop-instance=\"c6aec15uhe\"]) i {background:currentColor}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=pending], .m2s[data-tone=pending]:where([data-doop-instance=\"c6aec15uhe\"]) {color:var(--color-m2-smart-pending)}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=pending] i, .m2s[data-tone=pending]:where([data-doop-instance=\"c6aec15uhe\"]) i {border-style:dotted}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=danger], .m2s[data-tone=danger]:where([data-doop-instance=\"c6aec15uhe\"]) {color:var(--color-m2-smart-danger)}\n:where([data-doop-instance=\"c6aec15uhe\"]) .m2s[data-tone=danger] i, .m2s[data-tone=danger]:where([data-doop-instance=\"c6aec15uhe\"]) i {border-radius:1px;background:currentColor}\n</style>\n<style data-doop-component-css=\"czs9zwcx72\">\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci, .m2ci:where([data-doop-instance=\"czs9zwcx72\"]) {font-family:var(--font-m2-smart-ui);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 5px;border:1px solid var(--color-m2-smart-hairline-strong);border-radius:var(--radius-m2-smart-tag);background:var(--color-m2-smart-surface);color:var(--color-m2-smart-accent);font-size:var(--text-m2-smart-micro);font-weight:560;font-variant-numeric:tabular-nums;vertical-align:1px;cursor:pointer}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci .l, .m2ci:where([data-doop-instance=\"czs9zwcx72\"]) .l {color:var(--color-m2-smart-muted);font-weight:450}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci:hover, .m2ci:where([data-doop-instance=\"czs9zwcx72\"]):hover {background:var(--color-m2-smart-selected)}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci[data-state=active], .m2ci[data-state=active]:where([data-doop-instance=\"czs9zwcx72\"]) {background:var(--color-m2-smart-accent-fill);border-color:transparent;color:var(--color-m2-smart-on-accent)}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci[data-state=active] .l, .m2ci[data-state=active]:where([data-doop-instance=\"czs9zwcx72\"]) .l {color:var(--color-m2-smart-on-accent)}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci[data-state=missing], .m2ci[data-state=missing]:where([data-doop-instance=\"czs9zwcx72\"]) {color:var(--color-m2-smart-pending);border-style:dashed}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci:focus-visible, .m2ci:where([data-doop-instance=\"czs9zwcx72\"]):focus-visible {outline:2px solid var(--color-m2-smart-accent);outline-offset:1px}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci .n, .m2ci:where([data-doop-instance=\"czs9zwcx72\"]) .n {color:inherit}\n:where([data-doop-instance=\"czs9zwcx72\"]) .m2ci[data-state=active] .n, .m2ci[data-state=active]:where([data-doop-instance=\"czs9zwcx72\"]) .n {color:var(--color-m2-smart-on-accent)}\n</style>\n<style data-doop-component-css=\"cdsj8nikxo\">\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) {font-family:var(--font-m2-smart-ui);display:flex;align-items:center;gap:var(--space-m2-smart-8);padding:var(--space-m2-smart-8) var(--space-m2-smart-12);border:1px solid var(--color-m2-smart-hairline);border-radius:var(--radius-m2-smart-card);background:var(--color-m2-smart-surface);color:var(--color-m2-smart-ink)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .ic, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .ic {flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--color-m2-smart-accent);border-right-color:transparent}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .bd, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .bd {flex:1;min-width:0}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .t, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .t {font-size:var(--text-m2-smart-body);font-weight:540}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .m, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .m {font-family:var(--font-m2-smart-mono);font-size:var(--text-m2-smart-micro);color:var(--color-m2-smart-muted);overflow-wrap:anywhere}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .ac, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .ac {display:flex;gap:4px}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=queued] .ic, .m2at[data-state=queued]:where([data-doop-instance=\"cdsj8nikxo\"]) .ic {border-color:var(--color-m2-smart-pending);border-style:dotted}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=queued] .s, .m2at[data-state=queued]:where([data-doop-instance=\"cdsj8nikxo\"]) .s {color:var(--color-m2-smart-pending)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=running] .s, .m2at[data-state=running]:where([data-doop-instance=\"cdsj8nikxo\"]) .s {color:var(--color-m2-smart-accent)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=succeeded] .ic, .m2at[data-state=succeeded]:where([data-doop-instance=\"cdsj8nikxo\"]) .ic {background:var(--color-m2-smart-ok);border-color:var(--color-m2-smart-ok)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=succeeded] .s, .m2at[data-state=succeeded]:where([data-doop-instance=\"cdsj8nikxo\"]) .s {color:var(--color-m2-smart-ok)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=failed], .m2at[data-state=failed]:where([data-doop-instance=\"cdsj8nikxo\"]) {border-color:var(--color-m2-smart-danger);background:var(--color-m2-smart-danger-wash)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=failed] .ic, .m2at[data-state=failed]:where([data-doop-instance=\"cdsj8nikxo\"]) .ic {border-radius:2px;background:var(--color-m2-smart-danger);border-color:var(--color-m2-smart-danger)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=failed] .s, .m2at[data-state=failed]:where([data-doop-instance=\"cdsj8nikxo\"]) .s {color:var(--color-m2-smart-danger)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=cancelled] .ic, .m2at[data-state=cancelled]:where([data-doop-instance=\"cdsj8nikxo\"]) .ic, :where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=interrupted] .ic, .m2at[data-state=interrupted]:where([data-doop-instance=\"cdsj8nikxo\"]) .ic {border-color:var(--color-m2-smart-muted);border-right-color:var(--color-m2-smart-muted)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=cancelled] .s, .m2at[data-state=cancelled]:where([data-doop-instance=\"cdsj8nikxo\"]) .s, :where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=interrupted] .s, .m2at[data-state=interrupted]:where([data-doop-instance=\"cdsj8nikxo\"]) .s {color:var(--color-m2-smart-muted)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .s, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .s {font-size:0}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .s::after, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {font-size:var(--text-m2-smart-body)}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=queued] .s::after, .m2at[data-state=queued]:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {content:\"Queued\"}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=running] .s::after, .m2at[data-state=running]:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {content:\"Running\"}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=succeeded] .s::after, .m2at[data-state=succeeded]:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {content:\"Succeeded\"}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=failed] .s::after, .m2at[data-state=failed]:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {content:\"Failed\"}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=cancelled] .s::after, .m2at[data-state=cancelled]:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {content:\"Cancelled\"}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at[data-state=interrupted] .s::after, .m2at[data-state=interrupted]:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {content:\"Interrupted on restart\"}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) {flex-wrap:wrap;align-items:flex-start}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .ic, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .ic {margin-top:4px}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .bd, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .bd {flex:1 1 200px}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .ac, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .ac {flex:1 0 100%;padding-left:18px;flex-wrap:wrap}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .ac:empty, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .ac:empty {display:none}\n:where([data-doop-instance=\"cdsj8nikxo\"]) .m2at .s::after, .m2at:where([data-doop-instance=\"cdsj8nikxo\"]) .s::after {font-family:var(--font-m2-smart-ui);font-weight:540}\n</style>\n<style data-doop-component-css=\"cumhc0iehn\">\n:where([data-doop-instance=\"cumhc0iehn\"]) .m2t, .m2t:where([data-doop-instance=\"cumhc0iehn\"]) {font-family:var(--font-m2-smart-ui);display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border:1px solid var(--color-m2-smart-hairline-strong);border-radius:var(--radius-m2-smart-tag);font-size:var(--text-m2-smart-micro);font-weight:510;color:var(--color-m2-smart-ink2);background:var(--color-m2-smart-surface);white-space:nowrap}\n:where([data-doop-instance=\"cumhc0iehn\"]) .m2t .sp, .m2t:where([data-doop-instance=\"cumhc0iehn\"]) .sp, :where([data-doop-instance=\"cumhc0iehn\"]) .m2t .sr, .m2t:where([data-doop-instance=\"cumhc0iehn\"]) .sr {display:none}\n:where([data-doop-instance=\"cumhc0iehn\"]) .m2t[data-origin=agent] .sp, .m2t[data-origin=agent]:where([data-doop-instance=\"cumhc0iehn\"]) .sp {display:block;color:var(--color-m2-smart-accent)}\n:where([data-doop-instance=\"cumhc0iehn\"]) .m2t .sr, .m2t:where([data-doop-instance=\"cumhc0iehn\"]) .sr {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}\n</style>\n<style data-doop-component-css=\"c8ih43nx48\">\n:where([data-doop-instance=\"c8ih43nx48\"]) .m2k, .m2k:where([data-doop-instance=\"c8ih43nx48\"]) {font-family:var(--font-m2-smart-mono);font-size:var(--text-m2-smart-micro);color:var(--color-m2-smart-muted);border:1px solid var(--color-m2-smart-hairline-strong);border-radius:var(--radius-m2-smart-tag);padding:1px 5px;background:var(--color-m2-smart-surface);white-space:nowrap}\n</style>\n<link rel=\"stylesheet\" data-doop-webfonts href=\"https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&amp;family=Geist+Mono:wght@100..900&amp;display=swap\"><style>*{margin:0;box-sizing:border-box}body{width:1280px;height:800px;overflow:hidden;font-family:var(--font-m2-smart-ui);font-size:13px;color:var(--color-m2-smart-ink);background:var(--color-m2-smart-ground);display:grid;grid-template-columns:216px 1fr 344px}body.two{grid-template-columns:216px 1fr}.sb{background:var(--color-m2-smart-sidebar);border-right:1px solid var(--color-m2-smart-hairline);padding:14px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}.sbh{padding:2px 8px 12px;display:flex;gap:6px;align-items:baseline}.sbh b{font-size:14px;font-weight:620}.sbh span{color:var(--color-m2-smart-muted);font-size:12px}.cap{margin:0 0 6px}.cap>*,.cap button{width:100%}.sr{margin-bottom:10px}.nv{display:flex;flex-direction:column;gap:1px}.sbs{margin:16px 8px 4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--color-m2-smart-muted)}.sbf{margin-top:auto;padding:8px;font-size:12px;color:var(--color-m2-smart-muted);line-height:1.45}main{background:var(--color-m2-smart-surface);display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--color-m2-smart-hairline);position:relative}.hd{flex:none;min-height:52px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--color-m2-smart-hairline)}.hd h1{font-size:20px;font-weight:590}.n{color:var(--color-m2-smart-muted);font-variant-numeric:tabular-nums;font-size:12px}.sp{flex:1}.list{flex:1;overflow:auto}.ft{flex:none;height:34px;border-top:1px solid var(--color-m2-smart-hairline);display:flex;gap:6px;align-items:center;padding:0 20px;color:var(--color-m2-smart-muted);font-size:12px}.ft .g{margin-right:10px}.dp{background:var(--color-m2-smart-panel);padding:20px;display:flex;flex-direction:column;gap:14px;overflow:auto;min-width:0}.ty{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--color-m2-smart-muted);font-variant-numeric:tabular-nums}.dp h2{font-size:18px;font-weight:590;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--color-m2-smart-muted);line-height:1.45;margin-top:4px}.acts{display:flex;flex-wrap:wrap;gap:6px}.sec{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--color-m2-smart-hairline)}.sh{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--color-m2-smart-muted)}.zh{font-size:13px;line-height:1.7;color:var(--color-m2-smart-ink2)}.q{font-family:var(--font-m2-smart-read);font-size:13px;line-height:1.55;color:var(--color-m2-smart-ink2);border-left:2px solid var(--color-m2-smart-hairline-strong);padding-left:10px}.ql{display:block;margin-top:4px;font-family:var(--font-m2-smart-ui);font-size:11px;color:var(--color-m2-smart-muted)}.emp{font-size:12px;color:var(--color-m2-smart-muted);line-height:1.5}.tgs{display:flex;flex-wrap:wrap;gap:4px}.grp{padding:14px 20px 6px;display:flex;align-items:baseline;gap:8px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--color-m2-smart-muted)}.grp .n{text-transform:none;letter-spacing:0;font-weight:400}.tabs{display:flex;gap:2px;border-bottom:1px solid var(--color-m2-smart-hairline);margin:-4px -20px 0;padding:0 14px}.tabs span{padding:8px;font-size:13px;color:var(--color-m2-smart-muted)}.tabs .on{color:var(--color-m2-smart-ink);font-weight:560;box-shadow:inset 0 -2px 0 var(--color-m2-smart-accent)}.tw{position:absolute;left:50%;bottom:48px;transform:translateX(-50%)}.rb{flex:1;overflow:auto;padding:28px 32px}.rd{max-width:var(--container-m2-smart-measure);margin:0 auto;font-family:var(--font-m2-smart-read);font-size:var(--text-m2-smart-read);line-height:var(--leading-m2-smart-read)}.rd p+p{margin-top:1em}.rh{flex:none;padding:12px 32px 14px;border-bottom:1px solid var(--color-m2-smart-hairline)}.rh h1{font-size:24px;font-weight:590;line-height:1.25;margin-top:10px}.bar{display:flex;align-items:center;gap:6px}.hlc{background:var(--color-m2-smart-selected);box-shadow:inset 0 -2px 0 var(--color-m2-smart-accent);border-radius:2px}.msg{display:flex;flex-direction:column;gap:4px}.msg .who{font-size:11px;font-weight:600;color:var(--color-m2-smart-muted);text-transform:uppercase;letter-spacing:.04em}.msg.me .bub{align-self:flex-end;background:var(--color-m2-smart-fill);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5;max-width:92%}.msg .ctx{font-size:11px;color:var(--color-m2-smart-muted)}.cmp{margin-top:auto;position:sticky;bottom:-20px;box-shadow:0 -8px 12px var(--color-m2-smart-panel);border:1px solid var(--color-m2-smart-hairline-strong);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--color-m2-smart-surface)}.cmp .ph{font-size:13px;color:var(--color-m2-smart-muted)}.cmp .row{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--color-m2-smart-muted)}</style><aside class='sb'><div class='sbh'><b>Max</b><span>Reader</span></div><div class='cap' ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"overlay:z9J6RpRu57\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><button class=\"m2b\" type=\"button\" data-tone=\"secondary\" data-size=\"md\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"5pigi9\" data-doop-props=\"{&quot;kbd&quot;:&quot;⌘N&quot;,&quot;label&quot;:&quot;Capture&quot;}\"><span data-doop-part=\"xmvn\">Capture</span><span class=\"k\" data-doop-part=\"dppm\">⌘N</span></button></div></div><div class='sr'><label class=\"m2f\" data-state=\"rest\" data-doop-instance=\"cakf7il627\" data-doop-rev=\"2\" data-doop-id=\"pyrze4\" data-doop-props=\"{&quot;placeholder&quot;:&quot;Search&quot;}\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" aria-hidden=\"true\" data-doop-part=\"rweg\"><circle cx=\"7\" cy=\"7\" r=\"5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" data-doop-part=\"xbjl\"></circle><path d=\"M11 11l3.5 3.5\" stroke=\"currentColor\" stroke-width=\"1.5\" data-doop-part=\"maij\"></path></svg><span class=\"p\" data-doop-part=\"glkz\">Search</span><span class=\"h\" data-doop-part=\"vijf\">⌘F</span></label></div><nav class='nv'><div ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"navigate:Js6c7cH8yi\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"spabic\" data-doop-props=\"{&quot;count&quot;:&quot;5&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M8 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Today</span><span class=\"c\" data-doop-part=\"qqer\">5</span></a></div></div><div ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"navigate:5to2Poz_lZ\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"01jcbh\" data-doop-props=\"{&quot;count&quot;:&quot;6&quot;,&quot;label&quot;:&quot;Inbox&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 9.5l2-6.5h8l2 6.5V13H2zM2 9.5h3.5l1 1.5h3l1-1.5H14\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Inbox</span><span class=\"c\" data-doop-part=\"qqer\">6</span></a></div></div><div ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"navigate:Dr5GDmRDOM\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"pdyr51\" data-doop-props=\"{&quot;label&quot;:&quot;Timeline&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 4h12M2 8h12M2 12h7\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Timeline</span><span class=\"c\" data-doop-part=\"qqer\"></span></a></div></div><div ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"navigate:4uYBv1BmBX\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><a class=\"m2n\" data-state=\"active\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"w43kuk\" data-doop-props=\"{&quot;count&quot;:&quot;20&quot;,&quot;label&quot;:&quot;Library&quot;,&quot;state&quot;:&quot;active&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 2.5h3v11H3zM7.5 2.5h3v11h-3zM11.5 3.5l2.5 9.5\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Library</span><span class=\"c\" data-doop-part=\"qqer\">20</span></a></div></div><div ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"navigate:3jfT0n3LP0\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"49choc\" data-doop-props=\"{&quot;count&quot;:&quot;7&quot;,&quot;label&quot;:&quot;Notes&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 2h5.5L13 5.5V14H4zM9.5 2v3.5H13\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Notes</span><span class=\"c\" data-doop-part=\"qqer\">7</span></a></div></div></nav><div class='sbs'>Pinned</div><nav class='nv'><div ><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"f7gk7d\" data-doop-props=\"{&quot;count&quot;:&quot;9&quot;,&quot;label&quot;:&quot;local-first&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 2L4 14M12 2l-2 12M2 6h12M2 10h12\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">local-first</span><span class=\"c\" data-doop-part=\"qqer\">9</span></a></div><div ><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"nmsx3p\" data-doop-props=\"{&quot;count&quot;:&quot;4&quot;,&quot;label&quot;:&quot;Unread papers&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 3h12l-4.5 5.5V13l-3 1.5V8.5z\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Unread papers</span><span class=\"c\" data-doop-part=\"qqer\">4</span></a></div></nav><div class='sbs'>More</div><nav class='nv'><div ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"navigate:pyT2rsZvQZ\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"zvtb0t\" data-doop-props=\"{&quot;count&quot;:&quot;14&quot;,&quot;label&quot;:&quot;Tags&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 2L4 14M12 2l-2 12M2 6h12M2 10h12\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Tags</span><span class=\"c\" data-doop-part=\"qqer\">14</span></a></div></div><div ><div class=\"m2lk\" style=\"display:contents\" data-doop-on=\"click\" data-doop-action=\"navigate:10-Ij0ZLgl\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\"><a class=\"m2n\" data-state=\"default\" data-doop-instance=\"c4xiz8rkcf\" data-doop-rev=\"2\" data-doop-id=\"skmqjg\" data-doop-props=\"{&quot;label&quot;:&quot;Review&quot;}\"><span class=\"ic\" data-doop-slot=\"icon\" data-doop-part=\"nnen\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13V8M8 13V4M13 13V10\"></path></svg></span><span class=\"l\" data-doop-part=\"bteo\">Review</span><span class=\"c\" data-doop-part=\"qqer\"></span></a></div></div></nav><div class='sbf'>Stored on this Mac. No account, no sync.</div></aside><main><div class='rh'><div class='bar'><span class='crumb' style='font-size:12px;color:var(--color-m2-smart-muted)'>Library › local-sync</span><span class='sp'></span><button class=\"m2b\" type=\"button\" data-tone=\"ghost\" data-size=\"sm\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"ekyxyc\" data-doop-props=\"{&quot;kbd&quot;:&quot;S&quot;,&quot;label&quot;:&quot;Shortlist&quot;,&quot;size&quot;:&quot;sm&quot;,&quot;tone&quot;:&quot;ghost&quot;}\"><span data-doop-part=\"xmvn\">Shortlist</span><span class=\"k\" data-doop-part=\"dppm\">S</span></button><button class=\"m2b\" type=\"button\" data-tone=\"ghost\" data-size=\"sm\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"ygb5y0\" data-doop-props=\"{&quot;kbd&quot;:&quot;A&quot;,&quot;size&quot;:&quot;sm&quot;,&quot;tone&quot;:&quot;ghost&quot;}\"><span data-doop-part=\"xmvn\">Archive</span><span class=\"k\" data-doop-part=\"dppm\">A</span></button><button class=\"m2b\" type=\"button\" data-tone=\"secondary\" data-size=\"sm\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"r23hod\" data-doop-props=\"{&quot;kbd&quot;:&quot;⇧F&quot;,&quot;label&quot;:&quot;Skimmed&quot;,&quot;size&quot;:&quot;sm&quot;}\"><span data-doop-part=\"xmvn\">Skimmed</span><span class=\"k\" data-doop-part=\"dppm\">⇧F</span></button><button class=\"m2b\" type=\"button\" data-tone=\"primary\" data-size=\"sm\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"jom6rn\" data-doop-props=\"{&quot;kbd&quot;:&quot;F&quot;,&quot;label&quot;:&quot;Finish · read&quot;,&quot;size&quot;:&quot;sm&quot;,&quot;tone&quot;:&quot;primary&quot;}\"><span data-doop-part=\"xmvn\">Finish · read</span><span class=\"k\" data-doop-part=\"dppm\">F</span></button></div><h1>Rebuilding Linear&#39;s delta sync read path</h1><div class='meta'>Peter Travers · linear.app · Blog · 11 min · 40% · Chat never changes reading state</div></div><div class='rb'><div class='rd'><p>Linear is a local-first application. Each client maintains a local database so that creating an issue, changing its status, or navigating a workspace doesn’t require a network round trip.</p><p><span class='hlc'>Rather than download the entire workspace again, the client sends a checkpoint containing the ID of the last change it applied.</span> Delta sync uses that checkpoint to retrieve only what has changed in the meantime.</p></div></div></main><aside class='dp'><div class='tabs'><span data-doop-on=\"click\" data-doop-action=\"navigate:EY__2hwImw\">Details</span><span data-doop-on=\"click\" data-doop-action=\"navigate:3jfT0n3LP0\" data-doop-transition=\"dissolve\" data-doop-duration=\"160\">Notes · 1</span><span class='on'>Chat</span></div><div class='msg me'><div class='bub'>这和 Ink &amp; Switch 说的 local-first 是一回事吗？</div><span class='ctx' style='align-self:flex-end'>Context: this item · 1 linked note · not the whole Library</span></div><div class='msg'><div class='who'><span class=\"m2s\" data-tone=\"accent\" data-doop-instance=\"c6aec15uhe\" data-doop-rev=\"2\" data-doop-id=\"j9oa9u\" data-doop-props=\"{&quot;label&quot;:&quot;Agent&quot;,&quot;tone&quot;:&quot;accent&quot;}\"><i data-doop-part=\"ccbx\"></i><span data-doop-part=\"lbjm\">Agent</span></span> Pi · Inkling-2-Mini · 中文</div><p class='zh'>不完全是。Linear 的客户端确实在本地保存数据库，交互无需网络往返 <button class=\"m2ci\" type=\"button\" data-state=\"rest\" data-doop-instance=\"czs9zwcx72\" data-doop-rev=\"3\" data-doop-id=\"g2at1x\" data-doop-props=\"{&quot;loc&quot;:&quot;¶1&quot;}\"><span class=\"n\" data-doop-part=\"eioq\">1</span><span class=\"l\" data-doop-part=\"quuk\">¶1</span></button>；但重新联网时由服务器根据 checkpoint 返回增量 <button class=\"m2ci\" type=\"button\" data-state=\"active\" data-doop-instance=\"czs9zwcx72\" data-doop-rev=\"3\" data-doop-id=\"n0nwe0\" data-doop-props=\"{&quot;loc&quot;:&quot;¶2&quot;,&quot;n&quot;:&quot;2&quot;,&quot;state&quot;:&quot;active&quot;}\"><span class=\"n\" data-doop-part=\"eioq\">2</span><span class=\"l\" data-doop-part=\"quuk\">¶2</span></button>，权威数据仍在服务器端。Ink &amp; Switch 要求主副本在用户设备上 <button class=\"m2ci\" type=\"button\" data-state=\"rest\" data-doop-instance=\"czs9zwcx72\" data-doop-rev=\"3\" data-doop-id=\"ph5qgk\" data-doop-props=\"{&quot;loc&quot;:&quot;local-first ¶22&quot;,&quot;n&quot;:&quot;3&quot;}\"><span class=\"n\" data-doop-part=\"eioq\">3</span><span class=\"l\" data-doop-part=\"quuk\">local-first ¶22</span></button>。</p></div><div class=\"m2at\" data-state=\"succeeded\" data-doop-instance=\"cdsj8nikxo\" data-doop-rev=\"3\" data-doop-id=\"7xla11\" data-doop-props=\"{&quot;identity&quot;:&quot;Pi · magpie / dgx-spark/Inkling-2-Mini · 9s&quot;,&quot;kind&quot;:&quot;Chat&quot;,&quot;state&quot;:&quot;succeeded&quot;}\"><span class=\"ic\" data-doop-part=\"ilek\"></span><div class=\"bd\" data-doop-part=\"yzhg\"><div class=\"t\" data-doop-part=\"nnmq\"><span data-doop-part=\"vgqw\">Chat</span> · <span class=\"s\" data-doop-part=\"yszl\">Running</span></div><div class=\"m\" data-doop-part=\"imtt\">Pi · magpie / dgx-spark/Inkling-2-Mini · 9s</div></div><div class=\"ac\" data-doop-slot=\"actions\" data-doop-part=\"yrts\"></div></div><div class='msg me'><div class='bub'>Find other items that disagree.</div></div><div class=\"m2at\" data-state=\"running\" data-doop-instance=\"cdsj8nikxo\" data-doop-rev=\"3\" data-doop-id=\"258x2e\" data-doop-props=\"{&quot;identity&quot;:&quot;Pi · magpie / dgx-spark/Inkling-2-Mini · 21s · 3 of 20 items read&quot;,&quot;kind&quot;:&quot;Discover relations&quot;}\"><span class=\"ic\" data-doop-part=\"ilek\"></span><div class=\"bd\" data-doop-part=\"yzhg\"><div class=\"t\" data-doop-part=\"nnmq\"><span data-doop-part=\"vgqw\">Discover relations</span> · <span class=\"s\" data-doop-part=\"yszl\">Running</span></div><div class=\"m\" data-doop-part=\"imtt\">Pi · magpie / dgx-spark/Inkling-2-Mini · 21s · 3 of 20 items read</div></div><div class=\"ac\" data-doop-slot=\"actions\" data-doop-part=\"yrts\"><button class=\"m2b\" type=\"button\" data-tone=\"ghost\" data-size=\"sm\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"oforx5\" data-doop-props=\"{&quot;kbd&quot;:&quot;Esc&quot;,&quot;label&quot;:&quot;Cancel&quot;,&quot;size&quot;:&quot;sm&quot;,&quot;state&quot;:&quot;rest&quot;,&quot;tone&quot;:&quot;ghost&quot;}\"><span data-doop-part=\"xmvn\">Cancel</span><span class=\"k\" data-doop-part=\"dppm\">Esc</span></button></div></div><div class=\"m2at\" data-state=\"failed\" data-doop-instance=\"cdsj8nikxo\" data-doop-rev=\"3\" data-doop-id=\"p9i1b0\" data-doop-props=\"{&quot;identity&quot;:&quot;Pi · magpie / dgx-spark/Inkling-2-Mini · provider timeout after 60s&quot;,&quot;kind&quot;:&quot;Summarize · v3&quot;,&quot;state&quot;:&quot;failed&quot;}\"><span class=\"ic\" data-doop-part=\"ilek\"></span><div class=\"bd\" data-doop-part=\"yzhg\"><div class=\"t\" data-doop-part=\"nnmq\"><span data-doop-part=\"vgqw\">Summarize · v3</span> · <span class=\"s\" data-doop-part=\"yszl\">Running</span></div><div class=\"m\" data-doop-part=\"imtt\">Pi · magpie / dgx-spark/Inkling-2-Mini · provider timeout after 60s</div></div><div class=\"ac\" data-doop-slot=\"actions\" data-doop-part=\"yrts\"><button class=\"m2b\" type=\"button\" data-tone=\"ghost\" data-size=\"sm\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"mjg6qb\" data-doop-props=\"{&quot;kbd&quot;:&quot;&quot;,&quot;label&quot;:&quot;Retry&quot;,&quot;size&quot;:&quot;sm&quot;,&quot;state&quot;:&quot;rest&quot;,&quot;tone&quot;:&quot;ghost&quot;}\"><span data-doop-part=\"xmvn\">Retry</span><span class=\"k\" data-doop-part=\"dppm\"></span></button><button class=\"m2b\" type=\"button\" data-tone=\"ghost\" data-size=\"sm\" data-state=\"rest\" data-doop-instance=\"cuu8rzoyk4\" data-doop-rev=\"2\" data-doop-id=\"pod403\" data-doop-props=\"{&quot;kbd&quot;:&quot;&quot;,&quot;label&quot;:&quot;Retry with fx…&quot;,&quot;size&quot;:&quot;sm&quot;,&quot;state&quot;:&quot;rest&quot;,&quot;tone&quot;:&quot;ghost&quot;}\"><span data-doop-part=\"xmvn\">Retry with fx…</span><span class=\"k\" data-doop-part=\"dppm\"></span></button></div></div><div class=\"m2at\" data-state=\"cancelled\" data-doop-instance=\"cdsj8nikxo\" data-doop-rev=\"3\" data-doop-id=\"8h8i2r\" data-doop-props=\"{&quot;identity&quot;:&quot;Pi · magpie / dgx-spark/Inkling-2-Mini · cancelled by you · no partial results kept&quot;,&quot;kind&quot;:&quot;Discover relations · earlier&quot;,&quot;state&quot;:&quot;cancelled&quot;}\"><span class=\"ic\" data-doop-part=\"ilek\"></span><div class=\"bd\" data-doop-part=\"yzhg\"><div class=\"t\" data-doop-part=\"nnmq\"><span data-doop-part=\"vgqw\">Discover relations · earlier</span> · <span class=\"s\" data-doop-part=\"yszl\">Running</span></div><div class=\"m\" data-doop-part=\"imtt\">Pi · magpie / dgx-spark/Inkling-2-Mini · cancelled by you · no partial results kept</div></div><div class=\"ac\" data-doop-slot=\"actions\" data-doop-part=\"yrts\"></div></div><div class='cmp'><span class='ph'>Ask about this item or the selection…</span><div class='row'><span class=\"m2t\" data-origin=\"human\" data-doop-instance=\"cumhc0iehn\" data-doop-rev=\"2\" data-doop-id=\"rwfvju\" data-doop-props=\"{&quot;label&quot;:&quot;Selection ¶2&quot;}\"><svg class=\"sp\" width=\"9\" height=\"9\" viewBox=\"0 0 10 10\" aria-hidden=\"true\" data-doop-part=\"irif\"><path d=\"M5 0l1.2 3.8L10 5 6.2 6.2 5 10 3.8 6.2 0 5l3.8-1.2z\" fill=\"currentColor\" data-doop-part=\"vdlt\"></path></svg><span data-doop-part=\"tffi\">Selection ¶2</span><span class=\"sr\" data-doop-part=\"moef\">Agent tag</span></span><span class='sp'></span>Agent: Pi ▾ · reads 1 item + 1 note <kbd class=\"m2k\" data-doop-instance=\"c8ih43nx48\" data-doop-rev=\"1\" data-doop-id=\"lcazq5\" data-doop-props=\"{&quot;keys&quot;:&quot;↵&quot;}\">↵</kbd></div></div></aside>",
+  "instances": [
+    {
+      "instance_id": "5pigi9",
+      "component": "m2-smart/Button",
+      "component_id": "cuu8rzoyk4",
+      "props": {
+        "kbd": "⌘N",
+        "label": "Capture"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "pyrze4",
+      "component": "m2-smart/SearchField",
+      "component_id": "cakf7il627",
+      "props": {
+        "placeholder": "Search"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "spabic",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "count": "5"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "01jcbh",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "count": "6",
+        "label": "Inbox"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "pdyr51",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "label": "Timeline"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "w43kuk",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "count": "20",
+        "label": "Library",
+        "state": "active"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "49choc",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "count": "7",
+        "label": "Notes"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "f7gk7d",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "count": "9",
+        "label": "local-first"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "nmsx3p",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "count": "4",
+        "label": "Unread papers"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "zvtb0t",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "count": "14",
+        "label": "Tags"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "skmqjg",
+      "component": "m2-smart/NavItem",
+      "component_id": "c4xiz8rkcf",
+      "props": {
+        "label": "Review"
+      },
+      "overridden_parts": [
+        "nnen"
+      ]
+    },
+    {
+      "instance_id": "ekyxyc",
+      "component": "m2-smart/Button",
+      "component_id": "cuu8rzoyk4",
+      "props": {
+        "kbd": "S",
+        "label": "Shortlist",
+        "size": "sm",
+        "tone": "ghost"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "ygb5y0",
+      "component": "m2-smart/Button",
+      "component_id": "cuu8rzoyk4",
+      "props": {
+        "kbd": "A",
+        "size": "sm",
+        "tone": "ghost"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "r23hod",
+      "component": "m2-smart/Button",
+      "component_id": "cuu8rzoyk4",
+      "props": {
+        "kbd": "⇧F",
+        "label": "Skimmed",
+        "size": "sm"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "jom6rn",
+      "component": "m2-smart/Button",
+      "component_id": "cuu8rzoyk4",
+      "props": {
+        "kbd": "F",
+        "label": "Finish · read",
+        "size": "sm",
+        "tone": "primary"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "j9oa9u",
+      "component": "m2-smart/StatusPill",
+      "component_id": "c6aec15uhe",
+      "props": {
+        "label": "Agent",
+        "tone": "accent"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "g2at1x",
+      "component": "m2-smart/Citation",
+      "component_id": "czs9zwcx72",
+      "props": {
+        "loc": "¶1"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "n0nwe0",
+      "component": "m2-smart/Citation",
+      "component_id": "czs9zwcx72",
+      "props": {
+        "loc": "¶2",
+        "n": "2",
+        "state": "active"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "ph5qgk",
+      "component": "m2-smart/Citation",
+      "component_id": "czs9zwcx72",
+      "props": {
+        "loc": "local-first ¶22",
+        "n": "3"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "7xla11",
+      "component": "m2-smart/AgentTask",
+      "component_id": "cdsj8nikxo",
+      "props": {
+        "identity": "Pi · magpie / dgx-spark/Inkling-2-Mini · 9s",
+        "kind": "Chat",
+        "state": "succeeded"
+      },
+      "overridden_parts": [
+        "yrts"
+      ]
+    },
+    {
+      "instance_id": "258x2e",
+      "component": "m2-smart/AgentTask",
+      "component_id": "cdsj8nikxo",
+      "props": {
+        "identity": "Pi · magpie / dgx-spark/Inkling-2-Mini · 21s · 3 of 20 items read",
+        "kind": "Discover relations"
+      },
+      "overridden_parts": [
+        "yrts"
+      ]
+    },
+    {
+      "instance_id": "p9i1b0",
+      "component": "m2-smart/AgentTask",
+      "component_id": "cdsj8nikxo",
+      "props": {
+        "identity": "Pi · magpie / dgx-spark/Inkling-2-Mini · provider timeout after 60s",
+        "kind": "Summarize · v3",
+        "state": "failed"
+      },
+      "overridden_parts": [
+        "yrts"
+      ]
+    },
+    {
+      "instance_id": "8h8i2r",
+      "component": "m2-smart/AgentTask",
+      "component_id": "cdsj8nikxo",
+      "props": {
+        "identity": "Pi · magpie / dgx-spark/Inkling-2-Mini · cancelled by you · no partial results kept",
+        "kind": "Discover relations · earlier",
+        "state": "cancelled"
+      },
+      "overridden_parts": [
+        "yrts"
+      ]
+    },
+    {
+      "instance_id": "rwfvju",
+      "component": "m2-smart/Tag",
+      "component_id": "cumhc0iehn",
+      "props": {
+        "label": "Selection ¶2"
+      },
+      "overridden_parts": []
+    },
+    {
+      "instance_id": "lcazq5",
+      "component": "m2-smart/Kbd",
+      "component_id": "c8ih43nx48",
+      "props": {
+        "keys": "↵"
+      },
+      "overridden_parts": []
+    }
+  ]
+}
