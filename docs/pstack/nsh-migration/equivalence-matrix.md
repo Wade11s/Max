@@ -4,8 +4,8 @@ Status contract: `PASS` has a command and an artifact at the recorded head.
 `FAIL` reproduces a defect. `BLOCKED` is a measured gap with the missing input
 named. `NOT_MEASURED` and `NOT_IMPLEMENTED` never count as passes.
 
-Final code head: `320d431`. Acceptance run:
-`.scratch/nsh-migration/runs/acceptance/20261214T100529Z` (17 PASS, 1 manual
+Final code head: `f5db3f1`. Acceptance run:
+`.scratch/nsh-migration/runs/acceptance/20261214T105115Z` (17 PASS, 1 manual
 smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 
 | Area | Operation or invariant | Result | Evidence |
@@ -69,15 +69,18 @@ smoke). Evidence pages are under `docs/pstack/nsh-migration/evidence/`.
 | Layout | Narrow detail, long titles, scroll ownership, main minimum | PASS | `evidence/ui/narrow-*.png`, `long-title.png`, packaged equivalents |
 | Themes | Light and dark tokens and contrast match the app | PASS | `evidence/ui/empty-light.png`, `empty-dark.png`, packaged equivalents |
 | Motion | Inventory, reduced motion, popups, panel transitions | PASS | `evidence/motion.md`; normal Button transition and Dialog Fade are present, reduced motion emits no transition and Dialog animation None; PID-isolated 60 fps audit measured 4 normal fade frames and 0 reduced-motion intermediate frames |
-| Packaging | Debug app contains native assets and no legacy runtime | PASS | Final package 56,261,886 bytes; strict codesign; no Go/MyGo/React/Rust/Node |
-| Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 168.5-186.9ms, first AX 1.20-1.25s, idle RSS 137,760-141,936KiB, one 30-item page from 1,000 items, 53.65MiB bundle; AX snapshot is the limiter |
+| Packaging | Debug app contains native assets and no legacy runtime | PASS | Final package 56,261,877 bytes; strict codesign; no Go/MyGo/React/Rust/Node |
+| Performance | Cold launch, long list, Agent stream, memory, bundle size | PASS with limiter | `perf.json`: process start 154.0-200.8ms, first AX 1.11-1.49s, idle RSS 137,568-142,240KiB, one 30-item page from 1,000 items, 53.65MiB bundle; AX snapshot is the limiter |
 
 ## Known gaps
 
+- A fresh checkout has no preserved schema-5 copies. `acceptance.sh` records an explicit offline-proof SKIP until those operator-provided inputs exist.
 - The operator's legacy library is empty. The read-only conversion succeeded
   with zero items, so a populated operator library remains untested.
 - Packaged live Summary and a packaged streamed Chat answer are not claimed by
-  the final acceptance run. Live discovery is proven for Pi and fx, and live
-  Chat cancellation is proven.
+  the final acceptance run. Live discovery is proven for Pi and fx through the
+  packaged live entry. Pi also passed the shipped packaged UI path; the shipped
+  fx Find connections button path remains unproven. Live Chat cancellation is
+  proven.
 - The 1,000-assignment Tag merge timing gate is not part of the current
   acceptance script. Correctness and undo remain covered by tests.

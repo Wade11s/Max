@@ -141,6 +141,24 @@ test(
 );
 
 test(
+  "minimum 960x600 keeps capture, navigation and Details reachable",
+  async () => {
+    const app = await openApp({ width: 960, height: 600 });
+    await app.waitFor("id:capture-button");
+    await waitForText(app, FOOTER);
+    expect(buttonByName(app, "Capture")?.disabled).toBe(false);
+    expect(buttonByName(app, "Library")?.disabled).toBe(false);
+    expect(hasText(app, "Details")).toBe(true);
+    await app.press("id:capture-button");
+    await app.waitFor("Capture a URL");
+    await app.keyboard.press("escape");
+    await app.waitUntil(() => !hasText(app, "Capture a URL"), { timeout: 5000 });
+    await app.screenshot(`${EVIDENCE_DIR}/minimum-960x600.png`);
+  },
+  60000,
+);
+
+test(
   "narrow 1000x900 keeps the reader and reaches Details as an overlay",
   async () => {
     await seedMacStore();

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -121,6 +122,11 @@ def main() -> int:
             row for row in state["versions"] if row["id"] == item["currentVersionId"]
         )
         blocks = [row for row in state["blocks"] if row["versionId"] == version["id"]]
+        blob = (
+            paths["dataDir"] / "blobs" / "sha256" /
+            version["normalizedHash"][:2] / version["normalizedHash"][2:]
+        )
+        text = blob.read_text(encoding="utf-8")
         report.update({
             "item": {
                 "id": item["id"],
@@ -133,13 +139,15 @@ def main() -> int:
                 "originalMediaType": version["originalMediaType"],
                 "normalizedSize": version["normalizedSize"],
                 "parser": version["parser"],
+                "textLength": len(text),
+                "textSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
             },
             "blocks": [
                 {
                     "page": row.get("page"),
                     "startRune": row.get("startRune"),
                     "endRune": row.get("endRune"),
-                    "textPrefix": row.get("text", "")[:160],
+                    "textPrefix": row.get("text", "")[:160] or text[:160],
                 }
                 for row in blocks
             ],
