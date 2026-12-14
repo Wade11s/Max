@@ -1100,17 +1100,20 @@ test(
 );
 
 test(
-  "mod+shift+t opens Details and focuses New tag name for the selected item",
+  "mod+shift+t opens the narrow Details overlay and focuses New tag name",
   async () => {
     const { seed, main } = await seedMain("tag-shortcut");
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.setViewport(1000, 900);
     await app.press("id:nav-today-button");
     await app.waitFor("id:today-scroll");
 
     await app.keyboard.press("mod+shift+t");
     await app.waitFor("id:tag-name-input");
     expect(app.layout("id:today-scroll")).toBeNull();
+    expect(app.layout("id:details-overlay")).not.toBeNull();
+    expect(app.layout("id:details-pane")).toBeNull();
     await typeWithKeyboard(app, "focustag");
     expect(app.value("id:tag-name-input")).toBe("focustag");
     await app.keyboard.press("enter");
