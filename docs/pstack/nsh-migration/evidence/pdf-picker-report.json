@@ -1,0 +1,25 @@
+{
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/pkg-46edcd5-minsize/Max Reader.app",
+  "blocks": [
+    {
+      "endRune": 7359,
+      "page": 1,
+      "startRune": 0,
+      "textPrefix": ""
+    }
+  ],
+  "item": {
+    "contentType": "paper",
+    "id": "ci_5ztfsf1sn0c5jemmhm4g017vvk",
+    "title": "max-pdf-fixture-19914.pdf"
+  },
+  "ok": true,
+  "runDir": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/pdf-picker-live/pdf-picker-20261214T175910",
+  "version": {
+    "id": "cv_mcjcaxf0xmzr0mz9kx05p0mq58",
+    "normalizedSize": 7359,
+    "originalMediaType": "application/pdf",
+    "parser": "pdfjs-dist/6.5.438-legacy+nsh-ts/v1",
+    "state": "succeeded"
+  }
+}
