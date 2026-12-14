@@ -449,6 +449,8 @@ export type TagMergeRecord = {
   targetTagId: string;
   sourceName: string;
   targetName: string;
+  requestedSourceName?: string;
+  requestedTargetName?: string;
   origin: TagOrigin;
   taskId?: string;
   moved: number;
@@ -792,6 +794,7 @@ export type TagDeleteProposalRecord = {
   taskId: string;
   tagId: string;
   tagName: string;
+  requestedName?: string;
   reason: string;
   createdAtMs: number;
   resolvedAtMs: number | null;

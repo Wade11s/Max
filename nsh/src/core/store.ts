@@ -501,6 +501,12 @@ export function validateLibraryState(state: LibraryStateV1): void {
     if (merge.taskId !== undefined && typeof merge.taskId !== "string") {
       fail(`tag merge ${merge.id} taskId is not a string`);
     }
+    if (merge.requestedSourceName !== undefined && typeof merge.requestedSourceName !== "string") {
+      fail(`tag merge ${merge.id} requestedSourceName is not a string`);
+    }
+    if (merge.requestedTargetName !== undefined && typeof merge.requestedTargetName !== "string") {
+      fail(`tag merge ${merge.id} requestedTargetName is not a string`);
+    }
     if (!isInt(merge.moved) || merge.moved < 0 || !isInt(merge.duplicate) || merge.duplicate < 0) {
       fail(`tag merge ${merge.id} counts are invalid`);
     }
@@ -1452,6 +1458,9 @@ export function validateLibraryState(state: LibraryStateV1): void {
     }
     if (typeof proposal.tagId !== "string" || typeof proposal.tagName !== "string" || typeof proposal.reason !== "string") {
       fail(`tag delete proposal ${proposal.id} has a malformed field`);
+    }
+    if (proposal.requestedName !== undefined && typeof proposal.requestedName !== "string") {
+      fail(`tag delete proposal ${proposal.id} requestedName is not a string`);
     }
     if (!isInt(proposal.createdAtMs)) fail(`tag delete proposal ${proposal.id} createdAtMs is invalid`);
     if (proposal.resolvedAtMs !== null && !isInt(proposal.resolvedAtMs)) {

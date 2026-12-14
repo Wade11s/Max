@@ -2395,6 +2395,8 @@ export class ReaderService {
       targetTagId: string;
       origin: TagOrigin;
       taskId?: string;
+      requestedSourceName?: string;
+      requestedTargetName?: string;
     },
     now: number,
     mergeId: string,
@@ -2502,6 +2504,12 @@ export class ReaderService {
       targetTagId: target.id,
       sourceName: source.name,
       targetName: target.name,
+      ...(input.requestedSourceName && input.requestedSourceName !== source.name
+        ? { requestedSourceName: input.requestedSourceName }
+        : {}),
+      ...(input.requestedTargetName && input.requestedTargetName !== target.name
+        ? { requestedTargetName: input.requestedTargetName }
+        : {}),
       origin: input.origin,
       ...(input.taskId ? { taskId: input.taskId } : {}),
       moved: movedCount,
@@ -4101,6 +4109,8 @@ export class ReaderService {
             targetTagId: target.id,
             origin: "agent",
             taskId: context.taskId,
+            requestedSourceName: op.source,
+            requestedTargetName: op.target,
           },
           context.now,
           newTagMergeId(),
@@ -4138,6 +4148,7 @@ export class ReaderService {
           taskId: context.taskId,
           tagId: tag.id,
           tagName: tag.name,
+          ...(op.name !== tag.name ? { requestedName: op.name } : {}),
           reason: op.reason,
           createdAtMs: context.now,
           resolvedAtMs: null,
@@ -4220,6 +4231,7 @@ export class ReaderService {
             if (row.taskId !== taskId) return false;
             const sourceMatch =
               row.sourceName === op.source ||
+              row.requestedSourceName === op.source ||
               (source !== undefined &&
                 (row.sourceTagId === source.id || row.sourceName === source.name)) ||
               (sourceAlias !== undefined &&
@@ -4228,6 +4240,7 @@ export class ReaderService {
                     sourceAlias.tagId === row.sourceTagId)));
             const targetMatch =
               row.targetName === op.target ||
+              row.requestedTargetName === op.target ||
               (target !== undefined &&
                 (row.targetTagId === target.id || row.targetName === target.name));
             return sourceMatch && targetMatch;
@@ -4247,6 +4260,7 @@ export class ReaderService {
           (row) =>
             row.taskId === taskId &&
             (row.tagName === op.name ||
+              row.requestedName === op.name ||
               (resolved !== undefined && row.tagId === resolved.id)),
         );
         const tag = proposal

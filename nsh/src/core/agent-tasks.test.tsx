@@ -1072,6 +1072,16 @@ test("replay resolves merge and delete proposals that were applied through alias
   const replay = await service.completeRelationsTask(input);
   expect(replay.tagOperations[0].merge?.id).toBe(merge.id);
   expect(replay.tagOperations[1].proposal?.id).toBe(proposal.id);
+
+  tick(nowRef);
+  await service.undoTagMerge({ mergeId: merge.id });
+  await service.deleteTag({ tagId: source.id, confirmed: true });
+  await service.confirmTagDeleteProposal({ proposalId: proposal.id });
+
+  const replayAfterDeletes = await service.completeRelationsTask(input);
+  expect(replayAfterDeletes.tagOperations[0].merge?.id).toBe(merge.id);
+  expect(replayAfterDeletes.tagOperations[1].proposal?.id).toBe(proposal.id);
+  expect(replayAfterDeletes.tagOperations[1].proposal?.resolvedAtMs).not.toBeNull();
 });
 
 test("replay never substitutes recycled merge or create records from a later task", async () => {
