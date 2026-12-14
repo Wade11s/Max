@@ -77,6 +77,7 @@ python_tests() {
     tools/migration/test_legacy_sqlite_to_json.py \
     tools/migration/test_prepare_ts_vendors.py \
     tools/verify/test_nsh_slice1.py
+  python3 -m py_compile tools/verify/motion_audit.py tools/verify/pdf_picker_live.py
 }
 run_step "python suites" "python.log" python_tests || true
 run_step "vendor check" "vendor.log" python3 tools/migration/prepare_ts_vendors.py --check || true
@@ -110,6 +111,10 @@ else
   fi
   run_step "packaged visual states" "packaged-visual.log" \
     python3 tools/verify/packaged_visual.py --app "$APP" || true
+  run_step "reduced motion audit" "motion.log" \
+    python3 tools/verify/motion_audit.py || true
+  run_step "native PDF picker" "pdf-picker.log" \
+    python3 tools/verify/pdf_picker_live.py --app "$APP" --root "$RUN/pdf-picker" || true
   if [ "$SKIP_PERF" -eq 0 ]; then
     run_step "packaged performance" "perf.log" python3 tools/verify/perf_packaged.py \
       --app "$APP" --samples 3 --out "$RUN/perf.json" || true
