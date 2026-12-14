@@ -36,8 +36,13 @@ const waitForText = async (app: OpenedApp, text: string): Promise<void> => {
 };
 
 const requireMainItem = async (app: OpenedApp): Promise<void> => {
-  await app.press(MAIN_TITLE);
-  await waitForPrefix(app, "Opened:");
+  if (app.layout("id:reader-text-0") === null) {
+    await app.press("id:nav-library-button");
+    await app.press(MAIN_TITLE);
+    await app.press("id:detail-read-button");
+    await waitForPrefix(app, "Opened:");
+  }
+  await app.waitFor("id:reader-text-0");
   await app.waitFor("id:inspector-tabs");
 };
 

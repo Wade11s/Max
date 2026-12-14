@@ -7,6 +7,7 @@ import { ItemList } from "./ItemList";
 export function LibraryView(props: {
   items: () => ItemSummary[];
   selectedId: () => string | null;
+  relationCounts: () => Record<string, number>;
   hasMore: () => boolean;
   busy: () => boolean;
   controls: JSX.Element;
@@ -30,6 +31,7 @@ export function LibraryView(props: {
       <ItemList
         items={props.items}
         selectedId={props.selectedId}
+        relationCounts={props.relationCounts}
         onSelect={props.onSelect}
         onOpen={props.onOpen}
         mode={() => windowSize().width < 1120 ? "rows" : "cards"}

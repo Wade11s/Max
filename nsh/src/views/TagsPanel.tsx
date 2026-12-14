@@ -1,11 +1,15 @@
 import { computed, Text, View, type InputRef } from "nsh";
 import type { Tag, TagAssignment, TagDeleteProposal } from "../api/types";
+import type { TagAudit, TagMerge } from "../core/types";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 
 export type TagsPanelProps = {
   tags: () => Tag[];
   assignments: () => TagAssignment[];
+  merges: () => TagMerge[];
+  audit: () => TagAudit[];
+  onUndoMerge: (merge: TagMerge) => void;
   loading: () => boolean;
   error: () => string | null;
   busy: () => boolean;
@@ -110,6 +114,9 @@ export function TagsPanel(props: TagsPanelProps) {
       const tag = props.tags().find((candidate) => candidate.id === assignment.tagId);
       return tag ? [{ tag, assignment }] : [];
     }),
+  );
+  const latestMerge = computed(
+    () => props.merges().find((merge) => merge.undoneAtMs === null && merge.supersededAtMs === null) ?? null,
   );
   const renameTag = computed(
     () =>
@@ -255,7 +262,7 @@ export function TagsPanel(props: TagsPanelProps) {
       </If>
       <If when={deleteTag()}>
         {(tag) => (
-          <View testID="tag-delete-confirm" class="gap-2 rounded-md border border-border p-3">
+          <View testID="tag-delete-confirm" class="gap-2 rounded-md border border-danger-line bg-danger-tint p-3">
             <Text class="text-sm font-medium text-foreground">
               {`Delete tag ${tag().name}? It will be removed from every item.`}
             </Text>
@@ -271,14 +278,14 @@ export function TagsPanel(props: TagsPanelProps) {
                 <Text class="text-foreground">Cancel</Text>
               </Button>
               <Button
-                variant="primary"
+                variant="danger"
                 size="sm"
                 testID="tag-delete-confirm-button"
                 accessibilityLabel={`Confirm delete tag: ${tag().name}`}
                 disabled={props.busy()}
                 onPress={props.onConfirmDelete}
               >
-                <Text class="text-primary-foreground">Delete tag</Text>
+                <Text class="text-danger">Delete tag</Text>
               </Button>
             </View>
           </View>
@@ -317,6 +324,41 @@ export function TagsPanel(props: TagsPanelProps) {
                   </Button>
                 </View>
               </View>
+            )}
+          </Each>
+        </View>
+      </If>
+      <If when={latestMerge()}>
+        {(merge) => (
+          <View testID="tag-merge-status" class="gap-2 rounded-lg border border-primary-line bg-primary-tint p-3">
+            <Text class="text-sm font-medium text-foreground">
+              {`Merged ${merge().sourceName} into ${merge().targetName}`}
+            </Text>
+            <Text class="text-xs text-muted-foreground">
+              {`${merge().origin} · ${merge().moved} moved · ${merge().duplicate} duplicate`}
+            </Text>
+            <Button
+              variant="ghost"
+              size="sm"
+              testID={`tag-merge-undo-${merge().id}`}
+              accessibilityLabel={`Undo merge of ${merge().sourceName} into ${merge().targetName}`}
+              disabled={props.busy()}
+              onPress={() => props.onUndoMerge(merge())}
+              class="self-start"
+            >
+              <Text class="text-primary-ink">Undo merge</Text>
+            </Button>
+          </View>
+        )}
+      </If>
+      <If when={props.audit().length > 0}>
+        <View testID="tag-audit" class="gap-2 rounded-lg border border-border bg-panel p-3">
+          <Text role="header" class="text-xs font-semibold text-muted-foreground">AUDIT</Text>
+          <Each of={props.audit().slice(0, 5)} key={(row) => row.id}>
+            {(row) => (
+              <Text class="text-xs text-muted-foreground">
+                {`${row().action} · ${row().origin} · ${row().before || "—"} → ${row().after || "—"}`}
+              </Text>
             )}
           </Each>
         </View>

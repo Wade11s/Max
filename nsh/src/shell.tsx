@@ -33,7 +33,9 @@ import {
   listRelationCitations,
   listRelations,
   listTagAssignments,
+  listTagAuditRows,
   listTagDeleteProposals,
+  listTagMerges,
   listTags,
   linkNoteToPassage,
   mergeTags,
@@ -52,6 +54,7 @@ import {
   timelineSnapshot as fetchTimeline,
   todaySnapshot as fetchToday,
   unassignTag,
+  undoTagMerge as undoStoredTagMerge,
   unhideTodayItem,
 } from "./api/reader-core";
 import type {
@@ -80,6 +83,7 @@ import type {
   TodaySnapshot,
 } from "./api/types";
 import { isTagActive, LIBRARY_PAGE_SIZE } from "./api/types";
+import type { TagAudit, TagMerge } from "./core/types";
 import { Button } from "./ui/Button";
 import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
@@ -252,9 +256,9 @@ function NavigationButton(props: {
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       onPress={props.onPress}
-      class="w-full justify-start px-3 selected:bg-selected"
+      class="w-full flex-row justify-start px-3 selected:bg-selected"
     >
-      <View class="min-w-0 flex-1 flex-row items-center justify-between gap-2">
+      <View class="w-full flex-row items-center justify-between gap-2">
         <Text class={props.selected ? "text-sm font-medium text-foreground" : "text-sm text-muted-foreground"}>
           {props.label}
         </Text>
@@ -320,6 +324,8 @@ export function Shell(props: ShellProps = {}) {
   const allTags = signal<Tag[]>([]);
   const tagAssignments = signal<TagAssignment[]>([]);
   const tagDeleteProposals = signal<TagDeleteProposal[]>([]);
+  const tagMerges = signal<TagMerge[]>([]);
+  const tagAudit = signal<TagAudit[]>([]);
   const tagsLoading = signal(false);
   const tagsError = signal<string | null>(null);
   const tagsBusy = signal(false);
@@ -329,6 +335,7 @@ export function Shell(props: ShellProps = {}) {
   const mergeSourceTagId = signal<string | null>(null);
   const deleteTagId = signal<string | null>(null);
   const relations = signal<Relation[]>([]);
+  const relationCounts = signal<Record<string, number>>({});
   const relationCitations = signal<Record<string, RelationCitation[]>>({});
   const relationsLoading = signal(false);
   const relationsError = signal<string | null>(null);
@@ -371,6 +378,7 @@ export function Shell(props: ShellProps = {}) {
   let notesGeneration = 0;
   let tagsGeneration = 0;
   let relationsGeneration = 0;
+  let relationCountsGeneration = 0;
   let surfaceView: ViewRef | null = null;
   let captureTrigger: ViewRef | null = null;
   let searchInput: InputRef | null = null;
@@ -406,21 +414,27 @@ export function Shell(props: ShellProps = {}) {
       allTags.set([]);
       tagAssignments.set([]);
       tagDeleteProposals.set([]);
+      tagMerges.set([]);
+      tagAudit.set([]);
       return;
     }
     const generation = ++tagsGeneration;
     tagsLoading.set(true);
     tagsError.set(null);
     try {
-      const [nextTags, nextAssignments, nextProposals] = await Promise.all([
+      const [nextTags, nextAssignments, nextProposals, nextMerges, nextAudit] = await Promise.all([
         listTags(),
         listTagAssignments({ resourceId: contentId }),
         listTagDeleteProposals({ openOnly: true }),
+        listTagMerges(),
+        listTagAuditRows(),
       ]);
       if (generation !== tagsGeneration) return;
       allTags.set(nextTags.filter((tag) => isTagActive(tag)));
       tagAssignments.set(nextAssignments);
       tagDeleteProposals.set(nextProposals);
+      tagMerges.set(nextMerges);
+      tagAudit.set(nextAudit);
     } catch (error) {
       if (generation !== tagsGeneration) return;
       tagsError.set(`Could not load tags: ${errorMessage(error)}`);
@@ -577,6 +591,14 @@ export function Shell(props: ShellProps = {}) {
     }
   };
 
+  const loadRelationCounts = async (list: ItemSummary[]): Promise<void> => {
+    const generation = ++relationCountsGeneration;
+    const entries = await Promise.all(
+      list.map(async (item) => [item.id, (await listRelations({ resourceId: item.id })).length] as const),
+    );
+    if (generation === relationCountsGeneration) relationCounts.set(Object.fromEntries(entries));
+  };
+
   const loadInbox = async (): Promise<void> => {
     inboxVisited = true;
     inboxLoading.set(true);
@@ -671,6 +693,8 @@ export function Shell(props: ShellProps = {}) {
     allTags.set([]);
     tagAssignments.set([]);
     tagDeleteProposals.set([]);
+    tagMerges.set([]);
+    tagAudit.set([]);
     tagsError.set(null);
     tagName.set("");
     renameTagId.set(null);
@@ -889,6 +913,7 @@ export function Shell(props: ShellProps = {}) {
     }
     if (request !== libraryRequest) return;
     items.set(list);
+    void loadRelationCounts(list).catch(() => undefined);
     if (list.length === 0) libraryDisplay.set("cards");
     libraryOffset.set(list.length);
     libraryHasMore.set(list.length === LIBRARY_PAGE_SIZE);
@@ -909,6 +934,7 @@ export function Shell(props: ShellProps = {}) {
       const list = await listItems({ ...libraryFilters(), offset });
       if (request !== libraryRequest) return;
       items.set([...items(), ...list]);
+      void loadRelationCounts([...items(), ...list]).catch(() => undefined);
       libraryOffset.set(offset + list.length);
       libraryHasMore.set(list.length === LIBRARY_PAGE_SIZE);
     } catch (error) {
@@ -1852,9 +1878,28 @@ export function Shell(props: ShellProps = {}) {
     }
   };
 
+  const undoTagMergeById = async (merge: TagMerge): Promise<void> => {
+    if (tagsBusy()) return;
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      await undoStoredTagMerge({ mergeId: merge.id });
+      status.set(`Undid merge of ${merge.sourceName} into ${merge.targetName}`);
+      await loadTags();
+      await reloadItems();
+    } catch (error) {
+      tagsError.set(errorMessage(error));
+    } finally {
+      tagsBusy.set(false);
+    }
+  };
+
   const tagsPanel: TagsPanelProps = {
     tags: allTags,
     assignments: tagAssignments,
+    merges: tagMerges,
+    audit: tagAudit,
+    onUndoMerge: (merge) => void undoTagMergeById(merge),
     loading: tagsLoading,
     error: tagsError,
     busy: tagsBusy,
@@ -2130,6 +2175,7 @@ export function Shell(props: ShellProps = {}) {
             busy={todayBusy}
             headerAccessory={!isWide() ? renderDetailsButton() : null}
             onOpen={openItem}
+            onReview={() => showView("insights")}
             onMove={(itemId, delta) =>
               void runTodayMutation(() => moveTodayItem(itemId, delta), "Could not move item")
             }
@@ -2197,6 +2243,7 @@ export function Shell(props: ShellProps = {}) {
           <LibraryView
             items={items}
             selectedId={selectedItemId}
+            relationCounts={relationCounts}
             hasMore={libraryHasMore}
             busy={libraryBusy}
             controls={renderLibraryControls()}

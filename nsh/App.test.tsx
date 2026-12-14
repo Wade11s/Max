@@ -673,6 +673,7 @@ test(
       timeout: 10000,
     });
     expect(hasText(app, "reading · 25% read")).toBe(true);
+    await app.press("id:reading-more-button");
 
     await app.press("id:reading-finish-read-button");
     await waitForPrefix(app, "Finished: read");
@@ -858,6 +859,7 @@ test(
     await app.waitFor("id:today-week-strip");
     expect(app.layout(`id:today-open-${second.itemId}`)).toBeTruthy();
 
+    await app.press("id:today-reorder-button");
     await app.press(`id:today-move-down-${main.itemId}`);
     await app.waitUntil(
       () => {

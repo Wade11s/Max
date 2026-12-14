@@ -69,6 +69,7 @@ function ItemRow(props: {
 function ItemCard(props: {
   item: () => ItemSummary;
   selectedId: () => string | null;
+  relationCounts: () => Record<string, number>;
   onSelect: (id: string) => void;
   onOpen: (id: string) => void;
 }) {
@@ -89,7 +90,7 @@ function ItemCard(props: {
         testID={`item-${props.item().id}`}
         accessibilityLabel={props.item().title}
         onPress={() => props.onSelect(props.item().id)}
-        class="w-full items-start justify-start px-0 py-0"
+        class="w-full items-start justify-start px-0 py-1 selected:bg-transparent"
       >
         <Text class="text-left text-sm font-semibold leading-snug text-foreground">
           {props.item().title}
@@ -105,7 +106,7 @@ function ItemCard(props: {
       </If>
       <View class="flex-row items-end justify-between gap-2 border-t border-border pt-2">
         <Text class="min-w-0 flex-1 text-xs text-muted-foreground">
-          {`${sourceLabel(props.item())} · saved ${itemDate(props.item())}`}
+          {`${sourceLabel(props.item())} · saved ${itemDate(props.item())}${(props.relationCounts()[props.item().id] ?? 0) > 0 ? ` · ${props.relationCounts()[props.item().id]} ${props.relationCounts()[props.item().id] === 1 ? "relation" : "relations"}` : ""}`}
         </Text>
         <Button
           variant="secondary"
@@ -124,6 +125,7 @@ function ItemCard(props: {
 export function ItemList(props: {
   items: () => ItemSummary[];
   selectedId: () => string | null;
+  relationCounts?: () => Record<string, number>;
   onSelect: (id: string) => void;
   onOpen?: (id: string) => void;
   mode?: () => "rows" | "cards";
@@ -156,6 +158,7 @@ export function ItemList(props: {
                       <ItemCard
                         item={item}
                         selectedId={props.selectedId}
+                        relationCounts={props.relationCounts ?? (() => ({}))}
                         onSelect={props.onSelect}
                         onOpen={props.onOpen ?? props.onSelect}
                       />

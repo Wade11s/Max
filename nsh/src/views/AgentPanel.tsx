@@ -11,6 +11,7 @@ import type {
 import type { ItemSummary } from "../api/types";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
+import { CitationCard } from "../ui/CitationCard";
 import { ItemList } from "./ItemList";
 
 const LANGUAGES = [
@@ -60,16 +61,12 @@ function CitationList(props: {
     <View class="gap-1">
       <Each of={props.citations} key={(anchor, index) => `${anchor.blockId}:${anchor.startRune}:${index}`}>
         {(anchor, index) => (
-          <Button
-            variant="ghost"
-            size="sm"
+          <CitationCard
+            anchor={anchor}
+            label={props.label}
             testID={`${props.testIDPrefix}-${index()}`}
-            accessibilityLabel={`${props.label}: ${anchor().quote}`}
-            onPress={() => props.onActivate(anchor())}
-            class="w-full items-start justify-start"
-          >
-            <Text class="text-left text-xs text-foreground">{anchor().quote}</Text>
-          </Button>
+            onActivate={props.onActivate}
+          />
         )}
       </Each>
     </View>
@@ -180,6 +177,9 @@ export function AgentPanel(props: AgentPanelProps) {
                     </View>
                   )}
                 </Each>
+                <Text class="text-xs text-muted-foreground">
+                  {`${props.summary()?.agentId ?? "Agent"} · ${props.summary()?.modelId ?? "unknown model"} · ${props.summary()?.language ?? ""}`}
+                </Text>
                 <If when={props.onSaveSummary}>
                   <Button variant="ghost" size="sm" testID="save-summary-note-button" disabled={props.busy()} onPress={props.onSaveSummary}>
                     <Text class="text-foreground">Save summary to Notes</Text>
@@ -203,7 +203,9 @@ export function AgentPanel(props: AgentPanelProps) {
             <Each of={props.chat()} key={(message) => message.id}>
               {(message) => (
                 <View class={`gap-1 rounded-md p-2 ${message().role === "user" ? "bg-muted" : "border border-border"}`}>
-                  <Text class="text-xs text-muted-foreground">{message().role === "user" ? "You" : "Agent"}</Text>
+                  <Text class="text-xs text-muted-foreground">
+                    {message().role === "user" ? "You" : `Agent · ${message().agentId} · ${message().modelId}`}
+                  </Text>
                   <Text testID={`chat-message-${message().sequence}`} class="text-sm text-foreground">{message().content}</Text>
                   <CitationList citations={message().citations} label="Show chat citation" testIDPrefix={`chat-citation-${message().sequence}`} onActivate={props.onCitation} />
                   <If when={message().role === "assistant" && props.onSaveChat}>

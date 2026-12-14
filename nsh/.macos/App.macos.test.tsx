@@ -26,8 +26,12 @@ const waitForText = async (app: OpenedApp, text: string): Promise<void> => {
   await app.waitUntil(() => hasText(app, text), { timeout: 15000 });
 };
 const requireSeededReader = async (app: OpenedApp): Promise<void> => {
-  await app.press("NSH slice one fixture");
-  await waitForPrefix(app, "Opened:");
+  if (app.layout("id:reader-text-1") === null || app.layout("id:agent-citation-0") === null) {
+    await app.press("id:nav-library-button");
+    await app.press("NSH slice one fixture");
+    await app.press("id:detail-read-button");
+    await waitForPrefix(app, "Opened:");
+  }
   await app.waitFor("id:reader-text-1");
   await app.waitFor("id:agent-citation-0");
 };
@@ -246,6 +250,7 @@ test(
   async () => {
     const app = await openReal();
     await requireSeededReader(app);
+    await app.press("id:reading-more-button");
     if (hasText(app, "Clear plan")) {
       await app.press("id:reading-plan-button");
       await waitForPrefix(app, "Plan cleared");
@@ -287,6 +292,7 @@ test(
   async () => {
     const app = await openReal();
     await requireSeededReader(app);
+    await app.press("id:reading-more-button");
     if (!hasText(app, "Clear plan")) {
       await app.press("id:reading-plan-button");
       await waitForPrefix(app, "Planned for today");
@@ -338,6 +344,7 @@ test(
   async () => {
     const app = await openReal();
     await requireSeededReader(app);
+    await app.press("id:reading-more-button");
     if (!hasText(app, "Finish · read")) {
       await app.press("id:reading-reopen-button");
       await waitForPrefix(app, "Reopened");

@@ -8,6 +8,8 @@ export function Field(props: {
   onChange: (value: string) => void;
   error?: string | null;
   help?: string;
+  hideLabel?: boolean;
+  placeholder?: string;
   testID?: string;
   keyboardType?: "default" | "decimal-pad" | "email-address" | "url";
   returnKeyType?: "next" | "done";
@@ -21,11 +23,14 @@ export function Field(props: {
   const message = () => props.error ?? props.help;
   return (
     <View class="gap-1.5">
-      <Text class="text-sm font-medium text-foreground">{props.label}</Text>
+      <If when={!props.hideLabel}>
+        <Text class="text-sm font-medium text-foreground">{props.label}</Text>
+      </If>
       <Input
         ref={props.inputRef}
         testID={props.testID}
         value={props.value}
+        placeholder={props.placeholder}
         onChange={({ value }) => props.onChange(value)}
         onSubmit={() => props.onSubmit?.()}
         accessibilityLabel={props.label}

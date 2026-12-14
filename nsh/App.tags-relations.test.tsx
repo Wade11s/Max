@@ -310,6 +310,38 @@ test(
   60000,
 );
 
+test("Tag merge exposes Undo and audit through the existing service", async () => {
+  const { seed } = await seedPair("tags-merge-undo-ui");
+  const app = await openApp(seed.root);
+  await waitForText(app, PARA0);
+  await app.press("id:inspector-tab-tags");
+  await app.type("label:New tag name", "Undo Alpha");
+  await app.press("id:tag-add-button");
+  await waitForPrefix(app, "Tag added: undo alpha");
+  await app.type("label:New tag name", "Undo Beta");
+  await app.press("id:tag-add-button");
+  await waitForPrefix(app, "Tag added: undo beta");
+
+  await app.press("label:Merge tag: undo beta into another tag");
+  await app.press("label:Merge undo beta into undo alpha");
+  await waitForPrefix(app, "Merged undo beta into undo alpha");
+  await app.waitFor("id:tag-merge-status");
+  await app.waitFor("id:tag-audit");
+  const merged = (await (await freshService(seed)).listTagMerges())[0];
+  expect(merged.undoneAtMs).toBeNull();
+
+  await app.press(`id:tag-merge-undo-${merged.id}`);
+  await waitForPrefix(app, "Undid merge of undo beta into undo alpha");
+  await waitForText(app, "undo beta");
+  const service = await freshService(seed);
+  expect((await service.listTags()).map((tag) => tag.name).sort()).toEqual([
+    "undo alpha",
+    "undo beta",
+  ]);
+  expect((await service.listTagMerges())[0].undoneAtMs).not.toBeNull();
+  expect((await service.listTagAuditRows()).some((row) => row.action === "undo_merge")).toBe(true);
+}, 60000);
+
 test(
   "Relations suggest from Details, then pin one and dismiss another",
   async () => {
