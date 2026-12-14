@@ -2288,6 +2288,7 @@ export class ReaderService {
     name: string,
     origin: TagOrigin,
     now: number,
+    taskId?: string,
   ): CreateTagOutcome {
     const existing = this.tagByNameOrAlias(draft, name);
     if (existing) return { tag: { ...existing }, created: false };
@@ -2295,6 +2296,7 @@ export class ReaderService {
       id: newTagId(),
       name,
       origin,
+      ...(taskId ? { taskId } : {}),
       createdAtMs: now,
       mergedInto: "",
       mergedAtMs: null,
@@ -2358,9 +2360,42 @@ export class ReaderService {
     return { assignment: { ...assignment }, created: true };
   }
 
+  private supersedeReferencedMerges(
+    draft: LibraryStateV1,
+    sourceTagId: string,
+    sourceAssignments: TagAssignment[],
+    mergeId: string,
+    now: number,
+  ): void {
+    const referenced = new Set<string>();
+    for (const row of sourceAssignments) {
+      if (row.mergeId !== "") referenced.add(row.mergeId);
+    }
+    for (const alias of draft.tagAliases) {
+      if (alias.tagId === sourceTagId && alias.mergeId !== "") {
+        referenced.add(alias.mergeId);
+      }
+    }
+    for (const row of draft.tagMerges) {
+      if (
+        row.id !== mergeId &&
+        row.undoneAtMs === null &&
+        row.supersededAtMs === null &&
+        referenced.has(row.id)
+      ) {
+        row.supersededAtMs = now;
+      }
+    }
+  }
+
   private applyTagMergeToDraft(
     draft: LibraryStateV1,
-    input: { sourceTagId: string; targetTagId: string; origin: TagOrigin },
+    input: {
+      sourceTagId: string;
+      targetTagId: string;
+      origin: TagOrigin;
+      taskId?: string;
+    },
     now: number,
     mergeId: string,
   ): MergeTagsOutcome {
@@ -2421,27 +2456,13 @@ export class ReaderService {
     ).length;
     const duplicateCount = sourceAssignments.length - movedCount;
 
-    // A later merge over the same assignments and aliases
-    // supersedes the merges that moved them here.
-    const referenced = new Set<string>();
-    for (const row of sourceAssignments) {
-      if (row.mergeId !== "") referenced.add(row.mergeId);
-    }
-    for (const alias of draft.tagAliases) {
-      if (alias.tagId === source.id && alias.mergeId !== "") {
-        referenced.add(alias.mergeId);
-      }
-    }
-    for (const row of draft.tagMerges) {
-      if (
-        row.id !== mergeId &&
-        row.undoneAtMs === null &&
-        row.supersededAtMs === null &&
-        referenced.has(row.id)
-      ) {
-        row.supersededAtMs = now;
-      }
-    }
+    this.supersedeReferencedMerges(
+      draft,
+      source.id,
+      sourceAssignments,
+      mergeId,
+      now,
+    );
 
     if (!draft.tagAliases.some((alias) => alias.name === source.name)) {
       draft.tagAliases.push({
@@ -2482,6 +2503,7 @@ export class ReaderService {
       sourceName: source.name,
       targetName: target.name,
       origin: input.origin,
+      ...(input.taskId ? { taskId: input.taskId } : {}),
       moved: movedCount,
       duplicate: duplicateCount,
       createdAtMs: now,
@@ -2979,10 +3001,6 @@ export class ReaderService {
       .map((row) => ({ ...row }));
   }
 
-  // The only path that executes a stored deletion proposal. Deletes the
-  // Tag, its assignments, and its aliases in one transaction, writes the
-  // delete audit row, and resolves every open proposal for the Tag. The
-  // items the assignments pointed at are untouched.
   async confirmTagDeleteProposal(
     input: ConfirmTagDeleteProposalInput,
   ): Promise<Tag> {
@@ -4032,6 +4050,7 @@ export class ReaderService {
           op.name,
           "agent",
           context.now,
+          context.taskId,
         );
         return { kind: "create", changed: outcome.created, tag: outcome.tag };
       }
@@ -4077,7 +4096,12 @@ export class ReaderService {
         }
         const outcome = this.applyTagMergeToDraft(
           draft,
-          { sourceTagId: source.id, targetTagId: target.id, origin: "agent" },
+          {
+            sourceTagId: source.id,
+            targetTagId: target.id,
+            origin: "agent",
+            taskId: context.taskId,
+          },
           context.now,
           newTagMergeId(),
         );
@@ -4135,14 +4159,28 @@ export class ReaderService {
 
   private replayTagOperationOutcome(
     state: LibraryStateV1,
-    taskId: string,
+    task: AgentTaskRecord,
     op: AgentTagOperation,
   ): TagOperationOutcome {
+    const taskId = task.id;
     switch (op.kind) {
       case "create": {
-        const tag =
+        const candidate =
           this.tagByNameOrAlias(state, op.name) ??
           this.tagByNameIncludingMerged(state, op.name);
+        const createdAfterTask =
+          candidate !== undefined &&
+          task.completedAtMs !== null &&
+          candidate.createdAtMs > task.completedAtMs;
+        const ownedByOtherTask =
+          candidate !== undefined &&
+          candidate.taskId !== undefined &&
+          candidate.taskId !== "" &&
+          candidate.taskId !== taskId;
+        const tag =
+          candidate !== undefined && !createdAfterTask && !ownedByOtherTask
+            ? candidate
+            : undefined;
         return {
           kind: "create",
           changed: false,
@@ -4150,18 +4188,20 @@ export class ReaderService {
         };
       }
       case "assign": {
-        const tag = this.tagByNameOrAlias(state, op.name);
-        const assignment = tag
-          ? (state.tagAssignments.find(
-              (row) =>
-                row.taskId === taskId &&
-                row.resourceId === op.resourceId &&
-                row.tagId === tag.id,
-            ) ??
-            state.tagAssignments.find(
-              (row) => row.tagId === tag.id && row.resourceId === op.resourceId,
-            ))
-          : undefined;
+        const activeTag = this.tagByNameOrAlias(state, op.name);
+        const anyTag = this.tagByNameIncludingMerged(state, op.name);
+        const candidateIds = new Set<string>();
+        if (activeTag) candidateIds.add(activeTag.id);
+        if (anyTag) candidateIds.add(anyTag.id);
+        const assignment = state.tagAssignments.find(
+          (row) =>
+            row.taskId === taskId &&
+            row.resourceId === op.resourceId &&
+            candidateIds.has(row.tagId),
+        );
+        const tag = assignment
+          ? state.tags.find((candidate) => candidate.id === assignment.tagId)
+          : activeTag;
         return {
           kind: "assign",
           changed: false,
@@ -4170,10 +4210,28 @@ export class ReaderService {
         };
       }
       case "merge": {
+        const source = this.tagByNameIncludingMerged(state, op.source);
+        const target =
+          this.tagByNameOrAlias(state, op.target) ??
+          this.tagByNameIncludingMerged(state, op.target);
+        const sourceAlias = state.tagAliases.find((row) => row.name === op.source);
         const merge = [...state.tagMerges]
-          .filter(
-            (row) => row.sourceName === op.source && row.targetName === op.target,
-          )
+          .filter((row) => {
+            if (row.taskId !== taskId) return false;
+            const sourceMatch =
+              row.sourceName === op.source ||
+              (source !== undefined &&
+                (row.sourceTagId === source.id || row.sourceName === source.name)) ||
+              (sourceAlias !== undefined &&
+                (sourceAlias.originTagId === row.sourceTagId ||
+                  (sourceAlias.originTagId === "" &&
+                    sourceAlias.tagId === row.sourceTagId)));
+            const targetMatch =
+              row.targetName === op.target ||
+              (target !== undefined &&
+                (row.targetTagId === target.id || row.targetName === target.name));
+            return sourceMatch && targetMatch;
+          })
           .sort(
             (a, b) => b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id),
           )[0];
@@ -4184,8 +4242,12 @@ export class ReaderService {
         };
       }
       case "delete-proposal": {
+        const resolved = this.tagByNameIncludingMerged(state, op.name);
         const proposal = (state.tagDeleteProposals ?? []).find(
-          (row) => row.taskId === taskId && row.tagName === op.name,
+          (row) =>
+            row.taskId === taskId &&
+            (row.tagName === op.name ||
+              (resolved !== undefined && row.tagId === resolved.id)),
         );
         const tag = proposal
           ? state.tags.find((candidate) => candidate.id === proposal.tagId)
@@ -4252,7 +4314,7 @@ export class ReaderService {
       relations,
       recommendations: orderedRecommendations,
       tagOperations: tagOperations.map((op) =>
-        this.replayTagOperationOutcome(state, task.id, op),
+        this.replayTagOperationOutcome(state, task, op),
       ),
     };
   }

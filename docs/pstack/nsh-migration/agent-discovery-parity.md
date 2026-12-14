@@ -152,11 +152,14 @@ reason. Shape B is rejected.
   changed tag context starts a new task instead of replaying the old one.
 - A successful Find connections reloads Relations, Tags and open delete
   proposals, and Today when that view has been visited.
-- Replay never attributes one assignment to another Tag. It resolves the
-  operation's Tag first, then matches the assignment by task, resource, and
-  that Tag id. Merge replay matches the stored source and target names, so
-  a later rename or delete cannot erase provenance. Delete-proposal replay
-  matches task and stored name even after confirmation removed the Tag.
+- Replay never attributes another task's or manual row to the replayed
+  task. Create rejects tags created after completion or owned by another
+  task. Assign matches only rows carrying the replayed task id, resource,
+  and resolved Tag id. Merge carries the originating task id and matches
+  by task id plus stored names or resolved aliases. Delete-proposal
+  matches by task id plus stored name or resolved alias, even after
+  confirmation removed the Tag. Confirming a renamed Tag's proposal uses
+  the deleted Tag's current name in the status line.
 
 ## Shell dependency seam
 

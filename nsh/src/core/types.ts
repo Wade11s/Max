@@ -416,6 +416,7 @@ export type TagRecord = {
   id: string;
   name: string;
   origin: TagOrigin;
+  taskId?: string;
   createdAtMs: number;
   mergedInto: string;
   mergedAtMs: number | null;
@@ -449,6 +450,7 @@ export type TagMergeRecord = {
   sourceName: string;
   targetName: string;
   origin: TagOrigin;
+  taskId?: string;
   moved: number;
   duplicate: number;
   createdAtMs: number;

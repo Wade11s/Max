@@ -1406,12 +1406,12 @@ export function Shell(props: ShellProps = {}) {
     tagsBusy.set(true);
     tagsError.set(null);
     try {
-      await confirmTagDeleteProposal({ proposalId: proposal.id });
+      const deleted = await confirmTagDeleteProposal({ proposalId: proposal.id });
       if (isCurrentItem(itemId)) {
         if (deleteTagId() === proposal.tagId) deleteTagId.set(null);
         if (renameTagId() === proposal.tagId) renameTagId.set(null);
         if (mergeSourceTagId() === proposal.tagId) mergeSourceTagId.set(null);
-        status.set(`Tag deleted: ${proposal.tagName}`);
+        status.set(`Tag deleted: ${deleted.name}`);
         await loadTags();
         await reloadItems();
       }
@@ -1605,6 +1605,11 @@ export function Shell(props: ShellProps = {}) {
         await loadRelations();
         await loadTags();
         if (todayVisited) void loadToday();
+        status.set(
+          outcome.ran
+            ? "Connections updated"
+            : "Connections already up to date",
+        );
       }
       if (selectedItemId() === contentId) await loadAgent();
     } catch (error) {

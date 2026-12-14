@@ -127,7 +127,10 @@ test(
     ]);
 
     await app.press("id:find-connections-button");
-    await app.wait(1000);
+    await app.waitUntil(
+      () => app.texts().includes("Connections already up to date"),
+      { timeout: 10000 },
+    );
     store = await reopened(root);
     expect(await store.listTasks({ kind: "discover_relations" })).toHaveLength(1);
     expect(await store.listRelations({ resourceId: sourceId })).toHaveLength(1);

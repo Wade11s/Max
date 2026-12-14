@@ -995,6 +995,139 @@ test("merge replay uses stored endpoint names after later lifecycle changes", as
   expect(replay.tagOperations[0].merge?.undoneAtMs).not.toBeNull();
 });
 
+test("assign replay never substitutes another row when merged into a target that has a manual assignment", async () => {
+  const root = isolatedTestRoot("agent-replay-assign-no-substitute");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const source = (await service.createTag({ name: "Merge Source" })).tag;
+  const target = (await service.createTag({ name: "Merge Target" })).tag;
+  const manual = (
+    await service.assignTag({ tagId: target.id, resourceId: ITEM_A })
+  ).assignment;
+  const taskId = await runningDiscoveryTask(service, "relations:assign-sub");
+  tick(nowRef);
+  const input: CompleteRelationsTaskInput = {
+    taskId,
+    proposals: [],
+    tagOperations: [
+      {
+        kind: "assign",
+        name: "merge source",
+        resourceId: ITEM_A,
+        reason: "from agent",
+      },
+    ],
+  };
+  const first = await service.completeRelationsTask(input);
+  const agentRow = first.tagOperations[0].assignment;
+  if (!agentRow) throw new Error("agent assignment is missing");
+  expect(agentRow.taskId).toBe(taskId);
+
+  tick(nowRef);
+  await service.mergeTags({ sourceTagId: source.id, targetTagId: target.id });
+  const replay = await service.completeRelationsTask(input);
+  expect(replay.tagOperations[0].assignment?.id).toBe(agentRow.id);
+  expect(replay.tagOperations[0].assignment?.id).not.toBe(manual.id);
+
+  await service.unassignTag({ assignmentId: agentRow.id });
+  const replayAfterRemoval = await service.completeRelationsTask(input);
+  expect(replayAfterRemoval.tagOperations[0].assignment).toBeUndefined();
+});
+
+test("replay resolves merge and delete proposals that were applied through aliases", async () => {
+  const root = isolatedTestRoot("agent-replay-alias-apply");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const source = (await service.createTag({ name: "Old Source" })).tag;
+  await service.renameTag({ tagId: source.id, name: "Canonical Source" });
+  const target = (await service.createTag({ name: "Old Target" })).tag;
+  await service.renameTag({ tagId: target.id, name: "Canonical Target" });
+  const doomed = (await service.createTag({ name: "Old Doomed" })).tag;
+  await service.renameTag({ tagId: doomed.id, name: "Canonical Doomed" });
+
+  const taskId = await runningDiscoveryTask(service, "relations:alias-apply");
+  tick(nowRef);
+  const input: CompleteRelationsTaskInput = {
+    taskId,
+    proposals: [],
+    tagOperations: [
+      {
+        kind: "merge",
+        source: "old source",
+        target: "old target",
+        reason: "same topic",
+      },
+      {
+        kind: "delete-proposal",
+        name: "old doomed",
+        reason: "too broad",
+      },
+    ],
+  };
+  const first = await service.completeRelationsTask(input);
+  const merge = first.tagOperations[0].merge;
+  const proposal = first.tagOperations[1].proposal;
+  if (!merge || !proposal) throw new Error("expected merge and proposal");
+
+  const replay = await service.completeRelationsTask(input);
+  expect(replay.tagOperations[0].merge?.id).toBe(merge.id);
+  expect(replay.tagOperations[1].proposal?.id).toBe(proposal.id);
+});
+
+test("replay never substitutes recycled merge or create records from a later task", async () => {
+  const root = isolatedTestRoot("agent-replay-recycled-names");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const source = (await service.createTag({ name: "Recycled Source" })).tag;
+  const target = (await service.createTag({ name: "Recycled Target" })).tag;
+
+  const task1 = await runningDiscoveryTask(service, "relations:recycle-1");
+  tick(nowRef);
+  const input1: CompleteRelationsTaskInput = {
+    taskId: task1,
+    proposals: [],
+    tagOperations: [
+      { kind: "create", name: "recycled fresh", reason: "topic" },
+      {
+        kind: "merge",
+        source: "recycled source",
+        target: "recycled target",
+        reason: "duplicate",
+      },
+    ],
+  };
+  const first = await service.completeRelationsTask(input1);
+  const firstTag = first.tagOperations[0].tag;
+  const firstMerge = first.tagOperations[1].merge;
+  if (!firstTag || !firstMerge) throw new Error("expected first tag and merge");
+
+  tick(nowRef);
+  await service.deleteTag({ tagId: firstTag.id, confirmed: true });
+  await service.undoTagMerge({ mergeId: firstMerge.id });
+
+  const task2 = await runningDiscoveryTask(service, "relations:recycle-2");
+  tick(nowRef);
+  const second = await service.completeRelationsTask({
+    taskId: task2,
+    proposals: [],
+    tagOperations: [
+      { kind: "create", name: "recycled fresh", reason: "topic again" },
+      {
+        kind: "merge",
+        source: "recycled source",
+        target: "recycled target",
+        reason: "duplicate again",
+      },
+    ],
+  });
+  expect(second.tagOperations[0].tag?.id).not.toBe(firstTag.id);
+  expect(second.tagOperations[1].merge?.id).not.toBe(firstMerge.id);
+
+  const replay1 = await service.completeRelationsTask(input1);
+  expect(replay1.tagOperations[0].tag).toBeUndefined();
+  expect(replay1.tagOperations[1].merge?.id).toBe(firstMerge.id);
+});
+
 test("submit reuses an equivalent active or succeeded task and conflicts on changed identity", async () => {
   const root = isolatedTestRoot("agent-submit");
   const nowRef = { now: 1_700_000_000_000 };

@@ -700,14 +700,23 @@ test(
     await waitForText(app, "Delete tag fresh proposal?");
     expect(hasText(app, "Delete tag stale proposal?")).toBe(false);
 
-    const stored = await freshService(seed);
-    const proposals = await stored.listTagDeleteProposals();
+    let stored = await freshService(seed);
+    let proposals = await stored.listTagDeleteProposals();
     expect(proposals).toHaveLength(1);
     expect(proposals[0]).toMatchObject({
       tagId: tag.id,
       tagName: "stale proposal",
       resolvedAtMs: null,
     });
+
+    await app.press("label:Confirm deleting tag: fresh proposal");
+    await waitForPrefix(app, "Tag deleted: fresh proposal");
+    expect(hasText(app, "Tag deleted: stale proposal")).toBe(false);
+    stored = await freshService(seed);
+    expect(await stored.listTags()).toEqual([]);
+    proposals = await stored.listTagDeleteProposals({ openOnly: false });
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0].resolvedAtMs).not.toBeNull();
   },
   60000,
 );

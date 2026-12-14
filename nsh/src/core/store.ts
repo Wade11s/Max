@@ -441,6 +441,9 @@ export function validateLibraryState(state: LibraryStateV1): void {
     tagsById.set(tag.id, tag);
     storedTagName(tag.name, `tag ${tag.id}`);
     tagOrigin(tag.origin, `tag ${tag.id}`);
+    if (tag.taskId !== undefined && typeof tag.taskId !== "string") {
+      fail(`tag ${tag.id} taskId is not a string`);
+    }
     if (!isInt(tag.createdAtMs)) fail(`tag ${tag.id} createdAtMs is not an integer`);
     if (typeof tag.mergedInto !== "string") {
       fail(`tag ${tag.id} mergedInto is not a string`);
@@ -495,6 +498,9 @@ export function validateLibraryState(state: LibraryStateV1): void {
     storedTagName(merge.sourceName, `tag merge ${merge.id} source`);
     storedTagName(merge.targetName, `tag merge ${merge.id} target`);
     tagOrigin(merge.origin, `tag merge ${merge.id}`);
+    if (merge.taskId !== undefined && typeof merge.taskId !== "string") {
+      fail(`tag merge ${merge.id} taskId is not a string`);
+    }
     if (!isInt(merge.moved) || merge.moved < 0 || !isInt(merge.duplicate) || merge.duplicate < 0) {
       fail(`tag merge ${merge.id} counts are invalid`);
     }
@@ -1418,6 +1424,17 @@ export function validateLibraryState(state: LibraryStateV1): void {
     if (!isInt(recommendation.createdAtMs)) fail(`reading recommendation ${recommendation.id} createdAtMs is invalid`);
     if (recommendation.dismissedAtMs !== null && !isInt(recommendation.dismissedAtMs)) {
       fail(`reading recommendation ${recommendation.id} dismissedAtMs is invalid`);
+    }
+  }
+
+  for (const tag of state.tags) {
+    if (tag.taskId !== undefined && tag.taskId !== "" && !knownTaskIds.has(tag.taskId)) {
+      fail(`tag ${tag.id} references a missing task`);
+    }
+  }
+  for (const merge of state.tagMerges) {
+    if (merge.taskId !== undefined && merge.taskId !== "" && !knownTaskIds.has(merge.taskId)) {
+      fail(`tag merge ${merge.id} references a missing task`);
     }
   }
 
