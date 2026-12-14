@@ -1152,7 +1152,12 @@ test(
   "Refresh appends a failed attempt while keeping the readable version",
   async () => {
     const { seed, main } = await seedMain("refresh");
-    const app = await openApp(seed.root);
+    const app = await open("./App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      network: { [MAIN_URL]: { status: 404 } },
+    });
     await waitForText(app, PARA0);
     await app.press("id:detail-refresh-button");
     await waitForPrefix(app, "Refresh failed:");
