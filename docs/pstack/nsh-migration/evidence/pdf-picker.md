@@ -10,8 +10,8 @@ The driver launches the packaged clone with an isolated HOME and data directory,
 
 Result at the recorded run:
 
-- Item `ci_15tgc4tg6kq3tcqb7wnmwpe59x`, title `max-pdf-fixture-7559.pdf`, content type `paper`.
-- Version `cv_frgzdeqwh2nk0mxa8jrsv8t0vq` succeeded with media type `application/pdf`, parser `pdfjs-dist/6.5.438-legacy+nsh-ts/v1`, and 7,359 normalized characters.
+- Item `ci_h02tf5jemhv94fppxx8sgr0jxt`, title `max-pdf-fixture-2528.pdf`, content type `paper`.
+- Version `cv_hmh76y7bcrsf2yq5wdnmsadga2` succeeded with media type `application/pdf`, parser `pdfjs-dist/6.5.438-legacy+nsh-ts/v1`, and 7,359 normalized characters.
 - The normalized text SHA-256 is `56c36e9311e13b9a05f8581920f8f7198a537d4968947eb4b61ba9ec1b735bab`. One block spans runes 0 through 7,359 on page 1, and the report records its extracted text prefix.
 - The packaged UI shows the imported PDF row and extracted Reader text.
 

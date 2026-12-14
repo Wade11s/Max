@@ -10,13 +10,13 @@
   ],
   "item": {
     "contentType": "paper",
-    "id": "ci_15tgc4tg6kq3tcqb7wnmwpe59x",
-    "title": "max-pdf-fixture-7559.pdf"
+    "id": "ci_h02tf5jemhv94fppxx8sgr0jxt",
+    "title": "max-pdf-fixture-2528.pdf"
   },
   "ok": true,
-  "runDir": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/pdf-picker-final/final",
+  "runDir": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/pdf-picker-retry2-2/final",
   "version": {
-    "id": "cv_frgzdeqwh2nk0mxa8jrsv8t0vq",
+    "id": "cv_hmh76y7bcrsf2yq5wdnmsadga2",
     "normalizedSize": 7359,
     "originalMediaType": "application/pdf",
     "parser": "pdfjs-dist/6.5.438-legacy+nsh-ts/v1",

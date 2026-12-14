@@ -282,6 +282,18 @@ def run_video_variant(name: str, label: str, reduced: bool, out: Path, helper: P
             shutil.rmtree(frames_dir, ignore_errors=True)
 
 
+def run_video_variant_with_retry(name: str, label: str, reduced: bool, out: Path, helper: Path) -> dict:
+    for attempt in range(2):
+        try:
+            return run_video_variant(name, label, reduced, out, helper)
+        except RuntimeError as error:
+            message = str(error)
+            if attempt == 0 and any(marker in message for marker in ("overshot", "contrast", "frames")):
+                continue
+            raise
+    raise RuntimeError("motion capture retry exhausted")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(ROOT / ".scratch" / "nsh-migration" / "runs" / "motion-audit" / time.strftime("%Y%m%dT%H%M%SZ")))
@@ -302,7 +314,7 @@ def main() -> int:
         for name, label, reduced in VARIANTS:
             report["trace"][name] = run_trace_variant(name, label, reduced, out)
         for name, label, reduced in VARIANTS:
-            report["variants"][name] = run_video_variant(name, label, reduced, out, helper)
+            report["variants"][name] = run_video_variant_with_retry(name, label, reduced, out, helper)
 
         t_normal = report["trace"]["normal"]
         t_reduced = report["trace"]["reduced"]

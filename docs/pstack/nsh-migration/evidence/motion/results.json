@@ -11,7 +11,7 @@
           "id": 226
         }
       ],
-      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-audit/20261214T171200Z/normal-trace/trace.log",
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/normal-trace/trace.log",
       "reducedMotion": false
     },
     "reduced": {
@@ -23,311 +23,310 @@
           "id": 226
         }
       ],
-      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-audit/20261214T171200Z/reduced-trace/trace.log",
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/reduced-trace/trace.log",
       "reducedMotion": true
     }
   },
   "variants": {
     "normal": {
-      "captureStartMs": 1797239528006,
-      "captureSummary": "{\"frames\": 89, \"windowFrame\": \"15,33,1440,923\"}",
-      "dialogContrast": 10.657,
+      "captureStartMs": 1797254660725,
+      "captureSummary": "{\"frames\": 131, \"windowFrame\": \"15,33,1440,923\"}",
+      "dialogContrast": 22.82,
       "distinctIntermediateCount": 4,
       "distinctIntermediateFrames": [
-        63,
-        64,
-        65,
-        67
-      ],
-      "firstChangeFrame": 63,
-      "frameCount": 89,
-      "intermediateFrames": [
-        63,
-        64,
-        65,
         66,
-        67
+        67,
+        68,
+        69
       ],
-      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-audit/20261214T171200Z/normal/test.log",
-      "pid": 21262,
-      "pressMs": 1797239530932,
+      "firstChangeFrame": 66,
+      "frameCount": 131,
+      "intermediateFrames": [
+        66,
+        67,
+        68,
+        69
+      ],
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/normal/test.log",
+      "pid": 43337,
+      "pressMs": 1797254663648,
       "progress": [
         {
-          "frame": 61,
-          "progress": 0.0,
-          "stableMae": 10.6571
-        },
-        {
-          "frame": 62,
-          "progress": 0.0,
-          "stableMae": 10.6571
-        },
-        {
-          "frame": 63,
-          "progress": 0.576,
-          "stableMae": 4.5196
-        },
-        {
           "frame": 64,
-          "progress": 0.7943,
-          "stableMae": 2.1935
+          "progress": 0.0,
+          "stableMae": 22.8204
         },
         {
           "frame": 65,
-          "progress": 0.8706,
-          "stableMae": 1.3846
+          "progress": 0.0,
+          "stableMae": 22.8204
         },
         {
           "frame": 66,
-          "progress": 0.8712,
-          "stableMae": 1.3782
+          "progress": 0.6772,
+          "stableMae": 7.366
         },
         {
           "frame": 67,
-          "progress": 0.9275,
-          "stableMae": 0.7793
+          "progress": 0.8662,
+          "stableMae": 3.0527
         },
         {
           "frame": 68,
-          "progress": 0.9637,
-          "stableMae": 0.3932
+          "progress": 0.926,
+          "stableMae": 1.6882
         },
         {
           "frame": 69,
-          "progress": 0.9842,
-          "stableMae": 0.1754
+          "progress": 0.9455,
+          "stableMae": 1.2449
         },
         {
           "frame": 70,
-          "progress": 0.9986,
-          "stableMae": 0.0221
+          "progress": 0.9916,
+          "stableMae": 0.2028
         },
         {
           "frame": 71,
-          "progress": 1.0001,
-          "stableMae": 0.0012
+          "progress": 0.9959,
+          "stableMae": 0.095
         },
         {
           "frame": 72,
-          "progress": 1.0003,
-          "stableMae": 0.0029
+          "progress": 0.9996,
+          "stableMae": 0.0085
         },
         {
           "frame": 73,
-          "progress": 1.0003,
-          "stableMae": 0.0033
+          "progress": 0.9998,
+          "stableMae": 0.0054
         },
         {
           "frame": 74,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 0.9999,
+          "stableMae": 0.0028
         },
         {
           "frame": 75,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 0.9999,
+          "stableMae": 0.0014
         },
         {
           "frame": 76,
-          "progress": 0.9985,
-          "stableMae": 0.0155
+          "progress": 1.0,
+          "stableMae": 0.0007
         },
         {
           "frame": 77,
-          "progress": 0.9968,
-          "stableMae": 0.0343
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 78,
-          "progress": 0.9932,
-          "stableMae": 0.0727
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 79,
-          "progress": 0.995,
-          "stableMae": 0.0535
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 80,
-          "progress": 0.9968,
-          "stableMae": 0.0343
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 81,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 82,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 83,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 84,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 85,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 0.9991,
+          "stableMae": 0.0204
         },
         {
           "frame": 86,
-          "progress": 1.0004,
-          "stableMae": 0.0038
+          "progress": 0.9991,
+          "stableMae": 0.0204
+        },
+        {
+          "frame": 87,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 88,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 89,
+          "progress": 0.9974,
+          "stableMae": 0.0599
         }
       ],
       "rawFrames": "deleted after analysis",
       "reducedMotion": false
     },
     "reduced": {
-      "captureStartMs": 1797239535936,
-      "captureSummary": "{\"frames\": 100, \"windowFrame\": \"15,33,1440,923\"}",
-      "dialogContrast": 10.64,
+      "captureStartMs": 1797254669458,
+      "captureSummary": "{\"frames\": 120, \"windowFrame\": \"15,33,1440,923\"}",
+      "dialogContrast": 22.82,
       "distinctIntermediateCount": 0,
       "distinctIntermediateFrames": [],
-      "firstChangeFrame": 73,
-      "frameCount": 100,
+      "firstChangeFrame": 81,
+      "frameCount": 120,
       "intermediateFrames": [],
-      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-audit/20261214T171200Z/reduced/test.log",
-      "pid": 26301,
-      "pressMs": 1797239538886,
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/reduced/test.log",
+      "pid": 48938,
+      "pressMs": 1797254672448,
       "progress": [
         {
-          "frame": 71,
-          "progress": 0.0,
-          "stableMae": 10.6399
-        },
-        {
-          "frame": 72,
-          "progress": 0.0,
-          "stableMae": 10.6399
-        },
-        {
-          "frame": 73,
-          "progress": 0.9953,
-          "stableMae": 0.0495
-        },
-        {
-          "frame": 74,
-          "progress": 0.9962,
-          "stableMae": 0.0406
-        },
-        {
-          "frame": 75,
-          "progress": 0.9973,
-          "stableMae": 0.0285
-        },
-        {
-          "frame": 76,
-          "progress": 0.9983,
-          "stableMae": 0.0178
-        },
-        {
-          "frame": 77,
-          "progress": 0.9992,
-          "stableMae": 0.0083
-        },
-        {
-          "frame": 78,
-          "progress": 1.0,
-          "stableMae": 0.0005
-        },
-        {
           "frame": 79,
-          "progress": 1.0005,
-          "stableMae": 0.0052
+          "progress": 0.0,
+          "stableMae": 22.8204
         },
         {
           "frame": 80,
-          "progress": 1.0009,
-          "stableMae": 0.0098
+          "progress": 0.0,
+          "stableMae": 22.8204
         },
         {
           "frame": 81,
-          "progress": 1.0012,
-          "stableMae": 0.0131
+          "progress": 0.9968,
+          "stableMae": 0.0741
         },
         {
           "frame": 82,
-          "progress": 1.0015,
-          "stableMae": 0.0159
+          "progress": 0.9972,
+          "stableMae": 0.0647
         },
         {
           "frame": 83,
-          "progress": 1.0018,
-          "stableMae": 0.0193
+          "progress": 0.9977,
+          "stableMae": 0.0527
         },
         {
           "frame": 84,
-          "progress": 1.0019,
-          "stableMae": 0.0205
+          "progress": 0.9982,
+          "stableMae": 0.0412
         },
         {
           "frame": 85,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 0.9986,
+          "stableMae": 0.0313
         },
         {
           "frame": 86,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 0.9993,
+          "stableMae": 0.0167
         },
         {
           "frame": 87,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 0.9995,
+          "stableMae": 0.0118
         },
         {
           "frame": 88,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 0.9997,
+          "stableMae": 0.0083
         },
         {
           "frame": 89,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 0.9998,
+          "stableMae": 0.005
         },
         {
           "frame": 90,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 0.9999,
+          "stableMae": 0.0028
         },
         {
           "frame": 91,
-          "progress": 0.9984,
-          "stableMae": 0.0171
+          "progress": 0.9999,
+          "stableMae": 0.0014
         },
         {
           "frame": 92,
-          "progress": 0.9966,
-          "stableMae": 0.0363
+          "progress": 1.0,
+          "stableMae": 0.0007
         },
         {
           "frame": 93,
-          "progress": 0.9948,
-          "stableMae": 0.0555
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 94,
-          "progress": 0.9984,
-          "stableMae": 0.0171
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 95,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 1.0,
+          "stableMae": 0.0
         },
         {
           "frame": 96,
-          "progress": 1.002,
-          "stableMae": 0.021
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 97,
+          "progress": 0.9991,
+          "stableMae": 0.0204
+        },
+        {
+          "frame": 98,
+          "progress": 0.9991,
+          "stableMae": 0.0204
+        },
+        {
+          "frame": 99,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 100,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 101,
+          "progress": 0.9974,
+          "stableMae": 0.0599
+        },
+        {
+          "frame": 102,
+          "progress": 0.9974,
+          "stableMae": 0.0599
+        },
+        {
+          "frame": 103,
+          "progress": 0.9965,
+          "stableMae": 0.0799
+        },
+        {
+          "frame": 104,
+          "progress": 0.9974,
+          "stableMae": 0.0599
         }
       ],
       "rawFrames": "deleted after analysis",

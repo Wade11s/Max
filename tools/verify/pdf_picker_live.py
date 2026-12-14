@@ -35,10 +35,12 @@ on run argv
       keystroke "g" using {command down, shift down}
       delay 1.5
       keystroke fixturePath
-      delay 0.5
-      keystroke return
+      delay 1.5
+      key code 36
       delay 2.0
-      keystroke return
+      key code 36
+      delay 2.0
+      key code 36
     end tell
   end tell
 end run
@@ -51,6 +53,26 @@ end run
         check=True,
         timeout=20,
     )
+
+
+def confirm_open_panel(app_name: str, data_dir: Path) -> None:
+    for _ in range(2):
+        deadline = time.time() + 4
+        while time.time() < deadline:
+            try:
+                if read_store(data_dir).get("items"):
+                    return
+            except (FileNotFoundError, json.JSONDecodeError):
+                pass
+            time.sleep(0.25)
+        windows = driver._agent_desktop(
+            ["list-windows", "--app", app_name], timeout_s=15
+        ).get("data", [])
+        if not any(window.get("title") == "Open" for window in windows):
+            return
+        driver._agent_desktop(
+            ["press", "return", "--app", app_name], timeout_s=20, headed=True
+        )
 
 
 def main() -> int:
@@ -105,6 +127,7 @@ def main() -> int:
             time.sleep(0.2)
         time.sleep(1.0)
         choose_in_open_panel(bundle["appName"], fixture)
+        confirm_open_panel(bundle["appName"], paths["dataDir"])
         deadline = time.time() + 30
         state = None
         while time.time() < deadline:
