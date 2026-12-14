@@ -1176,6 +1176,65 @@ test("merge replay accepts one unambiguous pre-upgrade row without taskId", asyn
   expect(replay.tagOperations[0].changed).toBe(false);
 });
 
+test("create replay returns a pre-existing tag owned by another task", async () => {
+  const root = isolatedTestRoot("agent-replay-create-existing");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const task1 = await runningDiscoveryTask(service, "relations:create-existing-1");
+  tick(nowRef);
+  const first = await service.completeRelationsTask({
+    taskId: task1,
+    proposals: [],
+    tagOperations: [{ kind: "create", name: "shared topic", reason: "topic" }],
+  });
+  const tag = first.tagOperations[0].tag;
+  if (!tag) throw new Error("created tag is missing");
+
+  const task2 = await runningDiscoveryTask(service, "relations:create-existing-2");
+  tick(nowRef);
+  const input: CompleteRelationsTaskInput = {
+    taskId: task2,
+    proposals: [],
+    tagOperations: [{ kind: "create", name: "shared topic", reason: "topic" }],
+  };
+  const completed = await service.completeRelationsTask(input);
+  expect(completed.tagOperations[0].tag?.id).toBe(tag.id);
+  const replay = await service.completeRelationsTask(input);
+  expect(replay.tagOperations[0].tag?.id).toBe(tag.id);
+  expect(replay.tagOperations[0].changed).toBe(false);
+});
+
+test("assign replay omits a removed assignment and its recycled tag", async () => {
+  const root = isolatedTestRoot("agent-replay-assign-removed");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const tag = (await service.createTag({ name: "Removed Topic" })).tag;
+  const taskId = await runningDiscoveryTask(service, "relations:assign-removed");
+  tick(nowRef);
+  const input: CompleteRelationsTaskInput = {
+    taskId,
+    proposals: [],
+    tagOperations: [
+      {
+        kind: "assign",
+        name: "removed topic",
+        resourceId: ITEM_A,
+        reason: "topic",
+      },
+    ],
+  };
+  const first = await service.completeRelationsTask(input);
+  const assignment = first.tagOperations[0].assignment;
+  if (!assignment) throw new Error("assignment is missing");
+  await service.unassignTag({ assignmentId: assignment.id });
+  await service.deleteTag({ tagId: tag.id, confirmed: true });
+  await service.createTag({ name: "Removed Topic" });
+
+  const replay = await service.completeRelationsTask(input);
+  expect(replay.tagOperations[0].assignment).toBeUndefined();
+  expect(replay.tagOperations[0].tag).toBeUndefined();
+});
+
 test("submit reuses an equivalent active or succeeded task and conflicts on changed identity", async () => {
   const root = isolatedTestRoot("agent-submit");
   const nowRef = { now: 1_700_000_000_000 };

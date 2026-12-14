@@ -72,11 +72,11 @@ run_step "headless suite" "headless.log" tools/verify/run_nsh_tests.sh || true
 run_step "macOS suite" "macos.log" tools/verify/run_nsh_tests.sh --target macos || true
 
 python_tests() {
-  ( cd tools/corpus && python3 -m unittest test_collect )
+  ( cd tools/corpus && python3 -m unittest test_collect ) || return
   python3 -m unittest tools/migration/test_compare_sqlite.py \
     tools/migration/test_legacy_sqlite_to_json.py \
     tools/migration/test_prepare_ts_vendors.py \
-    tools/verify/test_nsh_slice1.py
+    tools/verify/test_nsh_slice1.py || return
   python3 -m py_compile tools/verify/motion_audit.py tools/verify/pdf_picker_live.py
 }
 run_step "python suites" "python.log" python_tests || true

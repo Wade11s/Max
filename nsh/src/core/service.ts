@@ -4185,15 +4185,8 @@ export class ReaderService {
           candidate !== undefined &&
           task.completedAtMs !== null &&
           candidate.createdAtMs > task.completedAtMs;
-        const ownedByOtherTask =
-          candidate !== undefined &&
-          candidate.taskId !== undefined &&
-          candidate.taskId !== "" &&
-          candidate.taskId !== taskId;
         const tag =
-          candidate !== undefined && !createdAfterTask && !ownedByOtherTask
-            ? candidate
-            : undefined;
+          candidate !== undefined && !createdAfterTask ? candidate : undefined;
         return {
           kind: "create",
           changed: false,
@@ -4214,7 +4207,7 @@ export class ReaderService {
         );
         const tag = assignment
           ? state.tags.find((candidate) => candidate.id === assignment.tagId)
-          : activeTag;
+          : undefined;
         return {
           kind: "assign",
           changed: false,
