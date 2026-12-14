@@ -8,19 +8,26 @@ function itemDate(item: ItemSummary): string {
 
 function itemState(item: ItemSummary): string {
   if (item.latestVersionState === "failed" && item.currentVersionId === "") {
-    return " · Failed to capture";
+    return "Failed to capture";
   }
-  if (item.latestVersionState === "failed") {
-    return " · refresh failed";
-  }
+  if (item.latestVersionState === "failed") return "Refresh failed";
   const progress = item.progressBps ?? 0;
   if (item.readingState === "finished") {
-    return item.completionKind ? ` · finished ${item.completionKind}` : " · finished";
+    return item.completionKind ? `Finished · ${item.completionKind}` : "Finished";
   }
   if (progress > 0 && progress < 10000) {
-    return ` · ${Math.round(progress / 100)}% read`;
+    return `Reading · ${Math.round(progress / 100)}%`;
   }
-  return "";
+  return item.readingState === "reading" ? "Reading" : "Unread";
+}
+
+function sourceLabel(item: ItemSummary): string {
+  if (item.canonicalUrl === "") return "Local PDF";
+  try {
+    return new URL(item.canonicalUrl).hostname.replace(/^www\./u, "");
+  } catch {
+    return item.canonicalUrl;
+  }
 }
 
 function ItemRow(props: {
@@ -36,17 +43,81 @@ function ItemRow(props: {
       testID={`item-${props.item().id}`}
       accessibilityLabel={props.item().title}
       onPress={() => props.onSelect(props.item().id)}
-      class="w-full flex-col items-start justify-center gap-0.5 px-3 py-2"
+      class="w-full flex-row items-start justify-start gap-2 border-b border-border px-4 py-3"
     >
-      <Text
-        class={`text-left text-sm leading-snug ${selected() ? "font-medium text-secondary-foreground" : "text-foreground"}`}
-      >
-        {props.item().title}
-      </Text>
-      <Text class="text-xs text-muted-foreground">
-        {`${props.item().contentType} · ${itemDate(props.item())}${itemState(props.item())}`}
-      </Text>
+      <View class={`mt-1 size-2 rounded-full ${selected() ? "bg-primary-ink" : "bg-primary"}`} />
+      <View class="min-w-0 flex-1 gap-1">
+        <Text class="text-left text-sm font-medium leading-snug text-foreground">
+          {props.item().title}
+        </Text>
+        <Text class="text-left text-xs text-muted-foreground">
+          {`${sourceLabel(props.item())} · ${props.item().contentType.replaceAll("_", " ")} · ${itemState(props.item())}`}
+        </Text>
+        <If when={props.item().latestVersionState === "failed"}>
+          <Text class="text-left text-xs text-destructive">
+            {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
+          </Text>
+        </If>
+      </View>
+      <If when={selected()}>
+        <View class="self-stretch w-0.5 bg-primary-ink" />
+      </If>
     </Button>
+  );
+}
+
+function ItemCard(props: {
+  item: () => ItemSummary;
+  selectedId: () => string | null;
+  onSelect: (id: string) => void;
+  onOpen: (id: string) => void;
+}) {
+  const selected = computed(() => props.selectedId() === props.item().id);
+  return (
+    <View
+      class={`min-w-0 flex-1 gap-3 rounded-lg border p-4 ${selected() ? "border-primary-ink bg-selected" : "border-border bg-raised"}`}
+    >
+      <View class="flex-row items-start justify-between gap-3 border-b border-border pb-2">
+        <Text class="text-xs text-muted-foreground">
+          {props.item().contentType.replaceAll("_", " ").toUpperCase()}
+        </Text>
+        <Text class="text-xs text-muted-foreground">{itemState(props.item())}</Text>
+      </View>
+      <Button
+        variant="ghost"
+        selected={selected()}
+        testID={`item-${props.item().id}`}
+        accessibilityLabel={props.item().title}
+        onPress={() => props.onSelect(props.item().id)}
+        class="w-full items-start justify-start px-0 py-0"
+      >
+        <Text class="text-left text-sm font-semibold leading-snug text-foreground">
+          {props.item().title}
+        </Text>
+      </Button>
+      <Text class="text-sm leading-relaxed text-ink-secondary">
+        {props.item().canonicalUrl || "Stored locally. Open the item to read its extracted text."}
+      </Text>
+      <If when={props.item().latestVersionState === "failed"}>
+        <Text class="text-xs text-destructive">
+          {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
+        </Text>
+      </If>
+      <View class="flex-row items-end justify-between gap-2 border-t border-border pt-2">
+        <Text class="min-w-0 flex-1 text-xs text-muted-foreground">
+          {`${sourceLabel(props.item())} · saved ${itemDate(props.item())}`}
+        </Text>
+        <Button
+          variant="secondary"
+          size="sm"
+          testID={`open-item-${props.item().id}`}
+          accessibilityLabel={`Read ${props.item().title}`}
+          onPress={() => props.onOpen(props.item().id)}
+        >
+          <Text class="text-secondary-foreground">Read</Text>
+        </Button>
+      </View>
+    </View>
   );
 }
 
@@ -54,29 +125,64 @@ export function ItemList(props: {
   items: () => ItemSummary[];
   selectedId: () => string | null;
   onSelect: (id: string) => void;
+  onOpen?: (id: string) => void;
+  mode?: () => "rows" | "cards";
+  emptyText?: string;
 }) {
+  const cardRows = computed(() => {
+    const rows: ItemSummary[][] = [];
+    for (let index = 0; index < props.items().length; index += 2) {
+      rows.push(props.items().slice(index, index + 2));
+    }
+    return rows;
+  });
   return (
     <Scroll testID="items-scroll" class="flex-1">
-      <View class="gap-1 px-2 py-2">
-        <If
-          when={props.items().length > 0}
-          else={
-            <Text class="px-2 text-sm text-muted-foreground">
-              No items yet. Capture a URL to begin.
-            </Text>
-          }
-        >
-          <Each of={props.items()} key={(item) => item.id}>
-            {(item) => (
-              <ItemRow
-                item={item}
-                selectedId={props.selectedId}
-                onSelect={props.onSelect}
-              />
-            )}
-          </Each>
+      <If
+        when={props.items().length > 0}
+        else={
+          <Text class="p-5 text-sm text-muted-foreground">
+            {props.emptyText ?? "No items yet. Capture a URL to begin."}
+          </Text>
+        }
+      >
+        <If when={props.mode?.() === "cards"}>
+          <View class="gap-3 p-4">
+            <Each of={cardRows()} key={(row) => row.map((item) => item.id).join(":")}>
+              {(row) => (
+                <View class="flex-row items-stretch gap-3">
+                  <Each of={row()} key={(item) => item.id}>
+                    {(item) => (
+                      <ItemCard
+                        item={item}
+                        selectedId={props.selectedId}
+                        onSelect={props.onSelect}
+                        onOpen={props.onOpen ?? props.onSelect}
+                      />
+                    )}
+                  </Each>
+                  <If when={row().length === 1}>
+                    <View class="min-w-0 flex-1" />
+                  </If>
+                </View>
+              )}
+            </Each>
+          </View>
         </If>
-      </View>
+        <If when={props.mode?.() !== "cards"}>
+          <View class="w-full">
+            <Each of={props.items()} key={(item) => item.id}>
+              {(item) => (
+                <ItemRow
+                  item={item}
+                  selectedId={props.selectedId}
+                  onSelect={props.onSelect}
+                />
+              )}
+            </Each>
+          </View>
+        </If>
+      </If>
     </Scroll>
   );
 }

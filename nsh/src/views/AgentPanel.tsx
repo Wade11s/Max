@@ -8,8 +8,10 @@ import type {
   Summary,
   TaskKind,
 } from "../core/types";
+import type { ItemSummary } from "../api/types";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
+import { ItemList } from "./ItemList";
 
 const LANGUAGES = [
   { value: "zh-Hans", title: "Simplified Chinese" },
@@ -239,10 +241,28 @@ export function AgentPanel(props: AgentPanelProps) {
   );
 }
 
-export function AgentView(props: AgentPanelProps & { title?: () => string; onOpen?: () => void }) {
-  const { title, onOpen, ...panel } = props;
+export function AgentView(props: AgentPanelProps & {
+  title?: () => string;
+  onOpen?: () => void;
+  items?: () => ItemSummary[];
+  selectedItemId?: () => string | null;
+  onSelectItem?: (itemId: string) => void;
+}) {
+  const { title, onOpen, items, selectedItemId, onSelectItem, ...panel } = props;
   return (
-    <Scroll testID="agent-view" class="flex-1 bg-background">
+    <View class="min-w-0 flex-1 flex-row">
+      <If when={items && selectedItemId && onSelectItem}>
+        <View style={{ width: 280 }} class="flex-col border-r border-border bg-panel">
+          <Text class="border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground">LIBRARY ITEMS</Text>
+          <ItemList
+            items={items ?? (() => [])}
+            selectedId={selectedItemId ?? (() => null)}
+            onSelect={onSelectItem ?? (() => undefined)}
+            mode={() => "rows"}
+          />
+        </View>
+      </If>
+      <Scroll testID="agent-view" class="min-w-0 flex-1 bg-background">
       <View class="mx-auto w-full max-w-3xl gap-4 p-6">
         <If when={title}>
           <View class="flex-row items-center justify-between gap-3">
@@ -259,6 +279,7 @@ export function AgentView(props: AgentPanelProps & { title?: () => string; onOpe
         </If>
         <AgentPanel {...panel} />
       </View>
-    </Scroll>
+      </Scroll>
+    </View>
   );
 }

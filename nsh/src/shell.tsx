@@ -39,6 +39,7 @@ import {
   mergeTags,
   moveTodayItem,
   notesSnapshot as fetchNotes,
+  notesOverview as fetchNotesOverview,
   open as openReaderCore,
   pinRelation,
   readingCommand,
@@ -65,6 +66,7 @@ import type {
   ListItemsInput,
   SavedView,
   Note,
+  NotesOverview,
   NotesSnapshot,
   ReaderSnapshot,
   ReadingCommandInput,
@@ -84,14 +86,17 @@ import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
 import { DetailPane } from "./views/DetailPane";
 import { InsightsView } from "./views/InsightsView";
-import { ItemList } from "./views/ItemList";
+import { InboxView } from "./views/InboxView";
 import { LibraryControls } from "./views/LibraryControls";
+import { LibraryView } from "./views/LibraryView";
+import { NotesOverviewView } from "./views/NotesOverviewView";
 import { ReaderPane } from "./views/ReaderPane";
 import { ReadingControls } from "./views/ReadingControls";
 import type { RelationsPanelProps } from "./views/RelationsPanel";
 import type { TagsPanelProps } from "./views/TagsPanel";
 import { TimelineView, type TimelineMode } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
+import { SearchField } from "./ui/SearchField";
 import {
   segmentsForSelection,
   type PendingSegment,
@@ -118,7 +123,8 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-type ShellView = "library" | "today" | "timeline" | "insights" | "agent";
+type ShellView = "library" | "today" | "inbox" | "timeline" | "notes" | "insights" | "agent";
+type LibraryDisplay = "reader" | "cards";
 
 function normalizeSnapshot(snapshot: ReaderSnapshot): ReaderSnapshot {
   const anchor = (value: CitationAnchor): CitationAnchor => ({
@@ -229,6 +235,36 @@ function BootError(props: { message: string; onRetry: () => void }) {
   );
 }
 
+function NavigationButton(props: {
+  label: string;
+  testID: string;
+  selected: boolean;
+  count?: number;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      selected={props.selected}
+      testID={props.testID}
+      accessibilityLabel={props.accessibilityLabel ?? props.label}
+      onPress={props.onPress}
+      class="w-full justify-start px-3 selected:bg-selected"
+    >
+      <View class="min-w-0 flex-1 flex-row items-center justify-between gap-2">
+        <Text class={props.selected ? "text-sm font-medium text-foreground" : "text-sm text-muted-foreground"}>
+          {props.label}
+        </Text>
+        <If when={props.count !== undefined}>
+          <Text class="text-xs text-muted-foreground">{props.count}</Text>
+        </If>
+      </View>
+    </Button>
+  );
+}
+
 export type ShellProps = {
   runAgentTask?: typeof runAgentTask;
 };
@@ -301,6 +337,13 @@ export function Shell(props: ShellProps = {}) {
   const relationRationale = signal("");
   const relationEvidence = signal("");
   const view = signal<ShellView>("library");
+  const libraryDisplay = signal<LibraryDisplay>("reader");
+  const inboxItems = signal<ItemSummary[]>([]);
+  const inboxLoading = signal(false);
+  const inboxError = signal<string | null>(null);
+  const notesPage = signal<NotesOverview | null>(null);
+  const notesPageLoading = signal(false);
+  const notesPageError = signal<string | null>(null);
   const readingBusy = signal(false);
   const today = signal<TodaySnapshot | null>(null);
   const todayLoading = signal(false);
@@ -314,6 +357,8 @@ export function Shell(props: ShellProps = {}) {
   const insightsLoading = signal(false);
   const insightsError = signal<string | null>(null);
   let todayVisited = false;
+  let inboxVisited = false;
+  let notesPageVisited = false;
   let timelineVisited = false;
   let insightsVisited = false;
 
@@ -529,8 +574,36 @@ export function Shell(props: ShellProps = {}) {
     }
   };
 
+  const loadInbox = async (): Promise<void> => {
+    inboxVisited = true;
+    inboxLoading.set(true);
+    inboxError.set(null);
+    try {
+      inboxItems.set(await listItems({ triaged: false, sort: "newest" }));
+    } catch (error) {
+      inboxError.set(`Could not load Inbox: ${errorMessage(error)}`);
+    } finally {
+      inboxLoading.set(false);
+    }
+  };
+
+  const loadNotesOverview = async (): Promise<void> => {
+    notesPageVisited = true;
+    notesPageLoading.set(true);
+    notesPageError.set(null);
+    try {
+      notesPage.set(await fetchNotesOverview());
+    } catch (error) {
+      notesPageError.set(`Could not load Notes: ${errorMessage(error)}`);
+    } finally {
+      notesPageLoading.set(false);
+    }
+  };
+
   const refreshProjections = (): void => {
     if (todayVisited) void loadToday();
+    if (inboxVisited) void loadInbox();
+    if (notesPageVisited) void loadNotesOverview();
     if (timelineVisited) void loadTimeline();
     if (insightsVisited) void loadInsights();
   };
@@ -617,12 +690,19 @@ export function Shell(props: ShellProps = {}) {
 
   const openItem = (itemId: string): void => {
     view.set("library");
+    libraryDisplay.set("reader");
     selectItem(itemId, true);
   };
 
   const showView = (next: ShellView): void => {
     view.set(next);
-    if (next === "today") void loadToday();
+    if (next === "library") libraryDisplay.set("cards");
+    if (next === "today") {
+      void loadToday();
+      if (!insightsVisited) void loadInsights();
+    }
+    if (next === "inbox") void loadInbox();
+    if (next === "notes") void loadNotesOverview();
     if (next === "timeline") void loadTimeline();
     if (next === "insights") void loadInsights();
     if (next === "agent") void loadAgent();
@@ -801,6 +881,7 @@ export function Shell(props: ShellProps = {}) {
     }
     if (request !== libraryRequest) return;
     items.set(list);
+    if (list.length === 0) libraryDisplay.set("cards");
     libraryOffset.set(list.length);
     libraryHasMore.set(list.length === LIBRARY_PAGE_SIZE);
     const target = preferItemId ?? selectedItemId() ?? list[0]?.id;
@@ -1148,6 +1229,7 @@ export function Shell(props: ShellProps = {}) {
   const activateCitation = (anchor: CitationAnchor): void => {
     activeCitation.set(anchor);
     view.set("library");
+    libraryDisplay.set("reader");
     status.set(`Showing citation: ${anchor.quote}`);
     const blockView = blockViews.get(anchor.blockId);
     if (blockView) {
@@ -1893,169 +1975,121 @@ export function Shell(props: ShellProps = {}) {
     />
   );
 
+  const renderDetailsButton = () => (
+    <Button
+      variant="secondary"
+      size="sm"
+      testID="details-button"
+      expanded={detailOpen()}
+      accessibilityLabel={detailOpen() ? "Hide details" : "Show details"}
+      onPress={() => detailOpen.update((open) => !open)}
+    >
+      <Text class="text-secondary-foreground">
+        {detailOpen() ? "Hide details" : "Details"}
+      </Text>
+    </Button>
+  );
+
+  const renderLibraryControls = () => (
+    <LibraryControls
+      filters={libraryFilters}
+      savedViews={savedViews}
+      tags={allTags}
+      viewName={savedViewName}
+      busy={savedViewsBusy}
+      error={savedViewsError}
+      onFilters={updateLibraryFilters}
+      onViewName={(value) => savedViewName.set(value)}
+      onSave={saveCurrentView}
+      onApply={applySavedView}
+      onPin={pinSavedView}
+      onDelete={deleteSavedViewById}
+      searchInputRef={(node) => {
+        searchInput = node;
+      }}
+    />
+  );
+
   return (
     <View testID="shell" class="flex-1 flex-row bg-background">
       <View
         testID="left-pane"
         style={{ width: LEFT_PANE_WIDTH }}
-        class="flex-col border-r border-border bg-sidebar"
+        class="flex-col border-r border-sidebar-border bg-sidebar"
       >
-        <View class="flex-row items-center gap-3 px-4 pt-4">
-          <View class="size-6 items-center justify-center rounded-sm border border-input bg-secondary">
-            <Text class="text-xs font-semibold text-foreground">M</Text>
-          </View>
-          <View>
-            <Text class="text-sm font-semibold leading-tight text-sidebar-foreground">
-              Max
-            </Text>
-            <Text class="text-xs leading-tight text-muted-foreground">
-              Reader
-            </Text>
-          </View>
+        <View class="flex-row items-baseline gap-2 px-3 pb-3 pt-4">
+          <Text class="text-sm font-semibold text-sidebar-foreground">Max</Text>
+          <Text class="text-xs text-muted-foreground">Reader</Text>
         </View>
-        <View class="px-3 py-3">
+        <View class="gap-2 px-2 pb-3">
           <Button
             ref={(node) => {
               captureTrigger = node;
             }}
-            variant="primary"
+            variant="outline"
             testID="capture-button"
             onPress={openCapture}
-            class="w-full"
+            class="w-full bg-raised"
           >
-            <Text class="text-primary-foreground">Capture</Text>
+            <Text class="text-foreground">Capture</Text>
           </Button>
           <Button
-            variant="secondary"
+            variant="ghost"
+            size="sm"
             testID="capture-pdf-button"
             accessibilityLabel="Add PDF"
             busy={captureBusy()}
             disabled={captureBusy()}
             onPress={() => void pickPdf()}
-            class="mt-2 w-full"
+            class="w-full"
           >
-            <Text class="text-secondary-foreground">Add PDF</Text>
+            <Text class="text-muted-foreground">Add PDF</Text>
           </Button>
+          <SearchField
+            value={() => libraryFilters().query ?? ""}
+            onChange={(query) => updateLibraryFilters({ ...libraryFilters(), query })}
+            onSubmit={() => showView("library")}
+          />
         </View>
-        <View class="gap-1 px-3 pb-3">
-          <Button
-            variant="ghost"
-            selected={view() === "today"}
-            testID="nav-today-button"
-            accessibilityLabel="Today"
-            onPress={() => showView("today")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "today"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Today
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "library"}
-            testID="nav-library-button"
-            accessibilityLabel="Library"
-            onPress={() => showView("library")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "library"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Library
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "timeline"}
-            testID="nav-timeline-button"
-            accessibilityLabel="Timeline"
-            onPress={() => showView("timeline")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "timeline"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Timeline
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "insights"}
-            testID="nav-insights-button"
-            accessibilityLabel="Insights"
-            onPress={() => showView("insights")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "insights"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Insights
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "agent"}
-            testID="nav-agent-button"
-            accessibilityLabel="Agent"
-            onPress={() => showView("agent")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "agent"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Agent
-            </Text>
-          </Button>
+        <View class="gap-0.5 px-2 pb-3">
+          <NavigationButton label="Today" testID="nav-today-button" selected={view() === "today"} count={today()?.entries.length} onPress={() => showView("today")} />
+          <NavigationButton label="Inbox" testID="nav-inbox-button" selected={view() === "inbox"} count={inboxItems().length} onPress={() => showView("inbox")} />
+          <NavigationButton label="Timeline" testID="nav-timeline-button" selected={view() === "timeline"} onPress={() => showView("timeline")} />
+          <NavigationButton label="Library" testID="nav-library-button" selected={view() === "library"} count={items().length} onPress={() => showView("library")} />
+          <NavigationButton label="Notes" testID="nav-notes-button" selected={view() === "notes"} count={notesPage()?.notes.length} onPress={() => showView("notes")} />
         </View>
-        <Text
-          role="header"
-          class="px-4 pb-1 text-sm font-semibold text-sidebar-foreground"
-        >
-          Library
-        </Text>
-        <ItemList
-          items={items}
-          selectedId={selectedItemId}
-          onSelect={(itemId) => selectItem(itemId, true)}
-        />
-        <If when={libraryHasMore()}>
-          <View class="border-t border-border px-3 py-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              testID="library-load-more"
-              accessibilityLabel="Load more items"
-              disabled={libraryBusy()}
-              onPress={() => void loadMoreItems()}
-              class="w-full"
-            >
-              <Text class="text-secondary-foreground">Load more</Text>
-            </Button>
-          </View>
-        </If>
-        <View class="border-t border-border px-4 py-3">
+        <View class="gap-1 px-2 pb-3">
+          <Text class="px-2 pb-1 text-xs text-muted-foreground">PINNED</Text>
+          <If when={savedViews().filter((saved) => saved.pinnedAtMs !== null).length === 0}>
+            <Text class="px-2 text-xs text-muted-foreground">No pinned views</Text>
+          </If>
+          <Each of={savedViews().filter((saved) => saved.pinnedAtMs !== null)} key={(saved) => saved.id}>
+            {(saved) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                testID={`pinned-view-${saved().id}`}
+                accessibilityLabel={`Pinned view: ${saved().name}`}
+                selected={libraryFilters().savedViewId === saved().id}
+                onPress={() => {
+                  applySavedView(saved());
+                  showView("library");
+                }}
+                class="w-full justify-start"
+              >
+                <Text class="text-sm text-muted-foreground">{saved().name}</Text>
+              </Button>
+            )}
+          </Each>
+        </View>
+        <View class="gap-0.5 px-2">
+          <Text class="px-2 pb-1 pt-2 text-xs text-muted-foreground">MORE</Text>
+          <NavigationButton label="Tags" testID="nav-tags-button" selected={false} onPress={() => showView("library")} />
+          <NavigationButton label="Review" accessibilityLabel="Insights" testID="nav-insights-button" selected={view() === "insights"} onPress={() => showView("insights")} />
+          <NavigationButton label="Agent" testID="nav-agent-button" selected={view() === "agent"} onPress={() => showView("agent")} />
+        </View>
+        <View class="flex-1" />
+        <View class="border-t border-sidebar-border px-3 py-3">
           <Text class="text-xs leading-relaxed text-muted-foreground">
             Stored on this Mac. No account, no sync. Today works without an Agent.
           </Text>
@@ -2071,9 +2105,11 @@ export function Shell(props: ShellProps = {}) {
         ) : view() === "today" ? (
           <TodayView
             snapshot={today}
+            insights={insights}
             loading={todayLoading}
             error={todayError}
             busy={todayBusy}
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
             onOpen={openItem}
             onMove={(itemId, delta) =>
               void runTodayMutation(() => moveTodayItem(itemId, delta), "Could not move item")
@@ -2091,6 +2127,15 @@ export function Shell(props: ShellProps = {}) {
               )
             }
           />
+        ) : view() === "inbox" ? (
+          <InboxView
+            items={inboxItems}
+            selectedId={selectedItemId}
+            loading={inboxLoading}
+            error={inboxError}
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
+            onSelect={(itemId) => selectItem(itemId)}
+          />
         ) : view() === "timeline" ? (
           <TimelineView
             snapshot={timeline}
@@ -2104,6 +2149,13 @@ export function Shell(props: ShellProps = {}) {
             onLoadMore={() => void loadTimeline(timeline()?.nextCursor ?? undefined)}
             onOpen={openItem}
           />
+        ) : view() === "notes" ? (
+          <NotesOverviewView
+            overview={notesPage}
+            loading={notesPageLoading}
+            error={notesPageError}
+            onOpenItem={openItem}
+          />
         ) : view() === "insights" ? (
           <InsightsView
             snapshot={insights}
@@ -2113,32 +2165,29 @@ export function Shell(props: ShellProps = {}) {
         ) : view() === "agent" ? (
           <AgentView
             {...agentPanelProps}
+            items={items}
+            selectedItemId={selectedItemId}
+            onSelectItem={(itemId) => selectItem(itemId, true)}
             title={() => snapshot()?.item.title ?? "Select an item"}
             onOpen={() => {
               const itemId = selectedItemId();
               if (itemId) openItem(itemId);
             }}
           />
+        ) : libraryDisplay() === "cards" ? (
+          <LibraryView
+            items={items}
+            selectedId={selectedItemId}
+            hasMore={libraryHasMore}
+            busy={libraryBusy}
+            controls={renderLibraryControls()}
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
+            onSelect={(itemId) => selectItem(itemId)}
+            onOpen={openItem}
+            onLoadMore={() => void loadMoreItems()}
+          />
         ) : (
-          <>
-            <LibraryControls
-              filters={libraryFilters}
-              savedViews={savedViews}
-              tags={allTags}
-              viewName={savedViewName}
-              busy={savedViewsBusy}
-              error={savedViewsError}
-              onFilters={updateLibraryFilters}
-              onViewName={(value) => savedViewName.set(value)}
-              onSave={saveCurrentView}
-              onApply={applySavedView}
-              onPin={pinSavedView}
-              onDelete={deleteSavedViewById}
-              searchInputRef={(node) => {
-                searchInput = node;
-              }}
-            />
-            <ReaderPane
+          <ReaderPane
             snapshot={snapshot}
             loading={snapshotLoading}
             status={status}
@@ -2157,24 +2206,7 @@ export function Shell(props: ShellProps = {}) {
             registerBlockView={(blockId, view) => {
               blockViews.set(blockId, view);
             }}
-            headerAccessory={
-              !isWide() ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  testID="details-button"
-                  expanded={detailOpen()}
-                  accessibilityLabel={
-                    detailOpen() ? "Hide details" : "Show details"
-                  }
-                  onPress={() => detailOpen.update((open) => !open)}
-                >
-                  <Text class="text-secondary-foreground">
-                    {detailOpen() ? "Hide details" : "Details"}
-                  </Text>
-                </Button>
-              ) : null
-            }
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
             readingControls={
               <ReadingControls
                 snapshot={snapshot}
@@ -2183,11 +2215,10 @@ export function Shell(props: ShellProps = {}) {
               />
             }
           />
-          </>
         )}
       </View>
 
-      {isWide() && view() === "library" ? (
+      {isWide() && (view() === "library" || view() === "today" || view() === "inbox") ? (
         <View
           testID="details-pane"
           style={{ width: DETAIL_PANE_WIDTH }}
@@ -2196,7 +2227,7 @@ export function Shell(props: ShellProps = {}) {
           {renderDetailPane()}
         </View>
       ) : null}
-      {!isWide() && detailOpen() && view() === "library" ? (
+      {!isWide() && detailOpen() && (view() === "library" || view() === "today" || view() === "inbox") ? (
         <View
           testID="details-overlay"
           style={{

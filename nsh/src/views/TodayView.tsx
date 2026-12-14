@@ -1,6 +1,7 @@
-import { Scroll, Text, View } from "nsh";
-import type { TodayEntry, TodaySnapshot } from "../api/types";
+import { Scroll, Text, View, type JSX } from "nsh";
+import type { InsightsSnapshot, TodayEntry, TodaySnapshot } from "../api/types";
 import { Button } from "../ui/Button";
+import { WeekStrip } from "../ui/WeekStrip";
 
 const SOURCE_LABELS: Record<string, string> = {
   continue: "Continue reading",
@@ -126,9 +127,11 @@ function SimpleEntryRow(props: {
 
 export function TodayView(props: {
   snapshot: () => TodaySnapshot | null;
+  insights: () => InsightsSnapshot | null;
   loading: () => boolean;
   error: () => string | null;
   busy: () => boolean;
+  headerAccessory?: JSX.Element | null;
   onOpen: (itemId: string) => void;
   onMove: (itemId: string, delta: -1 | 1) => void;
   onHide: (itemId: string) => void;
@@ -139,9 +142,12 @@ export function TodayView(props: {
     <Scroll testID="today-scroll" class="flex-1">
       <View class="mx-auto w-full max-w-3xl flex-col gap-4 py-6">
         <View class="gap-1 px-4">
-          <Text role="header" class="text-xl font-semibold text-foreground">
-            Today
-          </Text>
+          <View class="flex-row items-center justify-between gap-3">
+            <Text role="header" class="text-xl font-semibold text-foreground">
+              Today
+            </Text>
+            {props.headerAccessory}
+          </View>
           <If when={props.snapshot()}>
             {(snapshot) => (
               <View class="gap-1">
@@ -165,6 +171,16 @@ export function TodayView(props: {
             </Text>
           </If>
         </View>
+        <If when={props.insights()}>
+          {(insights) => (
+            <WeekStrip
+              saved={insights().weeks[insights().weeks.length - 1]?.saved ?? 0}
+              read={insights().weeks[insights().weeks.length - 1]?.read ?? 0}
+              skimmed={insights().weeks[insights().weeks.length - 1]?.skimmed ?? 0}
+              staleDays={props.snapshot()?.staleDays ?? 0}
+            />
+          )}
+        </If>
 
         <If when={props.snapshot()}>
           {(snapshot) => (

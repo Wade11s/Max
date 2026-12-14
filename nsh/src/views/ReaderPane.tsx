@@ -111,6 +111,9 @@ export function ReaderPane(props: {
                   testID="reader-failure"
                   class="mx-auto w-full max-w-2xl flex-col gap-2 px-6 pt-6"
                 >
+                  <Text class="self-start rounded-sm bg-danger-tint px-2 py-1 text-xs font-medium text-destructive">
+                    {snapshot().readable ? "Refresh failed" : "Failed to capture"}
+                  </Text>
                   <Text
                     testID="reader-failure-code"
                     class="text-sm font-semibold text-foreground"
