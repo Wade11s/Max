@@ -1,0 +1,38 @@
+[
+  {
+    "name": "agent-summary-chat-bl2-agent-pi",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "capture-inbox-bl2-capture",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "corpus-acceptance-bl-corpus-1",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "legacy-perf-1000",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "library-views-bl2-library",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "notes-selections-bl2-notes",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "reader-controls-bl2-reader",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "relations-tags-bl2-relations-pi",
+    "unchangedAfterOpen": true
+  },
+  {
+    "name": "today-queue-bl2-today",
+    "unchangedAfterOpen": true
+  }
+]

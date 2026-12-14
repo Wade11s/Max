@@ -1,0 +1,356 @@
+{
+  "method": "real macOS NSH mount-batch trace (Button + Dialog) and PID-isolated ScreenCaptureKit 60fps Dialog frame audit; not a timing benchmark",
+  "ok": true,
+  "trace": {
+    "normal": {
+      "anyTransitions": 17,
+      "buttonTransitions100ms": 17,
+      "dialogModals": [
+        {
+          "animation": "Fade",
+          "id": 226
+        }
+      ],
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/normal-trace/trace.log",
+      "reducedMotion": false
+    },
+    "reduced": {
+      "anyTransitions": 0,
+      "buttonTransitions100ms": 0,
+      "dialogModals": [
+        {
+          "animation": "None",
+          "id": 226
+        }
+      ],
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/reduced-trace/trace.log",
+      "reducedMotion": true
+    }
+  },
+  "variants": {
+    "normal": {
+      "captureStartMs": 1797254660725,
+      "captureSummary": "{\"frames\": 131, \"windowFrame\": \"15,33,1440,923\"}",
+      "dialogContrast": 22.82,
+      "distinctIntermediateCount": 4,
+      "distinctIntermediateFrames": [
+        66,
+        67,
+        68,
+        69
+      ],
+      "firstChangeFrame": 66,
+      "frameCount": 131,
+      "intermediateFrames": [
+        66,
+        67,
+        68,
+        69
+      ],
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/normal/test.log",
+      "pid": 43337,
+      "pressMs": 1797254663648,
+      "progress": [
+        {
+          "frame": 64,
+          "progress": 0.0,
+          "stableMae": 22.8204
+        },
+        {
+          "frame": 65,
+          "progress": 0.0,
+          "stableMae": 22.8204
+        },
+        {
+          "frame": 66,
+          "progress": 0.6772,
+          "stableMae": 7.366
+        },
+        {
+          "frame": 67,
+          "progress": 0.8662,
+          "stableMae": 3.0527
+        },
+        {
+          "frame": 68,
+          "progress": 0.926,
+          "stableMae": 1.6882
+        },
+        {
+          "frame": 69,
+          "progress": 0.9455,
+          "stableMae": 1.2449
+        },
+        {
+          "frame": 70,
+          "progress": 0.9916,
+          "stableMae": 0.2028
+        },
+        {
+          "frame": 71,
+          "progress": 0.9959,
+          "stableMae": 0.095
+        },
+        {
+          "frame": 72,
+          "progress": 0.9996,
+          "stableMae": 0.0085
+        },
+        {
+          "frame": 73,
+          "progress": 0.9998,
+          "stableMae": 0.0054
+        },
+        {
+          "frame": 74,
+          "progress": 0.9999,
+          "stableMae": 0.0028
+        },
+        {
+          "frame": 75,
+          "progress": 0.9999,
+          "stableMae": 0.0014
+        },
+        {
+          "frame": 76,
+          "progress": 1.0,
+          "stableMae": 0.0007
+        },
+        {
+          "frame": 77,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 78,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 79,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 80,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 81,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 82,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 83,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 84,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 85,
+          "progress": 0.9991,
+          "stableMae": 0.0204
+        },
+        {
+          "frame": 86,
+          "progress": 0.9991,
+          "stableMae": 0.0204
+        },
+        {
+          "frame": 87,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 88,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 89,
+          "progress": 0.9974,
+          "stableMae": 0.0599
+        }
+      ],
+      "rawFrames": "deleted after analysis",
+      "reducedMotion": false
+    },
+    "reduced": {
+      "captureStartMs": 1797254669458,
+      "captureSummary": "{\"frames\": 120, \"windowFrame\": \"15,33,1440,923\"}",
+      "dialogContrast": 22.82,
+      "distinctIntermediateCount": 0,
+      "distinctIntermediateFrames": [],
+      "firstChangeFrame": 81,
+      "frameCount": 120,
+      "intermediateFrames": [],
+      "log": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/motion-retry2-2/reduced/test.log",
+      "pid": 48938,
+      "pressMs": 1797254672448,
+      "progress": [
+        {
+          "frame": 79,
+          "progress": 0.0,
+          "stableMae": 22.8204
+        },
+        {
+          "frame": 80,
+          "progress": 0.0,
+          "stableMae": 22.8204
+        },
+        {
+          "frame": 81,
+          "progress": 0.9968,
+          "stableMae": 0.0741
+        },
+        {
+          "frame": 82,
+          "progress": 0.9972,
+          "stableMae": 0.0647
+        },
+        {
+          "frame": 83,
+          "progress": 0.9977,
+          "stableMae": 0.0527
+        },
+        {
+          "frame": 84,
+          "progress": 0.9982,
+          "stableMae": 0.0412
+        },
+        {
+          "frame": 85,
+          "progress": 0.9986,
+          "stableMae": 0.0313
+        },
+        {
+          "frame": 86,
+          "progress": 0.9993,
+          "stableMae": 0.0167
+        },
+        {
+          "frame": 87,
+          "progress": 0.9995,
+          "stableMae": 0.0118
+        },
+        {
+          "frame": 88,
+          "progress": 0.9997,
+          "stableMae": 0.0083
+        },
+        {
+          "frame": 89,
+          "progress": 0.9998,
+          "stableMae": 0.005
+        },
+        {
+          "frame": 90,
+          "progress": 0.9999,
+          "stableMae": 0.0028
+        },
+        {
+          "frame": 91,
+          "progress": 0.9999,
+          "stableMae": 0.0014
+        },
+        {
+          "frame": 92,
+          "progress": 1.0,
+          "stableMae": 0.0007
+        },
+        {
+          "frame": 93,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 94,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 95,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 96,
+          "progress": 1.0,
+          "stableMae": 0.0
+        },
+        {
+          "frame": 97,
+          "progress": 0.9991,
+          "stableMae": 0.0204
+        },
+        {
+          "frame": 98,
+          "progress": 0.9991,
+          "stableMae": 0.0204
+        },
+        {
+          "frame": 99,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 100,
+          "progress": 0.9983,
+          "stableMae": 0.0398
+        },
+        {
+          "frame": 101,
+          "progress": 0.9974,
+          "stableMae": 0.0599
+        },
+        {
+          "frame": 102,
+          "progress": 0.9974,
+          "stableMae": 0.0599
+        },
+        {
+          "frame": 103,
+          "progress": 0.9965,
+          "stableMae": 0.0799
+        },
+        {
+          "frame": 104,
+          "progress": 0.9974,
+          "stableMae": 0.0599
+        }
+      ],
+      "rawFrames": "deleted after analysis",
+      "reducedMotion": true
+    }
+  },
+  "verdict": {
+    "normalButtonTransitions100ms": 17,
+    "normalDialogModals": [
+      {
+        "animation": "Fade",
+        "id": 226
+      }
+    ],
+    "normalDistinctIntermediateFrames": 4,
+    "reducedAnyTransitions": 0,
+    "reducedDialogModals": [
+      {
+        "animation": "None",
+        "id": 226
+      }
+    ],
+    "reducedDistinctIntermediateFrames": 0,
+    "traceOk": true,
+    "videoOk": true
+  }
+}

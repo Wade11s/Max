@@ -1,0 +1,5 @@
+✓ built the Rust crate maxmodemixed-native (527ms)
+warn app id `com.example.maxmodemixed` is a placeholder: give the app an id under a domain you own before releasing it, as apps with one id share their data
+✓ built App.tsx (9.4 KB js, 12.4 KB bytecode, 9ms)
+✓ built the release runner for macOS (9m 20s)
+✓ packaged .nsh/out/MaxModeMixed.app (249ms)

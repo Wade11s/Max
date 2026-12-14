@@ -1,0 +1,27 @@
+{
+  "app": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/acceptance/20261214T105115Z/package/Max Reader.app",
+  "blocks": [
+    {
+      "endRune": 7359,
+      "page": 1,
+      "startRune": 0,
+      "textPrefix": "A local reader keeps the source text available for careful reading. Every citation points at the exact slice that supports it. The PDF engine extracts text with"
+    }
+  ],
+  "item": {
+    "contentType": "paper",
+    "id": "ci_h02tf5jemhv94fppxx8sgr0jxt",
+    "title": "max-pdf-fixture-2528.pdf"
+  },
+  "ok": true,
+  "runDir": "/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/.scratch/nsh-migration/runs/pdf-picker-retry2-2/final",
+  "version": {
+    "id": "cv_hmh76y7bcrsf2yq5wdnmsadga2",
+    "normalizedSize": 7359,
+    "originalMediaType": "application/pdf",
+    "parser": "pdfjs-dist/6.5.438-legacy+nsh-ts/v1",
+    "state": "succeeded",
+    "textLength": 7359,
+    "textSha256": "56c36e9311e13b9a05f8581920f8f7198a537d4968947eb4b61ba9ec1b735bab"
+  }
+}

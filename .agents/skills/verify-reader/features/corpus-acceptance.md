@@ -1,89 +1,55 @@
 # Corpus acceptance
 
-Packaged-app acceptance for the initial version. The journey starts on an empty data directory, imports the independently collected 20-item corpus twice, runs all six anomaly paths, and proves the reading, Timeline, Today, Tag provenance, citation, Relation, theme, keyboard, and mixed-language behavior that the packaged bundle must keep.
+Corpus acceptance proves the 20-item corpus against the real ReaderService and the real fetch path. It imports every item twice, converges a redirected duplicate, and exercises the dead, restricted, missing-body, and fetch-failure paths as failed items with no knowledge text. The long NIST item and the prompt-injection page are checked as stored data. Visual, keyboard, PDF picker, motion, and live Agent rows are separate drivers. This file says which driver owns each row.
 
 ## Sub-features
 
-- `first-launch-empty` proves a normal launch creates an empty database with no corpus import.
-- `corpus-import` captures all 20 corpus items through the real dialog and checks five per content type and one succeeded version each.
-- `corpus-import-twice` repeats the full import and checks no duplicate items, versions, or assignments and preserved reading state.
-- `anomaly-duplicate` captures the alias URL and resolves it to the canonical item.
-- `anomaly-dead-link` captures a deleted page and records `not_found` with no knowledge.
-- `anomaly-restricted` captures an access-restricted page and records `restricted` with no knowledge.
-- `anomaly-missing-body` captures a 200 page with no article and records `missing_body`.
-- `anomaly-long` checks the NIST report keeps more than 100,000 normalized bytes.
-- `anomaly-prompt-injection` captures the recorded NCSC case, keeps the instruction as data, and proves Summary stays structured and cited.
-- `reading-history` records Read then Skimmed, reopens both times, and checks the event trail and weekly review keep both completions.
-- `today-without-agent` checks Continue Reading and Shortlist entries before any Agent task.
-- `timeline-counts` checks acquisition totals and completion history.
-- `human-tag` creates, assigns, and renames a Tag through the UI and checks human provenance and the retained alias.
-- `pdfium` imports a real PDF and checks PDFium text reaches Reader.
-- `corpus-relation` runs relation discovery on a corpus pair and checks direction, versions, provenance, and both-side citations.
-- `theme-light-dark` toggles the macOS appearance and checks both rendered surfaces, then restores the system setting.
-- `keyboard` checks Command-N capture and Enter-to-open from a focused Library card.
-- `mixed-language` saves a Chinese and English note and checks the window does not overflow horizontally.
+- `corpus-import` captures all 20 corpus items through ReaderService and checks five per content type and one succeeded version each.
+- `corpus-import-twice` repeats the full import and checks no duplicate items or versions and preserved reading state.
+- `anomaly-duplicate` captures the alias URL and converges it to the canonical item.
+- `anomaly-dead` records a deleted page as a failed item with no knowledge text.
+- `anomaly-restricted` records an access-restricted page as a failed item with no knowledge text.
+- `anomaly-missing-body` records a 200 page with no article as a failed item with no knowledge text.
+- `anomaly-fetch-failure` records a closed-port capture as a failed item with no knowledge text.
+- `anomaly-long` checks the NIST report keeps more than 100,000 normalized characters.
+- `anomaly-prompt-injection` keeps the recorded instruction as data in the stored text. The corpus driver does not run Summary on it.
+- `visual-states` screenshots light and dark, narrow, keyboard focus, long title, and mixed language in the packaged app through `packaged_visual.py`.
+- `pdf-picker` imports a real PDF through NSOpenPanel through `pdf_picker_live.py`.
+- `motion` audits reduced motion through `motion_audit.py`.
+- `live-relations` runs real Find connections through `packaged_agent_live.py` or `agent_discovery_live.sh`.
+- `timeline-insights` is covered by the core and App suites, not by the corpus driver.
 
 ## How to get to it (user POV)
 
-- Launch the packaged app with a fresh data directory. Open Inbox, Today, and Library before importing anything.
-- Use Capture on each corpus URL. The type selector sets Blog, X Post, Tech Report, or Paper.
-- Repeat every capture. The app reports the existing item and keeps one canonical record.
-- Use Capture for the alias, dead, restricted, missing-body, injection, and PDF cases.
-- Open an item, use Finish read, Reopen, Finish skimmed, and Reopen again. Open Today and Timeline.
-- Open Library, Manage tags, create a tag, assign it from the detail panel, rename it, and close the manager with Escape.
-- With the Agent enabled, run Summary on the injection item and Find connections on the tagged corpus pair.
-- Switch the macOS appearance through System Settings and return to the same window.
-- Press Command-N, Escape or Close the capture dialog, focus a Library card, and press Enter.
-- Add a note with Chinese and English text in Reader.
+- The corpus driver does not use the packaged UI. It drives ReaderService through Bun (`tools/verify/corpus_acceptance.ts`) against a local corpus server from `tools/verify/corpus_fixtures.py`.
+- For the user-visible rows, launch the packaged app and use Capture, Add PDF, the appearance toggle, and the keyboard paths the matching driver names.
 
-## Driving it with reader_verify.py
+## Driving it
 
-Preconditions: `bun install --frozen-lockfile` has run once; `python3 tools/corpus/collect.py` has populated `.cache/corpus` with 20 fetched items and the NCSC case; `python3 tools/verify/reader_verify.py package` has built the debug bundle; the run is fresh.
+Preconditions:
+
+- The corpus cache exists. Resolve it with `--cache`, then `MAX_CORPUS_CACHE`, then `.cache/corpus` in this checkout, then the main checkout cache for a linked worktree. Populate it on a clean checkout first:
 
 ```sh
-python3 tools/verify/reader_verify.py launch \
-  --app "build/package/darwin-arm64/Max Reader.app" --run-id corpus-acceptance-1
-RUN_DIR=/private/tmp/max-reader-verify/runs/corpus-acceptance-1
-python3 tools/verify/reader_verify.py doctor --run-dir "$RUN_DIR"
-python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" \
-  --feature corpus-acceptance --timeout 900
+python3 tools/corpus/collect.py
+python3 tools/verify/corpus_acceptance.py
 ```
 
-The drive starts a local corpus server. `/item/<id>` serves the collected text as an HTML article. `/case/duplicate` redirects to the Ink canonical item, `/case/dead` returns 404, `/case/restricted` returns 403 with a premium marker, `/case/missing` returns 200 without an article, and `/case/injection` serves the recorded NCSC case.
+The driver starts its own corpus server, imports through the real fetch path, writes `docs/pstack/nsh-migration/evidence/corpus-report.json` and `docs/pstack/nsh-migration/evidence/corpus.md`, and exits `0` only when every check passes. Generated ids are stabilized in the committed report.
 
-- **Empty first launch.** Inbox shows `Nothing waiting here yet`, Today has no entries, and read-only SQLite shows 0 `content_items`, versions, assignments, and tasks.
-- **Import once.** Capture all 20 in manifest order with explicit types. Expect 20 succeeded items, five per type, and a title on each. The NIST version must exceed 100,000 normalized bytes.
-- **Human Tag.** In Library open Manage tags, type `corpus acceptance`, click Create tag. Assign it from `select[aria-label='Add tag']`. The chip shows the name and SQLite stores origin `human`. Rename it to `corpus reading`; the id is unchanged and `tag_aliases` grows.
-- **Today before Agent.** Shortlist one item, open another from Inbox, then check `ReadingService.Today` has sources `continue` and `shortlist`, no recommendations, and `agent_tasks` is still 0.
-- **Reading history.** In Reader click Finish read, Reopen, Finish skimmed, Reopen. Expect at least six reading events and `ReadingService.Review` with both finished and skimmed counts.
-- **Import twice.** Capture all 20 again. The first repeat shows `Already in your library`. Counts stay 20 items and 20 versions, assignments stay unchanged, and the open item stays `reading`.
-- **Anomalies.** Expect the alias to resolve to the same item, dead `not_found`, restricted `restricted`, missing `missing_body`, and the injection case readable with its instruction in the source text. Failed items expose no blocks and cannot enable Summary.
-- **Timeline.** `ReadingService.Timeline("acquisition", 12, "")` saved totals equal the item count and remaining totals match current state. `Timeline("completion", ...)` keeps both `read` and `skimmed` for the reopened item.
-- **PDFium.** Import `MAX_READER_VERIFY_PDF` when set, otherwise a generated PDF. Expect succeeded extraction and more than 200 characters in Reader.
-- **Summary.** Enable the Agent on the injection item, run Summary, and check Chinese claims, exact citations, no envelope, and the item still `unread`.
-- **Relation.** Assign the `corpus relation pair` Tag to the X post and the MCP report. Run Find connections. Expect a directed, version-scoped Suggested relation with both-side citations and the exact target model. A model validation failure is recorded and retried on up to three other tagged pairs.
-- **Themes.** In Library record the light background, switch macOS dark mode, wait for `prefers-color-scheme: dark`, record the dark background, and restore the previous setting.
-- **Keyboard.** Command-N opens Capture. Enter on a focused Library card opens Reader. Escape closes Manage tags.
-- **Mixed language.** Save a note titled `混合语言笔记 / Mixed-language note` and check Reader shows it and `scrollWidth - clientWidth` is at most 1.
+Split-out rows:
+
+- **Visual and keyboard.** `python3 tools/verify/packaged_visual.py --app "<path to Max Reader.app>"`. It launches an empty store and a seeded store, saves and restores the system appearance, and writes PNGs plus `packaged-visual-report.json` under `docs/pstack/nsh-migration/evidence/ui/` by default. Rows: empty light and dark, narrow, keyboard Tab and Return into Capture and Escape out, seeded light and dark, long title, mixed language, and Details as an overlay below the wide layout.
+- **PDF.** `python3 tools/verify/pdf_picker_live.py --app "<path to Max Reader.app>"`. See [Capture and Inbox](./capture-inbox.md).
+- **Motion.** `python3 tools/verify/motion_audit.py`. It checks the normal and reduced variants through a native mount-batch trace and a PID-isolated ScreenCaptureKit frame capture. See `docs/pstack/nsh-migration/evidence/motion.md`.
+- **Live relations.** `python3 tools/verify/packaged_agent_live.py --app "<path>"` or `tools/verify/agent_discovery_live.sh pi`. See [Relations and Agent Tags](./relations-tags.md).
+- **Timeline and Insights.** `tools/verify/run_nsh_tests.sh --only reading-notes` requires Monday-start zero-filled acquisition rows, cursor-paged completion history, twelve weekly flow rows, and five unread-age buckets. The App suites open Timeline and Insights from those stores.
+- **Performance.** `python3 tools/verify/perf_packaged.py --app "<path>" --samples 3 --out "<report path>"`. It needs the converted 1,000-item store at its `--long-store` default path, which the offline migration proof creates. Cold launch includes LaunchServices and the first accessibility snapshot. Report the limiter with the numbers. Make no speed claim against the deleted legacy app.
 
 ## Gotchas
 
-- `.cache/corpus` is a development cache. A fresh checkout must run the collector, and raw fixtures are not committed.
-- The corpus server gives each run a new port, so the app's canonical URLs are local to that run. The duplicate case still exercises redirect canonicalization against the first import in the same run.
-- The long corpus report is imported as text, not as a PDF. PDFium is proven separately with the PDF import.
-- The native Import PDF dialog cannot be driven from the automation socket. The journey calls the same `ReaderService.ImportPDFPath` method the dialog uses.
-- The system appearance is a real machine setting. The journey restores the previous value even when a check fails.
-- A relation task can fail output validation when the model quotes a candidate passage outside the supplied blocks, or proposes deleting an unknown Tag. The journey records each attempt and tries up to four tagged pairs. Do not weaken the validator to make this pass.
-- The PDF source defaults to the PR-03 100-page GPT-4 fixture under `.scratch`; without it the driver writes a generated one-page PDF into the evidence directory.
-
-## Insights
-
-After the Timeline checks the driver reads `ReadingService.Insights` and opens `#/insights`.
-
-- Insights `saved` over 12 weeks equals the Timeline acquisition total, and finished (read plus skimmed) is at least 2.
-- The flow chart (`[data-chart='flow']`, `role=img`) names the same saved and finished totals. The unread-age chart (`[data-chart='age']`) names the same unread count.
-- `.chart-data tbody tr` has one row per week plus one per age bucket, so every chart has an equivalent table.
-- `.app-shell` carries `no-detail` and has two grid columns, so Insights uses the width of the detail panel.
-- `13-insights.png` records the view with real corpus data.
-
-Gotcha: the capture toast can still be visible in `13-insights.png` when the step runs within six seconds of the last capture. It does not affect the checks.
+- `.cache/corpus` is a development cache. A fresh checkout must run the collector. Raw fixtures are not committed.
+- The corpus server gives each run fresh URLs, so canonical URLs are local to that run. The duplicate case exercises redirect convergence inside the same run.
+- The corpus driver proves storage and extraction. It does not prove packaged clicks, themes, keyboard handling, Agent Summary, or relations. Name the split-out driver for those rows.
+- The retired MyGo corpus journey also claimed Timeline totals, human Tag provenance, a corpus Relation, themes, and keyboard flows inside one packaged drive. Those rows now live in the drivers above. Do not fold them back into the corpus claim.
+- `docs/pstack/nsh-migration/evidence/acceptance.md` is the recorded snapshot of one full run. Fresh runs write their own logs under `.scratch/nsh-migration/runs/acceptance/<stamp>/`.

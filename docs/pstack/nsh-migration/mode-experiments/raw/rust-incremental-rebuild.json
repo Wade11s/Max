@@ -1,0 +1,7 @@
+{
+  "restartNotObservedWithinSeconds": 120.02636295882985,
+  "observation": "No automatic rebuild or restart was observed. This is not a measured rebuild duration.",
+  "lines": [
+    "\u2713 built the Rust crate nsh-app-maxmoderust (547ms)"
+  ]
+}

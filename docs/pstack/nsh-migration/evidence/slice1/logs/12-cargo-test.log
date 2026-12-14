@@ -1,0 +1,45 @@
+   Compiling reader-core v0.1.0 (/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/nsh/ext/reader-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.75s
+     Running unittests src/lib.rs (/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/target/debug/deps/reader_core-c5abd60be5e400c0)
+
+running 13 tests
+test domain::tests::ids_keep_legacy_prefixes_and_shape ... ok
+test ingest::tests::quality_rejects_short_documents ... ok
+test domain::tests::rune_ranges_use_unicode_scalar_values ... ok
+test ingest::tests::sanitization_and_block_anchors_match_legacy_shape ... ok
+test ingest::tests::canonical_urls_remove_tracking_and_aliases ... ok
+test ingest::tests::html_extraction_matches_legacy_text_blocks_and_anchors ... ok
+test store::selection::tests::stale_version_and_out_of_block_ranges_fail_closed ... ok
+test store::selection::tests::quote_mismatch_rolls_back_every_sibling_write ... ok
+test store::selection::tests::passage_and_agent_citation_persist_the_same_range ... ok
+test store::capture::tests::duplicate_capture_is_idempotent_and_retry_creates_a_version ... ok
+test store::capture::tests::open_is_idempotent_and_rejects_a_newer_schema ... ok
+test store::capture::tests::failed_migration_restores_the_original_bytes ... ok
+test ingest::tests::pdf_extraction_matches_legacy_text_page_and_anchor ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running unittests src/bin/seed_slice1.rs (/Users/hwj/Desktop/SI/Max/.worktrees/nsh-migration-autopilot/target/debug/deps/seed_slice1-5461f93d99b4108a)
+
+running 13 tests
+test ingest::tests::quality_rejects_short_documents ... ok
+test ingest::tests::sanitization_and_block_anchors_match_legacy_shape ... ok
+test domain::tests::ids_keep_legacy_prefixes_and_shape ... ok
+test domain::tests::rune_ranges_use_unicode_scalar_values ... ok
+test ingest::tests::canonical_urls_remove_tracking_and_aliases ... ok
+test ingest::tests::html_extraction_matches_legacy_text_blocks_and_anchors ... ok
+test store::selection::tests::quote_mismatch_rolls_back_every_sibling_write ... ok
+test store::selection::tests::stale_version_and_out_of_block_ranges_fail_closed ... ok
+test store::capture::tests::duplicate_capture_is_idempotent_and_retry_creates_a_version ... ok
+test store::selection::tests::passage_and_agent_citation_persist_the_same_range ... ok
+test ingest::tests::pdf_extraction_matches_legacy_text_page_and_anchor ... ok
+test store::capture::tests::open_is_idempotent_and_rejects_a_newer_schema ... ok
+test store::capture::tests::failed_migration_restores_the_original_bytes ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+   Doc-tests reader_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

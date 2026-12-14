@@ -1,0 +1,146 @@
+[
+  {
+    "name": "Storage",
+    "ok": true,
+    "action": {
+      "action": "click",
+      "details": {
+        "auto_wait": {
+          "lease_contention_count": 0,
+          "lease_hold_ms": 284,
+          "read_only_preflight_attempts": 1,
+          "read_only_resolve_attempts": 1
+        }
+      },
+      "disposition": {
+        "delivery": "delivered_unverified",
+        "retry": "unsafe"
+      },
+      "effect": "not_observed",
+      "steps": [
+        {
+          "label": "AXPress",
+          "mechanism": "semantic_api",
+          "outcome": "succeeded",
+          "verified": false
+        }
+      ]
+    },
+    "screenshot": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/storage.png",
+    "capture": {
+      "format": "png",
+      "height": 1888,
+      "path": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/storage.png",
+      "scale_factor": 2.0,
+      "width": 2624
+    }
+  },
+  {
+    "name": "HTML",
+    "ok": true,
+    "action": {
+      "action": "click",
+      "details": {
+        "auto_wait": {
+          "lease_contention_count": 0,
+          "lease_hold_ms": 287,
+          "read_only_preflight_attempts": 1,
+          "read_only_resolve_attempts": 1
+        }
+      },
+      "disposition": {
+        "delivery": "delivered_unverified",
+        "retry": "unsafe"
+      },
+      "effect": "not_observed",
+      "steps": [
+        {
+          "label": "AXPress",
+          "mechanism": "semantic_api",
+          "outcome": "succeeded",
+          "verified": false
+        }
+      ]
+    },
+    "screenshot": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/html.png",
+    "capture": {
+      "format": "png",
+      "height": 1888,
+      "path": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/html.png",
+      "scale_factor": 2.0,
+      "width": 2624
+    }
+  },
+  {
+    "name": "PDF",
+    "ok": true,
+    "action": {
+      "action": "click",
+      "details": {
+        "auto_wait": {
+          "lease_contention_count": 0,
+          "lease_hold_ms": 282,
+          "read_only_preflight_attempts": 1,
+          "read_only_resolve_attempts": 1
+        }
+      },
+      "disposition": {
+        "delivery": "delivered_unverified",
+        "retry": "unsafe"
+      },
+      "effect": "not_observed",
+      "steps": [
+        {
+          "label": "AXPress",
+          "mechanism": "semantic_api",
+          "outcome": "succeeded",
+          "verified": false
+        }
+      ]
+    },
+    "screenshot": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/pdf.png",
+    "capture": {
+      "format": "png",
+      "height": 1888,
+      "path": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/pdf.png",
+      "scale_factor": 2.0,
+      "width": 2624
+    }
+  },
+  {
+    "name": "Process",
+    "ok": true,
+    "action": {
+      "action": "click",
+      "details": {
+        "auto_wait": {
+          "lease_contention_count": 0,
+          "lease_hold_ms": 290,
+          "read_only_preflight_attempts": 1,
+          "read_only_resolve_attempts": 1
+        }
+      },
+      "disposition": {
+        "delivery": "delivered_unverified",
+        "retry": "unsafe"
+      },
+      "effect": "not_observed",
+      "steps": [
+        {
+          "label": "AXPress",
+          "mechanism": "semantic_api",
+          "outcome": "succeeded",
+          "verified": false
+        }
+      ]
+    },
+    "screenshot": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/process.png",
+    "capture": {
+      "format": "png",
+      "height": 1888,
+      "path": "docs/pstack/nsh-migration/mode-experiments/raw/rust-packaged-final/process.png",
+      "scale_factor": 2.0,
+      "width": 2624
+    }
+  }
+]

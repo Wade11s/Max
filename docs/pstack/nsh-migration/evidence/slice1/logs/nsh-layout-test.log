@@ -1,0 +1,37 @@
+✓ built the Rust crate reader-core (195ms)
+✓ ext/reader-core/src/lib.rs › ingest::tests::quality_rejects_short_documents
+✓ ext/reader-core/src/lib.rs › domain::tests::ids_keep_legacy_prefixes_and_shape
+✓ ext/reader-core/src/lib.rs › domain::tests::rune_ranges_use_unicode_scalar_values
+✓ ext/reader-core/src/lib.rs › ingest::tests::sanitization_and_block_anchors_match_legacy_shape
+✓ ext/reader-core/src/lib.rs › ingest::tests::canonical_urls_remove_tracking_and_aliases
+✓ ext/reader-core/src/lib.rs › ingest::tests::html_extraction_matches_legacy_text_blocks_and_anchors
+✓ ext/reader-core/src/lib.rs › store::selection::tests::stale_version_and_out_of_block_ranges_fail_closed
+✓ ext/reader-core/src/lib.rs › store::selection::tests::quote_mismatch_rolls_back_every_sibling_write
+✓ ext/reader-core/src/lib.rs › store::capture::tests::duplicate_capture_is_idempotent_and_retry_creates_a_version
+✓ ext/reader-core/src/lib.rs › store::selection::tests::passage_and_agent_citation_persist_the_same_range
+✓ ext/reader-core/src/lib.rs › store::capture::tests::open_is_idempotent_and_rejects_a_newer_schema
+✓ ext/reader-core/src/lib.rs › store::capture::tests::failed_migration_restores_the_original_bytes
+✓ ext/reader-core/src/lib.rs › ingest::tests::pdf_extraction_matches_legacy_text_page_and_anchor
+✓ ext/reader-core/src/bin/seed_slice1.rs › ingest::tests::quality_rejects_short_documents
+✓ ext/reader-core/src/bin/seed_slice1.rs › domain::tests::ids_keep_legacy_prefixes_and_shape
+✓ ext/reader-core/src/bin/seed_slice1.rs › domain::tests::rune_ranges_use_unicode_scalar_values
+✓ ext/reader-core/src/bin/seed_slice1.rs › ingest::tests::sanitization_and_block_anchors_match_legacy_shape
+✓ ext/reader-core/src/bin/seed_slice1.rs › ingest::tests::canonical_urls_remove_tracking_and_aliases
+✓ ext/reader-core/src/bin/seed_slice1.rs › ingest::tests::html_extraction_matches_legacy_text_blocks_and_anchors
+✓ ext/reader-core/src/bin/seed_slice1.rs › store::selection::tests::stale_version_and_out_of_block_ranges_fail_closed
+✓ ext/reader-core/src/bin/seed_slice1.rs › store::selection::tests::quote_mismatch_rolls_back_every_sibling_write
+✓ ext/reader-core/src/bin/seed_slice1.rs › store::capture::tests::duplicate_capture_is_idempotent_and_retry_creates_a_version
+✓ ext/reader-core/src/bin/seed_slice1.rs › store::selection::tests::passage_and_agent_citation_persist_the_same_range
+✓ ext/reader-core/src/bin/seed_slice1.rs › store::capture::tests::open_is_idempotent_and_rejects_a_newer_schema
+✓ ext/reader-core/src/bin/seed_slice1.rs › store::capture::tests::failed_migration_restores_the_original_bytes
+✓ ext/reader-core/src/bin/seed_slice1.rs › ingest::tests::pdf_extraction_matches_legacy_text_page_and_anchor
+✓ built the headless runner of reader-core (5.1s)
+✓ bundled App.tsx (37233 B in 8.9 ms)
+✓ App.test.tsx › wide layout, bounded list, reader blocks, citation paints only when active (21ms)
+✓ App.test.tsx › pointer selection saves a rune range with no quote in the input (433ms)
+✓ App.test.tsx › keyboard select-all crosses blocks and saves exact emoji rune ranges (164ms)
+✓ App.test.tsx › capture dialog closes on Escape, focus returns to Capture, submit captures (66ms)
+✓ App.test.tsx › narrow layout uses the 344pt details overlay and resizes both ways (5ms)
+✓ App.test.tsx › saving as Agent citation persists, activates, and survives reopen (296ms)
+✓ App.test.tsx › accessibility roles name the controls, header, and dialog (6ms)
+✓ 33 tests: 33 passed, 0 failed (1m 39s)

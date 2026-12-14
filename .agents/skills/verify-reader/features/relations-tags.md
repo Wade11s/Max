@@ -1,64 +1,47 @@
 # Relations and Agent Tags
 
-Pi proposes evidence-backed connections between an unread item and prior reading, and can create, assign, and merge Tags through the same structured answer. Relations stay directed and version-scoped. Pin prioritizes, Dismiss remembers the exact pair, and a later version can suggest again. Agent Tag operations carry Agent provenance and the task id; a delete operation is only a proposal until the user confirms it.
+Find connections runs one discovery task that can store directed, evidence-backed relations, reading recommendations, and Agent Tag operations in a single transaction. Relations stay version-scoped with exact quotes on both sides. Pin prioritizes and Dismiss remembers the exact directed pair, so a later version can suggest again. Agent Tag operations carry the task id as provenance. A delete operation is only a proposal until the user confirms it.
 
 ## Sub-features
 
-- `relation-discover` runs `discover_relations` through Pi with the target model and a bounded candidate set.
-- `relation-evidence` shows a Chinese rationale and exact quotes from both sides.
-- `relation-suggestion` renders Suggested with Pin and Dismiss.
-- `relation-dismiss` hides the pair and records the exact directed version pair.
-- `relation-later-version` lets a new version suggest the same connection again.
-- `relation-counts` separates pinned and suggested counts on cards, and every reading command answers with the current counts.
-- `relation-no-readable-neighbor` settles a task with no relation when the only tagged neighbor has no extracted text.
-- `recommendation-separation` keeps Agent recommendations out of Continue Reading and Shortlist.
-- `agent-tag-create-merge` applies Agent create, assign, and merge operations with provenance, and the chip renders the Tag name as soon as the task settles.
-- `agent-tag-merge-undo` shows the Agent merge in the audit list and reverses it.
-- `agent-tag-delete-proposal` records a proposal and deletes only after user confirmation.
-- `relation-merge-perf` seeds 1,000 Tag assignments and measures five merge and undo pairs.
-- `detail-relation-overflow` keeps a related list past the fourth row reachable through the View all control.
+- `relation-discover` runs discovery through the selected Agent and stores its artifacts atomically.
+- `relation-evidence` resolves exact quotes from both endpoints against their normalized blobs.
+- `relation-suggestion` renders Suggested with Pin and Dismiss controls. Pin is idempotent. Dismiss is idempotent with history.
+- `relation-later-version` lets a new version suggest the same connection again because dismissal binds the old version pair.
+- `recommendation-separation` keeps Agent recommendations out of Continue Reading and Shortlist. Today surfaces and skips dismissed ones.
+- `agent-tag-create-merge` applies Agent create, assign, and merge operations with task provenance.
+- `agent-tag-merge-undo` reverses a merge. A later merge supersedes an earlier one and its undo is refused.
+- `agent-tag-delete-proposal` records a proposal and deletes only the tag layer after user confirmation. Content is preserved.
+- `relation-fail-closed` rejects malformed recommendations and Tag operations before writing, and rolls back the whole completion when one artifact fails.
+- `relation-merge-perf` has no current driver. The MyGo 1,000-assignment merge timing gate is gone. Tag tests cover merge semantics at small scale. `perf_packaged.py` measures launch and the long-library page, not merges.
 
 ## How to get to it (user POV)
 
-- Capture a prior item and a new item that share a topic or Tag.
-- Select the new item. In the Agent panel choose `Find connections`.
-- Read Related in the detail panel or Reader. Open a quoted citation.
-- Choose `Pin` or `Dismiss` on a suggested relation.
-- Open Library, choose `Manage tags`, and inspect Merge history, Undo, and Agent delete proposals.
-- Open Today and read the separate `Agent recommendations` section.
+- Capture two items that share a topic or Tag.
+- Select an item, open Details or the Agent view, and choose Find connections (`find-connections-button`).
+- Read the Related list. Open a quoted citation to paint its range. Choose Pin or Dismiss on a suggested relation.
+- Open Today to read the separate Agent recommendations. Dismiss a recommendation there.
+- Open the Tags panel in Library to manage tags, review merge history, undo a merge, and confirm or reject an Agent delete proposal together with its reason.
 
-## Driving it with reader_verify.py
-
-Add `--agent fx` to the drive to select `fx` in `Agent settings` for Relations before the first Discover. The same controls then run the relation task through ACP v1; the task must record `agentId: fx`, the target provider and model, and the same explained relations.
+## Driving it
 
 Preconditions:
 
-- A fresh run from the baseline in [the map index](./README.md).
-- `doctor` returns `ok: true` and `content_items = 0`.
-- `MAX_READER_AGENT_MODEL=magpie/dgx-spark/Inkling-2-Mini` is pinned by `launch`.
-- Pi 1.8.0 is on `PATH` with provider credentials.
+- Headless and macOS suites run through `tools/verify/run_nsh_tests.sh`.
+- Live drivers need a packaged app, the corpus cache for `packaged_agent_live.py`, and a signed-in `pi` or `fx`.
 
-- **Run the mapped journey.** `python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature relations-tags --timeout 900`. Exit `0` with eight screenshots.
-- **Fixtures.** The driver captures `paper.html`, `report.html`, and `blog.html`. It assigns `local first` to all three, `localfirst` to the paper, and `misc` to the blog through the public Tag IPC. The near-duplicate and generic tags give the Agent a merge and a delete-proposal path without scripting its answer.
-- **First task.** It confirms `Today` has no recommendations before any relation task, clicks `[data-action='agent-relations']`, and waits for the task to settle. The task must record `provider: magpie`, `model: dgx-spark/Inkling-2-Mini`, the same runtime values, and total time under 240 seconds.
-- **Evidence.** `ReadingService.ListRelations` must return at least one Agent relation with the task id and Suggested status. Both `fromQuotes` and `toQuotes` must resolve to the exact source slice, the rationale must contain Han characters, and `[data-citation-quote]` must match the opened `mark[data-cited-quote='true']`.
-- **Pin.** Clicking `[data-action='detail-relation-pin']` changes the rendered status to Pinned and `ReaderService.GetItem.relationPinned` becomes at least one.
-- **Counts after a command.** `ReadingService.RecordProgress`, `FinishReading`, and `ReopenItem` must each answer with the same pinned and suggested counts, so a card badge never waits for the next list reload.
-- **Agent Tag name.** Right after the task settles, `[data-tag-id] [data-tag-resolved]` is `true` for every chip. A raw Tag id never renders.
-- **Later version.** `ReadingService.SeedLaterVersion` creates one real version through the store, then a second relation task must succeed and return a new Suggested relation.
-- **Dismiss.** Clicking `[data-action='detail-relation-dismiss']` removes that relation from the list and raises `relation_dismissals` for the exact pair.
-- **Tag audit.** Library `Manage tags` shows `agent` in Merge history (case-insensitive). Undo must set `undoneAtMs`, and repeating a fresh merge returns `changed: false` with the same merge id.
-- **Delete proposal.** `ReadingService.ListTagDeleteProposals(false)` must hold at least one Agent proposal before confirmation. The Tag Manager shows `[data-action='confirm-tag-delete']`; confirming resolves every open proposal for that Tag, removes the Tag, leaves content count unchanged, and writes an Agent delete audit row.
-- **Recommendations.** After the tasks, `Today.recommendations` holds at least one item and renders one `[data-action='dismiss-recommendation']` per entry. Dismissing one removes only that recommendation.
-- **No readable neighbor.** The driver captures `/restricted` and `/solo.html`, assigns both an `unreadable only` Tag, and runs Find connections on the solo item. The only neighbor has no extracted text, so the task must settle `succeeded`, write no relation, and record no provider failure. Later-version checks require a new task id and a suggested relation created by that task, not a leftover suggestion.
-- **Performance.** `drive --feature relations-tags-perf --timeout 900` seeds 1,000 assignments through `SeedWorkflowData`, then measures five merge and undo pairs. Fail if the median exceeds 2 seconds, any sample errors, or `tag_assignments` changes after undo. Repeating the merge is idempotent.
+- **Headless relations and tags.** Run `tools/verify/run_nsh_tests.sh --only tags-relations`. Journeys in `nsh/App.tags-relations.test.tsx`: Tags create-and-assign, duplicate assign, rename, remove, merge and confirmed delete. Relations suggest from Details, then pin one and dismiss another. Relation citation activation highlights exactly its stored quote. A completed discovery task suggestion appears with exact citation activation and no duplicate on replay. An Agent delete proposal shows its reason and confirming it deletes only the tag.
+- **Real host relations and tags.** Run `tools/verify/run_nsh_tests.sh --target macos --only tags-relations`. The four journeys in `nsh/.macos/App.tags-relations.macos.test.tsx` repeat create-and-assign through confirmed delete, suggest then pin and dismiss, exact citation activation, and the Agent delete proposal on the native host.
+- **Atomic completion and replay, core.** Run `tools/verify/run_nsh_tests.sh --only agent-tasks`. `relation completion stores recommendations and tag operations in one transaction and replays without duplicates`, `a failed recommendation or tag operation rolls back the whole completion`, and `relation completion rejects malformed recommendations and tag operations before writing` in `nsh/src/core/agent-tasks.test.tsx` pin the transaction rules.
+- **Relation and tag rules, core.** Run `tools/verify/run_nsh_tests.sh --only relations` and `--only tags`. Directedness, self-relation rejection, wrong-version rejection, pin and dismiss idempotence, merge move and undo, superseded merge refusal, and confirmed-delete-only removal live in `nsh/src/core/relations.test.tsx` and `nsh/src/core/tags.test.tsx`.
+- **Live Find connections, packaged.** Run `python3 tools/verify/packaged_agent_live.py --app "<path to Max Reader.app>" --agent pi`. It seeds two short corpus articles through ReaderService, launches the packaged clone, acknowledges disclosure, clicks `find-connections-button`, and records the real task and relation state in its JSON report. `--agent fx` runs the same controls through fx. `--mode cancel` covers Chat cancel instead. See [Agent Summary and Chat](./agent-summary-chat.md).
+- **Live discovery parity.** Run `tools/verify/agent_discovery_live.sh pi` and `tools/verify/agent_discovery_live.sh fx`. Both package `nsh/Agent.live-entry.tsx`, seed the same two fixture articles, and write `live-result.json` in the run data directory. Require a succeeded task with stored relation, recommendation, and Agent Tag artifacts on both. Recorded runs live in `docs/pstack/nsh-migration/evidence/agent-discovery-live.md`.
 
 ## Gotchas
 
-- The relation task can take 90 seconds. Wait for `AgentService.State.active` to become null; do not click twice.
-- The model chooses which candidate to relate and which Tag to merge. Assert evidence and provenance, never fixed prose.
-- Both proposals from two tasks can name the same Tag. Confirming one must resolve all open proposals for that Tag.
-- The Tag Manager list is newest first. A specific Undo needs the merge id, not the first button.
-- `SeedLaterVersion` exists only in the e2e build. It creates a real `content_versions` row and blocks; it is not a user path.
+- The model chooses the candidates, quotes, and Tag operations. Assert evidence, provenance, directedness, and version binding. Never assert fixed prose.
+- Replay must be a no-op. The same task id applied twice writes nothing twice, including proposals created through aliases.
+- Confirming a delete proposal resolves every open proposal for that Tag and removes only the tag layer. Items, versions, and blocks stay.
+- Merge undo restores assignments without resurrecting superseded merges. Repeating a merge is idempotent.
 - A relation created before a new version stays bound to the old version. Open its citations before adding a version.
-- The 240 second budget applies per relation task; a task that exceeds it must fail and write no artifact.
+- Live discovery can fail validation on a real model answer. Record the task error and the store state. Do not weaken the validator or re-run until it passes and call that proof.

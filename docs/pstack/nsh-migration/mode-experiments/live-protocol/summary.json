@@ -1,0 +1,510 @@
+[
+  {
+    "candidate": "mixed",
+    "run": "pi-ok",
+    "transport": "pi",
+    "case": "ok",
+    "verdict": "pass",
+    "code": "",
+    "firstResultMs": 2422.9,
+    "durationMs": 3221.4,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "getStateModel": {
+        "provider": "magpie",
+        "id": "dgx-spark/Inkling-2-Mini"
+      },
+      "sessionFilePresent": false,
+      "isStreaming": false,
+      "promptDisposition": "started",
+      "assistant": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "responseModel": null,
+        "stopReason": "stop"
+      },
+      "settledAborted": false
+    },
+    "outputText": "适合出门散步；出门前快速看一下天气，再决定是否带外套。",
+    "streamEventCounts": {
+      "response": 3,
+      "agent_start": 1,
+      "turn_start": 1,
+      "message_start": 3,
+      "message_end": 3,
+      "message_update": 68,
+      "turn_end": 1,
+      "agent_end": 1,
+      "agent_settled": 1
+    },
+    "cleanup": {
+      "stdinClosed": true,
+      "waited": true,
+      "exitCode": 0,
+      "signal": null,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "mixed",
+    "run": "fx-ok",
+    "transport": "fx",
+    "case": "ok",
+    "verdict": "pass",
+    "code": "",
+    "firstResultMs": 46.5,
+    "durationMs": 5054.1,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "protocolVersion": 1,
+      "sessionNewConfig": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "mode": "ask",
+        "effort": "auto"
+      },
+      "afterSet_provider": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "mode": "ask",
+        "effort": "auto"
+      },
+      "afterSet_model": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "mode": "ask",
+        "effort": "auto"
+      },
+      "stopReason": "end_turn"
+    },
+    "outputText": "skill discovery warning: candidate \"~/.claude/skills/ego-browser\" was skipped because its linked skill directory could not be resolved to an authorized readable directory; repair or remove the link, or authorize its external location, then reload skills; candidate \"~/.agents/skills/ego-browser\" was skipped because its linked skill directory could not be resolved to an authorized readable directory; repair or remove the link, or authorize its external location, then reload skills; relaunch with FX_TRACE=1 to write a trace log\n\n[context] skill descriptions shortened: 61; source=compiled default\n\n适合，但以当地实时天气和身体感受为准，注意保暖。",
+    "streamEventCounts": {
+      "available_commands_update": 1,
+      "agent_message_chunk": 9,
+      "agent_thought_chunk": 78,
+      "session_info_update": 1,
+      "usage_update": 1
+    },
+    "cleanup": {
+      "stdinClosed": true,
+      "waited": true,
+      "exitCode": 0,
+      "signal": null,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "mixed",
+    "run": "pi-cancel",
+    "transport": "pi",
+    "case": "cancel",
+    "verdict": "cancelled",
+    "code": "",
+    "firstResultMs": null,
+    "durationMs": 338.1,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "getStateModel": {
+        "provider": "magpie",
+        "id": "dgx-spark/Inkling-2-Mini"
+      },
+      "sessionFilePresent": false,
+      "isStreaming": false,
+      "promptDisposition": "started",
+      "assistant": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "responseModel": null,
+        "stopReason": "aborted"
+      },
+      "settledAborted": true
+    },
+    "outputText": "",
+    "streamEventCounts": {
+      "response": 3,
+      "agent_start": 1,
+      "turn_start": 1,
+      "message_start": 3,
+      "message_end": 3,
+      "turn_end": 1,
+      "agent_end": 1,
+      "agent_settled": 1
+    },
+    "cleanup": {
+      "stdinClosed": true,
+      "waited": true,
+      "exitCode": 0,
+      "signal": null,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "mixed",
+    "run": "fx-cancel",
+    "transport": "fx",
+    "case": "cancel",
+    "verdict": "cancelled",
+    "code": "",
+    "firstResultMs": null,
+    "durationMs": 71.7,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "protocolVersion": 1,
+      "sessionNewConfig": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "mode": "ask",
+        "effort": "auto"
+      },
+      "afterSet_provider": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "mode": "ask",
+        "effort": "auto"
+      },
+      "afterSet_model": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "mode": "ask",
+        "effort": "auto"
+      },
+      "stopReason": "cancelled"
+    },
+    "outputText": "",
+    "streamEventCounts": {
+      "available_commands_update": 1,
+      "session_info_update": 1
+    },
+    "cleanup": {
+      "stdinClosed": true,
+      "waited": true,
+      "exitCode": 0,
+      "signal": null,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "mixed",
+    "run": "pi-failclosed",
+    "transport": "pi",
+    "case": "failclosed",
+    "verdict": "failclosed",
+    "code": "MODEL_MISMATCH",
+    "firstResultMs": null,
+    "durationMs": 283.2,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": false,
+    "identity": {
+      "getStateModel": {
+        "provider": "magpie",
+        "id": "dgx-spark/Inkling-2-Mini-WRONG-PROBE"
+      },
+      "sessionFilePresent": false,
+      "isStreaming": false
+    },
+    "outputText": "",
+    "streamEventCounts": {
+      "response": 1
+    },
+    "cleanup": {
+      "stdinClosed": true,
+      "waited": true,
+      "exitCode": 0,
+      "signal": null,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "mixed",
+    "run": "fx-failclosed",
+    "transport": "fx",
+    "case": "failclosed",
+    "verdict": "failclosed",
+    "code": "MODEL_MISMATCH",
+    "firstResultMs": null,
+    "durationMs": 27.7,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": false,
+    "identity": {
+      "protocolVersion": 1,
+      "sessionNewConfig": {
+        "provider": "magpie",
+        "model": "dgx-spark/Inkling-2-Mini-WRONG-PROBE",
+        "mode": "ask"
+      }
+    },
+    "outputText": "",
+    "streamEventCounts": {},
+    "cleanup": {
+      "stdinClosed": true,
+      "waited": true,
+      "exitCode": 0,
+      "signal": null,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "rust",
+    "run": "pi-ok",
+    "transport": "pi",
+    "case": "ok",
+    "verdict": "pass",
+    "code": "",
+    "firstResultMs": 2293.95175,
+    "durationMs": 3004.231417,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "assistant": {
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie",
+        "responseModel": null,
+        "stopReason": "stop"
+      },
+      "getStateModel": {
+        "id": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "isStreaming": false,
+      "promptDisposition": "started",
+      "sessionFilePresent": false,
+      "settledAborted": false
+    },
+    "outputText": "取决于当天天气和空气质量——如果天气晴朗、空气良好，今天很适合出门散步，最好先看一下预报。",
+    "streamEventCounts": {
+      "agent_end": 1,
+      "agent_settled": 1,
+      "agent_start": 1,
+      "message_end": 3,
+      "message_start": 3,
+      "message_update": 57,
+      "response": 3,
+      "turn_end": 1,
+      "turn_start": 1
+    },
+    "cleanup": {
+      "exitCode": 0,
+      "signal": null,
+      "stdinClosed": true,
+      "waited": true,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "rust",
+    "run": "fx-ok",
+    "transport": "fx",
+    "case": "ok",
+    "verdict": "pass",
+    "code": "",
+    "firstResultMs": 49.057042,
+    "durationMs": 3360.1701249999996,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "afterSet_model": {
+        "effort": "auto",
+        "mode": "ask",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "afterSet_provider": {
+        "effort": "auto",
+        "mode": "ask",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "protocolVersion": 1,
+      "sessionNewConfig": {
+        "effort": "auto",
+        "mode": "ask",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "stopReason": "end_turn"
+    },
+    "outputText": "skill discovery warning: candidate \"~/.claude/skills/ego-browser\" was skipped because its linked skill directory could not be resolved to an authorized readable directory; repair or remove the link, or authorize its external location, then reload skills; candidate \"~/.agents/skills/ego-browser\" was skipped because its linked skill directory could not be resolved to an authorized readable directory; repair or remove the link, or authorize its external location, then reload skills; relaunch with FX_TRACE=1 to write a trace log\n\n[context] skill descriptions shortened: 61; source=compiled default\n\n可以，只要天气和路况正常，今天适合出门散步。",
+    "streamEventCounts": {
+      "agent_message_chunk": 8,
+      "agent_thought_chunk": 68,
+      "available_commands_update": 1,
+      "session_info_update": 1,
+      "usage_update": 1
+    },
+    "cleanup": {
+      "exitCode": 0,
+      "signal": null,
+      "stdinClosed": true,
+      "waited": true,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "rust",
+    "run": "pi-cancel",
+    "transport": "pi",
+    "case": "cancel",
+    "verdict": "cancelled",
+    "code": "",
+    "firstResultMs": null,
+    "durationMs": 367.656166,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "assistant": {
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie",
+        "responseModel": null,
+        "stopReason": "aborted"
+      },
+      "getStateModel": {
+        "id": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "isStreaming": false,
+      "promptDisposition": "started",
+      "sessionFilePresent": false,
+      "settledAborted": true
+    },
+    "outputText": "",
+    "streamEventCounts": {
+      "agent_end": 1,
+      "agent_settled": 1,
+      "agent_start": 1,
+      "message_end": 3,
+      "message_start": 3,
+      "response": 3,
+      "turn_end": 1,
+      "turn_start": 1
+    },
+    "cleanup": {
+      "exitCode": 0,
+      "signal": null,
+      "stdinClosed": true,
+      "waited": true,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "rust",
+    "run": "fx-cancel",
+    "transport": "fx",
+    "case": "cancel",
+    "verdict": "cancelled",
+    "code": "",
+    "firstResultMs": null,
+    "durationMs": 32.886625,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": true,
+    "identity": {
+      "afterSet_model": {
+        "effort": "auto",
+        "mode": "ask",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "afterSet_provider": {
+        "effort": "auto",
+        "mode": "ask",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "protocolVersion": 1,
+      "sessionNewConfig": {
+        "effort": "auto",
+        "mode": "ask",
+        "model": "dgx-spark/Inkling-2-Mini",
+        "provider": "magpie"
+      },
+      "stopReason": "cancelled"
+    },
+    "outputText": "",
+    "streamEventCounts": {
+      "available_commands_update": 1,
+      "session_info_update": 1
+    },
+    "cleanup": {
+      "exitCode": 0,
+      "signal": null,
+      "stdinClosed": true,
+      "waited": true,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "rust",
+    "run": "pi-failclosed",
+    "transport": "pi",
+    "case": "failclosed",
+    "verdict": "failclosed",
+    "code": "MODEL_MISMATCH",
+    "firstResultMs": null,
+    "durationMs": 311.916417,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": false,
+    "identity": {
+      "getStateModel": {
+        "id": "dgx-spark/Inkling-2-Mini-WRONG-PROBE",
+        "provider": "magpie"
+      },
+      "isStreaming": false,
+      "sessionFilePresent": false
+    },
+    "outputText": "",
+    "streamEventCounts": {
+      "response": 1
+    },
+    "cleanup": {
+      "exitCode": 0,
+      "signal": null,
+      "stdinClosed": true,
+      "waited": true,
+      "workDirRemoved": true
+    }
+  },
+  {
+    "candidate": "rust",
+    "run": "fx-failclosed",
+    "transport": "fx",
+    "case": "failclosed",
+    "verdict": "failclosed",
+    "code": "MODEL_MISMATCH",
+    "firstResultMs": null,
+    "durationMs": 3.7650840000000003,
+    "exitCode": 0,
+    "signal": null,
+    "promptSent": false,
+    "identity": {
+      "protocolVersion": 1,
+      "sessionNewConfig": {
+        "mode": "ask",
+        "model": "dgx-spark/Inkling-2-Mini-WRONG-PROBE",
+        "provider": "magpie"
+      }
+    },
+    "outputText": "",
+    "streamEventCounts": {},
+    "cleanup": {
+      "exitCode": 0,
+      "signal": null,
+      "stdinClosed": true,
+      "waited": true,
+      "workDirRemoved": true
+    }
+  }
+]

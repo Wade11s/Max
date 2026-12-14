@@ -1,39 +1,41 @@
 # Reader verification map
 
-This directory is the maintained source for proving user-facing behavior of the Max personal reader. Read this index before driving the app, then open the matching feature file. The app is a macOS MyGo desktop app, so the harness is the MyGo automation socket, not a browser URL.
+This directory is the maintained source for proving user-facing behavior of the Max personal reader. Read this index before driving the app, then open the matching feature file. The app is the native NSH macOS app (`nsh/App.tsx`, `nsh/src/shell.tsx`). There is no browser URL and no automation socket. Verification runs through the NSH test suites and the packaged drivers under `tools/verify/`.
 
 ## Baseline preconditions
 
-- Work from the repository root.
-- On a fresh checkout, run `bun install --frozen-lockfile` once.
-- Build once with `python3 tools/verify/reader_verify.py build`. The frontend build is part of it.
-- Start one disposable run:
+- Work from the repository root. `nsh`, `bun`, `python3`, and `git` are on `PATH`.
+- Fast path, headless suite from an isolated store per test file:
 
   ```sh
-  RUN_ID=verify-$(date +%H%M%S)-$RANDOM
-  RUN_DIR=$(python3 tools/verify/reader_verify.py launch --run-id "$RUN_ID" | python3 -c 'import json,sys; print(json.load(sys.stdin)["runDir"])')
+  tools/verify/run_nsh_tests.sh
+  tools/verify/run_nsh_tests.sh --only App.agent
   ```
 
-- The run uses `<runDir>/data` as an empty data directory and `<runDir>/automation.sock` as the automation socket.
-- `python3 tools/verify/reader_verify.py doctor --run-dir "$RUN_DIR"` reports `ok: true`.
-- One app instance at a time. Cleanup the previous run before launching another.
-- Never drive a run that launch did not create. Never kill by process name.
+- Real macOS host journeys:
+
+  ```sh
+  tools/verify/run_nsh_tests.sh --target macos
+  ```
+
+- Packaged path. Package once, then run the slice 1 cycle (see the skill file for the full command). The cycle clones the bundle into a scratch `HOME` under `.scratch/nsh-migration/runs/` and proves the exact `MAX_READER_DATA_DIR` from the launched process.
+- One packaged run at a time per driver run directory. Clean up with the driver's own `cleanup` command. Never kill by process name and never point a driver at real user data.
+- The packaged drivers need `agent-desktop` with Accessibility and Screen Recording permission. `nsh_slice1.py cycle` reports `BLOCKED` when those permissions are not ready.
 
 ## Driving conventions
 
-- One feature per fresh run. The driver refuses a run whose `content_items` table is not empty.
-- Run the feature's `drive` command from its file. Do not substitute a different entry point and call the feature covered.
-- The driver starts a local fixture server on `127.0.0.1` for each drive. Its base URL changes every run, so never hard-code a fixture URL in a new check.
-- Use `data-action`, `data-item-id`, `data-block-id`, `aria-label`, and visible button text as handles. CSS position and tab order are not stable handles.
-- Treat commands and selectors as literal. Read the feature file before adding a step.
-- After a failed drive, run `cleanup` before the next attempt so no app, socket, or data directory is stranded.
+- One feature per fresh run or test file. `run_nsh_tests.sh` already isolates each file in its own scratch `HOME`.
+- Run the command named in the feature file. Do not substitute a different entry point and call the feature covered.
+- Fixture URLs are local and fixed by the driver that starts the server. `run_nsh_tests.sh` serves `tools/verify/slice1_fixture_server.py` on `127.0.0.1:8934`. Corpus acceptance serves its own pack. Never reuse a URL from one run as proof in another.
+- Use `testID` values and accessibility names as handles. Coordinates are a last resort and belong to the one measured drag in `nsh_slice1.py`.
+- Label the evidence honestly. `FakeTransport` tests prove app behavior with a test double. Only the live drivers prove a real provider ran.
 
 ## Proof and skip reporting
 
-- Proof requires the user action and the resulting state. A screenshot of the end state alone does not show what changed.
-- Every drive records screenshots, checks, and read-only SQLite facts in `<runDir>/evidence/<feature>/evidence.json` and `report.md`.
-- `python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"` must return `ok: true` after cleanup. Evidence survives cleanup by design.
-- A skipped entry point is reported as skipped. The feature files say which paths the scripted journey covers and which need a manual pass.
+- Proof requires the user action and the resulting state, in the UI or in the generation store.
+- Packaged slice 1 evidence lands in `<runDir>/evidence/slice1/evidence.json` and `report.md`. Revalidate after cleanup with the driver's `evidence` command and require `ok: true`.
+- Acceptance runs write `results.tsv` and per-gate logs under `.scratch/nsh-migration/runs/acceptance/<stamp>/`.
+- A skipped or `BLOCKED` entry point is reported as skipped. The feature files say which paths a driver covers and which need a manual pass.
 - A failure caused by missing seed or fixture data is a real failure. Put the reason in the feature file's Gotchas and do not weaken the check.
 
 ## Feature entry contract
@@ -42,24 +44,20 @@ Each feature file starts with an H1 and one paragraph, then uses exactly these f
 
 1. `Sub-features` lists short IDs with one line for each behavior.
 2. `How to get to it (user POV)` lists every user entry point.
-3. `Driving it with reader_verify.py` starts with `Preconditions:` and pairs user actions with exact commands, handles, and observable results.
+3. `Driving it` starts with `Preconditions:` and pairs user actions with exact commands, handles, and observable results.
 4. `Gotchas` lists traps that can waste or invalidate a run.
 
 ## Features
 
-- [Capture and Inbox](./capture-inbox.md) covers the capture dialog, extraction outcomes, and duplicate canonical URLs.
-- [Reader controls](./reader-controls.md) covers opening, progress, finishing, reopening, archiving, and undo.
-- [Today queue](./today-queue.md) covers Continue and Shortlist sources, manual order, hide and restore, and the weekly review.
-- [Library views](./library-views.md) covers filters, saved views, pinning, applying, and deleting a view.
-- [Notes and selections](./notes-selections.md) covers notes, passages, highlights, notes from a selection, and source links.
-- [Corpus acceptance](./corpus-acceptance.md) covers the packaged app's empty first launch, the 20-item corpus imported twice, six anomaly paths, reading history, Today without an Agent, Timeline counts, human Tag provenance, PDFium, a corpus Relation, themes, keyboard flows, and mixed-language text.
-- [Agent Summary and Chat](./agent-summary-chat.md) covers provider disclosure, Chinese Summary and Chat with citations, regeneration, cancellation, fail-closed Agent defaults, and restart recovery.
-- [Relations and Agent Tags](./relations-tags.md) covers directed evidence-backed relations, Pin and Dismiss, later versions, recommendation separation, Agent Tag create/assign/merge, merge Undo, confirmed deletion, and the 1,000-assignment merge budget.
+- [Capture and Inbox](./capture-inbox.md) covers the capture dialog, extraction outcomes, duplicate canonical URLs, and the native PDF picker.
+- [Reader controls](./reader-controls.md) covers opening, progress, finishing, reopening, shortlisting, planning, archiving, and undo paths in the test suites.
+- [Today queue](./today-queue.md) covers Continue and Shortlist sources, manual order, hide and restore, recommendations, and the stale threshold.
+- [Library views](./library-views.md) covers filters, the bounded list, and saved view save, apply, pin, and delete on the real macOS host.
+- [Notes and selections](./notes-selections.md) covers pointer and keyboard selection, passages, Agent citations, and notes create, link, and edit.
+- [Corpus acceptance](./corpus-acceptance.md) covers the 20-item corpus imported twice, the anomaly paths, and the split-out visual, PDF, motion, and live Agent gates.
+- [Agent Summary and Chat](./agent-summary-chat.md) covers provider disclosure, stored Summary and Chat with exact citations, cancellation, fail-closed adapters, and restart reconciliation.
+- [Relations and Agent Tags](./relations-tags.md) covers directed evidence-backed relations, Pin and Dismiss, recommendations, Agent Tag operations, and confirmed deletion, headless and live.
 
-## Deeper coverage
+## Full acceptance
 
-`scripts/reader-e2e/drive.py` still owns the long scenario and restart proofs. It covers tags, tag merges, relations, the acquisition and completion timelines, daily plan recovery, seeded 1,000-item performance, PDF extraction, and restart persistence. Run it after the feature map pass when a change touches those paths.
-
-```sh
-python3 scripts/reader-e2e/drive.py --app build/reader-e2e --out /tmp/reader-e2e-workflow --workflow-only --perf-count 1000
-```
+`tools/verify/acceptance.sh` is the deep pass. It runs both test suites, the Python suites, vendor and offline migration checks, corpus acceptance, packaging and codesign, the packaged 7 rows, packaged visuals, motion, the PDF picker, and packaged performance. Run it when a change touches capture, the store, visuals, motion, or Agent live paths. The recorded result of the last full run is in `docs/pstack/nsh-migration/evidence/acceptance.md`, with current evidence under `docs/pstack/nsh-migration/evidence/`.

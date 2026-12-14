@@ -1,0 +1,47 @@
+{
+  "samplesPerMode": 5,
+  "uptimeBefore": "23:11  up 12 days, 23:47, 8 users, load averages: 9.71 7.67 10.02",
+  "uptimeAfter": "23:12  up 12 days, 23:48, 8 users, load averages: 11.38 8.80 10.33",
+  "cores": 8,
+  "modes": {
+    "mixed": {
+      "secondsMedian": 3.018704,
+      "secondsRange": [
+        2.626576,
+        3.067669
+      ],
+      "rssIdleMedianKiB": 134480,
+      "rssIdleRangeKiB": [
+        113824,
+        138240
+      ],
+      "packageBytes": 51962899,
+      "allWorkConfirmed": true,
+      "allStartedEmpty": true
+    },
+    "rust": {
+      "secondsMedian": 2.781747,
+      "secondsRange": [
+        2.685381,
+        2.800821
+      ],
+      "rssIdleMedianKiB": 108992,
+      "rssIdleRangeKiB": [
+        105168,
+        109232
+      ],
+      "packageBytes": 34263683,
+      "allWorkConfirmed": true,
+      "allStartedEmpty": true
+    }
+  },
+  "errors": [],
+  "comparison": {
+    "coldLaunchVerdict": "MEASURED SMALL OVERHEAD: mixed median is 0.237s slower; not enough for a production guarantee",
+    "secondsMedianDelta": 0.23695699999999986,
+    "rssIdleMedianDeltaKiB": 25488,
+    "rssIdleMedianDeltaPercent": 23.38520258367587,
+    "packageDeltaBytes": 17699216,
+    "packageDeltaPercent": 51.655906342584366
+  }
+}

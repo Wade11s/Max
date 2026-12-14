@@ -1,0 +1,276 @@
+import { computed, Scroll, Text, View } from "nsh";
+import { explainFailure, type CitationAnchor, type Note, type NotesSnapshot, type ReaderSnapshot } from "../api/types";
+import { Button } from "../ui/Button";
+import { AgentPanel, type AgentPanelProps } from "./AgentPanel";
+import { NotesPanel } from "./NotesPanel";
+import { RelationsPanel, type RelationsPanelProps } from "./RelationsPanel";
+import { TagsPanel, type TagsPanelProps } from "./TagsPanel";
+
+function sameAnchor(a: CitationAnchor | null, b: CitationAnchor): boolean {
+  return (
+    !!a &&
+    a.blockId === b.blockId &&
+    a.startRune === b.startRune &&
+    a.endRune === b.endRune
+  );
+}
+
+function AnchorButton(props: {
+  anchor: () => CitationAnchor;
+  active: () => CitationAnchor | null;
+  label: string;
+  testID: string;
+  onActivate: (anchor: CitationAnchor) => void;
+}) {
+  const selected = computed(() => sameAnchor(props.active(), props.anchor()));
+  return (
+    <Button
+      variant="ghost"
+      selected={selected()}
+      testID={props.testID}
+      accessibilityLabel={`${props.label}: ${props.anchor().quote}`}
+      onPress={() => props.onActivate(props.anchor())}
+      class="w-full items-start justify-start px-2 py-2"
+    >
+      <Text
+        class={`text-left text-sm ${selected() ? "text-secondary-foreground" : "text-foreground"}`}
+      >
+        {props.anchor().quote}
+      </Text>
+    </Button>
+  );
+}
+
+function AnchorSection(props: {
+  title: string;
+  anchors: () => CitationAnchor[];
+  active: () => CitationAnchor | null;
+  label: string;
+  testIDPrefix: string;
+  emptyText: string;
+  onActivate: (anchor: CitationAnchor) => void;
+}) {
+  return (
+    <View class="gap-2 border-t border-border pt-3">
+      <Text role="header" class="text-xs font-semibold text-muted-foreground">
+        {props.title}
+      </Text>
+      <If
+        when={props.anchors().length > 0}
+        else={<Text class="text-sm text-muted-foreground">{props.emptyText}</Text>}
+      >
+        <Each
+          of={props.anchors()}
+          key={(anchor, index) =>
+            `${anchor.blockId}:${anchor.startRune}-${anchor.endRune}:${index}`
+          }
+        >
+          {(anchor, index) => (
+            <AnchorButton
+              anchor={anchor}
+              active={props.active}
+              label={props.label}
+              testID={`${props.testIDPrefix}-${index()}`}
+              onActivate={props.onActivate}
+            />
+          )}
+        </Each>
+      </If>
+    </View>
+  );
+}
+
+export function DetailPane(props: {
+  snapshot: () => ReaderSnapshot | null;
+  active: () => CitationAnchor | null;
+  onActivate: (anchor: CitationAnchor) => void;
+  notes: () => NotesSnapshot | null;
+  notesLoading: () => boolean;
+  notesError: () => string | null;
+  noteEditorOpen: () => boolean;
+  noteEditing: () => Note | null;
+  noteTitle: () => string;
+  noteMarkdown: () => string;
+  noteError: () => string | null;
+  noteBusy: () => boolean;
+  onNoteTitle: (value: string) => void;
+  onNoteMarkdown: (value: string) => void;
+  onSaveNote: () => void;
+  onCancelNote: () => void;
+  onNewNote: (linkSelection: boolean) => void;
+  onEditNote: (note: Note) => void;
+  onLinkNote: (note: Note) => void;
+  tagsPanel: TagsPanelProps;
+  relationsPanel: RelationsPanelProps;
+  agentPanel: AgentPanelProps;
+  onRetry?: () => void;
+  onRefresh?: () => void;
+  retrying?: () => boolean;
+  onClose?: () => void;
+}) {
+  const activePassage = computed(() => {
+    const active = props.active();
+    if (!active) return null;
+    return (
+      props.snapshot()?.passages.find((anchor) => sameAnchor(active, anchor)) ??
+      null
+    );
+  });
+  return (
+    <Scroll testID="details-scroll" class="flex-1">
+      <View class="gap-4 p-4">
+        <View class="flex-row items-center justify-between gap-2">
+          <Text role="header" class="text-base font-semibold text-foreground">
+            Details
+          </Text>
+          <If when={props.onClose}>
+            <Button
+              variant="ghost"
+              size="sm"
+              testID="close-details-button"
+              accessibilityLabel="Close details"
+              onPress={() => props.onClose?.()}
+            >
+              <Text class="text-foreground">Close details</Text>
+            </Button>
+          </If>
+        </View>
+
+        <If
+          when={props.snapshot()}
+          else={
+            <Text class="border-t border-border pt-3 text-sm text-muted-foreground">
+              Select an item to see its details.
+            </Text>
+          }
+        >
+          {(snapshot) => (
+            <View class="gap-4">
+              <View class="gap-1 border-t border-border pt-3">
+                <Text class="text-lg font-semibold leading-snug text-foreground">
+                  {snapshot().item.title}
+                </Text>
+                <Text class="text-xs text-muted-foreground">
+                  {snapshot().item.canonicalUrl}
+                </Text>
+                <Text class="text-xs text-muted-foreground">
+                  {`${snapshot().item.contentType} · Version ${snapshot().ordinal}`}
+                </Text>
+                <Text
+                  testID="detail-reading-state"
+                  class="text-xs text-muted-foreground"
+                >
+                  {`Reading: ${snapshot().item.readingState ?? "unread"}${snapshot().item.completionKind ? ` · ${snapshot().item.completionKind}` : ""} · ${Math.round((snapshot().item.progressBps ?? 0) / 100)}%`}
+                </Text>
+                <If
+                  when={
+                    snapshot().item.canonicalUrl !== "" &&
+                    !snapshot().failureCode &&
+                    props.onRefresh !== undefined
+                  }
+                >
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    testID="detail-refresh-button"
+                    accessibilityLabel="Refresh from source"
+                    busy={props.retrying?.() ?? false}
+                    disabled={props.retrying?.() ?? false}
+                    onPress={() => props.onRefresh?.()}
+                    class="self-start"
+                  >
+                    <Text class="text-secondary-foreground">Refresh</Text>
+                  </Button>
+                </If>
+                <If when={(snapshot().item.archivedAtMs ?? null) !== null}>
+                  <View class="self-start rounded-full border border-border px-2 py-0.5">
+                    <Text class="text-xs text-muted-foreground">Archived</Text>
+                  </View>
+                </If>
+                <If when={(snapshot().item.shortlistedAtMs ?? null) !== null}>
+                  <View class="self-start rounded-full border border-border px-2 py-0.5">
+                    <Text class="text-xs text-muted-foreground">Shortlisted</Text>
+                  </View>
+                </If>
+                <If when={(snapshot().item.plannedForMs ?? null) !== null}>
+                  <View class="self-start rounded-full border border-border px-2 py-0.5">
+                    <Text class="text-xs text-muted-foreground">Planned for today</Text>
+                  </View>
+                </If>
+              </View>
+              <If when={snapshot().failureCode}>
+                <View testID="detail-failure" class="gap-2">
+                  <Text
+                    testID="detail-failure-code"
+                    class="text-sm font-semibold text-foreground"
+                  >
+                    {`${snapshot().readable ? "Refresh" : "Capture"} failed (${snapshot().failureCode})`}
+                  </Text>
+                  <Text class="text-sm text-muted-foreground">
+                    {snapshot().readable
+                      ? "The last refresh failed. The saved version is still readable."
+                      : explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
+                  </Text>
+                  <If when={props.onRetry}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      testID="detail-retry-button"
+                      accessibilityLabel={snapshot().readable ? "Retry refresh" : "Retry capture"}
+                      busy={props.retrying?.() ?? false}
+                      disabled={props.retrying?.() ?? false}
+                      onPress={() => props.onRetry?.()}
+                      class="self-start"
+                    >
+                      <Text class="text-secondary-foreground">Retry</Text>
+                    </Button>
+                  </If>
+                </View>
+              </If>
+              <AnchorSection
+                title="Saved selections"
+                anchors={() => snapshot().passages}
+                active={props.active}
+                label="Show saved selection"
+                testIDPrefix="saved-selection"
+                emptyText="No saved selections yet."
+                onActivate={props.onActivate}
+              />
+              <AnchorSection
+                title="Agent citations"
+                anchors={() => snapshot().agentCitations}
+                active={props.active}
+                label="Show Agent citation"
+                testIDPrefix="agent-citation"
+                emptyText="No Agent citations yet."
+                onActivate={props.onActivate}
+              />
+              <NotesPanel
+                snapshot={props.notes}
+                loading={props.notesLoading}
+                error={props.notesError}
+                activePassage={activePassage}
+                onNew={props.onNewNote}
+                onEdit={props.onEditNote}
+                onLink={props.onLinkNote}
+                editorOpen={props.noteEditorOpen}
+                editing={props.noteEditing}
+                title={props.noteTitle}
+                markdown={props.noteMarkdown}
+                editorError={props.noteError}
+                editorBusy={props.noteBusy}
+                onTitle={props.onNoteTitle}
+                onMarkdown={props.onNoteMarkdown}
+                onSave={props.onSaveNote}
+                onCancel={props.onCancelNote}
+              />
+              <TagsPanel {...props.tagsPanel} />
+              <RelationsPanel {...props.relationsPanel} />
+              <AgentPanel {...props.agentPanel} />
+            </View>
+          )}
+        </If>
+      </View>
+    </Scroll>
+  );
+}

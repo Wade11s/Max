@@ -1,0 +1,11 @@
+{
+  "seconds": 0.055101332953199744,
+  "lines": [
+    "\u2713 built the Rust crate maxmodemixed-native (685ms)",
+    "\u2713 built App.tsx (25.3 KB js, 18.8 KB bytecode, 45ms)",
+    "\u2713 built the development host for macOS (589ms)",
+    "\u2022 macOS (wadeMacBook-Air) connected, build 1",
+    "warn macOS: macos: Tokens(Tokens is not supported on this platform and is ignored",
+    "\u2713 rebuilt App.tsx (6ms), 1 device"
+  ]
+}

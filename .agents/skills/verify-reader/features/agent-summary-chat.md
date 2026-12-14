@@ -1,76 +1,52 @@
 # Agent Summary and Chat
 
-The selected Agent generates a Chinese Summary and item Chat answers with exact source citations. Pi runs in an ephemeral `pi --mode rpc --no-session` process with no tools. fx runs in an ephemeral `fx acp --permission-mode ask` process over ACP v1 with no advertised client capability. The app stores the task, its model identity, the visible Chat turns, and every citation in SQLite. Cancellation and restart never write an artifact.
+The selected Agent generates a Summary and item Chat answers with exact source citations. Pi runs through its RPC adapter and fx through ACP v1, both fail-closed on model, protocol, tools, and invented quotes. The app stores the task, its provider and model identity, the visible Chat turns, and every citation in the generation store. Cancellation writes no assistant artifact. Restart reconciles interrupted tasks without retrying them.
 
 ## Sub-features
 
-- `agent-disclosure` names the provider and requires one explicit confirmation before the first run.
-- `agent-summary` creates a versioned Summary with claims, citations, and Agent and model identity.
-- `agent-citations` opens every citation in Reader and marks the exact quoted range.
-- `agent-regenerate` creates a new Summary version and resource instead of overwriting one.
-- `agent-chat` asks about the current item with an optional selected passage and linked notes.
-- `agent-chat-history` keeps the visible question and Agent reply across turns.
-- `agent-save-note` saves a Summary or an Agent reply to a Note only when the user chooses it.
-- `agent-cancel` stops a running task and writes no Summary or reply.
-- `agent-switch` changes the default Agent through the visible setting and starts no task.
-- `agent-fx` runs the same Summary and Chat journey through fx when the drive selects it.
-- `agent-restart` marks a running task interrupted after relaunch and does not retry it.
-- `agent-partial` labels a Summary that sees only part of a long item.
-- `agent-chat-partial` labels Chat with `[data-action='agent-chat-coverage']` when the item is longer than the context budget. The label comes from `AgentState.contextPartial`, derived from the same block selection the prompt uses.
-- `agent-stream` shows the answer while it is written in `[data-action='agent-chat-stream']`, after the question it answers. It shows only the decoded `message` text, never envelope JSON. Citations appear when the answer is done.
-- `agent-answer-actions` offers Copy on every answer and Regenerate on the newest one. The driver does not click them yet; DOM tests cover them (`frontend/src/components/AgentPanel.actions.test.tsx`).
-- `agent-input` sends on Enter, keeps Shift+Enter as a newline, and does not send while a pinyin IME is composing. Covered by `frontend/src/components/AgentPanel.input.test.tsx`; IME composition is a manual check in the app.
+- `agent-disclosure` names the provider surface and requires acknowledgement before the first run. Defaults persist.
+- `agent-summary` creates a versioned Summary with claims and resolved citations.
+- `agent-citations` opens a citation in the Reader and paints exactly its stored range.
+- `agent-regenerate` creates a new Summary version and task instead of overwriting one.
+- `agent-chat` stores ordered user and assistant turns with sequence numbers.
+- `agent-cancel` stops a running task and keeps the user turn with no assistant artifact.
+- `agent-switch` clears the previous item's answer and question state when the selection changes. Changing a default starts no task.
+- `agent-fx` runs the same task shape through the fx ACP adapter, fail-closed on protocol version and advertised capabilities.
+- `agent-restart` reconciles queued and running tasks once on reopen and preserves their identity. No new artifact appears.
+- `agent-partial` labels partial coverage in prompts. The headless prompt tests cover the label. No packaged driver asserts the coverage badge.
+- `agent-stream` decodes streamed Chat text from complete string characters only. Covered in `nsh/src/agent/output.test.tsx`. No packaged driver asserts the live stream paint.
+- `agent-input` keyboard and IME behavior from the MyGo panel has no NSH driver. Do not claim it.
 
 ## How to get to it (user POV)
 
-- Select an item in Today, Inbox, Timeline, or Library. The Agent panel is in the shared detail panel on the right.
-- Choose `I understand, enable the Agent` once.
-- Choose `Generate Summary`, then read the claims and click a quoted citation to open it in Reader.
-- Choose `Regenerate` for a new Summary version.
-- Type a question in `Ask a question about this item` and choose `Ask`.
-- In Reader, select text and choose `Ask Agent`. The selection appears in the detail panel and is sent with the next question.
-- Choose `Save Summary to Note` or `Save to Note` on an Agent reply.
-- Choose `Cancel` while a task runs.
-- Open `Agent settings` and change the default Agent for Summary, Chat, or Relations.
+- Select an item, open the Agent view (`nav-agent-button`) or the Agent panel in Details.
+- Acknowledge the disclosure (`agent-enable-button`) once.
+- Choose Generate Summary (`agent-summary-button`). Regenerate with `agent-regenerate-button`.
+- Type a question in `agent-question-input` and choose Ask (`agent-send-button`).
+- Cancel a running task with `agent-cancel-button`.
+- Change defaults with the `default-agent-<kind>` selects in Agent settings.
 
-## Driving it with reader_verify.py
+## Driving it
 
 Preconditions:
 
-- A fresh run from the baseline in [the map index](./README.md).
-- `doctor` returns `ok: true` and `content_items = 0`.
-- The app runs with `MAX_READER_AGENT_MODEL=magpie/dgx-spark/Inkling-2-Mini`. The driver pins it on `launch` and records it as `agentModel` in `session.json`.
-- Pi 1.8.0 is on `PATH` and its configured provider has credentials. With `--agent fx`, fx 0.0.19 or newer is on `PATH` and signed in to provider `magpie`.
+- Headless and macOS suites run through `tools/verify/run_nsh_tests.sh`.
+- Live packaged runs need a packaged app and a signed-in `pi` or `fx` on `PATH`. The model comes from `MAX_AGENT_MODEL`, defaulting in the app to `openrouter/meta/muse-ember-1.1:free`.
 
-- **Run the mapped journey.** Run `python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature agent-summary-chat --timeout 900`. Exit `0` and nine screenshots are written under `$RUN_DIR/evidence/agent-summary-chat/`. Add `--agent fx` to select fx in the visible Agent settings before the first Summary and to run the same controls through the ACP adapter.
-- **Disclosure.** The driver captures `blog.html`, selects it in Library, requires `[data-action='agent-enable']`, checks that the text names `magpie`, and checks that no Summary control exists yet. `01-agent-disclosure.png` records the gate.
-- **First Summary.** It clicks `agent-enable`, waits for `AgentService.State` to report `settings.acknowledged: true`, and requires `defaultSummarize` and `defaultChat` to be `pi`. With `--agent fx` it then sets both selects to `fx`, requires the stored settings to change, and expects every Summary, Chat, and task row to name `fx`. It clicks `[data-action='agent-summary']` and waits for the task to succeed. The task must record `provider: magpie`, `model: dgx-spark/Inkling-2-Mini`, the same runtime provider and model, and a positive `firstResultMs`. The Summary must be version 1, contain Han characters, cite every claim, and finish within 120 seconds.
-- **Citations.** For every summary citation, it checks `StartChar` and `EndChar` against the block text from `ReaderService.ReadItem`, then opens each one. Reader must mark `mark[data-cited-quote='true']` with exactly the citation quote. `04-citation-open.png` records one open citation.
-- **Regenerate.** It clicks `[data-action='agent-summary-regenerate']`. The second Summary must be version 2 with a new resource and a new task. SQLite must hold two `summaries` rows.
-- **Chat.** It opens Reader, selects `Capture should be boring`, clicks `Ask Agent`, requires the selection in `[data-action='agent-selection']`, asks a question, and waits for the reply. The visible history must be one user and one assistant message. The assistant message must be Chinese, carry Agent and model identity, and cite a locatable quote. Submitting the question consumes the selected passage, so the next turn is asked without it. The driver opens every citation on each assistant reply and checks the marked quote. A second question must append two more messages, carry citations, and resolve and open every citation.
-- **Save to Note.** It clicks `agent-save-summary` and waits for `Summary v2` in `ReadingService.ListNotes`, then clicks `agent-save-chat` and waits for a `Chat answer` note. Both Markdown bodies must contain the model id.
-- **Chat coverage.** After the first reply, `[data-action='agent-chat-coverage']` must exist exactly when `AgentState.contextPartial` is true.
-- **Cancel.** It asks for a long answer, waits for a `running` task, waits for `[data-action='agent-chat-stream']`, requires the last two rows to be user then assistant and the streamed text to hold no `final_json` or `{"`, captures `06-running.png`, clicks `[data-action='agent-cancel']`, and waits for a `cancelled` task with no result resource. The cancelled question stays as one user turn, and no assistant reply or Summary is written. `07-cancelled.png` records the result.
-- **Agent switch.** It sets `[data-action='agent-default-summarize']` to the other Agent and requires the task count to stay unchanged, so changing a default starts no run. `08-agent-switch.png` records it. The tested default returns.
-- **Artifacts.** Stored Summary claims, Chat replies, and relation rationales contain no `<final_json>` envelope. An fx run also rejects its bootstrap notices there.
-- **Timing samples.** It runs four more regenerations, each with valid citations and under 120 seconds. `facts.agentPerf` records first-result, total, and wall seconds for five Summary requests. The report table is not a model speed comparison.
-- **Restart probe.** The journey ends by starting one more Summary and leaving it running. `09-restart-running.png` records it.
+- **Stored Summary and Chat, headless.** Run `tools/verify/run_nsh_tests.sh --only App.agent`. Journeys in `nsh/App.agent.test.tsx`: disclosure and defaults persist, stored Summary and Chat render with exact citation activation, switching items clears the previous answer and question state, and Chat submission stores one user turn while cancellation stores no assistant artifact. These use `FakeTransport`. They prove storage and UI state, not a live provider.
+- **Runner semantics, headless.** Run `tools/verify/run_nsh_tests.sh --only runner`. `nsh/src/agent/runner.test.tsx` requires streaming with resolved quote coordinates, ordered Chat sequences, cancellation with no artifact, single-flight reuse, regeneration as a linked new version, invalid envelopes and invented quotes failing without artifacts, and shutdown leaving the task running for reconciliation.
+- **Adapter fail-closed rules.** Run `tools/verify/run_nsh_tests.sh --only pi.test` or `--only fx.test` or `--only output` or `--only prompts`. The pi tests require the named model before prompting and settle only after `agent_settled`. The fx tests speak ACP v1 with no client capability. The output tests reject bare JSON, unknown fields, and invented quotes, and resolve exact quote rune offsets.
+- **Restart reconciliation, core.** Run `tools/verify/run_nsh_tests.sh --only agent-tasks`. `restart reconciles queued and running tasks once and preserves identity` in `nsh/src/core/agent-tasks.test.tsx`, plus `the public agent task api reconciles interrupted work` in `nsh/src/agent/api-runner.test.tsx`. There is no packaged restart command. The MyGo `restart` subcommand is gone.
+- **Live Chat cancel, packaged.** Run `python3 tools/verify/packaged_agent_live.py --app "<path to Max Reader.app>" --mode cancel --agent pi`. The driver seeds two corpus articles through ReaderService, launches the packaged clone, acknowledges disclosure, sends a Chat question, clicks `agent-cancel-button`, and requires a cancelled task in the store report. `--agent fx` runs the same path through fx. `--model <provider/model>` overrides `MAX_AGENT_MODEL` for the run.
+- **Live discovery, packaged entry.** `tools/verify/agent_discovery_live.sh pi` and `tools/verify/agent_discovery_live.sh fx` run the packaged `Agent.live-entry.tsx` bundle through the public ReaderCore API and write `live-result.json`. That proves live relations and discovery artifacts. It is not a live Summary or Chat generation run.
 
-Then prove restart recovery on the same run.
-
-```sh
-python3 tools/verify/reader_verify.py restart --run-dir "$RUN_DIR"
-python3 tools/verify/reader_verify.py evidence --run-dir "$RUN_DIR"
-python3 tools/verify/reader_verify.py cleanup --run-dir "$RUN_DIR"
-```
-
-`restart` stops the owned app with the task still running, relaunches on the same data directory, and requires the task to be `failed` with `interrupted`, no result resource, the same runtime model identity, and no new Summary, Chat, or task rows. `evidence/restart/` gets `01-running.png`, `02-after-restart.png`, `evidence.json`, and `report.md`. The panel must say `Interrupted when Max quit` and must not say `Failed`.
+No current driver runs a live Summary to completion in the packaged app, and none asserts a live streamed Chat answer. Report those as unverified by packaged drivers. Headless tests with `FakeTransport` are the coverage for stored Summary and Chat shape.
 
 ## Gotchas
 
-- The app defaults to the target model, but the driver still pins it. A `task.provider` or `runtimeProvider` other than `magpie` fails the journey on purpose. A default-model run is not acceptance.
-- Every Summary and Chat task is capped at 120 seconds by the app; a relation task is capped at 240 seconds. The drive timeout must exceed the sum of model calls; use `--timeout 600`.
-- The Summary and Chat buttons are disabled while any task is active. Wait for `AgentService.State.active` to become null before clicking.
-- Citation offsets are rune offsets. Compare them with Python lists of characters, not UTF-16 code units.
-- The restart probe must be `running` before `restart` runs. A cancelled or settled task makes `restart` exit `2`.
-- Provider credentials never enter task rows or evidence. Do not add raw Pi frames or stderr to the evidence directory.
+- The model id is recorded on the task. A run that settles under the wrong model must fail in the adapter before prompting. Do not edit the expected model to make a run pass.
+- Citation offsets are rune offsets into the normalized blob. Compare them with character lists, not UTF-16 code units.
+- Cancellation keeps the user turn and writes no assistant artifact, no Summary, and no citation. Assert the absence in the store, not only the button state.
+- A shutdown abort leaves the task `running` in the store. Reconciliation on the next open settles it once. Running reconciliation twice must change nothing.
+- Equivalent resubmission reuses one task. Regeneration is a new linked task and a new Summary version. Do not conflate the two when counting tasks.
+- Provider credentials never enter task rows or evidence. Do not add raw provider frames to a report.

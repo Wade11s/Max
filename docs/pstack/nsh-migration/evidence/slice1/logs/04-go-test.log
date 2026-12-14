@@ -1,0 +1,12 @@
+?   	github.com/Wade11s/Max/cmd/reader	[no test files]
+?   	github.com/Wade11s/Max/frontend	[no test files]
+ok  	github.com/Wade11s/Max/internal/agent	0.860s
+ok  	github.com/Wade11s/Max/internal/agent/acp	1.370s
+ok  	github.com/Wade11s/Max/internal/agent/pi	1.105s
+ok  	github.com/Wade11s/Max/internal/app	7.990s
+ok  	github.com/Wade11s/Max/internal/blob	0.925s
+ok  	github.com/Wade11s/Max/internal/domain	0.862s
+ok  	github.com/Wade11s/Max/internal/ingest	2.859s
+ok  	github.com/Wade11s/Max/internal/ipc	0.918s
+ok  	github.com/Wade11s/Max/internal/store	4.812s
+?   	github.com/Wade11s/Max/internal/testutil	[no test files]
