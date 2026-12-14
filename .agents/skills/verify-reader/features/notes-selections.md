@@ -1,53 +1,42 @@
 # Notes and selections
 
-Notes keep durable Markdown with revision history and typed source links. Selecting reader text opens a toolbar that saves the exact quote as a passage, a highlight, a tag assignment, a note with a source link, or a relation to another item.
+Selecting Reader text saves the exact rune range as a passage or an Agent citation. Notes keep Markdown with revision history and typed source links to the item and the passage. A citation activates back in the Reader and paints exactly its stored range.
 
 ## Sub-features
 
-- `notes-create` creates a note from the Reader notes panel, titled and in Markdown.
-- `notes-list` lists notes globally and per item.
+- `selection-pointer` drags over Reader text and saves the exact rune range with no quote in the input.
+- `selection-keyboard` uses keyboard select-all across blocks and saves exact emoji rune ranges.
+- `selection-passage` stores a passage anchored to its block.
+- `selection-citation` saves the same range as an Agent citation and activates it.
+- `notes-create` creates a note from the Reader notes panel.
+- `notes-link` links a note to the content and the exact passage.
 - `notes-edit` saves revisions instead of overwriting history.
-- `selection-passage` saves the exact selected quote as a passage.
-- `selection-highlight` saves the same quote as a highlight.
-- `selection-note` creates a note linked to the content and the passage.
-- `selection-source` opens the cited passage back in the Reader and marks the block.
-- `selection-tag` assigns a human tag to a saved passage. The tag must exist first.
-- `selection-relation` links the selection to another item with a type and rationale.
 - `selection-agent` adds the selected text to Agent Chat. See [Agent Summary and Chat](./agent-summary-chat.md).
+- `selection-highlight` and `selection-tag` and `selection-relation` inherited names from the MyGo reader. The NSH drivers do not drive separate highlight, tag-from-selection, or relation-from-selection toolbar actions. Do not claim them from the passage journey.
 
 ## How to get to it (user POV)
 
-- Open any readable item and scroll to the `Notes` panel below the text.
-- Type a title and Markdown in `New note title` and `New note markdown`, then choose `Add note`.
-- Select text in the reading column. The selection toolbar appears with `Save Passage`, `Highlight`, `Tag`, `Note`, `Ask Agent`, and `Relation`.
-- Choose `Note`, fill `Selection note title` and `Selection note markdown`, then choose `Save note`.
-- Choose `Notes` in the left navigation to see every note.
-- Choose a note in the list, then choose `Open passage` or `Open item` under its sources.
+- Open any readable item. The Reader pane is `reader-scroll`.
+- Drag over text, or select all with the keyboard, then save the selection when the save control appears (`save-selection-button`).
+- Save the selection as an Agent citation with `save-agent-citation-button` where shown, then activate the citation (`agent-citation-0`).
+- Open the Notes panel below the Reader text, write a title and Markdown, and save. Edit a note to add a revision.
 
-## Driving it with reader_verify.py
+## Driving it
 
 Preconditions:
 
-- A fresh run from the baseline in [the map index](./README.md).
-- `doctor` returns `ok: true` and `content_items = 0`.
-- The selected phrase exists verbatim in `scripts/reader-e2e/fixtures/blog.html`.
+- Headless and macOS runs use `tools/verify/run_nsh_tests.sh` with the fixture server on `127.0.0.1:8934`.
+- The packaged cycle needs the fixture server serving `tools/verify/slice1_fixture_server.py` on a reachable URL.
 
-- **Run the mapped journey.** Run `python3 tools/verify/reader_verify.py drive --run-dir "$RUN_DIR" --feature notes-selections`. Exit `0`, fourteen checks pass, and two screenshots are written under `$RUN_DIR/evidence/notes-selections/`.
-- **Create a plain note.** The driver captures `blog.html`, opens it from Inbox, fills `.notes-panel [aria-label='New note title']` with `Quiet machine note` and `.notes-panel [aria-label='New note markdown']` with a sentence, then clicks the `Add note` button. `ReadingService.ListNotes` must return the note with `revision: 1`.
-- **Save a passage.** It selects the phrase `Capture should be boring` inside a `[data-block-id]` paragraph and dispatches `mouseup`, waits for `.selection-toolbar`, captures `01-selection-toolbar.png`, and clicks `Save Passage`. `ReadingService.ListSelections` must return a passage whose `quote` equals the selected phrase.
-- **Save a highlight.** It selects `Duplicates are a product decision`, opens the toolbar, and clicks `Highlight`. The selections must include a highlight.
-- **Create a note from a selection.** It selects `Retry creates a new immutable attempt`, clicks `Note`, fills `[aria-label='Selection note title']` and `[aria-label='Selection note markdown']`, and clicks `Save note`. The note must have exactly two typed sources, `content` and `passage`, and the passage source must carry a `blockId` and the quote.
-- **Open the cited passage.** It opens `#/notes`, requires both notes in `.note-list`, clicks the `Retry note` `.note-item`, clicks `[data-action='open-source-passage']`, and requires the route `#/item/<blog-id>`. The block with `[data-cited="true"]` must contain the original phrase. `02-notes-source.png` records it.
-- **Check the persisted side effects.** Read-only SQLite must show two notes, two passages (the saved one and the note's source passage), one highlight, and two note links.
-- **Prove the evidence survives teardown.** Run `cleanup`, then `evidence`.
+- **Headless selection and notes.** Run `tools/verify/run_nsh_tests.sh --only App.test`. Journeys in `nsh/App.test.tsx`: `pointer selection saves a rune range with no quote in the input`, `keyboard select-all crosses blocks and saves exact emoji rune ranges`, `saving as Agent citation persists, activates, and survives reopen`, and `Notes create, link a passage, and edit with revisions`.
+- **Real host selection and notes.** Run `tools/verify/run_nsh_tests.sh --target macos --only App.macos`. Journeys `pointer drag selects in the reader surface and saves the selection`, `keyboard select-all crosses blocks and saves both paragraphs`, `Agent citation activation paints exactly its range and reveals its block`, and `slice3 Notes create, link, edit and reload from the generation store` in `nsh/.macos/App.macos.test.tsx`.
+- **Packaged selection and citation.** Run the slice 1 cycle with `--drive-ui` from the skill file. The driver performs a real pointer drag on `reader-scroll`, clicks `save-selection-button`, waits for `saved-selection-0`, repeats the drag, clicks `save-agent-citation-button`, waits for `agent-citation-0`, activates it, and waits for `Showing citation:`. Rows `saved-selection` and `citation-same-rune-range` pass only when the stored passage and citation resolve to the same version, block, rune range, and quote in the normalized blob.
+- **Note rules, core.** Run `tools/verify/run_nsh_tests.sh --only reading-notes`. `notes create, edit with revision conflicts, and link by exact passage coordinates` in `nsh/src/core/reading-notes.test.tsx` pins revisions and links. `notes snapshot bounds notes at 50 and links at 200 with hasMore flags` pins the snapshot limits.
 
 ## Gotchas
 
-- A selection toolbar appears only after a real selection and `mouseup` inside `.reading-column`. Setting a DOM range without the event leaves the toolbar closed, which is why the harness dispatches `mouseup` on the block.
-- The harness selects the first text node of the first block containing the phrase. A block split into inline elements needs a different selection helper.
+- Rune ranges are unicode scalar offsets in the normalized blob. Compare against the blob text, not UTF-16 code units and not the rendered paragraph string.
 - Saving a note from a selection also writes a passage row for the quoted source. Count it.
-- A note created in the Reader belongs to that item. The global Notes view lists it, and `Open item` returns to the content.
-- Notes are append-only. Editing produces a revision, and the revision list stays available under the editor.
-- Tags must exist before the toolbar can assign one. The tag manager is on Library and the Reader.
-- `Ask Agent` is disabled before the Agent phase. Do not treat its disabled state as a defect.
-- The relation form needs at least two readable items. The target list excludes the current item.
+- The packaged drag is tuned to the Reader geometry in `nsh_slice1.py` (`reader-scroll` bounds, 672pt content column). A layout change can break the drag before it breaks selection saving. Check the failure screenshot first.
+- A selection with no `save-selection-button` means the drag never formed a selection. Fix the drag or the window focus. Do not record the row with `record-ui` without the measured drag.
+- Editing a note creates a revision. Stale revision saves conflict instead of overwriting.
