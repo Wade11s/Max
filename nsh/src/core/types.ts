@@ -100,6 +100,10 @@ export const parseMessageId = (value: string): MessageId =>
   parseBranded(value, "msg_", "MessageId") as MessageId;
 export const parseSavedViewId = (value: string): SavedViewId =>
   parseBranded(value, "sv_", "SavedViewId") as SavedViewId;
+export const parseRecommendationId = (value: string): string =>
+  parseBranded(value, "rc_", "RecommendationId");
+export const parseTagDeleteProposalId = (value: string): string =>
+  parseBranded(value, "dp_", "TagDeleteProposalId");
 
 export const newContentId = (): ContentId => newId("ci_") as ContentId;
 export const newVersionId = (): VersionId => newId("cv_") as VersionId;
@@ -116,6 +120,8 @@ export const newTagAuditId = (): TagAuditId => newId("au_") as TagAuditId;
 export const newRelationId = (): RelationId => newId("rl_") as RelationId;
 export const newMessageId = (): MessageId => newId("msg_") as MessageId;
 export const newSavedViewId = (): SavedViewId => newId("sv_") as SavedViewId;
+export const newRecommendationId = (): string => newId("rc_");
+export const newTagDeleteProposalId = (): string => newId("dp_");
 
 export type RuneRange = { start: number; end: number };
 
@@ -789,6 +795,8 @@ export type TagDeleteProposalRecord = {
   resolvedAtMs: number | null;
 };
 
+export type ReadingRecommendation = ReadingRecommendationRecord;
+export type TagDeleteProposal = TagDeleteProposalRecord;
 export type AgentTask = AgentTaskRecord;
 export type SummaryClaim = SummaryClaimRecord & { citations: CitationAnchor[] };
 export type Summary = SummaryRecord & { claims: SummaryClaim[] };
@@ -877,14 +885,55 @@ export type RelationProposalInput = {
   citations: RelationCitationInput[];
 };
 
+export const MAX_RELATION_PROPOSALS = 5;
+export const MAX_RELATION_RECOMMENDATIONS = 4;
+export const MAX_AGENT_TAG_OPERATIONS = 8;
+export const MAX_TAG_OPERATION_REASON_RUNES = 300;
+export const MAX_RECOMMENDATION_REASON_RUNES = 300;
+
+export type RelationRecommendationInput = {
+  targetId: string;
+  reason: string;
+};
+
+// One Agent Tag operation after the raw JSON `op` is parsed at the agent
+// boundary. `delete-proposal` only records a proposal for the user to
+// confirm; it never deletes a Tag.
+export type AgentTagOperation =
+  | { kind: "create"; name: string; reason: string }
+  | { kind: "assign"; name: string; resourceId: string; reason: string }
+  | { kind: "merge"; source: string; target: string; reason: string }
+  | { kind: "delete-proposal"; name: string; reason: string };
+
+export type TagOperationOutcome = {
+  kind: AgentTagOperation["kind"];
+  changed: boolean;
+  tag?: Tag;
+  assignment?: TagAssignment;
+  merge?: TagMerge;
+  proposal?: TagDeleteProposalRecord;
+};
+
 export type CompleteRelationsTaskInput = {
   taskId: string;
   proposals: RelationProposalInput[];
+  recommendations?: RelationRecommendationInput[];
+  tagOperations?: AgentTagOperation[];
 };
 
 export type CompleteRelationsTaskOutcome = {
   task: AgentTask;
   relations: Relation[];
+  recommendations: ReadingRecommendationRecord[];
+  tagOperations: TagOperationOutcome[];
+};
+
+export type ListTagDeleteProposalsInput = {
+  openOnly?: boolean;
+};
+
+export type ConfirmTagDeleteProposalInput = {
+  proposalId: string;
 };
 
 export type ListTasksInput = {

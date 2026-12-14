@@ -237,5 +237,6 @@ export type {
   TaskKind,
   Tag,
   TagAssignment,
+  TagDeleteProposal,
 } from "../core/types";
 export { explainFailure, isTagActive, LIBRARY_PAGE_SIZE, RELATION_TYPES } from "../core/types";

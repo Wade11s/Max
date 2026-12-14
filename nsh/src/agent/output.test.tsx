@@ -401,20 +401,13 @@ test("relation answers fail closed on invalid proposals and envelopes", () => {
       "has an unknown field",
     ],
     [
-      "recommendations are outside the relation contract",
+      "claims beside a valid recommendation are outside the relation contract",
       envelope({
         relations: [validRelation()],
         recommendations: [{ target: "ci_candidate000000001", reason: "Read it." }],
+        claims: [{ text: "One.", quotes: ["The ferry left at six."] }],
       }),
-      "a relation answer may only contain relations",
-    ],
-    [
-      "tag operations are outside the relation contract",
-      envelope({
-        relations: [validRelation()],
-        tag_operations: [{ op: "create", tag: "ferry" }],
-      }),
-      "a relation answer may only contain relations",
+      "a relation answer may only contain relations, recommendations, or tag operations",
     ],
     [
       "claims are outside the relation contract",
@@ -422,7 +415,7 @@ test("relation answers fail closed on invalid proposals and envelopes", () => {
         relations: [validRelation()],
         claims: [{ text: "One.", quotes: ["The ferry left at six."] }],
       }),
-      "a relation answer may only contain relations",
+      "a relation answer may only contain relations, recommendations, or tag operations",
     ],
     ["no envelope", JSON.stringify({ relations: [] }), "has no final_json envelope"],
   ];
@@ -450,6 +443,220 @@ test("relation answers fail closed on invalid proposals and envelopes", () => {
       CANDIDATES,
     ),
   ).toThrow("rationale: is not written in Simplified Chinese");
+});
+
+const TAG_TARGETS = ["ci_source000000000001", "ci_candidate000000001"];
+
+test("a discovery answer parses relations, recommendations, and every tag operation kind", () => {
+  const result = parseResult(
+    "discover_relations",
+    "en",
+    envelope({
+      relations: [validRelation()],
+      recommendations: [
+        { target: "ci_candidate000000001", reason: "Read it next." },
+      ],
+      tag_operations: [
+        { op: "create", tag: "Ferry  Topic", reason: "shared topic" },
+        { op: "assign", tag: "ferry topic", resource: "ci_source000000000001" },
+        { op: "merge", from: "Ferries", into: "Harbor", reason: "near duplicate" },
+        { op: "delete", tag: "generic", reason: "unrelated" },
+      ],
+    }),
+    BLOCKS,
+    CANDIDATES,
+    TAG_TARGETS,
+  );
+  expect(result.relations).toHaveLength(1);
+  expect(result.recommendations).toEqual([
+    { target: "ci_candidate000000001", reason: "Read it next." },
+  ]);
+  expect(result.tagOperations).toEqual([
+    { kind: "create", name: "ferry topic", reason: "shared topic" },
+    {
+      kind: "assign",
+      name: "ferry topic",
+      resourceId: "ci_source000000000001",
+      reason: "",
+    },
+    { kind: "merge", source: "ferries", target: "harbor", reason: "near duplicate" },
+    { kind: "delete-proposal", name: "generic", reason: "unrelated" },
+  ]);
+});
+
+test("discovery answers fail closed on malformed recommendations and tag operations", () => {
+  const recommendation = { target: "ci_candidate000000001", reason: "Read it." };
+  const cases: [string, unknown, string][] = [
+    [
+      "recommendation outside the candidates",
+      { recommendations: [{ ...recommendation, target: "ci_missing00000000001" }] },
+      "recommendation 1 names a target that is not in the context pack",
+    ],
+    [
+      "recommendation with a non-string target",
+      { recommendations: [{ target: 42, reason: "Read it." }] },
+      "recommendation 1 names a target that is not in the context pack",
+    ],
+    [
+      "recommendation repeats a target",
+      { recommendations: [recommendation, { target: "ci_candidate000000001", reason: "Again." }] },
+      "recommendation 2 repeats a target",
+    ],
+    [
+      "recommendation with a blank reason",
+      { recommendations: [{ ...recommendation, reason: "  " }] },
+      "recommendation 1 reason: is empty",
+    ],
+    [
+      "recommendation without a reason",
+      { recommendations: [{ target: "ci_candidate000000001" }] },
+      "recommendation 1 reason: is empty",
+    ],
+    [
+      "recommendation with a 301-rune reason",
+      { recommendations: [{ ...recommendation, reason: "a".repeat(301) }] },
+      "recommendation 1 reason: is longer than 300 characters",
+    ],
+    [
+      "recommendation with an unknown field",
+      { recommendations: [{ ...recommendation, confidence: 1 }] },
+      "recommendation 1 has an unknown field",
+    ],
+    [
+      "five recommendations",
+      { recommendations: Array.from({ length: 5 }, () => recommendation) },
+      "at most 4 recommendations are allowed",
+    ],
+    [
+      "unknown tag operation",
+      { tag_operations: [{ op: "rename", tag: "ferry", reason: "" }] },
+      "tag operation 1 has an unknown operation",
+    ],
+    [
+      "tag operation without an op",
+      { tag_operations: [{ tag: "ferry" }] },
+      "tag operation 1 has an unknown operation",
+    ],
+    [
+      "tag operation entry is not an object",
+      { tag_operations: ["create"] },
+      "the final_json envelope is not valid JSON",
+    ],
+    [
+      "create with a cross-kind resource field",
+      { tag_operations: [{ op: "create", tag: "ferry", resource: "ci_candidate000000001" }] },
+      "tag operation 1 has an unknown field",
+    ],
+    [
+      "assign with a cross-kind from field",
+      { tag_operations: [{ op: "assign", tag: "ferry", resource: "ci_candidate000000001", from: "harbor" }] },
+      "tag operation 1 has an unknown field",
+    ],
+    [
+      "merge with a cross-kind tag field",
+      { tag_operations: [{ op: "merge", from: "ferries", into: "harbor", tag: "ferry" }] },
+      "tag operation 1 has an unknown field",
+    ],
+    [
+      "delete with a cross-kind resource field",
+      { tag_operations: [{ op: "delete", tag: "generic", resource: "ci_candidate000000001", reason: "old" }] },
+      "tag operation 1 has an unknown field",
+    ],
+    [
+      "create with an empty tag name",
+      { tag_operations: [{ op: "create", tag: "   " }] },
+      "tag operation 1: tag name is empty",
+    ],
+    [
+      "create with a 65-rune tag name",
+      { tag_operations: [{ op: "create", tag: "a".repeat(65) }] },
+      "tag operation 1: tag name exceeds 64 runes",
+    ],
+    [
+      "create with a 301-rune reason",
+      { tag_operations: [{ op: "create", tag: "ferry", reason: "a".repeat(301) }] },
+      "tag operation 1 reason exceeds 300 runes",
+    ],
+    [
+      "assign outside the tag targets",
+      { tag_operations: [{ op: "assign", tag: "ferry", resource: "ci_outside00000000001" }] },
+      "tag operation 1 targets a resource outside the context pack",
+    ],
+    [
+      "assign without a resource",
+      { tag_operations: [{ op: "assign", tag: "ferry" }] },
+      "tag operation 1 targets a resource outside the context pack",
+    ],
+    [
+      "merge a tag into itself",
+      { tag_operations: [{ op: "merge", from: "Ferries", into: "ferries" }] },
+      "tag operation 1 cannot merge a tag into itself",
+    ],
+    [
+      "repeated merge pair",
+      {
+        tag_operations: [
+          { op: "merge", from: "Ferries", into: "Harbor" },
+          { op: "merge", from: "ferries", into: "harbor" },
+        ],
+      },
+      "tag operation 2 repeats a merge",
+    ],
+    [
+      "nine tag operations",
+      {
+        tag_operations: Array.from({ length: 9 }, (_, index) => ({
+          op: "create",
+          tag: `topic ${index + 1}`,
+        })),
+      },
+      "at most 8 tag operations are allowed",
+    ],
+  ];
+  for (const [name, value, message] of cases) {
+    let failure: Error | null = null;
+    try {
+      parseResult("discover_relations", "en", envelope(value), BLOCKS, CANDIDATES, TAG_TARGETS);
+    } catch (error) {
+      failure = error instanceof Error ? error : new Error(String(error));
+    }
+    if (failure === null) throw new Error(`${name}: parsed without error`);
+    if (!failure.message.includes(message)) {
+      throw new Error(`${name}: message ${failure.message} does not name ${message}`);
+    }
+    if (!failure.message.startsWith("invalid_output: ")) {
+      throw new Error(`${name}: error is not invalid_output: ${failure.message}`);
+    }
+  }
+  expect(() =>
+    parseResult(
+      "discover_relations",
+      "zh-Hans",
+      envelope({ recommendations: [{ target: "ci_candidate000000001", reason: "Read it." }] }),
+      BLOCKS,
+      CANDIDATES,
+      TAG_TARGETS,
+    ),
+  ).toThrow("recommendation 1 reason: is not written in Simplified Chinese");
+  expect(() =>
+    parseResult(
+      "summarize",
+      "en",
+      envelope({
+        claims: [{ text: "One.", quotes: ["The ferry left at six."] }],
+        recommendations: [{ target: "ci_candidate000000001", reason: "Read it." }],
+      }),
+      BLOCKS,
+    ),
+  ).toThrow("only a relation task may return relations, recommendations, or tag operations");
+  expect(() =>
+    parseResult(
+      "chat",
+      "en",
+      envelope({ message: "One.", quotes: [], tag_operations: [{ op: "create", tag: "ferry" }] }),
+      BLOCKS,
+    ),
+  ).toThrow("only a relation task may return relations, recommendations, or tag operations");
 });
 
 test("a chat reply may be uncited and rejects claims or invented quotes", () => {

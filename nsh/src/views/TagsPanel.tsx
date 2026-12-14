@@ -1,5 +1,5 @@
 import { computed, Text, View, type InputRef } from "nsh";
-import type { Tag, TagAssignment } from "../api/types";
+import type { Tag, TagAssignment, TagDeleteProposal } from "../api/types";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 
@@ -28,6 +28,8 @@ export type TagsPanelProps = {
   onStartDelete: (tag: Tag) => void;
   onConfirmDelete: () => void;
   onCancelDelete: () => void;
+  deleteProposals: () => TagDeleteProposal[];
+  onConfirmTagDeleteProposal: (proposal: TagDeleteProposal) => void;
 };
 
 type TagRowData = {
@@ -278,6 +280,43 @@ export function TagsPanel(props: TagsPanelProps) {
             </View>
           </View>
         )}
+      </If>
+      <If when={props.deleteProposals().length > 0}>
+        <View
+          testID="tag-delete-proposals"
+          class="gap-2 rounded-md border border-border p-3"
+        >
+          <Text class="text-sm font-medium text-foreground">
+            Tag deletion proposals
+          </Text>
+          <Each of={props.deleteProposals()} key={(proposal) => proposal.id}>
+            {(proposal, index) => (
+              <View
+                testID={`tag-delete-proposal-${index()}`}
+                class="gap-1"
+              >
+                <Text class="text-sm text-foreground">
+                  {`Delete tag ${proposal().tagName}?`}
+                </Text>
+                <Text class="text-xs text-muted-foreground">
+                  {proposal().reason}
+                </Text>
+                <View class="flex-row justify-end">
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    testID={`tag-delete-proposal-confirm-${index()}`}
+                    accessibilityLabel={`Confirm deleting tag: ${proposal().tagName}`}
+                    disabled={props.busy()}
+                    onPress={() => props.onConfirmTagDeleteProposal(proposal())}
+                  >
+                    <Text class="text-danger">Confirm delete</Text>
+                  </Button>
+                </View>
+              </View>
+            )}
+          </Each>
+        </View>
       </If>
       <If
         when={rows().length > 0}

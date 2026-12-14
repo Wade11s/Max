@@ -30,6 +30,7 @@ import type {
   CompleteRelationsTaskOutcome,
   CompleteSummaryTaskInput,
   CompleteSummaryTaskOutcome,
+  ConfirmTagDeleteProposalInput,
   CreateTagInput,
   CreateTagOutcome,
   DeleteTagInput,
@@ -42,6 +43,7 @@ import type {
   ListRelationsInput,
   ListSummariesInput,
   ListTagAssignmentsInput,
+  ListTagDeleteProposalsInput,
   ListTagsInput,
   ListTasksInput,
   MergeTagsInput,
@@ -72,6 +74,7 @@ import type {
   Tag,
   TagAssignment,
   TagAudit,
+  TagDeleteProposal,
   TagMerge,
   TaskKind,
   TaskState,
@@ -305,6 +308,20 @@ export const listTagMerges = async (): Promise<TagMerge[]> =>
 
 export const listTagAuditRows = async (): Promise<TagAudit[]> =>
   (await ensureService()).listTagAuditRows();
+
+export type {
+  ConfirmTagDeleteProposalInput,
+  ListTagDeleteProposalsInput,
+} from "../core/types";
+
+export const listTagDeleteProposals = async (
+  input: ListTagDeleteProposalsInput = {},
+): Promise<TagDeleteProposal[]> =>
+  (await ensureService()).listTagDeleteProposals(input);
+
+export const confirmTagDeleteProposal = async (
+  input: ConfirmTagDeleteProposalInput,
+): Promise<Tag> => (await ensureService()).confirmTagDeleteProposal(input);
 
 // Relation types are re-exported so callers need only this module.
 export type {

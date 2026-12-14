@@ -21,8 +21,10 @@ import {
   newResourceId,
   newTagAssignmentId,
   newTagAuditId,
+  newTagDeleteProposalId,
   newTagId,
   newTagMergeId,
+  newRecommendationId,
   newTaskId,
   newVersionId,
   newSavedViewId,
@@ -40,6 +42,7 @@ import {
   parseResourceId,
   parseRelationId,
   parseTagAssignmentId,
+  parseTagDeleteProposalId,
   parseTagId,
   parseTaskId,
   parseTagMergeId,
@@ -58,6 +61,7 @@ import {
   AGENT_PROVIDER,
   AGENT_DISCLOSURE_SETTING,
   AGENT_DEFAULT_SETTING_PREFIX,
+  type AgentTagOperation,
   type AssignTagInput,
   type AssignTagOutcome,
   type CancelTaskInput,
@@ -71,6 +75,7 @@ import {
   type CompleteChatTaskOutcome,
   type CompleteRelationsTaskInput,
   type CompleteRelationsTaskOutcome,
+  type ConfirmTagDeleteProposalInput,
   type CompleteSummaryTaskInput,
   type CompleteSummaryTaskOutcome,
   type CreateTagOutcome,
@@ -90,10 +95,16 @@ import {
   type ListSummariesInput,
   type ListTasksInput,
   type ListTagAssignmentsInput,
+  type ListTagDeleteProposalsInput,
   type ListTagsInput,
   type MergeTagsInput,
   type MergeTagsOutcome,
+  MAX_AGENT_TAG_OPERATIONS,
   MAX_RELATION_EVIDENCE_PER_SIDE,
+  MAX_RELATION_PROPOSALS,
+  MAX_RELATION_RECOMMENDATIONS,
+  MAX_RECOMMENDATION_REASON_RUNES,
+  MAX_TAG_OPERATION_REASON_RUNES,
   LIBRARY_PAGE_SIZE,
   type Note,
   type NoteLinkRecord,
@@ -111,6 +122,8 @@ import {
   type RelationDismissal,
   type RelationOrigin,
   type RelationProposalInput,
+  type RelationRecommendationInput,
+  type TagOperationOutcome,
   type RelationRecord,
   type RenameTagInput,
   type SaveNoteInput,
@@ -141,6 +154,8 @@ import {
   type TagOrigin,
   type TaskKind,
   type TagRecord,
+  type TagDeleteProposalRecord,
+  type ReadingRecommendationRecord,
   type TimelineSnapshot,
   type TodayEntry,
   type TodaySnapshot,
@@ -199,6 +214,175 @@ function resolveRelationOrigin(
     throw CoreError.invalid(`relation origin ${String(origin)} is invalid`);
   }
   return origin;
+}
+
+const RECOMMENDATION_KEYS = new Set(["targetId", "reason"]);
+const TAG_OPERATION_KEYS: Record<AgentTagOperation["kind"], Set<string>> = {
+  create: new Set(["kind", "name", "reason"]),
+  assign: new Set(["kind", "name", "resourceId", "reason"]),
+  merge: new Set(["kind", "source", "target", "reason"]),
+  "delete-proposal": new Set(["kind", "name", "reason"]),
+};
+
+function rejectUnknownKeys(
+  record: Record<string, unknown>,
+  allowed: Set<string>,
+  label: string,
+): void {
+  for (const key of Object.keys(record)) {
+    if (!allowed.has(key)) {
+      throw CoreError.invalid(`${label} has an unknown field "${key}"`);
+    }
+  }
+}
+
+function validateTagOperationReason(reason: unknown, label: string): string {
+  if (typeof reason !== "string") {
+    throw CoreError.invalid(`${label} reason must be a string`);
+  }
+  if (runeCount(reason) > MAX_TAG_OPERATION_REASON_RUNES) {
+    throw CoreError.invalid(
+      `${label} reason exceeds ${MAX_TAG_OPERATION_REASON_RUNES} runes`,
+    );
+  }
+  return reason;
+}
+
+function normalizedOperationName(value: unknown, label: string): string {
+  if (typeof value !== "string") {
+    throw CoreError.invalid(`${label} tag name must be a string`);
+  }
+  try {
+    return normalizeTagName(value);
+  } catch (error) {
+    const detail =
+      error instanceof Error ? error.message.replace(/^invalid: /, "") : String(error);
+    throw CoreError.invalid(`${label}: ${detail}`);
+  }
+}
+
+// Shape-check and normalize the optional completion inputs before any
+// write. The returned operations carry canonical tag names, so the draft
+// apply step never re-parses a raw name.
+function validateRelationRecommendations(
+  input: RelationRecommendationInput[] | undefined,
+): RelationRecommendationInput[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input)) {
+    throw CoreError.invalid("recommendations must be an array");
+  }
+  if (input.length > MAX_RELATION_RECOMMENDATIONS) {
+    throw CoreError.invalid(
+      `at most ${MAX_RELATION_RECOMMENDATIONS} recommendations are allowed`,
+    );
+  }
+  const seen = new Set<string>();
+  return input.map((raw, index) => {
+    const label = `recommendation ${index + 1}`;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw CoreError.invalid(`${label} is not an object`);
+    }
+    rejectUnknownKeys(
+      raw as Record<string, unknown>,
+      RECOMMENDATION_KEYS,
+      label,
+    );
+    parseContentId(raw.targetId);
+    if (typeof raw.reason !== "string" || raw.reason.trim() === "") {
+      throw CoreError.invalid(`${label} reason is empty`);
+    }
+    if (runeCount(raw.reason) > MAX_RECOMMENDATION_REASON_RUNES) {
+      throw CoreError.invalid(
+        `${label} reason exceeds ${MAX_RECOMMENDATION_REASON_RUNES} runes`,
+      );
+    }
+    if (seen.has(raw.targetId)) {
+      throw CoreError.invalid(`${label} repeats a target`);
+    }
+    seen.add(raw.targetId);
+    return { targetId: raw.targetId, reason: raw.reason };
+  });
+}
+
+function validateAgentTagOperations(
+  input: AgentTagOperation[] | undefined,
+): AgentTagOperation[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input)) {
+    throw CoreError.invalid("tag operations must be an array");
+  }
+  const validated: AgentTagOperation[] = input.map((raw, index) => {
+    const label = `tag operation ${index + 1}`;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw CoreError.invalid(`${label} is not an object`);
+    }
+    const record = raw as Record<string, unknown>;
+    switch (record.kind) {
+      case "create": {
+        rejectUnknownKeys(record, TAG_OPERATION_KEYS.create, label);
+        return {
+          kind: "create",
+          name: normalizedOperationName(record.name, label),
+          reason: validateTagOperationReason(record.reason ?? "", label),
+        };
+      }
+      case "assign": {
+        rejectUnknownKeys(record, TAG_OPERATION_KEYS.assign, label);
+        if (typeof record.resourceId !== "string" || record.resourceId === "") {
+          throw CoreError.invalid(`${label} has no resource`);
+        }
+        return {
+          kind: "assign",
+          name: normalizedOperationName(record.name, label),
+          resourceId: record.resourceId,
+          reason: validateTagOperationReason(record.reason ?? "", label),
+        };
+      }
+      case "merge": {
+        rejectUnknownKeys(record, TAG_OPERATION_KEYS.merge, label);
+        const source = normalizedOperationName(record.source, label);
+        const target = normalizedOperationName(record.target, label);
+        if (source === target) {
+          throw CoreError.invalid(
+            `${label} cannot merge tag "${source}" into itself`,
+          );
+        }
+        return {
+          kind: "merge",
+          source,
+          target,
+          reason: validateTagOperationReason(record.reason ?? "", label),
+        };
+      }
+      case "delete-proposal": {
+        rejectUnknownKeys(record, TAG_OPERATION_KEYS["delete-proposal"], label);
+        return {
+          kind: "delete-proposal",
+          name: normalizedOperationName(record.name, label),
+          reason: validateTagOperationReason(record.reason ?? "", label),
+        };
+      }
+      default:
+        throw CoreError.invalid(
+          `${label} has an unknown kind "${String(record.kind)}"`,
+        );
+    }
+  });
+  if (validated.length > MAX_AGENT_TAG_OPERATIONS) {
+    throw CoreError.invalid(
+      `an Agent answer allows at most ${MAX_AGENT_TAG_OPERATIONS} tag operations`,
+    );
+  }
+  const merged = new Set<string>();
+  validated.forEach((op, index) => {
+    if (op.kind !== "merge") return;
+    const pair = `${op.source}\u0000${op.target}`;
+    if (merged.has(pair)) {
+      throw CoreError.invalid(`tag operation ${index + 1} repeats a merge`);
+    }
+    merged.add(pair);
+  });
+  return validated;
 }
 
 type RelationKeyFields = {
@@ -2051,6 +2235,18 @@ export class ReaderService {
     return owner && owner.mergedInto === "" ? owner : undefined;
   }
 
+  // A direct name match in any state (merged included), else the active
+  // owner behind an alias. Merge sources and delete proposals resolve
+  // through this lookup; assigns and merge targets use the active one.
+  private canonicalTagByName(
+    state: LibraryStateV1,
+    name: string,
+  ): TagRecord | undefined {
+    const direct = state.tags.find((tag) => tag.name === name);
+    if (direct) return direct;
+    return this.tagByNameOrAlias(state, name);
+  }
+
   private tagNameOwnerId(
     state: LibraryStateV1,
     name: string,
@@ -2093,6 +2289,269 @@ export class ReaderService {
     });
   }
 
+  // Draft bodies shared by the public Tag methods and the atomic
+  // relations completion. Each assumes its caller already validated the
+  // input shape; each re-runs the state guards on the draft it mutates.
+  private applyCreateTagToDraft(
+    draft: LibraryStateV1,
+    name: string,
+    origin: TagOrigin,
+    now: number,
+  ): CreateTagOutcome {
+    const existing = this.tagByNameOrAlias(draft, name);
+    if (existing) return { tag: { ...existing }, created: false };
+    const tag: TagRecord = {
+      id: newTagId(),
+      name,
+      origin,
+      createdAtMs: now,
+      mergedInto: "",
+      mergedAtMs: null,
+    };
+    draft.tags.push(tag);
+    this.pushTagAudit(draft, {
+      tagId: tag.id,
+      action: "create",
+      origin,
+      before: "",
+      after: name,
+      createdAtMs: now,
+    });
+    return { tag: { ...tag }, created: true };
+  }
+
+  private applyAssignTagToDraft(
+    draft: LibraryStateV1,
+    input: {
+      tagId: string;
+      resourceId: string;
+      origin: TagOrigin;
+      reason: string;
+      taskId: string;
+    },
+    now: number,
+  ): AssignTagOutcome {
+    const tag = this.findTagRecord(draft, input.tagId);
+    if (tag.mergedInto !== "") {
+      throw CoreError.conflict(
+        `tag ${tag.id} was merged into ${tag.mergedInto}`,
+      );
+    }
+    if (!this.knownResourceIds(draft).has(input.resourceId)) {
+      throw CoreError.notFound(`resource ${input.resourceId}`);
+    }
+    const existing = draft.tagAssignments.find(
+      (row) => row.tagId === tag.id && row.resourceId === input.resourceId,
+    );
+    if (existing) return { assignment: { ...existing }, created: false };
+    const assignment: TagAssignment = {
+      id: newTagAssignmentId(),
+      tagId: tag.id,
+      resourceId: input.resourceId,
+      origin: input.origin,
+      reason: input.reason,
+      taskId: input.taskId,
+      mergeId: "",
+      mergeRole: "",
+      createdAtMs: now,
+    };
+    draft.tagAssignments.push(assignment);
+    this.pushTagAudit(draft, {
+      tagId: assignment.tagId,
+      action: "assign",
+      origin: assignment.origin,
+      before: "",
+      after: assignment.resourceId,
+      createdAtMs: now,
+    });
+    return { assignment: { ...assignment }, created: true };
+  }
+
+  private applyTagMergeToDraft(
+    draft: LibraryStateV1,
+    input: { sourceTagId: string; targetTagId: string; origin: TagOrigin },
+    now: number,
+    mergeId: string,
+  ): MergeTagsOutcome {
+    const source = this.findTagRecord(draft, input.sourceTagId);
+    const target = this.findTagRecord(draft, input.targetTagId);
+    if (source.mergedInto === target.id) {
+      const prior = [...draft.tagMerges]
+        .filter(
+          (row) =>
+            row.sourceTagId === source.id &&
+            row.targetTagId === target.id &&
+            row.undoneAtMs === null,
+        )
+        .sort(
+          (a, b) =>
+            b.createdAtMs - a.createdAtMs ||
+            (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+        )[0];
+      if (prior) return { merge: { ...prior }, changed: false };
+      throw CoreError.conflict(
+        `tag ${source.id} is already merged into ${target.id}`,
+      );
+    }
+    if (source.mergedInto !== "") {
+      throw CoreError.conflict(
+        `tag ${source.id} was merged into ${source.mergedInto}`,
+      );
+    }
+    if (target.mergedInto !== "") {
+      throw CoreError.conflict(
+        `tag ${target.id} was merged into ${target.mergedInto}`,
+      );
+    }
+    if (source.name === target.name) {
+      throw CoreError.conflict(
+        `tags ${source.id} and ${target.id} share a canonical name`,
+      );
+    }
+    const sourceAssignments = draft.tagAssignments.filter(
+      (row) => row.tagId === source.id,
+    );
+    const targetAssignments = draft.tagAssignments.filter(
+      (row) => row.tagId === target.id,
+    );
+    if (
+      sourceAssignments.length > MAX_MERGE_ASSIGNMENTS ||
+      targetAssignments.length > MAX_MERGE_ASSIGNMENTS
+    ) {
+      throw CoreError.conflict(
+        `tag merge ${mergeId} exceeds ${MAX_MERGE_ASSIGNMENTS} assignments`,
+      );
+    }
+    const targetResourceIds = new Set(
+      targetAssignments.map((row) => row.resourceId),
+    );
+    const movedCount = sourceAssignments.filter(
+      (row) => !targetResourceIds.has(row.resourceId),
+    ).length;
+    const duplicateCount = sourceAssignments.length - movedCount;
+
+    // A later merge over the same assignments and aliases
+    // supersedes the merges that moved them here.
+    const referenced = new Set<string>();
+    for (const row of sourceAssignments) {
+      if (row.mergeId !== "") referenced.add(row.mergeId);
+    }
+    for (const alias of draft.tagAliases) {
+      if (alias.tagId === source.id && alias.mergeId !== "") {
+        referenced.add(alias.mergeId);
+      }
+    }
+    for (const row of draft.tagMerges) {
+      if (
+        row.id !== mergeId &&
+        row.undoneAtMs === null &&
+        row.supersededAtMs === null &&
+        referenced.has(row.id)
+      ) {
+        row.supersededAtMs = now;
+      }
+    }
+
+    if (!draft.tagAliases.some((alias) => alias.name === source.name)) {
+      draft.tagAliases.push({
+        name: source.name,
+        tagId: target.id,
+        origin: input.origin,
+        mergeId,
+        originTagId: "",
+        createdAtMs: now,
+      });
+    }
+    for (const alias of draft.tagAliases) {
+      if (alias.tagId === source.id) {
+        alias.tagId = target.id;
+        alias.mergeId = mergeId;
+        alias.originTagId = source.id;
+      }
+    }
+    for (const row of draft.tagAssignments) {
+      if (row.tagId === source.id && targetResourceIds.has(row.resourceId)) {
+        row.mergeId = mergeId;
+        row.mergeRole = "duplicate";
+      }
+    }
+    for (const row of draft.tagAssignments) {
+      if (row.tagId === source.id && row.mergeRole !== "duplicate") {
+        row.tagId = target.id;
+        row.mergeId = mergeId;
+        row.mergeRole = "moved";
+      }
+    }
+    source.mergedInto = target.id;
+    source.mergedAtMs = now;
+    const merge: TagMerge = {
+      id: mergeId,
+      sourceTagId: source.id,
+      targetTagId: target.id,
+      sourceName: source.name,
+      targetName: target.name,
+      origin: input.origin,
+      moved: movedCount,
+      duplicate: duplicateCount,
+      createdAtMs: now,
+      undoneAtMs: null,
+      supersededAtMs: null,
+    };
+    draft.tagMerges.push(merge);
+    this.pushTagAudit(draft, {
+      tagId: source.id,
+      mergeId,
+      action: "merge",
+      origin: input.origin,
+      before: source.name,
+      after: target.name,
+      createdAtMs: now,
+    });
+    return { merge: { ...merge }, changed: true };
+  }
+
+  private applyDeleteTagToDraft(
+    draft: LibraryStateV1,
+    tagId: string,
+    auditOrigin: TagOrigin,
+    now: number,
+  ): Tag {
+    const tag = this.findTagRecord(draft, tagId);
+    if (tag.mergedInto !== "") {
+      throw CoreError.conflict(
+        `tag ${tag.id} was merged into ${tag.mergedInto}`,
+      );
+    }
+    const mergedSources = draft.tags.filter(
+      (candidate) => candidate.mergedInto === tag.id,
+    ).length;
+    if (mergedSources > 0) {
+      throw CoreError.conflict(
+        `tag ${tag.id} is the target of ${mergedSources} merge(s)`,
+      );
+    }
+    const assignments = draft.tagAssignments.filter(
+      (row) => row.tagId === tag.id,
+    ).length;
+    const before = `${tag.name} assignments=${assignments}`;
+    draft.tagAssignments = draft.tagAssignments.filter(
+      (row) => row.tagId !== tag.id,
+    );
+    draft.tagAliases = draft.tagAliases.filter(
+      (alias) => alias.tagId !== tag.id,
+    );
+    draft.tags = draft.tags.filter((candidate) => candidate.id !== tag.id);
+    this.pushTagAudit(draft, {
+      tagId: tag.id,
+      action: "delete",
+      origin: auditOrigin,
+      before,
+      after: "",
+      createdAtMs: now,
+    });
+    return { ...tag };
+  }
+
   async createTag(input: CreateTagInput): Promise<CreateTagOutcome> {
     this.requireStore();
     const origin = resolveTagOrigin(input.origin);
@@ -2103,29 +2562,7 @@ export class ReaderService {
       const now = this.clock();
       let outcome: CreateTagOutcome | null = null;
       await this.requireStore().transact((draft) => {
-        const raced = this.tagByNameOrAlias(draft, name);
-        if (raced) {
-          outcome = { tag: { ...raced }, created: false };
-          return;
-        }
-        const tag: TagRecord = {
-          id: newTagId(),
-          name,
-          origin,
-          createdAtMs: now,
-          mergedInto: "",
-          mergedAtMs: null,
-        };
-        draft.tags.push(tag);
-        this.pushTagAudit(draft, {
-          tagId: tag.id,
-          action: "create",
-          origin,
-          before: "",
-          after: name,
-          createdAtMs: now,
-        });
-        outcome = { tag: { ...tag }, created: true };
+        outcome = this.applyCreateTagToDraft(draft, name, origin, now);
       });
       if (!outcome) throw CoreError.store("createTag transaction produced no tag");
       return outcome;
@@ -2234,44 +2671,17 @@ export class ReaderService {
       const now = this.clock();
       let outcome: AssignTagOutcome | null = null;
       await this.requireStore().transact((draft) => {
-        const currentTag = this.findTagRecord(draft, input.tagId);
-        if (currentTag.mergedInto !== "") {
-          throw CoreError.conflict(
-            `tag ${currentTag.id} was merged into ${currentTag.mergedInto}`,
-          );
-        }
-        if (!this.knownResourceIds(draft).has(input.resourceId)) {
-          throw CoreError.notFound(`resource ${input.resourceId}`);
-        }
-        const raced = draft.tagAssignments.find(
-          (row) =>
-            row.tagId === currentTag.id && row.resourceId === input.resourceId,
+        outcome = this.applyAssignTagToDraft(
+          draft,
+          {
+            tagId: input.tagId,
+            resourceId: input.resourceId,
+            origin,
+            reason,
+            taskId,
+          },
+          now,
         );
-        if (raced) {
-          outcome = { assignment: { ...raced }, created: false };
-          return;
-        }
-        const assignment: TagAssignment = {
-          id: newTagAssignmentId(),
-          tagId: currentTag.id,
-          resourceId: input.resourceId,
-          origin,
-          reason,
-          taskId,
-          mergeId: "",
-          mergeRole: "",
-          createdAtMs: now,
-        };
-        draft.tagAssignments.push(assignment);
-        this.pushTagAudit(draft, {
-          tagId: assignment.tagId,
-          action: "assign",
-          origin: assignment.origin,
-          before: "",
-          after: assignment.resourceId,
-          createdAtMs: now,
-        });
-        outcome = { assignment: { ...assignment }, created: true };
       });
       if (!outcome) {
         throw CoreError.store("assignTag transaction produced no assignment");
@@ -2355,144 +2765,16 @@ export class ReaderService {
       const mergeId = newTagMergeId();
       let outcome: MergeTagsOutcome | null = null;
       await this.requireStore().transact((draft) => {
-        const source = this.findTagRecord(draft, input.sourceTagId);
-        const target = this.findTagRecord(draft, input.targetTagId);
-        if (source.mergedInto === target.id) {
-          const prior = [...draft.tagMerges]
-            .filter(
-              (row) =>
-                row.sourceTagId === source.id &&
-                row.targetTagId === target.id &&
-                row.undoneAtMs === null,
-            )
-            .sort(
-              (a, b) =>
-                b.createdAtMs - a.createdAtMs ||
-                (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
-            )[0];
-          if (prior) {
-            outcome = { merge: { ...prior }, changed: false };
-            return;
-          }
-          throw CoreError.conflict(
-            `tag ${source.id} is already merged into ${target.id}`,
-          );
-        }
-        if (source.mergedInto !== "") {
-          throw CoreError.conflict(
-            `tag ${source.id} was merged into ${source.mergedInto}`,
-          );
-        }
-        if (target.mergedInto !== "") {
-          throw CoreError.conflict(
-            `tag ${target.id} was merged into ${target.mergedInto}`,
-          );
-        }
-        if (source.name === target.name) {
-          throw CoreError.conflict(
-            `tags ${source.id} and ${target.id} share a canonical name`,
-          );
-        }
-        const sourceAssignments = draft.tagAssignments.filter(
-          (row) => row.tagId === source.id,
-        );
-        const targetAssignments = draft.tagAssignments.filter(
-          (row) => row.tagId === target.id,
-        );
-        if (
-          sourceAssignments.length > MAX_MERGE_ASSIGNMENTS ||
-          targetAssignments.length > MAX_MERGE_ASSIGNMENTS
-        ) {
-          throw CoreError.conflict(
-            `tag merge ${mergeId} exceeds ${MAX_MERGE_ASSIGNMENTS} assignments`,
-          );
-        }
-        const targetResourceIds = new Set(
-          targetAssignments.map((row) => row.resourceId),
-        );
-        const movedCount = sourceAssignments.filter(
-          (row) => !targetResourceIds.has(row.resourceId),
-        ).length;
-        const duplicateCount = sourceAssignments.length - movedCount;
-
-        // A later merge over the same assignments and aliases
-        // supersedes the merges that moved them here.
-        const referenced = new Set<string>();
-        for (const row of sourceAssignments) {
-          if (row.mergeId !== "") referenced.add(row.mergeId);
-        }
-        for (const alias of draft.tagAliases) {
-          if (alias.tagId === source.id && alias.mergeId !== "") {
-            referenced.add(alias.mergeId);
-          }
-        }
-        for (const row of draft.tagMerges) {
-          if (
-            row.id !== mergeId &&
-            row.undoneAtMs === null &&
-            row.supersededAtMs === null &&
-            referenced.has(row.id)
-          ) {
-            row.supersededAtMs = now;
-          }
-        }
-
-        if (!draft.tagAliases.some((alias) => alias.name === source.name)) {
-          draft.tagAliases.push({
-            name: source.name,
-            tagId: target.id,
+        outcome = this.applyTagMergeToDraft(
+          draft,
+          {
+            sourceTagId: input.sourceTagId,
+            targetTagId: input.targetTagId,
             origin,
-            mergeId,
-            originTagId: "",
-            createdAtMs: now,
-          });
-        }
-        for (const alias of draft.tagAliases) {
-          if (alias.tagId === source.id) {
-            alias.tagId = target.id;
-            alias.mergeId = mergeId;
-            alias.originTagId = source.id;
-          }
-        }
-        for (const row of draft.tagAssignments) {
-          if (row.tagId === source.id && targetResourceIds.has(row.resourceId)) {
-            row.mergeId = mergeId;
-            row.mergeRole = "duplicate";
-          }
-        }
-        for (const row of draft.tagAssignments) {
-          if (row.tagId === source.id && row.mergeRole !== "duplicate") {
-            row.tagId = target.id;
-            row.mergeId = mergeId;
-            row.mergeRole = "moved";
-          }
-        }
-        source.mergedInto = target.id;
-        source.mergedAtMs = now;
-        const merge: TagMerge = {
-          id: mergeId,
-          sourceTagId: source.id,
-          targetTagId: target.id,
-          sourceName: source.name,
-          targetName: target.name,
-          origin,
-          moved: movedCount,
-          duplicate: duplicateCount,
-          createdAtMs: now,
-          undoneAtMs: null,
-          supersededAtMs: null,
-        };
-        draft.tagMerges.push(merge);
-        this.pushTagAudit(draft, {
-          tagId: source.id,
+          },
+          now,
           mergeId,
-          action: "merge",
-          origin,
-          before: source.name,
-          after: target.name,
-          createdAtMs: now,
-        });
-        outcome = { merge: { ...merge }, changed: true };
+        );
       });
       if (!outcome) {
         throw CoreError.store("mergeTags transaction produced no merge");
@@ -2587,39 +2869,7 @@ export class ReaderService {
     return this.enqueue(async () => {
       const now = this.clock();
       await this.requireStore().transact((draft) => {
-        const tag = this.findTagRecord(draft, input.tagId);
-        if (tag.mergedInto !== "") {
-          throw CoreError.conflict(
-            `tag ${tag.id} was merged into ${tag.mergedInto}`,
-          );
-        }
-        const mergedSources = draft.tags.filter(
-          (candidate) => candidate.mergedInto === tag.id,
-        ).length;
-        if (mergedSources > 0) {
-          throw CoreError.conflict(
-            `tag ${tag.id} is the target of ${mergedSources} merge(s)`,
-          );
-        }
-        const assignments = draft.tagAssignments.filter(
-          (row) => row.tagId === tag.id,
-        ).length;
-        const before = `${tag.name} assignments=${assignments}`;
-        draft.tagAssignments = draft.tagAssignments.filter(
-          (row) => row.tagId !== tag.id,
-        );
-        draft.tagAliases = draft.tagAliases.filter(
-          (alias) => alias.tagId !== tag.id,
-        );
-        draft.tags = draft.tags.filter((candidate) => candidate.id !== tag.id);
-        this.pushTagAudit(draft, {
-          tagId: tag.id,
-          action: "delete",
-          origin,
-          before,
-          after: "",
-          createdAtMs: now,
-        });
+        this.applyDeleteTagToDraft(draft, input.tagId, origin, now);
       });
     });
   }
@@ -2704,6 +2954,63 @@ export class ReaderService {
       )
       .slice(0, MAX_TAG_LIST_READS)
       .map((row) => ({ ...row }));
+  }
+
+  async listTagDeleteProposals(
+    input: ListTagDeleteProposalsInput = {},
+  ): Promise<TagDeleteProposalRecord[]> {
+    this.requireStore();
+    const openOnly = input?.openOnly ?? true;
+    if (typeof openOnly !== "boolean") {
+      throw CoreError.invalid("openOnly must be a boolean");
+    }
+    return [...(this.state().tagDeleteProposals ?? [])]
+      .filter((row) => !openOnly || row.resolvedAtMs === null)
+      .sort(
+        (a, b) =>
+          b.createdAtMs - a.createdAtMs ||
+          (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      )
+      .slice(0, MAX_TAG_LIST_READS)
+      .map((row) => ({ ...row }));
+  }
+
+  // The only path that executes a stored deletion proposal. Deletes the
+  // Tag, its assignments, and its aliases in one transaction, writes the
+  // delete audit row, and resolves every open proposal for the Tag. The
+  // items the assignments pointed at are untouched.
+  async confirmTagDeleteProposal(
+    input: ConfirmTagDeleteProposalInput,
+  ): Promise<Tag> {
+    this.requireStore();
+    parseTagDeleteProposalId(input.proposalId);
+    return this.enqueue(async () => {
+      const now = this.clock();
+      let deleted: Tag | null = null;
+      await this.requireStore().transact((draft) => {
+        const proposals = draft.tagDeleteProposals ?? [];
+        draft.tagDeleteProposals = proposals;
+        const proposal = proposals.find((row) => row.id === input.proposalId);
+        if (!proposal) {
+          throw CoreError.notFound(`tag delete proposal ${input.proposalId}`);
+        }
+        if (proposal.resolvedAtMs !== null) {
+          throw CoreError.conflict(
+            `deletion proposal ${proposal.id} was already resolved`,
+          );
+        }
+        deleted = this.applyDeleteTagToDraft(draft, proposal.tagId, "agent", now);
+        for (const row of proposals) {
+          if (row.tagId === proposal.tagId && row.resolvedAtMs === null) {
+            row.resolvedAtMs = now;
+          }
+        }
+      });
+      if (!deleted) {
+        throw CoreError.store("confirmTagDeleteProposal transaction produced no tag");
+      }
+      return deleted;
+    });
   }
 
   private findRelationRecord(
@@ -3713,6 +4020,259 @@ export class ReaderService {
     });
   }
 
+  private applyAgentTagOperation(
+    draft: LibraryStateV1,
+    op: AgentTagOperation,
+    context: { index: number; taskId: string; now: number },
+  ): TagOperationOutcome {
+    const label = `tag operation ${context.index + 1}`;
+    switch (op.kind) {
+      case "create": {
+        const outcome = this.applyCreateTagToDraft(
+          draft,
+          op.name,
+          "agent",
+          context.now,
+        );
+        return { kind: "create", changed: outcome.created, tag: outcome.tag };
+      }
+      case "assign": {
+        const tag = this.tagByNameOrAlias(draft, op.name);
+        if (!tag) {
+          throw CoreError.invalid(`${label}: tag "${op.name}" does not exist`);
+        }
+        if (!draft.items.some((item) => item.id === op.resourceId)) {
+          throw CoreError.notFound(`${label} resource ${op.resourceId}`);
+        }
+        const outcome = this.applyAssignTagToDraft(
+          draft,
+          {
+            tagId: tag.id,
+            resourceId: op.resourceId,
+            origin: "agent",
+            reason: op.reason,
+            taskId: context.taskId,
+          },
+          context.now,
+        );
+        return {
+          kind: "assign",
+          changed: outcome.created,
+          tag: { ...tag },
+          assignment: outcome.assignment,
+        };
+      }
+      case "merge": {
+        const source = this.canonicalTagByName(draft, op.source);
+        if (!source) {
+          throw CoreError.invalid(`${label}: tag "${op.source}" does not exist`);
+        }
+        const target = this.tagByNameOrAlias(draft, op.target);
+        if (!target) {
+          throw CoreError.invalid(`${label}: tag "${op.target}" does not exist`);
+        }
+        if (source.id === target.id) {
+          throw CoreError.invalid(
+            `${label}: cannot merge tag "${op.source}" into itself`,
+          );
+        }
+        const outcome = this.applyTagMergeToDraft(
+          draft,
+          { sourceTagId: source.id, targetTagId: target.id, origin: "agent" },
+          context.now,
+          newTagMergeId(),
+        );
+        return { kind: "merge", changed: outcome.changed, merge: outcome.merge };
+      }
+      case "delete-proposal": {
+        const tag = this.canonicalTagByName(draft, op.name);
+        if (!tag) {
+          throw CoreError.invalid(`${label} proposes deleting an unknown tag`);
+        }
+        if (tag.mergedInto !== "") {
+          throw CoreError.invalid(`${label} proposes deleting a merged tag`);
+        }
+        if (!draft.tagDeleteProposals) draft.tagDeleteProposals = [];
+        const proposals = draft.tagDeleteProposals;
+        const existing = proposals.find(
+          (row) => row.taskId === context.taskId && row.tagId === tag.id,
+        );
+        if (existing) {
+          return {
+            kind: "delete-proposal",
+            changed: false,
+            tag: { ...tag },
+            proposal: { ...existing },
+          };
+        }
+        const proposal: TagDeleteProposalRecord = {
+          id: newTagDeleteProposalId(),
+          taskId: context.taskId,
+          tagId: tag.id,
+          tagName: tag.name,
+          reason: op.reason,
+          createdAtMs: context.now,
+          resolvedAtMs: null,
+        };
+        proposals.push(proposal);
+        return {
+          kind: "delete-proposal",
+          changed: true,
+          tag: { ...tag },
+          proposal: { ...proposal },
+        };
+      }
+      default:
+        throw CoreError.invalid(
+          `${label} has an unknown kind "${String((op as { kind?: unknown }).kind)}"`,
+        );
+    }
+  }
+
+  private replayTagOperationOutcome(
+    state: LibraryStateV1,
+    taskId: string,
+    op: AgentTagOperation,
+  ): TagOperationOutcome {
+    switch (op.kind) {
+      case "create": {
+        const tag =
+          this.tagByNameOrAlias(state, op.name) ??
+          this.canonicalTagByName(state, op.name);
+        return {
+          kind: "create",
+          changed: false,
+          ...(tag ? { tag: { ...tag } } : {}),
+        };
+      }
+      case "assign": {
+        const byTask = [...state.tagAssignments]
+          .filter(
+            (row) => row.taskId === taskId && row.resourceId === op.resourceId,
+          )
+          .sort(
+            (a, b) =>
+              b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id),
+          )[0];
+        const tag = byTask
+          ? state.tags.find((candidate) => candidate.id === byTask.tagId)
+          : this.tagByNameOrAlias(state, op.name);
+        const assignment =
+          byTask ??
+          (tag
+            ? state.tagAssignments.find(
+                (row) => row.tagId === tag.id && row.resourceId === op.resourceId,
+              )
+            : undefined);
+        return {
+          kind: "assign",
+          changed: false,
+          ...(tag ? { tag: { ...tag } } : {}),
+          ...(assignment ? { assignment: { ...assignment } } : {}),
+        };
+      }
+      case "merge": {
+        const source = this.canonicalTagByName(state, op.source);
+        const target =
+          this.canonicalTagByName(state, op.target) ??
+          this.tagByNameOrAlias(state, op.target);
+        const merge =
+          source && target
+            ? [...state.tagMerges]
+                .filter(
+                  (row) =>
+                    row.sourceTagId === source.id &&
+                    row.targetTagId === target.id,
+                )
+                .sort(
+                  (a, b) =>
+                    b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id),
+                )[0]
+            : undefined;
+        return {
+          kind: "merge",
+          changed: false,
+          ...(merge ? { merge: { ...merge } } : {}),
+        };
+      }
+      case "delete-proposal": {
+        const tag = this.canonicalTagByName(state, op.name);
+        const proposal = tag
+          ? (state.tagDeleteProposals ?? []).find(
+              (row) => row.taskId === taskId && row.tagId === tag.id,
+            )
+          : undefined;
+        return {
+          kind: "delete-proposal",
+          changed: false,
+          ...(tag ? { tag: { ...tag } } : {}),
+          ...(proposal ? { proposal: { ...proposal } } : {}),
+        };
+      }
+    }
+  }
+
+  // Stored artifacts for a succeeded task, rebuilt without writing. The
+  // relations follow the proposal keys first, then any other relations
+  // the task created. Recommendations and Tag outcomes resolve by task
+  // and stored references.
+  private relationsCompletionReplay(
+    state: LibraryStateV1,
+    task: AgentTaskRecord,
+    proposals: RelationProposalInput[],
+    keyFor: (proposal: RelationProposalInput) => RelationKeyFields,
+    recommendations: RelationRecommendationInput[],
+    tagOperations: AgentTagOperation[],
+  ): CompleteRelationsTaskOutcome {
+    const relations: Relation[] = [];
+    const seenIds = new Set<string>();
+    for (const proposal of proposals) {
+      const wanted = relationKeyOf(keyFor(proposal));
+      const found = state.relations.find((row) => relationKeyOf(row) === wanted);
+      if (found && !seenIds.has(found.id)) {
+        seenIds.add(found.id);
+        relations.push({ ...found });
+      }
+    }
+    for (const row of state.relations) {
+      if (row.taskId === task.id && !seenIds.has(row.id)) {
+        seenIds.add(row.id);
+        relations.push({ ...row });
+      }
+    }
+    const storedRecommendations = [...(state.readingRecommendations ?? [])]
+      .filter((row) => row.taskId === task.id)
+      .sort(
+        (a, b) =>
+          a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : 1),
+      );
+    const orderedRecommendations: ReadingRecommendationRecord[] = [];
+    const seenRecommendations = new Set<string>();
+    for (const recommendation of recommendations) {
+      const found = storedRecommendations.find(
+        (row) => row.contentId === recommendation.targetId,
+      );
+      if (found && !seenRecommendations.has(found.id)) {
+        seenRecommendations.add(found.id);
+        orderedRecommendations.push({ ...found });
+      }
+    }
+    for (const row of storedRecommendations) {
+      if (!seenRecommendations.has(row.id)) {
+        seenRecommendations.add(row.id);
+        orderedRecommendations.push({ ...row });
+      }
+    }
+    return {
+      task: { ...task },
+      relations,
+      recommendations: orderedRecommendations,
+      tagOperations: tagOperations.map((op) =>
+        this.replayTagOperationOutcome(state, task.id, op),
+      ),
+    };
+  }
+
   async completeRelationsTask(
     input: CompleteRelationsTaskInput,
   ): Promise<CompleteRelationsTaskOutcome> {
@@ -3721,8 +4281,13 @@ export class ReaderService {
     if (!Array.isArray(input.proposals)) {
       throw CoreError.invalid("relation proposals must be an array");
     }
-    // Shape-check every proposal before any relation is written, so one
-    // bad proposal cannot leave a partial set behind.
+    if (input.proposals.length > MAX_RELATION_PROPOSALS) {
+      throw CoreError.invalid(
+        `at most ${MAX_RELATION_PROPOSALS} relations per task are allowed`,
+      );
+    }
+    // Shape-check every artifact before any write, so one bad proposal,
+    // recommendation, or Tag operation cannot leave a partial set behind.
     input.proposals.forEach((proposal, index) => {
       if (!proposal || typeof proposal !== "object") {
         throw CoreError.invalid(`relation proposal ${index + 1} is not an object`);
@@ -3744,100 +4309,227 @@ export class ReaderService {
         throw CoreError.invalid(`relation proposal ${index + 1} to version must be a string`);
       }
     });
-    const task = this.findTaskRecord(this.state(), input.taskId);
-    if (task.kind !== "discover_relations") {
-      throw CoreError.invalid(`agent task ${task.id} is ${task.kind}, not discover_relations`);
-    }
-    if (task.state !== "running" && task.state !== "succeeded") {
-      throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not running`);
-    }
-    this.findItem(this.state(), task.contentId);
-    const keyFor = (proposal: RelationProposalInput): RelationKeyFields => ({
-      fromResourceId: task.contentId,
-      toResourceId: proposal.targetId,
-      relationType: proposal.relationType,
-      fromVersionId:
-        proposal.fromVersionId ??
-        proposal.citations.find((citation) => citation?.side === "from")?.versionId ??
-        "",
-      toVersionId:
-        proposal.toVersionId ??
-        proposal.citations.find((citation) => citation?.side === "to")?.versionId ??
-        "",
-    });
-    if (task.state === "succeeded") {
-      // Replay of a finished completion: hand back the relations it made
-      // instead of writing them again.
+    const recommendations = validateRelationRecommendations(input.recommendations);
+    const tagOperations = validateAgentTagOperations(input.tagOperations);
+    return this.enqueue(async () => {
       const state = this.state();
-      const relations: Relation[] = [];
-      const seenIds = new Set<string>();
-      for (const proposal of input.proposals) {
-        const wanted = relationKeyOf(keyFor(proposal));
-        const found = state.relations.find((row) => relationKeyOf(row) === wanted);
-        if (found && !seenIds.has(found.id)) {
-          seenIds.add(found.id);
-          relations.push({ ...found });
-        }
+      const task = this.findTaskRecord(state, input.taskId);
+      if (task.kind !== "discover_relations") {
+        throw CoreError.invalid(`agent task ${task.id} is ${task.kind}, not discover_relations`);
       }
-      for (const row of state.relations) {
-        if (row.taskId === task.id && !seenIds.has(row.id)) {
-          seenIds.add(row.id);
-          relations.push({ ...row });
-        }
+      if (task.state !== "running" && task.state !== "succeeded") {
+        throw CoreError.conflict(`agent task ${task.id} is ${task.state}, not running`);
       }
-      return { task: { ...task }, relations };
-    }
-    const relations: Relation[] = [];
-    let firstCreatedId = "";
-    for (const proposal of input.proposals) {
-      const key = keyFor(proposal);
-      if (this.relationDismissalForKey(this.state(), key) !== undefined) continue;
-      let outcome: SuggestRelationOutcome;
-      try {
-        outcome = await this.suggestRelation({
+      this.findItem(state, task.contentId);
+      const keyFor = (proposal: RelationProposalInput): RelationKeyFields => ({
+        fromResourceId: task.contentId,
+        toResourceId: proposal.targetId,
+        relationType: proposal.relationType,
+        fromVersionId:
+          proposal.fromVersionId ??
+          proposal.citations.find((citation) => citation?.side === "from")?.versionId ??
+          "",
+        toVersionId:
+          proposal.toVersionId ??
+          proposal.citations.find((citation) => citation?.side === "to")?.versionId ??
+          "",
+      });
+      if (task.state === "succeeded") {
+        // Replay of a finished completion: hand back the stored artifacts
+        // instead of writing them again.
+        return this.relationsCompletionReplay(
+          state,
+          task,
+          input.proposals,
+          keyFor,
+          recommendations,
+          tagOperations,
+        );
+      }
+      // Prepare citation evidence before the transaction. Dismissed keys
+      // are skipped and live relations are returned by key, matching the
+      // rules the chained completion used to apply per proposal.
+      type PreparedRelation = {
+        index: number;
+        proposal: RelationProposalInput;
+        key: RelationKeyFields;
+        evidenceText: string;
+        citations: Omit<RelationCitationRecord, "relationId">[];
+      };
+      const prepared: PreparedRelation[] = [];
+      const skipped = new Set<number>();
+      const existingByIndex = new Map<number, Relation>();
+      for (const [index, proposal] of input.proposals.entries()) {
+        const key = keyFor(proposal);
+        if (this.relationDismissalForKey(state, key) !== undefined) {
+          skipped.add(index);
+          continue;
+        }
+        const existing = state.relations.find(
+          (row) => relationKeyOf(row) === relationKeyOf(key),
+        );
+        if (existing && existing.status !== "dismissed") {
+          existingByIndex.set(index, { ...existing });
+          continue;
+        }
+        if (existing) {
+          throw CoreError.conflict(
+            "relation suggestion was dismissed for this version pair",
+          );
+        }
+        const evidence = await this.prepareRelationCitations(state, {
           fromResourceId: task.contentId,
           toResourceId: proposal.targetId,
-          relationType: proposal.relationType,
-          fromVersionId: key.fromVersionId,
-          toVersionId: key.toVersionId,
-          rationale: proposal.rationale,
           citations: proposal.citations.map((citation) => ({ ...citation })),
-          origin: "agent",
-          taskId: task.id,
         });
-      } catch (error) {
-        if (this.relationDismissalForKey(this.state(), key) !== undefined) continue;
-        throw error;
+        prepared.push({
+          index,
+          proposal,
+          key,
+          evidenceText: evidence.evidenceText,
+          citations: evidence.citations,
+        });
       }
-      relations.push(outcome.relation);
-      if (outcome.created && firstCreatedId === "") firstCreatedId = outcome.relation.id;
-    }
-    const now = this.clock();
-    let completed: AgentTask | null = null;
-    await this.enqueue(async () => {
+      const now = this.clock();
+      let outcome: CompleteRelationsTaskOutcome | null = null;
       await this.requireStore().transact((draft) => {
         const draftTask = this.findTaskRecord(draft, input.taskId);
         if (draftTask.kind !== "discover_relations") {
           throw CoreError.invalid(`agent task ${draftTask.id} is ${draftTask.kind}, not discover_relations`);
         }
         if (draftTask.state === "succeeded") {
-          completed = { ...draftTask };
+          outcome = this.relationsCompletionReplay(
+            draft,
+            draftTask,
+            input.proposals,
+            keyFor,
+            recommendations,
+            tagOperations,
+          );
           return;
         }
         if (draftTask.state !== "running") {
           throw CoreError.conflict(`agent task ${draftTask.id} is ${draftTask.state}, not running`);
         }
+        this.findItem(draft, draftTask.contentId);
+        const createdByIndex = new Map<number, Relation>();
+        let firstCreatedId = "";
+        for (const item of prepared) {
+          this.findItem(draft, item.proposal.targetId);
+          this.checkRelationVersionOwnership(
+            draft,
+            item.key.fromVersionId,
+            draftTask.contentId,
+            "from",
+          );
+          this.checkRelationVersionOwnership(
+            draft,
+            item.key.toVersionId,
+            item.proposal.targetId,
+            "to",
+          );
+          if (this.relationDismissalForKey(draft, item.key) !== undefined) {
+            continue;
+          }
+          const raced = draft.relations.find(
+            (row) => relationKeyOf(row) === relationKeyOf(item.key),
+          );
+          if (raced && raced.status !== "dismissed") {
+            createdByIndex.set(item.index, { ...raced });
+            continue;
+          }
+          if (raced) {
+            throw CoreError.conflict(
+              "relation suggestion was dismissed for this version pair",
+            );
+          }
+          const relation: RelationRecord = {
+            id: newRelationId(),
+            ...item.key,
+            rationale: item.proposal.rationale,
+            evidence: item.evidenceText,
+            origin: "agent",
+            status: "suggested",
+            taskId: draftTask.id,
+            createdAtMs: now,
+            updatedAtMs: now,
+          };
+          draft.relations.push(relation);
+          for (const citation of item.citations) {
+            draft.relationCitations.push({ relationId: relation.id, ...citation });
+          }
+          createdByIndex.set(item.index, { ...relation });
+          if (firstCreatedId === "") firstCreatedId = relation.id;
+        }
+        const relations: Relation[] = [];
+        input.proposals.forEach((_, index) => {
+          if (skipped.has(index)) return;
+          const found = existingByIndex.get(index) ?? createdByIndex.get(index);
+          if (found) relations.push({ ...found });
+        });
+        if (!draft.readingRecommendations) draft.readingRecommendations = [];
+        const storedRecommendations = draft.readingRecommendations;
+        const recommendationRows: ReadingRecommendationRecord[] = [];
+        recommendations.forEach((recommendation, index) => {
+          const label = `recommendation ${index + 1}`;
+          if (recommendation.targetId === draftTask.contentId) {
+            throw CoreError.invalid(`${label} targets the task item itself`);
+          }
+          const target = draft.items.find(
+            (item) => item.id === recommendation.targetId,
+          );
+          if (!target) {
+            throw CoreError.notFound(`${label} target ${recommendation.targetId}`);
+          }
+          if (target.readingState !== "unread" || target.archivedAtMs !== null) {
+            throw CoreError.invalid(`${label} targets an item that is not unread`);
+          }
+          const existingRow = storedRecommendations.find(
+            (row) =>
+              row.taskId === draftTask.id &&
+              row.contentId === recommendation.targetId,
+          );
+          if (existingRow) {
+            recommendationRows.push({ ...existingRow });
+            return;
+          }
+          const row: ReadingRecommendationRecord = {
+            id: newRecommendationId(),
+            contentId: recommendation.targetId,
+            taskId: draftTask.id,
+            reason: recommendation.reason,
+            status: "suggested",
+            createdAtMs: now,
+            dismissedAtMs: null,
+          };
+          storedRecommendations.push(row);
+          recommendationRows.push({ ...row });
+        });
+        const tagOperationRows = tagOperations.map((op, index) =>
+          this.applyAgentTagOperation(draft, op, {
+            index,
+            taskId: draftTask.id,
+            now,
+          }),
+        );
         draftTask.state = "succeeded";
         draftTask.resultResourceId = firstCreatedId;
         draftTask.completedAtMs = now;
         draftTask.updatedAtMs = now;
         draftTask.errorCode = "";
         draftTask.errorMessage = "";
-        completed = { ...draftTask };
+        outcome = {
+          task: { ...draftTask },
+          relations,
+          recommendations: recommendationRows,
+          tagOperations: tagOperationRows,
+        };
       });
+      if (!outcome) {
+        throw CoreError.store("completeRelationsTask transaction produced no task");
+      }
+      return outcome;
     });
-    if (!completed) throw CoreError.store("completeRelationsTask transaction produced no task");
-    return { task: completed, relations };
   }
 
   async getTask(taskId: string): Promise<AgentTask> {

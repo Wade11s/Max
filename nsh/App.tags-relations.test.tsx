@@ -588,3 +588,68 @@ test(
   },
   60000,
 );
+
+test(
+  "an Agent delete proposal shows its reason and confirming it deletes only the tag",
+  async () => {
+    const { seed, main } = await seedPair("tag-delete-proposal-journey");
+    const tag = (await seed.service.createTag({ name: "Proposal Tag" })).tag;
+    await seed.service.assignTag({ tagId: tag.id, resourceId: main.itemId });
+    const submitted = await seed.service.submitTask({
+      kind: "discover_relations",
+      agentId: "pi",
+      provider: "magpie",
+      modelId: "test-model",
+      language: "en",
+      idempotencyKey: "relations:app-proposal-1",
+      contentId: main.itemId,
+    });
+    await seed.service.startTask({ taskId: submitted.task.id });
+    const completed = await seed.service.completeRelationsTask({
+      taskId: submitted.task.id,
+      proposals: [],
+      tagOperations: [
+        {
+          kind: "delete-proposal",
+          name: "proposal tag",
+          reason: "Generic and unrelated to this item",
+        },
+      ],
+    });
+    expect(completed.task.state).toBe("succeeded");
+    expect(
+      (await (await freshService(seed)).listTags()).map((row) => row.name),
+    ).toEqual(["proposal tag"]);
+
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    await app.waitFor("id:tag-delete-proposals");
+    await waitForText(app, "Tag deletion proposals");
+    await waitForText(app, "Delete tag proposal tag?");
+    await waitForText(app, "Generic and unrelated to this item");
+    expect(hasText(app, "proposal tag")).toBe(true);
+    // Merely showing the proposal deletes nothing.
+    expect(
+      (await (await freshService(seed)).listTags()).map((row) => row.name),
+    ).toEqual(["proposal tag"]);
+
+    await app.press("label:Confirm deleting tag: proposal tag");
+    await waitForPrefix(app, "Tag deleted: proposal tag");
+    await app.waitUntil(() => !hasText(app, "proposal tag"), {
+      timeout: 10000,
+    });
+    await app.waitUntil(() => app.layout("id:tag-delete-proposals") === null, {
+      timeout: 10000,
+    });
+    const stored = await freshService(seed);
+    expect(await stored.listTags()).toEqual([]);
+    expect(await stored.listTagDeleteProposals()).toEqual([]);
+    expect(
+      (await stored.listTagAssignments({ resourceId: main.itemId })).length,
+    ).toBe(0);
+    // The item content itself is preserved.
+    expect(hasText(app, PARA0)).toBe(true);
+    expect((await stored.readerSnapshot(main.itemId)).blocks.length).toBeGreaterThan(0);
+  },
+  60000,
+);

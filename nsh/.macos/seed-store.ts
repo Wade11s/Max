@@ -7,7 +7,11 @@ export type SeedOptions = {
   second?: boolean;
   relation?: boolean;
   longTitle?: boolean;
+  deleteProposal?: boolean;
 };
+
+export const PROPOSAL_TAG_NAME = "macos proposal tag";
+export const PROPOSAL_REASON = "Generic and unrelated";
 
 export const LONG_TITLE =
   "A deliberately long synthetic article title that keeps wrapping across several lines in the narrow library list, the reader head, and the Details pane while its controls stay on screen and readable";
@@ -78,6 +82,41 @@ export async function seedMacStore(options: SeedOptions = {}): Promise<void> {
   if (options.second) {
     secondId = await itemIdFor(`${base}-2`);
     if (!secondId) throw new Error("seed second item failed");
+  }
+
+  if (options.deleteProposal) {
+    if (!mainId) throw new Error("delete proposal seed needs the main item");
+    let tag = (await service.listTags()).find(
+      (candidate) => candidate.name === PROPOSAL_TAG_NAME,
+    );
+    if (!tag) {
+      tag = (await service.createTag({ name: "Macos Proposal Tag" })).tag;
+      await service.assignTag({ tagId: tag.id, resourceId: mainId });
+    }
+    const open = await service.listTagDeleteProposals();
+    if (!open.some((proposal) => proposal.tagId === tag.id)) {
+      const submitted = await service.submitTask({
+        kind: "discover_relations",
+        agentId: "pi",
+        provider: "magpie",
+        modelId: "test-model",
+        language: "en",
+        idempotencyKey: `relations:macos-proposal-${Date.now()}`,
+        contentId: mainId,
+      });
+      await service.startTask({ taskId: submitted.task.id });
+      await service.completeRelationsTask({
+        taskId: submitted.task.id,
+        proposals: [],
+        tagOperations: [
+          {
+            kind: "delete-proposal",
+            name: PROPOSAL_TAG_NAME,
+            reason: PROPOSAL_REASON,
+          },
+        ],
+      });
+    }
   }
 
   if (options.longTitle) {

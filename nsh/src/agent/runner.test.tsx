@@ -791,7 +791,8 @@ test("a relation run stores a suggested agent relation with both-side citations"
   expect(outcome.ran).toBe(true);
   expect(outcome.task.state).toBe("succeeded");
   expect(script.inputs[0].prompt).toContain('id="' + ITEM_2 + '"');
-  expect(script.inputs[0].prompt).not.toContain("tag_operations");
+  expect(script.inputs[0].prompt).toContain("tag_operations");
+  expect(script.inputs[0].prompt).toContain("<tag-targets>");
   expect(outcome.relations).toHaveLength(1);
   expect(outcome.relations?.[0]).toMatchObject({
     fromResourceId: ITEM,
@@ -832,13 +833,110 @@ test("a relation run stores a suggested agent relation with both-side citations"
   });
 });
 
+test("a relation run stores recommendations and agent tag operations with the relations", async () => {
+  const service = await openSeededPair("runner-relations-tags");
+  const harbor = (await service.createTag({ name: "Harbor" })).tag;
+  const ferries = (await service.createTag({ name: "Ferries" })).tag;
+  await service.assignTag({ tagId: ferries.id, resourceId: ITEM_2 });
+  const generic = (await service.createTag({ name: "Generic" })).tag;
+  await service.assignTag({ tagId: generic.id, resourceId: ITEM });
+  const text =
+    '<final_json>{"relations":[{"target":"' +
+    ITEM_2 +
+    '","type":"extends","rationale":"Both mention gamma delta.","from_quotes":["gamma delta"],"to_quotes":["harbor ferries"]}],"recommendations":[{"target":"' +
+    ITEM_2 +
+    '","reason":"Read the neighbor next."}],"tag_operations":[{"op":"create","tag":"Runner Topic","reason":"shared topic"},{"op":"assign","tag":"runner topic","resource":"' +
+    ITEM +
+    '"},{"op":"merge","from":"ferries","into":"harbor","reason":"near duplicate"},{"op":"delete","tag":"generic","reason":"unrelated"}]}</final_json>';
+  const script = harness(async (input, options) => {
+    emitText(options, text);
+    return runResult(text);
+  });
+  const runner = makeRunner(service, script.adapter);
+  const outcome = await runner.run(
+    relationRequest({
+      idempotencyKey: "relations:runner-tags-1",
+      context: context({
+        candidates: [
+          {
+            contentId: ITEM_2,
+            versionId: VERSION_2,
+            title: "Seeded neighbor item",
+            source: "https://example.com/neighbor",
+            blocks: [blockC()],
+          },
+        ],
+        tagTargets: [
+          {
+            resourceId: ITEM,
+            title: "Seeded runner item",
+            tags: ["generic", "harbor"],
+          },
+          {
+            resourceId: ITEM_2,
+            title: "Seeded neighbor item",
+            tags: ["ferries"],
+          },
+        ],
+      }),
+    }),
+  );
+  expect(outcome.task.state).toBe("succeeded");
+  expect(outcome.relations).toHaveLength(1);
+  expect(outcome.recommendations).toHaveLength(1);
+  expect(outcome.recommendations?.[0].id.startsWith("rc_")).toBe(true);
+  expect(outcome.recommendations?.[0]).toMatchObject({
+    contentId: ITEM_2,
+    taskId: outcome.task.id,
+    status: "suggested",
+    reason: "Read the neighbor next.",
+  });
+  expect(outcome.tagOperations?.map((op) => op.kind)).toEqual([
+    "create",
+    "assign",
+    "merge",
+    "delete-proposal",
+  ]);
+  expect(outcome.tagOperations?.map((op) => op.changed)).toEqual([
+    true,
+    true,
+    true,
+    true,
+  ]);
+  const tags = await service.listTags();
+  expect(tags.map((tag) => tag.name).sort()).toEqual([
+    "generic",
+    "harbor",
+    "runner topic",
+  ]);
+  expect(tags.find((tag) => tag.name === "runner topic")?.origin).toBe("agent");
+  const assignments = await service.listTagAssignments({ resourceId: ITEM_2 });
+  expect(assignments.map((row) => row.tagId)).toEqual([harbor.id]);
+  const proposals = await service.listTagDeleteProposals();
+  expect(proposals).toHaveLength(1);
+  expect(proposals[0]).toMatchObject({
+    taskId: outcome.task.id,
+    tagId: generic.id,
+    tagName: "generic",
+    reason: "unrelated",
+    resolvedAtMs: null,
+  });
+  const merges = await service.listTagMerges();
+  expect(merges).toHaveLength(1);
+  expect(merges[0]).toMatchObject({
+    sourceName: "ferries",
+    targetName: "harbor",
+    origin: "agent",
+  });
+});
+
 test("invalid relation answers fail the task with invalid_output and write no relation", async () => {
   const cases: string[] = [
     relationEnvelope().replace(ITEM_2, "ci_missing00000000001"),
     relationEnvelope().replace("harbor ferries", "invisible ferries"),
     relationEnvelope().replace(
       "}]}</final_json>",
-      '"}],"recommendations":[{"target":"' + ITEM_2 + '","reason":"Read it."}]}</final_json>',
+      '"}],"recommendations":[{"target":"ci_missing00000000001","reason":"Read it."}]}</final_json>',
     ),
     "Relations are being discovered.",
   ];

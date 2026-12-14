@@ -158,7 +158,7 @@ test("attribute values are escaped and the page attribute is omitted below one",
   expect(prompt).not.toContain('page="0"');
 });
 
-test("the relation prompt names candidates and its relation-only envelope", () => {
+test("the relation prompt names candidates, tag targets, and its discovery envelope", () => {
   const prompt = build({
     kind: "discover_relations",
     language: "en",
@@ -182,17 +182,37 @@ test("the relation prompt names candidates and its relation-only envelope", () =
           ],
         },
       ],
+      tagTargets: [
+        {
+          resourceId: "ci_main00000000000001",
+          title: "Harbor",
+          tags: ["harbor"],
+        },
+        {
+          resourceId: "ci_neighbor00000000001",
+          title: "Neighbor",
+          tags: ["ferry", "harbor"],
+        },
+      ],
     },
   });
   expect(prompt).toContain("You connect one saved reading item");
   expect(prompt).toContain('<candidate id="ci_neighbor00000000001"');
   expect(prompt).toContain("Neighbor text lives here.");
-  expect(prompt).not.toContain("tag-targets");
-  expect(prompt).not.toContain("recommendations");
-  expect(prompt).not.toContain("tag_operations");
+  expect(prompt).toContain("<tag-targets>");
   expect(prompt).toContain(
-    '<final_json>{"relations":[{"target":"<candidate id>","type":"related|extends|contradicts","rationale":"<why>","from_quotes":["<exact item quote>"],"to_quotes":["<exact candidate quote>"]}]}</final_json>',
+    '<target resource="ci_main00000000000001" title="Harbor">harbor</target>',
   );
+  expect(prompt).toContain(
+    '<target resource="ci_neighbor00000000001" title="Neighbor">ferry, harbor</target>',
+  );
+  expect(prompt).toContain(
+    '<final_json>{"relations":[{"target":"<candidate id>","type":"related|extends|contradicts","rationale":"<why>","from_quotes":["<exact item quote>"],"to_quotes":["<exact candidate quote>"]}],"recommendations":[{"target":"<candidate id>","reason":"<why read it next>"}],"tag_operations":[{"op":"create","tag":"<new tag>"},{"op":"assign","tag":"<existing tag>","resource":"<tag-target resource>"},{"op":"merge","from":"<tag>","into":"<tag>"},{"op":"delete","tag":"<existing tag>","reason":"<why>"}]}</final_json>',
+  );
+  expect(prompt).toContain("Always include at least one recommendation");
+  expect(prompt).toContain("tag_operations apply immediately");
+  expect(prompt).toContain("Delete only records a proposal for the user to confirm");
+  expect(prompt).not.toContain("Return relations only");
   expect(prompt).toContain("Propose at most 5 relations");
   expect(prompt).toContain("1 to 3 quotes from this item and 1 to 3 quotes from the target");
   expect(prompt).toContain("Now write the reply.");

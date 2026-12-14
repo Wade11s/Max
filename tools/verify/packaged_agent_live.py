@@ -93,6 +93,7 @@ def store_report(data_dir: Path) -> dict:
         "items": [item.get("title") for item in state.get("items", [])],
         "tasks": [
             {
+                "id": task.get("id"),
                 "kind": task.get("kind"),
                 "state": task.get("state"),
                 "provider": task.get("provider"),
@@ -111,6 +112,63 @@ def store_report(data_dir: Path) -> dict:
             for relation in state.get("relations", [])
         ],
         "recommendations": len(state.get("readingRecommendations") or []),
+        "recommendationRows": [
+            {
+                "id": row.get("id"),
+                "contentId": row.get("contentId"),
+                "taskId": row.get("taskId"),
+                "reason": row.get("reason"),
+                "status": row.get("status"),
+            }
+            for row in state.get("readingRecommendations") or []
+        ],
+        "tags": [
+            {
+                "id": tag.get("id"),
+                "name": tag.get("name"),
+                "origin": tag.get("origin"),
+                "mergedInto": tag.get("mergedInto"),
+            }
+            for tag in state.get("tags", [])
+        ],
+        "tagAssignments": [
+            {
+                "id": row.get("id"),
+                "tagId": row.get("tagId"),
+                "resourceId": row.get("resourceId"),
+                "origin": row.get("origin"),
+                "reason": row.get("reason"),
+                "taskId": row.get("taskId"),
+                "mergeId": row.get("mergeId"),
+                "mergeRole": row.get("mergeRole"),
+            }
+            for row in state.get("tagAssignments", [])
+        ],
+        "tagMerges": [
+            {
+                "id": row.get("id"),
+                "sourceTagId": row.get("sourceTagId"),
+                "targetTagId": row.get("targetTagId"),
+                "sourceName": row.get("sourceName"),
+                "targetName": row.get("targetName"),
+                "origin": row.get("origin"),
+                "moved": row.get("moved"),
+                "duplicate": row.get("duplicate"),
+                "undoneAtMs": row.get("undoneAtMs"),
+            }
+            for row in state.get("tagMerges", [])
+        ],
+        "tagDeleteProposals": [
+            {
+                "id": row.get("id"),
+                "taskId": row.get("taskId"),
+                "tagId": row.get("tagId"),
+                "tagName": row.get("tagName"),
+                "reason": row.get("reason"),
+                "resolvedAtMs": row.get("resolvedAtMs"),
+            }
+            for row in state.get("tagDeleteProposals") or []
+        ],
     }
 
 

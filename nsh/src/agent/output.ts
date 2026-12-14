@@ -4,6 +4,12 @@
 import {
   isRelationType,
   isTaskKind,
+  normalizeTagName,
+  MAX_AGENT_TAG_OPERATIONS,
+  MAX_RELATION_RECOMMENDATIONS,
+  MAX_RECOMMENDATION_REASON_RUNES,
+  MAX_TAG_OPERATION_REASON_RUNES,
+  type AgentTagOperation,
   type RelationType,
   type TaskKind,
 } from "../core/types";
@@ -56,12 +62,19 @@ export type RelationCandidateBlocks = {
   blocks: readonly AgentSourceBlock[];
 };
 
+export type OutputRecommendation = {
+  target: string;
+  reason: string;
+};
+
 export type ParsedAgentResult = {
   kind: TaskKind;
   claims: OutputClaim[];
   message: string;
   diagnostics: number;
   relations: OutputRelationProposal[];
+  recommendations: OutputRecommendation[];
+  tagOperations: AgentTagOperation[];
 };
 
 type EnvelopeClaim = { text: string; quotes: string[] };
@@ -93,6 +106,17 @@ const RELATION_KEYS = new Set([
   "from_quotes",
   "to_quotes",
 ]);
+
+const RECOMMENDATION_KEYS = new Set(["target", "reason"]);
+
+// Per-kind field sets. A field that belongs to another kind is unknown
+// here, so cross-kind fields fail closed instead of being ignored.
+const TAG_OPERATION_KEYS: Record<string, Set<string>> = {
+  create: new Set(["op", "tag", "reason"]),
+  assign: new Set(["op", "tag", "resource", "reason"]),
+  merge: new Set(["op", "from", "into", "reason"]),
+  delete: new Set(["op", "tag", "reason"]),
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -363,14 +387,106 @@ function resolveSideQuotes(
   return citations;
 }
 
-// Strict relation-only envelope: {"relations":[...]}. Recommendations and
-// tag operations belong to other units and reject this answer.
+function operationName(value: unknown, label: string): string {
+  const raw = readString(value);
+  try {
+    return normalizeTagName(raw);
+  } catch (error) {
+    const detail =
+      error instanceof Error
+        ? error.message.replace(/^invalid: /, "")
+        : String(error);
+    return invalidOutput(`${label}: ${detail}`);
+  }
+}
+
+function rejectUnknownOperationFields(
+  record: Record<string, unknown>,
+  allowed: Set<string>,
+  label: string,
+): void {
+  for (const key of Object.keys(record)) {
+    if (!allowed.has(key)) invalidOutput(`${label} has an unknown field`);
+  }
+}
+
+// One raw Tag operation decoded strictly by kind. The raw `op` value
+// becomes the discriminated internal `kind`; cross-kind fields reject.
+function parseTagOperation(
+  raw: unknown,
+  index: number,
+  allowedTargets: ReadonlySet<string>,
+  mergedPairs: Set<string>,
+): AgentTagOperation {
+  const label = `tag operation ${index + 1}`;
+  const record = raw as Record<string, unknown>;
+  const op = typeof record.op === "string" ? record.op.trim() : "";
+  const allowed = TAG_OPERATION_KEYS[op];
+  if (allowed === undefined) {
+    invalidOutput(`${label} has an unknown operation`);
+  }
+  rejectUnknownOperationFields(record, allowed, label);
+  const reason = readString(record.reason);
+  if (runeLength(reason) > MAX_TAG_OPERATION_REASON_RUNES) {
+    invalidOutput(
+      `${label} reason exceeds ${MAX_TAG_OPERATION_REASON_RUNES} runes`,
+    );
+  }
+  switch (op) {
+    case "create":
+      return { kind: "create", name: operationName(record.tag, label), reason };
+    case "assign": {
+      const resourceId =
+        typeof record.resource === "string" ? record.resource.trim() : "";
+      if (resourceId === "" || !allowedTargets.has(resourceId)) {
+        invalidOutput(`${label} targets a resource outside the context pack`);
+      }
+      return {
+        kind: "assign",
+        name: operationName(record.tag, label),
+        resourceId,
+        reason,
+      };
+    }
+    case "merge": {
+      const source = operationName(record.from, label);
+      const target = operationName(record.into, label);
+      if (source === target) {
+        invalidOutput(`${label} cannot merge a tag into itself`);
+      }
+      const pair = `${source}\0${target}`;
+      if (mergedPairs.has(pair)) {
+        invalidOutput(`${label} repeats a merge`);
+      }
+      mergedPairs.add(pair);
+      return { kind: "merge", source, target, reason };
+    }
+    case "delete":
+      return {
+        kind: "delete-proposal",
+        name: operationName(record.tag, label),
+        reason,
+      };
+    default:
+      return invalidOutput(`${label} has an unknown operation`);
+  }
+}
+
+// Strict discovery envelope: relations, recommendations, and Tag
+// operations only. Every target and resource must come from the context
+// pack the prompt carried.
 export function parseRelationResult(
   language: string,
   text: string,
   blocks: readonly AgentSourceBlock[],
   candidates: readonly RelationCandidateBlocks[],
-): { relations: OutputRelationProposal[]; diagnostics: number } {
+  tagTargets: readonly string[] = [],
+): {
+  relations: OutputRelationProposal[];
+  recommendations: OutputRecommendation[];
+  tagOperations: AgentTagOperation[];
+  diagnostics: number;
+} {
   const { body, diagnostics } = extractEnvelope(text);
   const envelope = parseEnvelope(body);
   if (
@@ -378,13 +494,9 @@ export function parseRelationResult(
     envelope.message !== "" ||
     envelope.quotes.length !== 0
   ) {
-    invalidOutput("a relation answer may only contain relations");
-  }
-  if (
-    envelope.recommendations.length !== 0 ||
-    envelope.tagOperations.length !== 0
-  ) {
-    invalidOutput("a relation answer may only contain relations");
+    invalidOutput(
+      "a relation answer may only contain relations, recommendations, or tag operations",
+    );
   }
   if (candidates.length === 0) {
     invalidOutput("the relation context has no candidates");
@@ -434,7 +546,52 @@ export function parseRelationResult(
     );
     relations.push({ target, type, rationale, fromCitations, toCitations });
   });
-  return { relations, diagnostics };
+  if (envelope.recommendations.length > MAX_RELATION_RECOMMENDATIONS) {
+    invalidOutput(
+      `at most ${MAX_RELATION_RECOMMENDATIONS} recommendations are allowed`,
+    );
+  }
+  const recommendations: OutputRecommendation[] = [];
+  const recommended = new Set<string>();
+  envelope.recommendations.forEach((raw, index) => {
+    const label = `recommendation ${index + 1}`;
+    const record = raw as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      if (!RECOMMENDATION_KEYS.has(key)) {
+        invalidOutput(`${label} has an unknown field`);
+      }
+    }
+    const target = typeof record.target === "string" ? record.target.trim() : "";
+    if (!byTarget.has(target)) {
+      invalidOutput(`${label} names a target that is not in the context pack`);
+    }
+    let reason: string;
+    try {
+      reason = answerText(
+        readString(record.reason),
+        MAX_RECOMMENDATION_REASON_RUNES,
+        language,
+      );
+    } catch (error) {
+      wrap(`${label} reason`, error);
+    }
+    if (recommended.has(target)) {
+      invalidOutput(`${label} repeats a target`);
+    }
+    recommended.add(target);
+    recommendations.push({ target, reason });
+  });
+  const allowedTargets = new Set(tagTargets);
+  const mergedPairs = new Set<string>();
+  const tagOperations = envelope.tagOperations.map((raw, index) =>
+    parseTagOperation(raw, index, allowedTargets, mergedPairs),
+  );
+  if (tagOperations.length > MAX_AGENT_TAG_OPERATIONS) {
+    invalidOutput(
+      `at most ${MAX_AGENT_TAG_OPERATIONS} tag operations are allowed`,
+    );
+  }
+  return { relations, recommendations, tagOperations, diagnostics };
 }
 
 export function parseResult(
@@ -443,18 +600,27 @@ export function parseResult(
   text: string,
   blocks: readonly AgentSourceBlock[],
   candidates: readonly RelationCandidateBlocks[] = [],
+  tagTargets: readonly string[] = [],
 ): ParsedAgentResult {
   if (!isTaskKind(kind)) {
     throw agentError("invalid_output", `task kind "${kind}" has no output contract`);
   }
   if (kind === "discover_relations") {
-    const parsed = parseRelationResult(language, text, blocks, candidates);
+    const parsed = parseRelationResult(
+      language,
+      text,
+      blocks,
+      candidates,
+      tagTargets,
+    );
     return {
       kind,
       claims: [],
       message: "",
       diagnostics: parsed.diagnostics,
       relations: parsed.relations,
+      recommendations: parsed.recommendations,
+      tagOperations: parsed.tagOperations,
     };
   }
   const { body, diagnostics } = extractEnvelope(text);
@@ -496,7 +662,15 @@ export function parseResult(
       }
       claims.push({ text: claimText, citations });
     });
-    return { kind, claims, message: "", diagnostics, relations: [] };
+    return {
+      kind,
+      claims,
+      message: "",
+      diagnostics,
+      relations: [],
+      recommendations: [],
+      tagOperations: [],
+    };
   }
   if (kind === "chat") {
     if (envelope.claims.length !== 0) {
@@ -523,6 +697,8 @@ export function parseResult(
       message,
       diagnostics,
       relations: [],
+      recommendations: [],
+      tagOperations: [],
     };
   }
   invalidOutput("a relation answer needs its own parser");

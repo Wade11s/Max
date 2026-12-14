@@ -17,6 +17,7 @@ import {
   saveChatToNote,
   capturePdf,
   captureUrl,
+  confirmTagDeleteProposal,
   retryVersion,
   createTag,
   deleteTag,
@@ -32,6 +33,7 @@ import {
   listRelationCitations,
   listRelations,
   listTagAssignments,
+  listTagDeleteProposals,
   listTags,
   linkNoteToPassage,
   mergeTags,
@@ -71,6 +73,7 @@ import type {
   RelationType,
   Tag,
   TagAssignment,
+  TagDeleteProposal,
   TimelineSnapshot,
   TodaySnapshot,
 } from "./api/types";
@@ -273,6 +276,7 @@ export function Shell() {
   const noteLinkOnSave = signal(false);
   const allTags = signal<Tag[]>([]);
   const tagAssignments = signal<TagAssignment[]>([]);
+  const tagDeleteProposals = signal<TagDeleteProposal[]>([]);
   const tagsLoading = signal(false);
   const tagsError = signal<string | null>(null);
   const tagsBusy = signal(false);
@@ -348,19 +352,22 @@ export function Shell() {
     if (!contentId) {
       allTags.set([]);
       tagAssignments.set([]);
+      tagDeleteProposals.set([]);
       return;
     }
     const generation = ++tagsGeneration;
     tagsLoading.set(true);
     tagsError.set(null);
     try {
-      const [nextTags, nextAssignments] = await Promise.all([
+      const [nextTags, nextAssignments, nextProposals] = await Promise.all([
         listTags(),
         listTagAssignments({ resourceId: contentId }),
+        listTagDeleteProposals({ openOnly: true }),
       ]);
       if (generation !== tagsGeneration) return;
       allTags.set(nextTags.filter((tag) => isTagActive(tag)));
       tagAssignments.set(nextAssignments);
+      tagDeleteProposals.set(nextProposals);
     } catch (error) {
       if (generation !== tagsGeneration) return;
       tagsError.set(`Could not load tags: ${errorMessage(error)}`);
@@ -582,6 +589,7 @@ export function Shell() {
     relationsFinding.set(false);
     allTags.set([]);
     tagAssignments.set([]);
+    tagDeleteProposals.set([]);
     tagsError.set(null);
     tagName.set("");
     renameTagId.set(null);
@@ -1385,6 +1393,30 @@ export function Shell() {
     }
   };
 
+  const confirmTagDeleteProposalAction = async (
+    proposal: TagDeleteProposal,
+  ): Promise<void> => {
+    const itemId = selectedItemId();
+    if (tagsBusy()) return;
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      await confirmTagDeleteProposal({ proposalId: proposal.id });
+      if (isCurrentItem(itemId)) {
+        if (deleteTagId() === proposal.tagId) deleteTagId.set(null);
+        if (renameTagId() === proposal.tagId) renameTagId.set(null);
+        if (mergeSourceTagId() === proposal.tagId) mergeSourceTagId.set(null);
+        status.set(`Tag deleted: ${proposal.tagName}`);
+        await loadTags();
+        await reloadItems();
+      }
+    } catch (error) {
+      if (isCurrentItem(itemId)) tagsError.set(errorMessage(error));
+    } finally {
+      if (isCurrentItem(itemId)) tagsBusy.set(false);
+    }
+  };
+
   const submitRelation = async (): Promise<void> => {
     const contentId = selectedItemId();
     const current = snapshot();
@@ -1475,6 +1507,43 @@ export function Shell() {
         relationsError.set("No other saved item to connect to yet.");
         return;
       }
+      // Tag targets are the source item plus every candidate, each with
+      // its active tag names. The prompt lists them, the parser only
+      // accepts assign resources from this list, and the idempotency key
+      // below includes them so changed tag context starts a new task.
+      const tagTargetIds = [
+        contentId,
+        ...candidates.map((candidate) => candidate.contentId),
+      ];
+      const tagTargetTitles = [
+        current.item.title,
+        ...candidates.map((candidate) => candidate.title),
+      ];
+      // No fallback: a failed read aborts the run through the outer error
+      // path below. Empty tag lists are valid only when these reads
+      // succeeded, because the targets also feed the idempotency key.
+      const allTagsNow = await listTags();
+      const nameById = new Map(
+        allTagsNow
+          .filter((tag) => isTagActive(tag))
+          .map((tag) => [tag.id, tag.name]),
+      );
+      const assignmentsByTarget = await Promise.all(
+        tagTargetIds.map((resourceId) => listTagAssignments({ resourceId })),
+      );
+      const tagTargets = tagTargetIds.map((resourceId, index) => {
+        const names: string[] = [];
+        for (const assignment of assignmentsByTarget[index]) {
+          const name = nameById.get(assignment.tagId);
+          if (name !== undefined && !names.includes(name)) names.push(name);
+        }
+        return {
+          resourceId,
+          title: tagTargetTitles[index],
+          tags: names.slice(0, 12),
+        };
+      });
+      if (selectedItemId() !== contentId) return;
       const provider = "magpie";
       const modelId = process.env.MAX_AGENT_MODEL ?? "openrouter/meta/muse-ember-1.1:free";
       const key = sha256Hex(
@@ -1491,6 +1560,11 @@ export function Shell() {
               candidate.contentId,
               candidate.versionId,
               candidate.blocks.map((block) => block.id),
+            ]),
+            tagTargets.map((target) => [
+              target.resourceId,
+              target.title,
+              target.tags,
             ]),
           ]),
         ),
@@ -1517,6 +1591,7 @@ export function Shell() {
               page: block.page ?? null,
             })),
           candidates,
+          tagTargets,
         },
         homeDir: process.env.MAX_AGENT_HOME_DIR ?? homedir(),
         agentDir:
@@ -1530,6 +1605,8 @@ export function Shell() {
         relationsError.set("Finding connections was cancelled");
       } else if (outcome.task.state === "succeeded") {
         await loadRelations();
+        await loadTags();
+        if (todayVisited) void loadToday();
       }
       if (selectedItemId() === contentId) await loadAgent();
     } catch (error) {
@@ -1720,6 +1797,9 @@ export function Shell() {
       deleteTagId.set(null);
       tagsError.set(null);
     },
+    deleteProposals: tagDeleteProposals,
+    onConfirmTagDeleteProposal: (proposal) =>
+      void confirmTagDeleteProposalAction(proposal),
   };
 
   const relationsPanel: RelationsPanelProps = {

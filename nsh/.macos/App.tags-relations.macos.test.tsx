@@ -1,5 +1,9 @@
 import { expect, open, test } from "nsh/test";
-import { seedMacStore } from "./seed-store";
+import {
+  PROPOSAL_REASON,
+  PROPOSAL_TAG_NAME,
+  seedMacStore,
+} from "./seed-store";
 
 type OpenedApp = Awaited<ReturnType<typeof open>>;
 
@@ -182,4 +186,35 @@ test(
     await app.screenshot(`${LOG_DIR}/tags-relations-macos-citation.png`);
   },
   90000,
+);
+
+test(
+  "macOS Agent delete proposal shows its reason and confirming deletes only the tag",
+  async () => {
+    await seedMacStore({ second: true, deleteProposal: true });
+    const app = await open("../App.tsx", {
+      width: 1440,
+      height: 900,
+      platform: "macos",
+      network: "live",
+    });
+    await requireMainItem(app);
+    await app.waitFor("id:tag-delete-proposals");
+    await waitForText(app, "Tag deletion proposals");
+    await waitForText(app, `Delete tag ${PROPOSAL_TAG_NAME}?`);
+    await waitForText(app, PROPOSAL_REASON);
+    expect(hasText(app, PROPOSAL_TAG_NAME)).toBe(true);
+    await app.screenshot(`${LOG_DIR}/tags-relations-macos-proposal-before.png`);
+    await app.press(`label:Confirm deleting tag: ${PROPOSAL_TAG_NAME}`);
+    await waitForPrefix(app, `Tag deleted: ${PROPOSAL_TAG_NAME}`);
+    await app.waitUntil(() => !hasText(app, PROPOSAL_TAG_NAME), {
+      timeout: 15000,
+    });
+    await app.waitUntil(() => app.layout("id:tag-delete-proposals") === null, {
+      timeout: 15000,
+    });
+    expect(hasText(app, MAIN_TITLE)).toBe(true);
+    await app.screenshot(`${LOG_DIR}/tags-relations-macos-proposal.png`);
+  },
+  120000,
 );

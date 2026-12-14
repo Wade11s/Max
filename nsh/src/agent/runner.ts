@@ -5,8 +5,10 @@
 import {
   isTaskKind,
   type ChatMessage,
+  type ReadingRecommendationRecord,
   type Relation,
   type Summary,
+  type TagOperationOutcome,
   type TaskKind,
 } from "../core/types";
 import type {
@@ -125,6 +127,8 @@ export type AgentRunOutcome = {
   summary?: Summary;
   message?: ChatMessage;
   relations?: Relation[];
+  recommendations?: ReadingRecommendationRecord[];
+  tagOperations?: TagOperationOutcome[];
 };
 
 export type AgentRunnerOptions = {
@@ -500,6 +504,7 @@ export class AgentTaskRunner {
           contentId: candidate.contentId,
           blocks: candidate.blocks,
         })),
+        (request.context.tagTargets ?? []).map((target) => target.resourceId),
       );
     } catch (error) {
       const outputError = adapterFailure(error);
@@ -549,12 +554,19 @@ export class AgentTaskRunner {
               })),
             ],
           })),
+          recommendations: parsed.recommendations.map((recommendation) => ({
+            targetId: recommendation.target,
+            reason: recommendation.reason,
+          })),
+          tagOperations: parsed.tagOperations.map((op) => ({ ...op })),
         });
         return {
           task: outcome.task,
           created,
           ran: true,
           relations: outcome.relations,
+          recommendations: outcome.recommendations,
+          tagOperations: outcome.tagOperations,
         };
       }
       const outcome = await this.service.completeChatTask({
