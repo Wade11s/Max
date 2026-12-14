@@ -573,6 +573,9 @@ export class ReaderService {
     if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) {
       throw CoreError.invalid("library offset must be a non-negative integer");
     }
+    const query = input.query ?? "";
+    if (typeof query !== "string") throw CoreError.invalid("library query must be a string");
+    const needle = query.trim().toLowerCase();
     const taggedItems = tagId
       ? new Set(state.tagAssignments.filter((assignment) => assignment.tagId === tagId).map((assignment) => assignment.resourceId))
       : null;
@@ -581,7 +584,10 @@ export class ReaderService {
       .filter((item) =>
         (contentType === "" || item.contentType === contentType) &&
         (readingState === "" || item.readingState === readingState) &&
-        (!taggedItems || taggedItems.has(item.id)))
+        (!taggedItems || taggedItems.has(item.id)) &&
+        (needle === "" ||
+          [item.title, item.author, item.source, item.canonicalUrl].some((field) =>
+            field.toLowerCase().includes(needle))))
       .sort((a, b) => direction * (a.acquiredAtMs - b.acquiredAtMs) || direction * (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .slice(offset, offset + MAX_LIST_ITEMS)
       .map((item) => this.itemSummary(state, item));

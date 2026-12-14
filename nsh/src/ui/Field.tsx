@@ -1,4 +1,4 @@
-import type { ViewRef } from "nsh";
+import type { InputRef, ViewRef } from "nsh";
 import { signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
 
@@ -15,6 +15,7 @@ export function Field(props: {
   autoFocus?: boolean;
   maxLength?: number;
   onSubmit?: () => void;
+  inputRef?: (node: InputRef) => void;
 }) {
   const line = signal<ViewRef>();
   const message = () => props.error ?? props.help;
@@ -22,6 +23,7 @@ export function Field(props: {
     <View class="gap-1.5">
       <Text class="text-sm font-medium text-foreground">{props.label}</Text>
       <Input
+        ref={props.inputRef}
         testID={props.testID}
         value={props.value}
         onChange={({ value }) => props.onChange(value)}

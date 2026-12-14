@@ -162,6 +162,21 @@
         "children": []
       },
       {
+        "role": null,
+        "name": "Search",
+        "label": "Search",
+        "disabled": false,
+        "selected": false,
+        "expanded": null,
+        "checked": null,
+        "pressed": null,
+        "busy": false,
+        "level": null,
+        "description": null,
+        "value": null,
+        "children": []
+      },
+      {
         "role": "combobox",
         "name": "Content type",
         "label": "Content type",

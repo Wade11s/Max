@@ -646,3 +646,108 @@ test("library pages at 30 items after filters and sort, and rejects bad offsets"
   ).rejects.toMatchObject({ code: "invalid" });
   expect((await service.listItems({ offset: 30 })).length).toBe(5);
 });
+
+test("library query filters title, author, source, and canonical URL before paging", async () => {
+  const root = testRoot("query");
+  const store = new GenerationStore(root);
+  await store.open();
+  const fixture = (
+    id: string,
+    fields: Partial<ContentItem> &
+      Pick<ContentItem, "title" | "canonicalUrl" | "acquiredAtMs">,
+  ): ContentItem => ({
+    id,
+    author: "",
+    source: "",
+    contentType: "blog",
+    currentVersionId: "",
+    readingState: "unread",
+    completionKind: "",
+    progressBps: 0,
+    updatedAtMs: fields.acquiredAtMs,
+    lastOpenedAtMs: null,
+    completedAtMs: null,
+    archivedAtMs: null,
+    shortlistedAtMs: null,
+    triagedAtMs: null,
+    plannedForMs: null,
+    ...fields,
+  });
+  await store.transact((draft) => {
+    draft.items.push(
+      fixture("ci_queryitem000000000001", {
+        title: "Alpha Study",
+        author: "Ada Lovelace",
+        source: "journal.example",
+        canonicalUrl: "https://example.com/papers/alpha",
+        contentType: "blog",
+        acquiredAtMs: 100,
+      }),
+      fixture("ci_queryitem000000000002", {
+        title: "Beta Notes",
+        author: "Grace Hopper",
+        source: "newsletter.example",
+        canonicalUrl: "https://example.com/papers/beta",
+        contentType: "paper",
+        acquiredAtMs: 200,
+      }),
+      fixture("ci_queryitem000000000003", {
+        title: "Gamma",
+        canonicalUrl: "https://other.example/gamma",
+        acquiredAtMs: 300,
+      }),
+    );
+    for (let index = 1; index <= 35; index++) {
+      const nn = String(index).padStart(2, "0");
+      draft.items.push(
+        fixture(`ci_pageditem${nn}000000000`, {
+          title: `Paged ${nn}`,
+          canonicalUrl: `https://needle.invalid/pagedneedle/${nn}`,
+          acquiredAtMs: 1000 + index,
+        }),
+      );
+    }
+  });
+  const service = new ReaderService({ nowMs: () => 5000 });
+  await service.open(root);
+  const idsFor = async (query: string): Promise<string[]> =>
+    (await service.listItems({ query, sort: "oldest" })).map((item) => item.id);
+
+  expect(await idsFor("alpha")).toEqual(["ci_queryitem000000000001"]);
+  expect(await idsFor("LOVELACE")).toEqual(["ci_queryitem000000000001"]);
+  expect(await idsFor("newsletter")).toEqual(["ci_queryitem000000000002"]);
+  expect(await idsFor("other.example")).toEqual(["ci_queryitem000000000003"]);
+  expect(await idsFor("  gamma  ")).toEqual(["ci_queryitem000000000003"]);
+  expect(await idsFor("no-such-metadata")).toEqual([]);
+  expect((await idsFor("")).length).toBe(30);
+  expect((await service.listItems({ query: "   ", sort: "oldest" })).length).toBe(30);
+  expect(
+    (
+      await service.listItems({
+        query: "example.com",
+        contentType: "blog",
+        sort: "oldest",
+      })
+    ).map((item) => item.id),
+  ).toEqual(["ci_queryitem000000000001"]);
+
+  const filteredPageOne = await service.listItems({
+    query: "pagedneedle",
+    sort: "oldest",
+  });
+  expect(filteredPageOne.length).toBe(30);
+  expect(filteredPageOne[0].id).toBe("ci_pageditem01000000000");
+  const filteredPageTwo = await service.listItems({
+    query: "pagedneedle",
+    sort: "oldest",
+    offset: 30,
+  });
+  expect(filteredPageTwo.length).toBe(5);
+  expect(filteredPageTwo[4].id).toBe("ci_pageditem35000000000");
+  expect(
+    await service.listItems({ query: "pagedneedle", sort: "oldest", offset: 35 }),
+  ).toEqual([]);
+  await expect(
+    service.listItems({ query: 42 } as unknown as ListItemsInput),
+  ).rejects.toMatchObject({ code: "invalid" });
+});

@@ -941,6 +941,9 @@ export type ListItemsInput = {
   tagId?: string;
   sort?: string;
   offset?: number;
+  // Ephemeral metadata search: matched against title, author, source,
+  // and canonical URL. Never persisted and never part of a saved view.
+  query?: string;
 };
 export type SaveSavedViewOutcome = { view: SavedView; created: boolean };
 export type SetSavedViewPinnedInput = { id: string; pinned: boolean };

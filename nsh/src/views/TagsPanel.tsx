@@ -1,4 +1,4 @@
-import { computed, Text, View } from "nsh";
+import { computed, Text, View, type InputRef } from "nsh";
 import type { Tag, TagAssignment } from "../api/types";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -11,6 +11,7 @@ export type TagsPanelProps = {
   busy: () => boolean;
   newTagName: () => string;
   onNewTagName: (value: string) => void;
+  newTagInputRef: (node: InputRef) => void;
   onAddTag: () => void;
   onRemoveAssignment: (assignment: TagAssignment) => void;
   renameTagId: () => string | null;
@@ -137,6 +138,7 @@ export function TagsPanel(props: TagsPanelProps) {
         value={props.newTagName()}
         onChange={props.onNewTagName}
         onSubmit={props.onAddTag}
+        inputRef={props.newTagInputRef}
       />
       <View class="flex-row flex-wrap gap-2">
         <Button

@@ -1,4 +1,4 @@
-import { Scroll, Text, View } from "nsh";
+import { Scroll, Text, View, type InputRef } from "nsh";
 import { Select } from "nsh/base";
 import type { ListItemsInput, SavedView, Tag } from "../api/types";
 import { Button } from "../ui/Button";
@@ -35,6 +35,7 @@ export type LibraryControlsProps = {
   onApply: (view: SavedView) => void;
   onPin: (view: SavedView) => void;
   onDelete: (view: SavedView) => void;
+  searchInputRef: (node: InputRef) => void;
 };
 
 export function LibraryControls(props: LibraryControlsProps) {
@@ -51,6 +52,18 @@ export function LibraryControls(props: LibraryControlsProps) {
   };
   return (
     <View testID="library-controls" class="gap-2 border-b border-border bg-card px-3 py-2">
+      <View class="w-56">
+        <Field
+          label="Search"
+          value={props.filters().query ?? ""}
+          onChange={(value) =>
+            props.onFilters({ ...props.filters(), query: value })
+          }
+          testID="library-search-input"
+          inputRef={props.searchInputRef}
+          returnKeyType="done"
+        />
+      </View>
       <Scroll horizontal class="shrink-0">
         <View class="flex-row items-center gap-2">
           <Select

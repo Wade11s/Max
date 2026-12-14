@@ -81,6 +81,37 @@ test(
   60000,
 );
 
+async function typeWithKeyboard(app: OpenedApp, text: string): Promise<void> {
+  for (const ch of text) {
+    await app.keyboard.press(ch === "-" ? "minus" : ch === " " ? "space" : ch);
+  }
+}
+
+test(
+  "mod+f focuses Search and mod+shift+t focuses New tag name on macOS",
+  async () => {
+    const app = await openReal();
+    await requireSeededReader(app);
+    await app.press("id:nav-today-button");
+    await app.waitFor("id:today-scroll");
+
+    await app.keyboard.press("mod+f");
+    await app.waitFor("id:library-search-input");
+    expect(app.layout("id:today-scroll")).toBeNull();
+    await typeWithKeyboard(app, "fixture");
+    expect(app.value("id:library-search-input")).toBe("fixture");
+    await app.clear("id:library-search-input");
+
+    await app.keyboard.press("mod+shift+t");
+    await app.waitFor("id:tag-name-input");
+    await typeWithKeyboard(app, "mactag");
+    expect(app.value("id:tag-name-input")).toBe("mactag");
+    await app.keyboard.press("enter");
+    await waitForText(app, "mactag");
+  },
+  60000,
+);
+
 test(
   "Agent citation activation paints exactly its range and reveals its block",
   async () => {

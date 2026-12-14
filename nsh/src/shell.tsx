@@ -1,4 +1,5 @@
-import { keymap, Picker, signal, Text, View, windowSize, type ViewRef } from "nsh";
+import { effect, keymap, Picker, signal, Text, View, windowSize, type InputRef, type ViewRef } from "nsh";
+import { Menu } from "nsh/desktop";
 import { homedir } from "os";
 import { sha256Hex } from "./core/hash";
 import {
@@ -315,6 +316,8 @@ export function Shell() {
   let relationsGeneration = 0;
   let surfaceView: ViewRef | null = null;
   let captureTrigger: ViewRef | null = null;
+  let searchInput: InputRef | null = null;
+  let newTagInput: InputRef | null = null;
   const blockViews = new Map<string, ViewRef>();
 
   const isWide = () => windowSize().width > WIDE_MIN_WIDTH;
@@ -952,6 +955,106 @@ export function Shell() {
     { when: "notEditing" },
   );
 
+  const focusSearch = (): void => {
+    showView("library");
+    setTimeout(() => searchInput?.focus(), 0);
+  };
+
+  const focusNewTag = (): void => {
+    if (!selectedItemId()) return;
+    showView("library");
+    if (!isWide()) detailOpen.set(true);
+    setTimeout(() => {
+      newTagInput?.reveal({ vertical: "nearest" });
+      newTagInput?.focus();
+    }, 0);
+  };
+
+  keymap.bind("mod+f", focusSearch);
+  keymap.bind("mod+shift+t", focusNewTag);
+
+  effect(() => {
+    const hasSnapshot = snapshot() !== null;
+    const hasSelection = selectedItemId() !== null;
+    Menu.setApplicationMenu([
+      {
+        label: "Max Reader",
+        submenu: [
+          { role: "about" },
+          { role: "hide" },
+          { role: "hideOthers" },
+          { role: "showAll" },
+          { role: "quit" },
+        ],
+      },
+      {
+        label: "File",
+        submenu: [
+          { label: "Capture…", shortcut: "mod+n", when: "notEditing", onSelect: () => openCapture() },
+        ],
+      },
+      {
+        label: "Edit",
+        submenu: [
+          { role: "undo" },
+          { role: "redo" },
+          { role: "cut" },
+          { role: "copy" },
+          { role: "paste" },
+          { role: "selectAll" },
+          { type: "separator" },
+          { label: "Search", shortcut: "mod+f", onSelect: focusSearch },
+        ],
+      },
+      {
+        label: "Item",
+        submenu: [
+          {
+            label: "Toggle Shortlist",
+            shortcut: "mod+shift+s",
+            when: "notEditing",
+            disabled: !hasSnapshot,
+            onSelect: toggleShortlist,
+          },
+          {
+            label: "Toggle Archive",
+            shortcut: "mod+shift+a",
+            when: "notEditing",
+            disabled: !hasSnapshot,
+            onSelect: toggleArchive,
+          },
+          { type: "separator" },
+          {
+            label: "New Tag…",
+            shortcut: "mod+shift+t",
+            disabled: !hasSelection,
+            onSelect: focusNewTag,
+          },
+        ],
+      },
+      {
+        label: "Go",
+        submenu: [
+          {
+            label: "Agent",
+            shortcut: "mod+shift+g",
+            when: "notEditing",
+            checked: view() === "agent",
+            onSelect: () => showView("agent"),
+          },
+        ],
+      },
+      {
+        label: "Window",
+        submenu: [
+          { role: "minimize" },
+          { role: "zoom" },
+          { role: "close" },
+        ],
+      },
+    ]);
+  });
+
   const handleSelection = (
     text: string,
     start: number | null | undefined,
@@ -1586,6 +1689,9 @@ export function Shell() {
     busy: tagsBusy,
     newTagName: tagName,
     onNewTagName: (value) => tagName.set(value),
+    newTagInputRef: (node) => {
+      newTagInput = node;
+    },
     onAddTag: () => void addTag(),
     onRemoveAssignment: (assignment) => void removeTagAssignment(assignment),
     renameTagId,
@@ -1945,6 +2051,9 @@ export function Shell() {
               onApply={applySavedView}
               onPin={pinSavedView}
               onDelete={deleteSavedViewById}
+              searchInputRef={(node) => {
+                searchInput = node;
+              }}
             />
             <ReaderPane
             snapshot={snapshot}

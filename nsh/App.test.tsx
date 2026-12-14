@@ -1051,6 +1051,100 @@ test(
   60000,
 );
 
+async function typeWithKeyboard(app: OpenedApp, text: string): Promise<void> {
+  for (const ch of text) {
+    await app.keyboard.press(ch === "-" ? "minus" : ch === " " ? "space" : ch);
+  }
+}
+
+test(
+  "mod+f opens Library and focuses Search; typed query filters URL metadata and resets paging",
+  async () => {
+    const { seed } = await seedMain("search-shortcut", { boundedExtras: 34 });
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    await app.press("id:nav-today-button");
+    await app.waitFor("id:today-scroll");
+
+    await app.keyboard.press("mod+f");
+    await app.waitFor("id:library-search-input");
+    expect(app.layout("id:today-scroll")).toBeNull();
+    await typeWithKeyboard(app, "selection-probe");
+    expect(app.value("id:library-search-input")).toBe("selection-probe");
+    await app.waitUntil(() => !hasText(app, "Bounded fixture 31"), {
+      timeout: 10000,
+    });
+    expect(hasText(app, "Bounded fixture 01")).toBe(false);
+
+    await app.clear("id:library-search-input");
+    await app.waitFor("id:library-load-more");
+    await app.waitUntil(() => hasText(app, "Bounded fixture 31"), {
+      timeout: 10000,
+    });
+    await app.press("id:library-load-more");
+    await app.waitUntil(() => hasText(app, "Bounded fixture 01"), {
+      timeout: 10000,
+    });
+
+    await app.type("label:Search", "Bounded fixture 01");
+    await app.waitUntil(
+      () =>
+        hasText(app, "Bounded fixture 01") &&
+        !hasText(app, "Bounded fixture 02") &&
+        app.layout("id:library-load-more") === null,
+      { timeout: 10000 },
+    );
+    expect(app.value("id:library-search-input")).toBe("Bounded fixture 01");
+  },
+  90000,
+);
+
+test(
+  "mod+shift+t opens Details and focuses New tag name for the selected item",
+  async () => {
+    const { seed, main } = await seedMain("tag-shortcut");
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    await app.press("id:nav-today-button");
+    await app.waitFor("id:today-scroll");
+
+    await app.keyboard.press("mod+shift+t");
+    await app.waitFor("id:tag-name-input");
+    expect(app.layout("id:today-scroll")).toBeNull();
+    await typeWithKeyboard(app, "focustag");
+    expect(app.value("id:tag-name-input")).toBe("focustag");
+    await app.keyboard.press("enter");
+    await waitForText(app, "focustag");
+    const service = await freshService(seed);
+    const assignments = await service.listTagAssignments({
+      resourceId: main.itemId,
+    });
+    expect(assignments.length).toBe(1);
+    const tags = await service.listTags();
+    expect(tags.map((tag) => tag.name)).toContain("focustag");
+  },
+  60000,
+);
+
+test(
+  "mod+shift+t with no selection opens nothing and focuses nothing",
+  async () => {
+    const seed = await makeSeed("tag-no-selection");
+    const app = await openApp(seed.root);
+    await app.waitFor("id:capture-button");
+    await waitForText(app, "No items yet. Capture a URL to begin.");
+    await app.press("id:nav-today-button");
+    await app.waitFor("id:today-scroll");
+
+    await app.keyboard.press("mod+shift+t");
+    await typeWithKeyboard(app, "abc");
+    expect(app.layout("id:tag-name-input")).toBeNull();
+    expect(app.layout("id:library-search-input")).toBeNull();
+    expect(app.layout("id:today-scroll")).not.toBeNull();
+  },
+  60000,
+);
+
 test(
   "Refresh appends a failed attempt while keeping the readable version",
   async () => {

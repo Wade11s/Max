@@ -312,3 +312,59 @@ test(
   },
   90000,
 );
+
+async function typeWithKeyboard(app: OpenedApp, text: string): Promise<void> {
+  for (const ch of text) {
+    await app.keyboard.press(ch === "-" ? "minus" : ch === " " ? "space" : ch);
+  }
+}
+
+test(
+  "focused Search and New tag name controls photographed in light and dark",
+  async () => {
+    await seedMacStore();
+    const app = await openApp({ colorScheme: "light" });
+    await openSeededReader(app);
+    const lightSidebar = app.viewStyle("id:left-pane")?.backgroundColor ?? null;
+    expect(lightSidebar).toBeTruthy();
+
+    await app.keyboard.press("mod+f");
+    await app.waitFor("id:library-search-input");
+    await typeWithKeyboard(app, "fixture");
+    expect(app.value("id:library-search-input")).toBe("fixture");
+    await app.screenshot(`${EVIDENCE_DIR}/library-search-light.png`);
+
+    await app.setColorScheme("dark");
+    await app.waitUntil(
+      () =>
+        (app.viewStyle("id:left-pane")?.backgroundColor ?? null) !==
+        lightSidebar,
+      { timeout: 15000 },
+    );
+    await app.screenshot(`${EVIDENCE_DIR}/library-search-dark.png`);
+    await app.setColorScheme("light");
+    await app.waitUntil(
+      () =>
+        (app.viewStyle("id:left-pane")?.backgroundColor ?? null) ===
+        lightSidebar,
+      { timeout: 15000 },
+    );
+
+    await app.clear("id:library-search-input");
+    await app.keyboard.press("mod+shift+t");
+    await app.waitFor("id:tag-name-input");
+    await typeWithKeyboard(app, "evidence");
+    expect(app.value("id:tag-name-input")).toBe("evidence");
+    await app.screenshot(`${EVIDENCE_DIR}/tag-name-focus-light.png`);
+
+    await app.setColorScheme("dark");
+    await app.waitUntil(
+      () =>
+        (app.viewStyle("id:left-pane")?.backgroundColor ?? null) !==
+        lightSidebar,
+      { timeout: 15000 },
+    );
+    await app.screenshot(`${EVIDENCE_DIR}/tag-name-focus-dark.png`);
+  },
+  90000,
+);

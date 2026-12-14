@@ -122,6 +122,41 @@ test("saved views filter and sort library items including exact tag assignments"
   await expect(service.listItems("sv_missing00000000000001")).rejects.toMatchObject({ code: "not_found" });
 });
 
+test("library query is ephemeral and never enters the saved-view shape", async () => {
+  const root = isolatedTestRoot("saved-views-query");
+  const store = new GenerationStore(root);
+  await store.open();
+  await store.transact((draft) => {
+    for (const [id, title, acquiredAtMs] of [
+      ["ci_queryview000000000001", "Alpha paper", 100],
+      ["ci_queryview000000000002", "Beta paper", 200],
+    ] as const) {
+      const item: ContentItem = {
+        id, title, author: "", source: "", canonicalUrl: `https://example.com/${id}`,
+        contentType: "paper", currentVersionId: "", readingState: "unread", completionKind: "", progressBps: 0,
+        acquiredAtMs, updatedAtMs: acquiredAtMs, lastOpenedAtMs: null, completedAtMs: null,
+        archivedAtMs: null, shortlistedAtMs: null, triagedAtMs: null, plannedForMs: null,
+      };
+      draft.items.push(item);
+    }
+  });
+  const service = await openService(root, { now: 300 });
+  const view = await service.saveSavedView({ name: "Papers", contentType: "paper", sort: "oldest" });
+  expect((await service.listItems(view.view.id)).map((item) => item.id)).toEqual([
+    "ci_queryview000000000001", "ci_queryview000000000002",
+  ]);
+  expect(
+    (await service.listItems({ savedViewId: view.view.id, query: "alpha", sort: "oldest" })).map((item) => item.id),
+  ).toEqual(["ci_queryview000000000001"]);
+  const [stored] = await service.listSavedViews();
+  expect(Object.keys(stored).sort()).toEqual([
+    "contentType", "createdAtMs", "id", "name", "pinnedAtMs", "readingState", "sort", "tagId", "updatedAtMs",
+  ]);
+  const reopened = await openService(root, { now: 400 });
+  expect((await reopened.listSavedViews()).map((candidate) => candidate.id)).toEqual([view.view.id]);
+  expect((await reopened.listItems(view.view.id)).length).toBe(2);
+});
+
 test("state validation rejects malformed saved views and duplicate settings", async () => {
   const state = emptyLibraryState();
   state.savedViews.push({
