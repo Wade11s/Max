@@ -1,5 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import {
+  openMacStore,
   PROPOSAL_REASON,
   PROPOSAL_TAG_NAME,
   seedMacStore,
@@ -204,6 +205,24 @@ test(
     await waitForText(app, `Delete tag ${PROPOSAL_TAG_NAME}?`);
     await waitForText(app, PROPOSAL_REASON);
     expect(hasText(app, PROPOSAL_TAG_NAME)).toBe(true);
+    const before = await openMacStore();
+    const item = (await before.listItems()).find(
+      (row) => row.title === MAIN_TITLE,
+    );
+    if (!item) throw new Error("main item is missing");
+    const proposedTag = (await before.listTags()).find(
+      (tag) => tag.name === PROPOSAL_TAG_NAME,
+    );
+    if (!proposedTag) throw new Error("proposal tag is missing");
+    const proposal = (await before.listTagDeleteProposals()).find(
+      (row) => row.tagId === proposedTag.id,
+    );
+    if (!proposal) throw new Error("open proposal is missing");
+    expect(
+      (await before.listTagAssignments({ resourceId: item.id })).some(
+        (row) => row.tagId === proposedTag.id,
+      ),
+    ).toBe(true);
     await app.screenshot(`${LOG_DIR}/tags-relations-macos-proposal-before.png`);
     await app.press(`label:Confirm deleting tag: ${PROPOSAL_TAG_NAME}`);
     await waitForPrefix(app, `Tag deleted: ${PROPOSAL_TAG_NAME}`);
@@ -215,6 +234,24 @@ test(
     });
     expect(hasText(app, MAIN_TITLE)).toBe(true);
     await app.screenshot(`${LOG_DIR}/tags-relations-macos-proposal.png`);
+
+    const stored = await openMacStore();
+    expect(
+      (await stored.listTags()).some((tag) => tag.id === proposedTag.id),
+    ).toBe(false);
+    expect(
+      (await stored.listTagAssignments({ resourceId: item.id })).some(
+        (row) => row.tagId === proposedTag.id,
+      ),
+    ).toBe(false);
+    expect(await stored.listTagDeleteProposals()).toEqual([]);
+    const resolved = (
+      await stored.listTagDeleteProposals({ openOnly: false })
+    ).find((row) => row.id === proposal.id);
+    expect(resolved?.resolvedAtMs).not.toBeNull();
+    const snapshot = await stored.readerSnapshot(item.id);
+    expect(snapshot.item.title).toBe(MAIN_TITLE);
+    expect(snapshot.blocks.length).toBeGreaterThan(0);
   },
   120000,
 );

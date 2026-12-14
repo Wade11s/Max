@@ -50,7 +50,6 @@ test("api delete proposals list and confirm through the core", async () => {
     resolvedAtMs: null,
   });
 
-  // The proposal alone deletes nothing.
   expect((await listTags()).map((tag) => tag.name)).toEqual(["disposable"]);
   const proposals = await listTagDeleteProposals();
   expect(proposals).toHaveLength(1);
@@ -65,6 +64,5 @@ test("api delete proposals list and confirm through the core", async () => {
   expect(all).toHaveLength(1);
   expect(all[0].resolvedAtMs).not.toBeNull();
 
-  // The item itself survives the confirmed tag deletion.
   expect((await readerSnapshot(itemId)).blocks.length).toBeGreaterThan(0);
 });

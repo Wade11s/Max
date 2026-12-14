@@ -96,8 +96,9 @@ for that Tag, and preserves the items those assignments pointed at.
    state persists.
 4. A succeeded replay returns stored artifacts reconstructed from state
    (relations by key and task, recommendations by task, Tag outcomes by
-   name, assignment task, merge endpoints, and proposal task) without
-   writing or duplicating anything.
+   operation task and Tag identity, and merges by stored endpoint names)
+   without writing or duplicating anything. An artifact a later lifecycle
+   step removed is omitted; replay never substitutes another Task's row.
 
 Shared draft helpers (`applyCreateTagToDraft`, `applyAssignTagToDraft`,
 `applyTagMergeToDraft`, `applyDeleteTagToDraft`) hold the bodies the public
@@ -131,16 +132,43 @@ reason. Shape B is rejected.
   body as the public merge, including superseding earlier merges and the
   alias rewrite. Repeating a merge that already happened returns the prior
   merge with `changed: false`, and `undoTagMerge` reverses an Agent merge
-  the same way it reverses a human one.
+  the same way it reverses a human one. A real merge resolves every open
+  delete proposal for both the source and the target, because confirming
+  either one is no longer valid. Undo does not reopen them.
 - Delete never deletes. The operation stores one proposal per (task, Tag)
   for an existing unmerged Tag. Confirmation is a separate user action.
   The confirmation audit mirrors the legacy store and records the Agent
-  origin with the pre-delete assignment count.
+  origin with the pre-delete assignment count. A direct human delete
+  resolves that Tag's open proposals the same way, and confirmation
+  resolves every open proposal for the Tag. Undo never reopens one. A new
+  proposal is rejected when the Tag is merged or is the target of a merge,
+  so an unconfirmable proposal is never stored.
+- A proposal row keeps the Tag name captured when it was written, so replay
+  can find it after the Tag row is gone. TagsPanel renders the current name
+  from its loaded Tag collection when that Tag still exists, so a rename
+  never leaves a stale label in the proposal block.
 - The Find connections idempotency key in the shell now includes the tag
   targets (resource, title, tag names) beside candidates and versions, so
   changed tag context starts a new task instead of replaying the old one.
 - A successful Find connections reloads Relations, Tags and open delete
   proposals, and Today when that view has been visited.
+- Replay never attributes one assignment to another Tag. It resolves the
+  operation's Tag first, then matches the assignment by task, resource, and
+  that Tag id. Merge replay matches the stored source and target names, so
+  a later rename or delete cannot erase provenance. Delete-proposal replay
+  matches task and stored name even after confirmation removed the Tag.
+
+## Shell dependency seam
+
+`Shell` takes an optional `runAgentTask` prop that defaults to the reader
+core API. The headless journey mounts `App.discovery-entry.tsx`, a dedicated
+test entry with a deterministic fake runner wired through that prop. The
+fake reads the prompt context (tag targets, candidate, and blocks) and
+completes a real task through the core API. The journey presses Find
+connections, asserts the prompt-derived relation rationale, delete
+proposal, and reason, proves a same-context press reuses one task, proves a
+renamed Tag starts a new task, and switches items to prove the panels reload
+from the store. No provider is called and no global test setter exists.
 
 ## Motion inventory (TagsPanel delete proposals)
 
@@ -165,30 +193,56 @@ confirmed state text.
 - Parser tests cover the full valid envelope and every malformed class.
 - Service tests cover atomic rollback on a late recommendation and Tag
   operation failure, replay idempotence, unread and archived guards, and
-  create, assign, merge, and undo provenance.
+  create, assign, merge, and undo provenance. They also cover proposal
+  creation preserving the proposed Tag's existing assignment, merge and
+  direct-delete proposal resolution, undo not reopening a proposal,
+  rename-insensitive replay, replay after confirmation, two same-timestamp
+  assignments on one resource, and merge replay after the source Tag was
+  deleted.
 - Delete tests cover proposal creation without deletion, confirmation
   deleting only the Tag layer, content preservation, and resolution.
-- UI tests cover the proposal block and its confirmation action headless
-  and on macOS.
+- UI tests cover the proposal block, its confirmation action, a renamed
+  Tag's current name in the block, and a deterministic Find connections
+  journey that checks prompt-driven artifacts and panel reloads headless.
+  The real macOS journey reopens the generation store after confirmation
+  and checks the deleted Tag, the removed assignment, the resolved
+  proposal, and the preserved item content.
 - `tools/verify/packaged_agent_live.py` reports stored recommendations,
   Tags, assignments, merges, and proposals so the later live unit can
   inspect them. This unit does not run live providers.
 
 ## Evidence recorded for this unit
 
+Fix round at `5d49e5c` plus the landed worktree commits `6717615`,
+`ef0d932`, and `8cb5837`.
+
 - `cd nsh && nsh check` passed. `cd nsh && nsh build` passed (built
   `App.tsx`, 4.2 MB js, 10.4 MB bytecode).
 - Headless, through `tools/verify/run_nsh_tests.sh --only <pattern>`:
-  `output` 1 passed. `prompts` 1 passed. `runner` 2 passed (including
-  `api-runner`). `agent-tasks` 1 passed. `api-tag-proposals` 1 passed.
-  `tags-relations` 1 passed. `core` 14 passed, 0 failed (includes
-  `tags`, `relations`, `api-tags`, `api-relations`, and the new
-  `api-tag-proposals`). `agent` 9 passed, 0 failed.
+  - `core`: 14 files passed, 0 failed (run dir
+    `.scratch/nsh-migration/runs/nsh-tests/20261214T080210Z-headless`).
+    `agent-tasks` ran 18 tests, 18 passed, including the five new lifecycle
+    and replay tests. `api-tag-proposals` 1 passed.
+  - `agent`: 9 files passed, 0 failed (run dir
+    `.scratch/nsh-migration/runs/nsh-tests/20261214T080232Z-headless`).
+    Includes `output`, `prompts`, `runner`, `api-runner`, and
+    `agent-tasks`.
+  - `tags-relations`: `App.tags-relations.test.tsx` 6 tests passed, 0
+    failed (run dir
+    `.scratch/nsh-migration/runs/nsh-tests/20261214T080122Z-headless`).
+  - `discovery`: `App.discovery.test.tsx` 1 test passed, 0 failed (run dir
+    `.scratch/nsh-migration/runs/nsh-tests/20261214T080105Z-headless`). It
+    proves same-context task reuse, a new task after the Tag rename, the
+    prompt-derived rationale and proposal reason, and reloads after an item
+    switch.
 - Real macOS host, through
   `tools/verify/run_nsh_tests.sh --target macos --only tags-relations`:
-  1 file passed, 0 failed (run dir
-  `.scratch/nsh-migration/runs/nsh-tests/20261214T073821Z-macos`).
-  Screenshots: `.scratch/nsh-migration/logs/tags-relations-macos-proposal-before.png`
+  1 file passed, 0 failed, 4 tests (run dir
+  `.scratch/nsh-migration/runs/nsh-tests/20261214T080317Z-macos`). After
+  confirmation the journey reopened the generation store and asserted the
+  Tag row and its assignment were gone, the proposal was resolved, and the
+  main item still had its title and blocks. Screenshots:
+  `.scratch/nsh-migration/logs/tags-relations-macos-proposal-before.png`
   (proposal block with reason and Confirm delete in the running app) and
   `.scratch/nsh-migration/logs/tags-relations-macos-proposal.png` (after
   confirmation). The before screenshot was inspected visually. Motion
@@ -199,5 +253,5 @@ confirmed state text.
   reduced-motion disable. No new animation was introduced.
 - `packaged_agent_live.py` compiles (`python3 -m py_compile`) and its
   `store_report` was exercised against a fabricated store, returning
-  recommendation rows, Tags, assignments, merges, and proposals. No live
-  provider was called in this unit.
+  recommendation rows, Tags, assignments, merges, and proposals including
+  a resolved proposal row. No live provider was called in this unit.

@@ -43,6 +43,14 @@ function rangeOf(block: { text: string; startRune: number }, text: string) {
   return { startRune, endRune: startRune + Array.from(text).length };
 }
 
+export const openMacStore = async (): Promise<ReaderService> => {
+  const root = process.env.MAX_READER_DATA_DIR;
+  if (!root) throw new Error("MAX_READER_DATA_DIR is required");
+  const service = new ReaderService({ fetcher: localFixture });
+  await service.open(root);
+  return service;
+};
+
 // Seed the macOS journeys through the real service, idempotently, so every
 // test file starts from the state it asserts instead of a hand-made fixture.
 export async function seedMacStore(options: SeedOptions = {}): Promise<void> {

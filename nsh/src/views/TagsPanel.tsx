@@ -129,6 +129,9 @@ export function TagsPanel(props: TagsPanelProps) {
     () =>
       props.tags().find((tag) => tag.id === props.deleteTagId()) ?? null,
   );
+  const proposalTagName = (proposal: TagDeleteProposal): string =>
+    props.tags().find((tag) => tag.id === proposal.tagId)?.name ??
+    proposal.tagName;
   return (
     <View testID="tags-panel" class="gap-2 border-t border-border pt-3">
       <Text role="header" class="text-sm font-semibold text-foreground">
@@ -296,7 +299,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 class="gap-1"
               >
                 <Text class="text-sm text-foreground">
-                  {`Delete tag ${proposal().tagName}?`}
+                  {`Delete tag ${proposalTagName(proposal())}?`}
                 </Text>
                 <Text class="text-xs text-muted-foreground">
                   {proposal().reason}
@@ -306,7 +309,7 @@ export function TagsPanel(props: TagsPanelProps) {
                     variant="danger"
                     size="sm"
                     testID={`tag-delete-proposal-confirm-${index()}`}
-                    accessibilityLabel={`Confirm deleting tag: ${proposal().tagName}`}
+                    accessibilityLabel={`Confirm deleting tag: ${proposalTagName(proposal())}`}
                     disabled={props.busy()}
                     onPress={() => props.onConfirmTagDeleteProposal(proposal())}
                   >

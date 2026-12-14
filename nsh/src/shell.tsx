@@ -229,7 +229,12 @@ function BootError(props: { message: string; onRetry: () => void }) {
   );
 }
 
-export function Shell() {
+export type ShellProps = {
+  runAgentTask?: typeof runAgentTask;
+};
+
+export function Shell(props: ShellProps = {}) {
+  const runTask = props.runAgentTask ?? runAgentTask;
   const items = signal<ItemSummary[]>([]);
   const libraryFilters = signal<ListItemsInput>({ sort: "newest" });
   const libraryOffset = signal(0);
@@ -685,7 +690,7 @@ export function Shell() {
     agentStreamText.set("");
     startAgentPolling();
     try {
-      const outcome = await runAgentTask({
+      const outcome = await runTask({
         kind,
         agentId,
         provider,
@@ -1507,10 +1512,6 @@ export function Shell() {
         relationsError.set("No other saved item to connect to yet.");
         return;
       }
-      // Tag targets are the source item plus every candidate, each with
-      // its active tag names. The prompt lists them, the parser only
-      // accepts assign resources from this list, and the idempotency key
-      // below includes them so changed tag context starts a new task.
       const tagTargetIds = [
         contentId,
         ...candidates.map((candidate) => candidate.contentId),
@@ -1519,9 +1520,6 @@ export function Shell() {
         current.item.title,
         ...candidates.map((candidate) => candidate.title),
       ];
-      // No fallback: a failed read aborts the run through the outer error
-      // path below. Empty tag lists are valid only when these reads
-      // succeeded, because the targets also feed the idempotency key.
       const allTagsNow = await listTags();
       const nameById = new Map(
         allTagsNow
@@ -1569,7 +1567,7 @@ export function Shell() {
           ]),
         ),
       );
-      const outcome = await runAgentTask({
+      const outcome = await runTask({
         kind: "discover_relations",
         agentId: settings.defaultRelations,
         provider,

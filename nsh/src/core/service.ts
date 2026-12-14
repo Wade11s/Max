@@ -261,9 +261,6 @@ function normalizedOperationName(value: unknown, label: string): string {
   }
 }
 
-// Shape-check and normalize the optional completion inputs before any
-// write. The returned operations carry canonical tag names, so the draft
-// apply step never re-parses a raw name.
 function validateRelationRecommendations(
   input: RelationRecommendationInput[] | undefined,
 ): RelationRecommendationInput[] {
@@ -2235,10 +2232,7 @@ export class ReaderService {
     return owner && owner.mergedInto === "" ? owner : undefined;
   }
 
-  // A direct name match in any state (merged included), else the active
-  // owner behind an alias. Merge sources and delete proposals resolve
-  // through this lookup; assigns and merge targets use the active one.
-  private canonicalTagByName(
+  private tagByNameIncludingMerged(
     state: LibraryStateV1,
     name: string,
   ): TagRecord | undefined {
@@ -2289,9 +2283,6 @@ export class ReaderService {
     });
   }
 
-  // Draft bodies shared by the public Tag methods and the atomic
-  // relations completion. Each assumes its caller already validated the
-  // input shape; each re-runs the state guards on the draft it mutates.
   private applyCreateTagToDraft(
     draft: LibraryStateV1,
     name: string,
@@ -2498,6 +2489,14 @@ export class ReaderService {
       supersededAtMs: null,
     };
     draft.tagMerges.push(merge);
+    for (const proposal of draft.tagDeleteProposals ?? []) {
+      if (
+        proposal.resolvedAtMs === null &&
+        (proposal.tagId === source.id || proposal.tagId === target.id)
+      ) {
+        proposal.resolvedAtMs = now;
+      }
+    }
     this.pushTagAudit(draft, {
       tagId: source.id,
       mergeId,
@@ -2534,6 +2533,11 @@ export class ReaderService {
       (row) => row.tagId === tag.id,
     ).length;
     const before = `${tag.name} assignments=${assignments}`;
+    for (const proposal of draft.tagDeleteProposals ?? []) {
+      if (proposal.resolvedAtMs === null && proposal.tagId === tag.id) {
+        proposal.resolvedAtMs = now;
+      }
+    }
     draft.tagAssignments = draft.tagAssignments.filter(
       (row) => row.tagId !== tag.id,
     );
@@ -3000,11 +3004,6 @@ export class ReaderService {
           );
         }
         deleted = this.applyDeleteTagToDraft(draft, proposal.tagId, "agent", now);
-        for (const row of proposals) {
-          if (row.tagId === proposal.tagId && row.resolvedAtMs === null) {
-            row.resolvedAtMs = now;
-          }
-        }
       });
       if (!deleted) {
         throw CoreError.store("confirmTagDeleteProposal transaction produced no tag");
@@ -4063,7 +4062,7 @@ export class ReaderService {
         };
       }
       case "merge": {
-        const source = this.canonicalTagByName(draft, op.source);
+        const source = this.tagByNameIncludingMerged(draft, op.source);
         if (!source) {
           throw CoreError.invalid(`${label}: tag "${op.source}" does not exist`);
         }
@@ -4085,12 +4084,17 @@ export class ReaderService {
         return { kind: "merge", changed: outcome.changed, merge: outcome.merge };
       }
       case "delete-proposal": {
-        const tag = this.canonicalTagByName(draft, op.name);
+        const tag = this.tagByNameIncludingMerged(draft, op.name);
         if (!tag) {
           throw CoreError.invalid(`${label} proposes deleting an unknown tag`);
         }
         if (tag.mergedInto !== "") {
           throw CoreError.invalid(`${label} proposes deleting a merged tag`);
+        }
+        if (
+          draft.tags.some((candidate) => candidate.mergedInto === tag.id)
+        ) {
+          throw CoreError.invalid(`${label} proposes deleting a merge target`);
         }
         if (!draft.tagDeleteProposals) draft.tagDeleteProposals = [];
         const proposals = draft.tagDeleteProposals;
@@ -4138,7 +4142,7 @@ export class ReaderService {
       case "create": {
         const tag =
           this.tagByNameOrAlias(state, op.name) ??
-          this.canonicalTagByName(state, op.name);
+          this.tagByNameIncludingMerged(state, op.name);
         return {
           kind: "create",
           changed: false,
@@ -4146,24 +4150,18 @@ export class ReaderService {
         };
       }
       case "assign": {
-        const byTask = [...state.tagAssignments]
-          .filter(
-            (row) => row.taskId === taskId && row.resourceId === op.resourceId,
-          )
-          .sort(
-            (a, b) =>
-              b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id),
-          )[0];
-        const tag = byTask
-          ? state.tags.find((candidate) => candidate.id === byTask.tagId)
-          : this.tagByNameOrAlias(state, op.name);
-        const assignment =
-          byTask ??
-          (tag
-            ? state.tagAssignments.find(
-                (row) => row.tagId === tag.id && row.resourceId === op.resourceId,
-              )
-            : undefined);
+        const tag = this.tagByNameOrAlias(state, op.name);
+        const assignment = tag
+          ? (state.tagAssignments.find(
+              (row) =>
+                row.taskId === taskId &&
+                row.resourceId === op.resourceId &&
+                row.tagId === tag.id,
+            ) ??
+            state.tagAssignments.find(
+              (row) => row.tagId === tag.id && row.resourceId === op.resourceId,
+            ))
+          : undefined;
         return {
           kind: "assign",
           changed: false,
@@ -4172,23 +4170,13 @@ export class ReaderService {
         };
       }
       case "merge": {
-        const source = this.canonicalTagByName(state, op.source);
-        const target =
-          this.canonicalTagByName(state, op.target) ??
-          this.tagByNameOrAlias(state, op.target);
-        const merge =
-          source && target
-            ? [...state.tagMerges]
-                .filter(
-                  (row) =>
-                    row.sourceTagId === source.id &&
-                    row.targetTagId === target.id,
-                )
-                .sort(
-                  (a, b) =>
-                    b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id),
-                )[0]
-            : undefined;
+        const merge = [...state.tagMerges]
+          .filter(
+            (row) => row.sourceName === op.source && row.targetName === op.target,
+          )
+          .sort(
+            (a, b) => b.createdAtMs - a.createdAtMs || compareDesc(a.id, b.id),
+          )[0];
         return {
           kind: "merge",
           changed: false,
@@ -4196,11 +4184,11 @@ export class ReaderService {
         };
       }
       case "delete-proposal": {
-        const tag = this.canonicalTagByName(state, op.name);
-        const proposal = tag
-          ? (state.tagDeleteProposals ?? []).find(
-              (row) => row.taskId === taskId && row.tagId === tag.id,
-            )
+        const proposal = (state.tagDeleteProposals ?? []).find(
+          (row) => row.taskId === taskId && row.tagName === op.name,
+        );
+        const tag = proposal
+          ? state.tags.find((candidate) => candidate.id === proposal.tagId)
           : undefined;
         return {
           kind: "delete-proposal",
@@ -4212,10 +4200,6 @@ export class ReaderService {
     }
   }
 
-  // Stored artifacts for a succeeded task, rebuilt without writing. The
-  // relations follow the proposal keys first, then any other relations
-  // the task created. Recommendations and Tag outcomes resolve by task
-  // and stored references.
   private relationsCompletionReplay(
     state: LibraryStateV1,
     task: AgentTaskRecord,
@@ -4286,8 +4270,6 @@ export class ReaderService {
         `at most ${MAX_RELATION_PROPOSALS} relations per task are allowed`,
       );
     }
-    // Shape-check every artifact before any write, so one bad proposal,
-    // recommendation, or Tag operation cannot leave a partial set behind.
     input.proposals.forEach((proposal, index) => {
       if (!proposal || typeof proposal !== "object") {
         throw CoreError.invalid(`relation proposal ${index + 1} is not an object`);
@@ -4335,8 +4317,6 @@ export class ReaderService {
           "",
       });
       if (task.state === "succeeded") {
-        // Replay of a finished completion: hand back the stored artifacts
-        // instead of writing them again.
         return this.relationsCompletionReplay(
           state,
           task,
@@ -4346,9 +4326,6 @@ export class ReaderService {
           tagOperations,
         );
       }
-      // Prepare citation evidence before the transaction. Dismissed keys
-      // are skipped and live relations are returned by key, matching the
-      // rules the chained completion used to apply per proposal.
       type PreparedRelation = {
         index: number;
         proposal: RelationProposalInput;

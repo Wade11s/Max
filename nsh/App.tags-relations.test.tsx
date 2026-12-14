@@ -627,11 +627,13 @@ test(
     await waitForText(app, "Tag deletion proposals");
     await waitForText(app, "Delete tag proposal tag?");
     await waitForText(app, "Generic and unrelated to this item");
-    expect(hasText(app, "proposal tag")).toBe(true);
-    // Merely showing the proposal deletes nothing.
+    const preserved = await freshService(seed);
+    expect((await preserved.listTags()).map((row) => row.name)).toEqual([
+      "proposal tag",
+    ]);
     expect(
-      (await (await freshService(seed)).listTags()).map((row) => row.name),
-    ).toEqual(["proposal tag"]);
+      (await preserved.listTagAssignments({ resourceId: main.itemId })).length,
+    ).toBe(1);
 
     await app.press("label:Confirm deleting tag: proposal tag");
     await waitForPrefix(app, "Tag deleted: proposal tag");
@@ -647,9 +649,65 @@ test(
     expect(
       (await stored.listTagAssignments({ resourceId: main.itemId })).length,
     ).toBe(0);
-    // The item content itself is preserved.
     expect(hasText(app, PARA0)).toBe(true);
     expect((await stored.readerSnapshot(main.itemId)).blocks.length).toBeGreaterThan(0);
+  },
+  60000,
+);
+
+test(
+  "an Agent delete proposal shows a renamed tag's current name and keeps the stored name",
+  async () => {
+    const { seed, main } = await seedPair("tag-proposal-rename");
+    const tag = (await seed.service.createTag({ name: "Stale Proposal" })).tag;
+    await seed.service.assignTag({ tagId: tag.id, resourceId: main.itemId });
+    const submitted = await seed.service.submitTask({
+      kind: "discover_relations",
+      agentId: "pi",
+      provider: "magpie",
+      modelId: "test-model",
+      language: "en",
+      idempotencyKey: "relations:app-proposal-rename",
+      contentId: main.itemId,
+    });
+    await seed.service.startTask({ taskId: submitted.task.id });
+    const completed = await seed.service.completeRelationsTask({
+      taskId: submitted.task.id,
+      proposals: [],
+      tagOperations: [
+        {
+          kind: "delete-proposal",
+          name: "stale proposal",
+          reason: "Generic and unrelated to this item",
+        },
+      ],
+    });
+    expect(completed.tagOperations[0].proposal).toMatchObject({
+      tagId: tag.id,
+      tagName: "stale proposal",
+      resolvedAtMs: null,
+    });
+
+    const app = await openApp(seed.root);
+    await waitForText(app, PARA0);
+    await waitForText(app, "Delete tag stale proposal?");
+    await app.press("label:Rename tag: stale proposal");
+    await app.waitFor("id:tag-rename-editor");
+    await app.keyboard.press("mod+a");
+    await app.type("label:Rename tag to", "Fresh Proposal");
+    await app.press("id:tag-rename-save-button");
+    await waitForPrefix(app, "Tag renamed: fresh proposal");
+    await waitForText(app, "Delete tag fresh proposal?");
+    expect(hasText(app, "Delete tag stale proposal?")).toBe(false);
+
+    const stored = await freshService(seed);
+    const proposals = await stored.listTagDeleteProposals();
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0]).toMatchObject({
+      tagId: tag.id,
+      tagName: "stale proposal",
+      resolvedAtMs: null,
+    });
   },
   60000,
 );

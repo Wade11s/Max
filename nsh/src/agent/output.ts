@@ -109,8 +109,6 @@ const RELATION_KEYS = new Set([
 
 const RECOMMENDATION_KEYS = new Set(["target", "reason"]);
 
-// Per-kind field sets. A field that belongs to another kind is unknown
-// here, so cross-kind fields fail closed instead of being ignored.
 const TAG_OPERATION_KEYS: Record<string, Set<string>> = {
   create: new Set(["op", "tag", "reason"]),
   assign: new Set(["op", "tag", "resource", "reason"]),
@@ -410,8 +408,6 @@ function rejectUnknownOperationFields(
   }
 }
 
-// One raw Tag operation decoded strictly by kind. The raw `op` value
-// becomes the discriminated internal `kind`; cross-kind fields reject.
 function parseTagOperation(
   raw: unknown,
   index: number,
@@ -472,9 +468,6 @@ function parseTagOperation(
   }
 }
 
-// Strict discovery envelope: relations, recommendations, and Tag
-// operations only. Every target and resource must come from the context
-// pack the prompt carried.
 export function parseRelationResult(
   language: string,
   text: string,

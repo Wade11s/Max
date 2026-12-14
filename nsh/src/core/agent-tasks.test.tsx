@@ -447,12 +447,18 @@ test("relation completion stores recommendations and tag operations in one trans
     createdAtMs: completedAt,
     resolvedAtMs: null,
   });
-  // The delete operation only proposed. The Tag and its assignment stay.
   expect((await service.listTags()).map((tag) => tag.name).sort()).toEqual([
     "generic",
     "harbor",
     "new topic",
   ]);
+  const itemATagIds = (
+    await service.listTagAssignments({ resourceId: ITEM_A })
+  )
+    .map((row) => row.tagId)
+    .sort();
+  expect(itemATagIds).toHaveLength(2);
+  expect(itemATagIds).toContain(generic.id);
   expect(
     (await service.listTagAssignments({ resourceId: ITEM_B })).map(
       (row) => row.tagId,
@@ -779,6 +785,214 @@ test("a delete proposal deletes only the tag layer on confirmation and preserves
   await expect(
     service.confirmTagDeleteProposal({ proposalId }),
   ).rejects.toMatchObject({ code: "conflict" });
+});
+
+test("merge resolves open proposals for its source and target, and undo does not reopen them", async () => {
+  const root = isolatedTestRoot("agent-proposal-merge-resolution");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const source = (await service.createTag({ name: "Source Tag" })).tag;
+  const target = (await service.createTag({ name: "Target Tag" })).tag;
+  const taskId = await runningDiscoveryTask(service, "relations:merge-resolution");
+  tick(nowRef);
+  const proposedAt = nowRef.now;
+  const outcome = await service.completeRelationsTask({
+    taskId,
+    proposals: [],
+    tagOperations: [
+      { kind: "delete-proposal", name: "source tag", reason: "low value" },
+      { kind: "delete-proposal", name: "target tag", reason: "overlaps source" },
+    ],
+  });
+  expect(
+    outcome.tagOperations.map((op) => op.proposal?.resolvedAtMs),
+  ).toEqual([null, null]);
+  tick(nowRef);
+  const mergedAt = nowRef.now;
+  const merged = await service.mergeTags({
+    sourceTagId: source.id,
+    targetTagId: target.id,
+  });
+  let all = await service.listTagDeleteProposals({ openOnly: false });
+  expect(all).toHaveLength(2);
+  expect(all.map((row) => row.createdAtMs)).toEqual([proposedAt, proposedAt]);
+  expect(all.every((row) => row.resolvedAtMs === mergedAt)).toBe(true);
+  expect(await service.listTagDeleteProposals()).toEqual([]);
+
+  const guardTaskId = await runningDiscoveryTask(
+    service,
+    "relations:merge-target-guard",
+  );
+  await expect(
+    service.completeRelationsTask({
+      taskId: guardTaskId,
+      proposals: [],
+      tagOperations: [
+        { kind: "delete-proposal", name: "target tag", reason: "unused" },
+      ],
+    }),
+  ).rejects.toMatchObject({ code: "invalid" });
+  expect((await service.getTask(guardTaskId)).state).toBe("running");
+  expect(
+    await service.listTagDeleteProposals({ openOnly: false }),
+  ).toHaveLength(2);
+
+  await service.undoTagMerge({ mergeId: merged.merge.id });
+  all = await service.listTagDeleteProposals({ openOnly: false });
+  expect(all).toHaveLength(2);
+  expect(all.every((row) => row.resolvedAtMs === mergedAt)).toBe(true);
+  expect(await service.listTagDeleteProposals()).toEqual([]);
+});
+
+test("a direct delete resolves its open proposal", async () => {
+  const root = isolatedTestRoot("agent-proposal-direct-delete");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const tag = (await service.createTag({ name: "Direct Tag" })).tag;
+  await service.assignTag({ tagId: tag.id, resourceId: ITEM_A });
+  const taskId = await runningDiscoveryTask(service, "relations:direct-delete");
+  const outcome = await service.completeRelationsTask({
+    taskId,
+    proposals: [],
+    tagOperations: [
+      { kind: "delete-proposal", name: "direct tag", reason: "generic" },
+    ],
+  });
+  const proposal = outcome.tagOperations[0].proposal;
+  if (!proposal) throw new Error("delete proposal is missing");
+  expect(await service.listTagDeleteProposals()).toHaveLength(1);
+
+  tick(nowRef);
+  const deletedAt = nowRef.now;
+  await service.deleteTag({ tagId: tag.id, confirmed: true });
+  expect(await service.listTags()).toEqual([]);
+  expect(await service.listTagAssignments({ resourceId: ITEM_A })).toEqual([]);
+  expect(await service.listTagDeleteProposals()).toEqual([]);
+  const all = await service.listTagDeleteProposals({ openOnly: false });
+  expect(all).toHaveLength(1);
+  expect(all[0]).toMatchObject({ id: proposal.id, resolvedAtMs: deletedAt });
+  expect((await service.readerSnapshot(ITEM_A)).blocks.length).toBeGreaterThan(0);
+});
+
+test("replay keeps two same-timestamp assignments attached to their own tags", async () => {
+  const root = isolatedTestRoot("agent-replay-same-timestamp-assign");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const left = (await service.createTag({ name: "Left Tag" })).tag;
+  const right = (await service.createTag({ name: "Right Tag" })).tag;
+  const taskId = await runningDiscoveryTask(service, "relations:same-stamp");
+  tick(nowRef);
+  const input: CompleteRelationsTaskInput = {
+    taskId,
+    proposals: [],
+    tagOperations: [
+      { kind: "assign", name: "left tag", resourceId: ITEM_B, reason: "left" },
+      { kind: "assign", name: "right tag", resourceId: ITEM_B, reason: "right" },
+    ],
+  };
+  const outcome = await service.completeRelationsTask(input);
+  expect(outcome.tagOperations.map((op) => op.assignment?.tagId)).toEqual([
+    left.id,
+    right.id,
+  ]);
+  const rows = (await storedState(root)).tagAssignments.filter(
+    (row) => row.taskId === taskId,
+  );
+  expect(rows).toHaveLength(2);
+  expect(new Set(rows.map((row) => row.createdAtMs)).size).toBe(1);
+
+  const replay = await service.completeRelationsTask(input);
+  expect(replay.tagOperations.map((op) => op.tag?.id)).toEqual([
+    left.id,
+    right.id,
+  ]);
+  expect(replay.tagOperations.map((op) => op.assignment?.tagId)).toEqual([
+    left.id,
+    right.id,
+  ]);
+  expect(replay.tagOperations.every((op) => op.changed === false)).toBe(true);
+});
+
+test("replay after confirmation returns the resolved proposal and omits deleted artifacts", async () => {
+  const root = isolatedTestRoot("agent-replay-after-confirm");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const tag = (await service.createTag({ name: "Gone Tag" })).tag;
+  await service.assignTag({ tagId: tag.id, resourceId: ITEM_A });
+  const taskId = await runningDiscoveryTask(service, "relations:replay-confirm");
+  const input: CompleteRelationsTaskInput = {
+    taskId,
+    proposals: [],
+    tagOperations: [
+      { kind: "assign", name: "gone tag", resourceId: ITEM_A, reason: "still here" },
+      { kind: "delete-proposal", name: "gone tag", reason: "no longer useful" },
+    ],
+  };
+  const outcome = await service.completeRelationsTask(input);
+  const proposal = outcome.tagOperations[1].proposal;
+  if (!proposal) throw new Error("delete proposal is missing");
+  tick(nowRef);
+  const confirmedAt = nowRef.now;
+  await service.confirmTagDeleteProposal({ proposalId: proposal.id });
+  const before = await storedState(root);
+
+  const replay = await service.completeRelationsTask(input);
+  expect(replay.task.state).toBe("succeeded");
+  expect(replay.tagOperations[0]).toMatchObject({
+    kind: "assign",
+    changed: false,
+  });
+  expect(replay.tagOperations[0].tag).toBeUndefined();
+  expect(replay.tagOperations[0].assignment).toBeUndefined();
+  expect(replay.tagOperations[1].tag).toBeUndefined();
+  expect(replay.tagOperations[1].proposal).toMatchObject({
+    id: proposal.id,
+    tagName: "gone tag",
+    resolvedAtMs: confirmedAt,
+  });
+  const after = await storedState(root);
+  expect(after.generation).toBe(before.generation);
+});
+
+test("merge replay uses stored endpoint names after later lifecycle changes", async () => {
+  const root = isolatedTestRoot("agent-replay-merge-provenance");
+  const nowRef = { now: 1_700_000_000_000 };
+  const service = await openSeededPair(root, nowRef);
+  const source = (await service.createTag({ name: "Ferry Source" })).tag;
+  const target = (await service.createTag({ name: "Harbor Target" })).tag;
+  const taskId = await runningDiscoveryTask(service, "relations:merge-replay");
+  tick(nowRef);
+  const input: CompleteRelationsTaskInput = {
+    taskId,
+    proposals: [],
+    tagOperations: [
+      {
+        kind: "merge",
+        source: "ferry source",
+        target: "harbor target",
+        reason: "same line",
+      },
+    ],
+  };
+  const outcome = await service.completeRelationsTask(input);
+  const merge = outcome.tagOperations[0].merge;
+  if (!merge) throw new Error("merge outcome is missing");
+  await service.undoTagMerge({ mergeId: merge.id });
+  tick(nowRef);
+  await service.renameTag({ tagId: target.id, name: "Port Target" });
+  await service.deleteTag({ tagId: source.id, confirmed: true });
+  expect((await service.listTags()).map((tag) => tag.name)).toEqual([
+    "port target",
+  ]);
+
+  const replay = await service.completeRelationsTask(input);
+  expect(replay.tagOperations[0].changed).toBe(false);
+  expect(replay.tagOperations[0].merge).toMatchObject({
+    id: merge.id,
+    sourceName: "ferry source",
+    targetName: "harbor target",
+  });
+  expect(replay.tagOperations[0].merge?.undoneAtMs).not.toBeNull();
 });
 
 test("submit reuses an equivalent active or succeeded task and conflicts on changed identity", async () => {
