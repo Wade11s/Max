@@ -1,6 +1,7 @@
 import { computed, Scroll, signal, Text, View } from "nsh";
 import type { NoteListItem, NotesOverview } from "../api/types";
 import { Button } from "../ui/Button";
+import { MicroLabel } from "../ui/Type";
 
 export function NotesOverviewView(props: {
   overview: () => NotesOverview | null;
@@ -90,7 +91,7 @@ export function NotesOverviewView(props: {
                 {note().markdown}
               </Text>
               <View class="gap-1 rounded-lg border border-primary-line bg-primary-tint p-3">
-                <Text class="text-xs font-medium text-primary-ink">REVISION HISTORY</Text>
+                <MicroLabel label="Revision history" class="text-primary-ink" />
                 <Text class="text-sm text-ink-secondary">
                   Agent saves create a new revision. Your earlier revisions remain stored.
                 </Text>

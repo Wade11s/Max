@@ -10,6 +10,7 @@ import type {
 } from "../core/types";
 import type { ItemSummary } from "../api/types";
 import { Button } from "../ui/Button";
+import { MicroLabel } from "../ui/Type";
 import { Field } from "../ui/Field";
 import { CitationCard } from "../ui/CitationCard";
 import { ItemList } from "./ItemList";
@@ -260,7 +261,7 @@ export function AgentView(props: AgentPanelProps & {
     <View class="min-w-0 flex-1 flex-row">
       <If when={items && selectedItemId && onSelectItem}>
         <View style={{ width: 280 }} class="flex-col border-r border-border bg-panel">
-          <Text class="border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground">LIBRARY ITEMS</Text>
+          <MicroLabel label="Library items" class="border-b border-border px-4 py-3 text-muted-foreground" />
           <ItemList
             items={items ?? (() => [])}
             selectedId={selectedItemId ?? (() => null)}

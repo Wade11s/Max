@@ -1,6 +1,7 @@
 import { computed, Scroll, Text, View } from "nsh";
 import type { ItemSummary } from "../api/types";
 import { Button } from "../ui/Button";
+import { MicroLabel } from "../ui/Type";
 
 function itemDate(item: ItemSummary): string {
   return new Date(item.updatedAtMs).toISOString().slice(0, 10);
@@ -79,9 +80,11 @@ function ItemCard(props: {
       class={`min-w-0 flex-1 gap-3 rounded-lg border p-4 ${selected() ? "border-primary-ink bg-selected" : "border-border bg-raised"}`}
     >
       <View class="flex-row items-start justify-between gap-3 border-b border-border pb-2">
-        <Text class="text-xs text-muted-foreground">
-          {props.item().contentType.replaceAll("_", " ").toUpperCase()}
-        </Text>
+        <MicroLabel
+          variant="card"
+          label={props.item().contentType.replaceAll("_", " ")}
+          class="text-muted-foreground"
+        />
         <Text class="text-xs text-muted-foreground">{itemState(props.item())}</Text>
       </View>
       <Button

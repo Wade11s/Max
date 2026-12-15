@@ -101,6 +101,7 @@ import type { TagsPanelProps } from "./views/TagsPanel";
 import { TimelineView, type TimelineMode } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
 import { SearchField } from "./ui/SearchField";
+import { MicroLabel, TYPE_SCALE } from "./ui/Type";
 import type { InspectorTab } from "./ui/InspectorTabs";
 import {
   segmentsForSelection,
@@ -256,14 +257,17 @@ function NavigationButton(props: {
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? props.label}
       onPress={props.onPress}
-      class="w-full flex-row justify-start px-3 selected:bg-selected"
+      class="h-7 min-h-0 w-full flex-row justify-start px-2 py-0 selected:bg-selected"
     >
       <View class="w-full flex-row items-center justify-between gap-2">
-        <Text class={props.selected ? "text-sm font-medium text-foreground" : "text-sm text-muted-foreground"}>
+        <Text
+          style={{ fontSize: TYPE_SCALE.body }}
+          class={props.selected ? "font-medium text-foreground" : "text-muted-foreground"}
+        >
           {props.label}
         </Text>
         <If when={props.count !== undefined}>
-          <Text class="text-xs text-muted-foreground">{props.count}</Text>
+          <Text style={{ fontSize: TYPE_SCALE.small }} class="text-muted-foreground">{props.count}</Text>
         </If>
       </View>
     </Button>
@@ -2074,7 +2078,7 @@ export function Shell(props: ShellProps = {}) {
   );
 
   return (
-    <View testID="shell" class="flex-1 flex-row bg-background font-sans">
+    <View testID="shell" class="flex-1 flex-row bg-background font-sans text-sm">
       <View
         testID="left-pane"
         style={{ width: LEFT_PANE_WIDTH }}
@@ -2114,7 +2118,7 @@ export function Shell(props: ShellProps = {}) {
             onSubmit={() => showView("library")}
           />
         </View>
-        <View class="gap-0.5 px-2 pb-3">
+        <View class="gap-px px-2 pb-3">
           <NavigationButton label="Today" testID="nav-today-button" selected={view() === "today"} count={today()?.entries.length} onPress={() => showView("today")} />
           <NavigationButton label="Inbox" testID="nav-inbox-button" selected={view() === "inbox"} count={inboxItems().length} onPress={() => showView("inbox")} />
           <NavigationButton label="Timeline" testID="nav-timeline-button" selected={view() === "timeline"} onPress={() => showView("timeline")} />
@@ -2122,7 +2126,7 @@ export function Shell(props: ShellProps = {}) {
           <NavigationButton label="Notes" testID="nav-notes-button" selected={view() === "notes"} count={notesPage()?.notes.length} onPress={() => showView("notes")} />
         </View>
         <View class="gap-1 px-2 pb-3">
-          <Text class="px-2 pb-1 text-xs text-muted-foreground">PINNED</Text>
+          <MicroLabel label="Pinned" class="px-2 pb-1 text-muted-foreground" />
           <If when={savedViews().filter((saved) => saved.pinnedAtMs !== null).length === 0}>
             <Text class="px-2 text-xs text-muted-foreground">No pinned views</Text>
           </If>
@@ -2145,8 +2149,8 @@ export function Shell(props: ShellProps = {}) {
             )}
           </Each>
         </View>
-        <View class="gap-0.5 px-2">
-          <Text class="px-2 pb-1 pt-2 text-xs text-muted-foreground">MORE</Text>
+        <View class="gap-px px-2">
+          <MicroLabel label="More" class="px-2 pb-1 pt-2 text-muted-foreground" />
           <NavigationButton label="Tags" testID="nav-tags-button" selected={view() === "library" && inspectorTab() === "tags"} onPress={() => {
             showView("library");
             requestInspectorTab("tags");

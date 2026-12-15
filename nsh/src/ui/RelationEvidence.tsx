@@ -1,4 +1,5 @@
 import { Text, View } from "nsh";
+import { MicroLabel } from "./Type";
 
 export function RelationEvidence(props: {
   relationType: string;
@@ -15,9 +16,7 @@ export function RelationEvidence(props: {
       class="gap-2 rounded-lg border border-border bg-raised p-3"
     >
       <View class="flex-row items-start justify-between gap-2">
-        <Text class="text-xs font-semibold text-pending">
-          {props.relationType.toUpperCase()}
-        </Text>
+        <MicroLabel label={props.relationType} class="text-pending" />
         <If when={props.provenance}>
           <Text class="text-xs text-muted-foreground">{props.provenance}</Text>
         </If>

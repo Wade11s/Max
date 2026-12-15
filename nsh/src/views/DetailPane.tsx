@@ -10,6 +10,7 @@ import { Button } from "../ui/Button";
 import { CitationCard } from "../ui/CitationCard";
 import { ContextCard } from "../ui/ContextCard";
 import { InspectorTabs, type InspectorTab } from "../ui/InspectorTabs";
+import { MicroLabel } from "../ui/Type";
 import { AgentPanel, type AgentPanelProps } from "./AgentPanel";
 import { NotesPanel } from "./NotesPanel";
 import { RelationsPanel, type RelationsPanelProps } from "./RelationsPanel";
@@ -35,9 +36,7 @@ function AnchorSection(props: {
 }) {
   return (
     <View class="gap-2 border-t border-border pt-3">
-      <Text role="header" class="text-xs font-semibold text-muted-foreground">
-        {props.title}
-      </Text>
+      <MicroLabel role="header" label={props.title} class="text-muted-foreground" />
       <If
         when={props.anchors().length > 0}
         else={<Text class="text-sm text-muted-foreground">{props.emptyText}</Text>}
@@ -145,7 +144,7 @@ export function DetailPane(props: {
           <Text role="header" class="text-base font-semibold text-foreground">
             Details
           </Text>
-          <Text class="text-xs text-muted-foreground">SELECTED ITEM</Text>
+          <MicroLabel label="Selected item" class="text-muted-foreground" />
         </View>
         <If when={props.onClose}>
           <Button

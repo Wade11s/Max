@@ -2,6 +2,7 @@ import { Scroll, signal, Text, View, type JSX } from "nsh";
 import type { InsightsSnapshot, TodayEntry, TodaySnapshot } from "../api/types";
 import { Button } from "../ui/Button";
 import { WeekStrip } from "../ui/WeekStrip";
+import { MicroLabel } from "../ui/Type";
 
 const SOURCE_LABELS: Record<string, string> = {
   continue: "Continue reading",
@@ -230,9 +231,12 @@ export function TodayView(props: {
                 </If>
                 <If when={continueEntries(snapshot()).length > 0}>
                   <View>
-                    <Text role="header" class="px-5 pb-2 text-xs font-medium text-muted-foreground">
-                      {`CONTINUE READING · ${continueEntries(snapshot()).length}`}
-                    </Text>
+                    <MicroLabel
+                      role="header"
+                      label="Continue reading"
+                      suffix={` · ${continueEntries(snapshot()).length}`}
+                      class="px-5 pb-2 text-muted-foreground"
+                    />
                     <Each of={continueEntries(snapshot())} key={(entry) => entry.item.id}>
                       {(entry) => renderEntry(snapshot, entry)}
                     </Each>
@@ -240,9 +244,12 @@ export function TodayView(props: {
                 </If>
                 <If when={shortlistEntries(snapshot()).length > 0}>
                   <View>
-                    <Text role="header" class="px-5 pb-2 text-xs font-medium text-muted-foreground">
-                      {`SHORTLIST · ${shortlistEntries(snapshot()).length} · you set this order`}
-                    </Text>
+                    <MicroLabel
+                      role="header"
+                      label="Shortlist"
+                      suffix={` · ${shortlistEntries(snapshot()).length} · you set this order`}
+                      class="px-5 pb-2 text-muted-foreground"
+                    />
                     <Each of={shortlistEntries(snapshot())} key={(entry) => entry.item.id}>
                       {(entry) => renderEntry(snapshot, entry)}
                     </Each>
@@ -251,9 +258,12 @@ export function TodayView(props: {
                 <If when={snapshot().recommendations.length > 0}>
                   <View class="gap-2 px-4">
                     <Text role="header" class="text-sm font-semibold text-foreground">Recommendations</Text>
-                    <Text role="header" class="text-xs font-medium text-primary-ink">
-                      {`AGENT · SUGGESTED BY AGENT · ${snapshot().recommendations.length} · separate from your queue`}
-                    </Text>
+                    <MicroLabel
+                      role="header"
+                      label="Agent · suggested by Agent"
+                      suffix={` · ${snapshot().recommendations.length} · separate from your queue`}
+                      class="text-primary-ink"
+                    />
                     <Each of={snapshot().recommendations} key={(entry) => entry.item.id}>
                       {(entry) => (
                         <View class="gap-2 rounded-lg border border-primary-line bg-panel p-3">
@@ -274,7 +284,7 @@ export function TodayView(props: {
                   </View>
                 </If>
                 <View class="gap-1">
-                  <Text role="header" class="px-5 text-xs font-medium text-muted-foreground">HIDDEN</Text>
+                  <MicroLabel role="header" label="Hidden" class="px-5 text-muted-foreground" />
                   <If when={snapshot().hidden.length > 0} else={<Text class="px-5 text-sm text-muted-foreground">No hidden items.</Text>}>
                     <Each of={snapshot().hidden} key={(entry) => entry.item.id}>
                       {(entry) => (

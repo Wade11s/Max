@@ -2,6 +2,7 @@ import { computed, Text, View, type InputRef } from "nsh";
 import type { Tag, TagAssignment, TagDeleteProposal } from "../api/types";
 import type { TagAudit, TagMerge } from "../core/types";
 import { Button } from "../ui/Button";
+import { MicroLabel } from "../ui/Type";
 import { Field } from "../ui/Field";
 
 export type TagsPanelProps = {
@@ -353,7 +354,7 @@ export function TagsPanel(props: TagsPanelProps) {
       </If>
       <If when={props.audit().length > 0}>
         <View testID="tag-audit" class="gap-2 rounded-lg border border-border bg-panel p-3">
-          <Text role="header" class="text-xs font-semibold text-muted-foreground">AUDIT</Text>
+          <MicroLabel role="header" label="Audit" class="text-muted-foreground" />
           <Each of={props.audit().slice(0, 5)} key={(row) => row.id}>
             {(row) => (
               <Text class="text-xs text-muted-foreground">
