@@ -4,4 +4,4 @@ docs/pstack/ui-final-replica/evidence/native/today-light-1440x900.png
   PASS sidebar_width_pt: measured=216 baseline=216
   PASS inspector_width_pt: measured=344 baseline=344
   PASS nav_row_pitch_pt: measured=29 baseline=29
-  FAIL nav_label_text_height_pt: measured=9.5 baseline=9
+  PASS nav_label_text_height_pt: measured=9.5 baseline=9.5

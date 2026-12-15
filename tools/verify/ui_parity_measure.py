@@ -15,7 +15,7 @@ BASELINE = {
     "sidebar_width_pt": 216.0,
     "inspector_width_pt": 344.0,
     "nav_row_pitch_pt": 29.0,
-    "nav_label_text_height_pt": 9.0,
+    "nav_label_text_height_pt": 9.5,
 }
 
 LIGHT = {

@@ -11,4 +11,4 @@ PASS	macos-app-visual	docs/pstack/ui-final-replica/evidence/logs/macos-app-visua
 PASS	macos-app-journeys	docs/pstack/ui-final-replica/evidence/logs/macos-app-journeys.log
 PASS	macos-tags-relations	docs/pstack/ui-final-replica/evidence/logs/macos-tags-relations.log
 PASS	macos-final-frames	docs/pstack/ui-final-replica/evidence/logs/macos-final-frames.log
-FAIL	ui-parity-metrics	docs/pstack/ui-final-replica/evidence/logs/ui-parity-metrics.log
+PASS	ui-parity-metrics	docs/pstack/ui-final-replica/evidence/logs/ui-parity-metrics.log

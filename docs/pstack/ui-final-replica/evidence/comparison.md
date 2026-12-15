@@ -30,7 +30,7 @@ The Doop frames are 1280×800 except for their 960×600 narrow frames. The nativ
 
 ## Exact differences
 
-- The app bundles Geist, Source Serif 4, and Geist Mono with the approved fallback stacks. Fontsource package versions and OFL licenses are recorded in `nsh/assets/fonts/`.
+- The app bundles Geist, Source Serif 4, and Geist Mono with the approved fallback stacks. `src/ui/Text.tsx` applies Geist where text is created. Its `family` prop preserves Source Serif 4 and Geist Mono overrides. Fontsource package versions and OFL licenses are recorded in `nsh/assets/fonts/`.
 - NSH text and control sizes snap to its native scale. Small and standard buttons are 28pt and 32pt rather than the Doop 26px and 30px values.
 - The Reader uses NSH `max-w-xl`, a 576pt measure. This approximates the Doop 34em measure without the inline `maxWidth` behavior that broke native pointer selection.
 - The existing native narrow contract keeps a 344pt Details overlay. The Doop narrow details frame replaces the main content. Changing that contract would break the preserved `details-overlay` width assertion.
@@ -46,7 +46,7 @@ The Doop frames are 1280×800 except for their 960×600 narrow frames. The nativ
 | Group | Result |
 | --- | --- |
 | Radius | Passed. Existing 4, 6, 8, and 12pt component roles remain. Cards, controls, chips, and overlays use the shared scale. |
-| Typography | The approved families and 11, 12, and 13pt scale are declared. Long English and mixed Chinese Reader text remain readable. The screenshot check reports a 9.5pt `Timeline` ink band against the 9pt reference. |
+| Typography | The explicit Text wrapper applies Geist and preserves the serif and mono overrides. The approved 11, 12, and 13pt scale remains. Long English and mixed Chinese Reader text remain readable. The native `Timeline` ink band is 9.5pt and matches the live 2x Doop reference. |
 | Spacing and alignment | Passed after correcting sidebar label alignment and Reader header alignment. Wide and narrow pane widths are asserted in the real host test. |
 | Color and surfaces | Passed for the captured light and dark frames. Presentation code uses semantic tokens. |
 | Hover and pressed | Code checked for shared Button washes, pressed opacity, and disabled states. Pointer hover frames were not separately measured. |
@@ -61,4 +61,8 @@ The core task remains clear in every captured frame. Today, Library, and Reader 
 
 ## Final verification
 
-`tools/verify/final_ui_replica.sh` passes all 12 pre-existing checks. The full isolated headless driver passes 25 of 25 files. The added `ui-parity-metrics` step passes sidebar width at 216pt, inspector width at 344pt, and nav pitch at 29pt. It fails the `Timeline` ink height at 9.5pt against the 9pt reference. This is a half-point antialiased glyph-bound difference at 2x, while the source declares 13pt. The check and its baseline constant are unchanged. Logs are committed under `evidence/logs/`, and `evidence/results.tsv` points to them. The earlier nsh-migration acceptance screenshots are restored to their base so this branch does not overwrite another phase's proof.
+`tools/verify/final_ui_replica.sh` passes all 13 checks. The full isolated headless driver passes 25 of 25 files. `ui-parity-metrics` passes sidebar width at 216pt, inspector width at 344pt, nav pitch at 29pt, and `Timeline` ink height at 9.5pt. Logs are committed under `evidence/logs/`, and `evidence/results.tsv` points to them. The earlier nsh-migration acceptance screenshots remain unchanged.
+
+The live Doop image at `http://localhost:4300/i/Js6c7cH8yi.png?scale=2` is committed as `doop/today-light-2x.png`. The same band algorithm measures 9pt on the old 1x PNG and 9.5pt on this 2x PNG. The native baseline therefore uses 9.5pt without a tolerance. See `logs/nav-reference-2x.log`.
+
+The fixed nav crop has a 0-pixel diff against the committed 7524c6c capture. A direct native `Text` control with `fontFamily: "Geist"` also has a 0-pixel diff. The committed before-capture already has the same face. The explicit wrapper makes the family ownership clear, but this evidence does not show a system-to-Geist transition. See `logs/nav-label-diff.log`.
