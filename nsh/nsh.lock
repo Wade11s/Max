@@ -28,7 +28,7 @@
       "version": "0.1.0",
       "source": "git+https://github.com/longbridge/nsh-longbridge",
       "commit": "311180756a0d971617620b5c64c86b2e53e7554e",
-      "dir": "github.com/longbridge/nsh-longbridge/311180756a0d",
+      "dir": "github.com/longbridge/nsh-longbridge/0.1.0",
       "module": "nsh-longbridge"
     }
   ]
