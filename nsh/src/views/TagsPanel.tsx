@@ -95,7 +95,7 @@ function TagRow(props: {
           disabled={props.busy()}
           onPress={() => props.onStartDelete(row().tag)}
         >
-          <Text class="text-danger">Delete</Text>
+          <Text>Delete</Text>
         </Button>
         <Button
           variant="ghost"
@@ -289,7 +289,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onConfirmDelete}
               >
-                <Text class="text-danger">Delete tag</Text>
+                <Text>Delete tag</Text>
               </Button>
             </View>
           </View>
@@ -324,7 +324,7 @@ export function TagsPanel(props: TagsPanelProps) {
                     disabled={props.busy()}
                     onPress={() => props.onConfirmTagDeleteProposal(proposal())}
                   >
-                    <Text class="text-danger">Confirm delete</Text>
+                    <Text>Confirm delete</Text>
                   </Button>
                 </View>
               </View>

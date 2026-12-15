@@ -9,6 +9,7 @@ import {
 type OpenedApp = Awaited<ReturnType<typeof open>>;
 
 const LOG_DIR = "../.scratch/nsh-migration/logs";
+const EVIDENCE_DIR = "../docs/pstack/ui-final-replica/evidence/native";
 const MAIN_TITLE = "NSH slice one fixture";
 const SECOND_TITLE = "NSH slice one fixture case 2";
 
@@ -34,6 +35,8 @@ const waitForPrefix = async (app: OpenedApp, prefix: string): Promise<void> => {
 const waitForText = async (app: OpenedApp, text: string): Promise<void> => {
   await app.waitUntil(() => hasText(app, text), { timeout: 15000 });
 };
+const hasWhiteLabel = (app: OpenedApp, selector: string): boolean =>
+  app.spanStyle(selector).color.toLowerCase().startsWith("#ffffff");
 
 const requireMainItem = async (app: OpenedApp): Promise<void> => {
   await app.press("id:nav-library-button");
@@ -112,6 +115,10 @@ test(
     await app.press(`label:Delete tag: ${disposable}`);
     await app.waitFor("id:tag-delete-confirm");
     expect(hasText(app, disposable)).toBe(true);
+    expect(
+      hasWhiteLabel(app, "id:tag-delete-confirm-button >> text:Delete tag"),
+    ).toBe(true);
+    await app.screenshot(`${EVIDENCE_DIR}/tags-delete-confirm-1440x900.png`);
     await app.press("id:tag-delete-confirm-button");
     await waitForPrefix(app, "Tag deleted");
     await app.waitUntil(() => !hasText(app, disposable), { timeout: 15000 });
@@ -227,6 +234,12 @@ test(
     expect(
       (await before.listTagAssignments({ resourceId: item.id })).some(
         (row) => row.tagId === proposedTag.id,
+      ),
+    ).toBe(true);
+    expect(
+      hasWhiteLabel(
+        app,
+        "id:tag-delete-proposal-confirm-0 >> text:Confirm delete",
       ),
     ).toBe(true);
     await app.screenshot(`${LOG_DIR}/tags-relations-macos-proposal-before.png`);
