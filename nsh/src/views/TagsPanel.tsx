@@ -75,7 +75,7 @@ function TagRow(props: {
           disabled={props.busy()}
           onPress={() => props.onStartRename(row().tag)}
         >
-          <Text class="text-foreground">Rename</Text>
+          <Text>Rename</Text>
         </Button>
         <Button
           variant="ghost"
@@ -85,7 +85,7 @@ function TagRow(props: {
           disabled={props.busy()}
           onPress={() => props.onStartMerge(row().tag)}
         >
-          <Text class="text-foreground">Merge into…</Text>
+          <Text>Merge into…</Text>
         </Button>
         <Button
           variant="destructive"
@@ -105,7 +105,7 @@ function TagRow(props: {
           disabled={props.busy()}
           onPress={() => props.onRemove(row().assignment)}
         >
-          <Text class="text-foreground">Remove</Text>
+          <Text>Remove</Text>
         </Button>
       </View>
     </View>
@@ -165,7 +165,7 @@ export function TagsPanel(props: TagsPanelProps) {
           disabled={props.busy()}
           onPress={props.onAddTag}
         >
-          <Text class="text-secondary-foreground">
+          <Text>
             {props.busy() ? "Adding…" : "Add tag"}
           </Text>
         </Button>
@@ -201,7 +201,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onCancelRename}
               >
-                <Text class="text-foreground">Cancel</Text>
+                <Text>Cancel</Text>
               </Button>
               <Button
                 variant="default"
@@ -211,7 +211,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onSaveRename}
               >
-                <Text class="text-primary-foreground">
+                <Text>
                   {props.busy() ? "Saving…" : "Save name"}
                 </Text>
               </Button>
@@ -244,7 +244,7 @@ export function TagsPanel(props: TagsPanelProps) {
                     onPress={() => props.onMergeInto(target())}
                     layout="compact"
                   >
-                    <Text class="text-secondary-foreground">{target().name}</Text>
+                    <Text>{target().name}</Text>
                   </RowButton>
                 )}
               </Each>
@@ -258,7 +258,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onCancelMerge}
               >
-                <Text class="text-foreground">Cancel</Text>
+                <Text>Cancel</Text>
               </Button>
             </View>
           </View>
@@ -279,7 +279,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onCancelDelete}
               >
-                <Text class="text-foreground">Cancel</Text>
+                <Text>Cancel</Text>
               </Button>
               <Button
                 variant="destructive"
@@ -334,7 +334,7 @@ export function TagsPanel(props: TagsPanelProps) {
       </If>
       <If when={latestMerge()}>
         {(merge) => (
-          <View testID="tag-merge-status" class="gap-2 rounded-lg border border-primary-line bg-primary-tint p-3">
+          <View testID="tag-merge-status" class="gap-2 rounded-md border border-primary-line bg-primary-tint p-3">
             <Text class="text-body font-medium text-foreground">
               {`Merged ${merge().sourceName} into ${merge().targetName}`}
             </Text>
@@ -356,7 +356,7 @@ export function TagsPanel(props: TagsPanelProps) {
         )}
       </If>
       <If when={props.audit().length > 0}>
-        <View testID="tag-audit" class="gap-2 rounded-lg border border-border bg-panel p-3">
+        <View testID="tag-audit" class="gap-2 rounded-md border border-border bg-panel p-3">
           <MicroLabel role="header" label="Audit" class="text-muted-foreground" />
           <Each of={props.audit().slice(0, 5)} key={(row) => row.id}>
             {(row) => (

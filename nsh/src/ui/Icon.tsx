@@ -34,12 +34,20 @@ const ICONS: Record<NavIconName, string> = {
   search: Search,
 };
 
-export function Icon(props: { name: NavIconName; selected?: boolean }) {
-  const size = props.name === "search" ? 13 : 14;
+/** One size for the whole navigation lane, 14pt on the compact desktop scale.
+ * `size` and `label` exist so a standalone or icon-only control never has to
+ * bypass `ui` to get its scale or its accessible name. */
+export function Icon(props: {
+  name: NavIconName;
+  selected?: boolean;
+  size?: number;
+  label?: string;
+}) {
   return (
     <SvgIcon
       icon={ICONS[props.name]}
-      size={size}
+      size={props.size ?? 14}
+      label={props.label}
       class={props.selected ? "text-primary-ink" : "text-ink-muted"}
     />
   );

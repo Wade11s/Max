@@ -73,7 +73,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           items={TYPE_ITEMS}
           value={props.filters().contentType ?? ""}
           size="sm"
-          renderValue={(entry) => <Text class="text-sm text-foreground">{`Type: ${entry.title}`}</Text>}
+          renderValue={(entry) => <Text>{`Type: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), contentType: value ?? "" })}
         />
@@ -83,7 +83,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           items={STATE_ITEMS}
           value={props.filters().readingState ?? ""}
           size="sm"
-          renderValue={(entry) => <Text class="text-sm text-foreground">{`State: ${entry.title}`}</Text>}
+          renderValue={(entry) => <Text>{`State: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), readingState: value ?? "" })}
         />
@@ -93,7 +93,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           items={tagItems()}
           value={props.filters().tagId ?? ""}
           size="sm"
-          renderValue={(entry) => <Text class="text-sm text-foreground">{`Tag: ${entry.title}`}</Text>}
+          renderValue={(entry) => <Text>{`Tag: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), tagId: value ?? "" })}
         />
@@ -107,7 +107,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           onChange={({ value }) => props.onFilters({ ...props.filters(), sort: value ?? "newest" })}
         />
         <Button variant="ghost" size="sm" testID="clear-library-filters" disabled={props.busy()} onPress={() => props.onFilters({ sort: "newest" })}>
-          <Text class="text-foreground">Clear filters</Text>
+          <Text>Clear filters</Text>
         </Button>
         <View class="w-44">
           <Field
@@ -129,7 +129,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           loading={props.busy()}
           onPress={props.onSave}
         >
-          <Text class="text-secondary-foreground">Save current filters</Text>
+          <Text>Save current filters</Text>
         </Button>
       </View>
       <If when={props.savedViews().length > 0}>
@@ -146,7 +146,7 @@ export function LibraryControls(props: LibraryControlsProps) {
                     disabled={props.busy()}
                     onPress={() => props.onApply(view())}
                   >
-                    <Text class="text-foreground">{view().name}</Text>
+                    <Text>{view().name}</Text>
                   </Button>
                   <Button
                     variant="ghost"
@@ -157,7 +157,7 @@ export function LibraryControls(props: LibraryControlsProps) {
                     disabled={props.busy()}
                     onPress={() => props.onPin(view())}
                   >
-                    <Text class="text-foreground">{view().pinnedAtMs === null ? "Pin" : "Unpin"}</Text>
+                    <Text>{view().pinnedAtMs === null ? "Pin" : "Unpin"}</Text>
                   </Button>
                   <Button
                     variant="ghost"
@@ -167,7 +167,7 @@ export function LibraryControls(props: LibraryControlsProps) {
                     disabled={props.busy()}
                     onPress={() => props.onDelete(view())}
                   >
-                    <Text class="text-foreground">Delete</Text>
+                    <Text>Delete</Text>
                   </Button>
                 </View>
               )}

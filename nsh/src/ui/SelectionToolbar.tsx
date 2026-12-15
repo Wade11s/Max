@@ -30,7 +30,7 @@ export function SelectionToolbar(props: {
           disabled={props.saving()}
           onPress={props.onClearSelection}
         >
-          <Text class="text-foreground">Clear selection</Text>
+          <Text>Clear selection</Text>
         </Button>
         <Button
           variant="secondary"
@@ -39,7 +39,7 @@ export function SelectionToolbar(props: {
           disabled={props.saving()}
           onPress={props.onSaveAgentCitation}
         >
-          <Text class="text-secondary-foreground">Save as Agent citation</Text>
+          <Text>Save as Agent citation</Text>
         </Button>
         <Button
           variant="default"
@@ -49,7 +49,7 @@ export function SelectionToolbar(props: {
           testID="save-selection-button"
           onPress={props.onSaveSelection}
         >
-          <Text class="text-primary-foreground">Save selection</Text>
+          <Text>Save selection</Text>
         </Button>
       </View>
     </View>

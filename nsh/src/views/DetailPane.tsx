@@ -155,7 +155,7 @@ export function DetailPane(props: {
             accessibilityLabel="Close details"
             onPress={() => props.onClose?.()}
           >
-            <Text class="text-foreground">Close details</Text>
+            <Text>Close details</Text>
           </Button>
         </If>
       </View>
@@ -198,20 +198,20 @@ export function DetailPane(props: {
                   <View class="rounded-sm bg-danger-tint px-2 py-0.5"><Text class="text-sm text-destructive">Extraction failed</Text></View>
                 </If>
               </View>
-              <View class="flex-row flex-wrap gap-2 pt-1">
+              <View class="flex-row flex-wrap items-center gap-1 pt-1">
                 <If when={props.onOpenReader}>
                   <Button variant="secondary" size="sm" testID="detail-read-button" onPress={props.onOpenReader}>
-                    <Text class="text-secondary-foreground">Read</Text>
+                    <Text>Read</Text>
                   </Button>
                 </If>
                 <If when={props.onToggleArchive}>
                   <Button variant="ghost" size="sm" testID="detail-archive-button" onPress={props.onToggleArchive}>
-                    <Text class="text-foreground">{snapshot().item.archivedAtMs ? "Unarchive" : "Archive"}</Text>
+                    <Text>{snapshot().item.archivedAtMs ? "Unarchive" : "Archive"}</Text>
                   </Button>
                 </If>
                 <If when={props.onToggleShortlist}>
                   <Button variant="ghost" size="sm" testID="detail-shortlist-button" onPress={props.onToggleShortlist}>
-                    <Text class="text-foreground">{snapshot().item.shortlistedAtMs ? "Remove from shortlist" : "Shortlist"}</Text>
+                    <Text>{snapshot().item.shortlistedAtMs ? "Unshortlist" : "Shortlist"}</Text>
                   </Button>
                 </If>
                 <If when={snapshot().item.canonicalUrl !== "" && !snapshot().failureCode && props.onRefresh !== undefined}>
@@ -219,12 +219,12 @@ export function DetailPane(props: {
                     variant="ghost"
                     size="sm"
                     testID="detail-refresh-button"
-                    accessibilityLabel="Refresh from source"
+                    accessibilityLabel="Refresh"
                     loading={props.retrying?.() ?? false}
                     disabled={props.retrying?.() ?? false}
                     onPress={() => props.onRefresh?.()}
                   >
-                    <Text class="text-foreground">Refresh</Text>
+                    <Text>Refresh</Text>
                   </Button>
                 </If>
               </View>
@@ -247,7 +247,7 @@ export function DetailPane(props: {
                         </Text>
                         <If when={props.onRetry}>
                           <Button
-                            variant="default"
+                            variant="secondary"
                             size="sm"
                             testID="detail-retry-button"
                             accessibilityLabel={snapshot().readable ? "Retry refresh" : "Retry capture"}
@@ -256,7 +256,7 @@ export function DetailPane(props: {
                             onPress={() => props.onRetry?.()}
                             class="self-start"
                           >
-                            <Text class="text-primary-foreground">Retry extraction</Text>
+                            <Text>Retry</Text>
                           </Button>
                         </If>
                       </View>

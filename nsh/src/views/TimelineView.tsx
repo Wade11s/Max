@@ -46,26 +46,26 @@ export function TimelineView(props: {
             Timeline
           </Text>
           <View class="flex-row gap-2">
-            <Button
+            <RowButton
+              layout="chip"
               variant="secondary"
-              size="sm"
               testID="timeline-acquisition-button"
               selected={props.mode() === "acquisition"}
               disabled={props.loading()}
               onPress={() => props.onModeChange("acquisition")}
             >
-              <Text class="text-secondary-foreground">Acquisition</Text>
-            </Button>
-            <Button
+              <Text>Acquisition</Text>
+            </RowButton>
+            <RowButton
+              layout="chip"
               variant="secondary"
-              size="sm"
               testID="timeline-completion-button"
               selected={props.mode() === "completion"}
               disabled={props.loading()}
               onPress={() => props.onModeChange("completion")}
             >
-              <Text class="text-secondary-foreground">Completion</Text>
-            </Button>
+              <Text>Completion</Text>
+            </RowButton>
           </View>
           <If when={props.loading()}>
             <Text class="text-body text-muted-foreground">Loading Timeline</Text>
@@ -169,7 +169,7 @@ export function TimelineView(props: {
                         disabled={props.loading()}
                         onPress={props.onLoadMore}
                       >
-                        <Text class="text-secondary-foreground">Load more</Text>
+                        <Text>Load more</Text>
                       </Button>
                     </View>
                   </If>

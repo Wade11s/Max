@@ -4,7 +4,7 @@ import { Button, type ButtonVariant, type Size } from "nsh-longbridge";
 
 /** The app's row shapes. A feature picks one; it does not write row padding,
  * borders or state colors itself. */
-export type RowLayout = "row" | "compact" | "card" | "nav" | "inline" | "link" | "citation";
+export type RowLayout = "row" | "compact" | "card" | "nav" | "inline" | "link" | "citation" | "chip";
 
 // `selected` is a persistent wash plus accent text, not the library's held hover
 // fill, so a chosen row still reads as chosen while the pointer rests on another.
@@ -26,6 +26,8 @@ const LAYOUT: Record<RowLayout, string> = {
   link: "self-start px-0",
   // Quoted evidence: a permanent accent leading edge on a subtle fill.
   citation: `w-full border-l-2 border-primary-ink bg-fill-subtle px-3 py-2 ${SELECTED}`,
+  // A choice inside a picker or a filter group, inline with its siblings.
+  chip: `px-3 py-1 ${SELECTED}`,
 };
 
 export function RowButton(props: {

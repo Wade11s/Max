@@ -33,7 +33,7 @@ function NoteRow(props: {
           accessibilityLabel={`Edit note: ${title()}`}
           onPress={() => props.onEdit(note())}
         >
-          <Text class="text-foreground">Edit</Text>
+          <Text>Edit</Text>
         </Button>
         <If when={props.canLink()}>
           <Button
@@ -43,7 +43,7 @@ function NoteRow(props: {
             accessibilityLabel={`Link selected passage to: ${title()}`}
             onPress={() => props.onLink(note())}
           >
-            <Text class="text-foreground">Link selection</Text>
+            <Text>Link selection</Text>
           </Button>
         </If>
       </View>
@@ -83,7 +83,7 @@ export function NotesPanel(props: {
           accessibilityLabel="New note"
           onPress={() => props.onNew(false)}
         >
-          <Text class="text-secondary-foreground">New note</Text>
+          <Text>New note</Text>
         </Button>
         <If when={props.activePassage()}>
           <Button
@@ -93,7 +93,7 @@ export function NotesPanel(props: {
             accessibilityLabel="New note linked to selected passage"
             onPress={() => props.onNew(true)}
           >
-            <Text class="text-secondary-foreground">Note + link selection</Text>
+            <Text>Note + link selection</Text>
           </Button>
         </If>
       </View>
@@ -132,7 +132,7 @@ export function NotesPanel(props: {
               testID="note-cancel-button"
               onPress={props.onCancel}
             >
-              <Text class="text-foreground">Cancel</Text>
+              <Text>Cancel</Text>
             </Button>
             <Button
               variant="default"
@@ -142,7 +142,7 @@ export function NotesPanel(props: {
               disabled={props.editorBusy()}
               onPress={props.onSave}
             >
-              <Text class="text-primary-foreground">
+              <Text>
                 {props.editorBusy() ? "Saving…" : "Save note"}
               </Text>
             </Button>

@@ -140,13 +140,13 @@ export function InsightsView(props: {
                         <Text class="text-body font-medium text-foreground">Week of</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-body font-medium text-foreground">Saved</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Saved</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-body font-medium text-foreground">Read</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Read</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-body font-medium text-foreground">Skimmed</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Skimmed</Text>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -160,13 +160,13 @@ export function InsightsView(props: {
                             </Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-body text-foreground">{week().saved}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{week().saved}</Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-body text-foreground">{week().read}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{week().read}</Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-body text-foreground">{week().skimmed}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{week().skimmed}</Text>
                           </TableCell>
                         </TableRow>
                       )}
@@ -208,7 +208,7 @@ export function InsightsView(props: {
                         <Text class="text-body font-medium text-foreground">Age</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-body font-medium text-foreground">Unread</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Unread</Text>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -225,7 +225,7 @@ export function InsightsView(props: {
                             </Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-body text-foreground">{count()}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{count()}</Text>
                           </TableCell>
                         </TableRow>
                       )}

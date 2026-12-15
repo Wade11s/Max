@@ -19,7 +19,7 @@ export function LibraryView(props: {
 }) {
   return (
     <View testID="library-view" class="min-w-0 flex-1 flex-col bg-canvas">
-      <View class="flex-row items-center justify-between gap-3 border-b border-border px-5 py-3">
+      <View class="flex-row items-center justify-between gap-3 border-b border-border px-4 py-3">
         <View class="flex-row items-baseline gap-2">
           <Text role="header" class="text-xl font-semibold text-foreground">Library</Text>
           <Text class="text-sm text-muted-foreground">
@@ -48,7 +48,7 @@ export function LibraryView(props: {
             onPress={props.onLoadMore}
             class="w-full"
           >
-            <Text class="text-secondary-foreground">Load more</Text>
+            <Text>Load more</Text>
           </Button>
         </View>
       </If>

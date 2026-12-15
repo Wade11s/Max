@@ -1,10 +1,12 @@
 # Font assets
 
-The seven TTF files come from these npm packages:
+The three TTF files come from `@fontsource/source-serif-4@5.3.2`: Latin normal
+weights 400 and 600, plus Latin italic weight 400.
 
-- `@fontsource/geist@5.3.1`: Latin normal weights 400, 500, and 600.
-- `@fontsource/source-serif-4@5.3.2`: Latin normal weights 400 and 600, plus Latin italic weight 400.
-- `@fontsource/geist-mono@5.3.1`: Latin normal weight 400.
+Only the reader serif is bundled. `my-theme.json`'s `font-sans` prefers Inter
+Variable and then the platform UI sans, and `font-mono` the platform monospace.
+The earlier Geist and Geist Mono assets were removed: no theme stack named them,
+so they could never render and only cost 117 KB of bundle.
 
 The packages contain the original font outlines under the SIL Open Font License. The adjacent license files come from the same package archives.
 
@@ -20,4 +22,4 @@ python3 -m venv .scratch/parity/font-tools
 .scratch/parity/font-tools/bin/python tools/verify/convert_font_assets.py nsh/assets/fonts
 ```
 
-The script sets `font.flavor = None` and `font.recalcTimestamp = False`, saves each file with a `.ttf` suffix, and checks the TrueType signature. The WOFF2 files were removed after all seven TTF files passed that check. The tree keeps one font format.
+The script sets `font.flavor = None` and `font.recalcTimestamp = False`, saves each file with a `.ttf` suffix, and checks the TrueType signature. The WOFF2 files were removed after the TTF files passed that check. The tree keeps one font format.

@@ -32,7 +32,7 @@ export function Dialog(props: {
         testID={props.testID}
         showCloseButton={false}
         overlayClass={platform.desktop ? "bg-transparent" : "bg-backdrop"}
-        class="w-[420px] max-w-full"
+        class="w-full max-w-md"
       >
         <DialogHeader>
           <DialogTitle>{props.title}</DialogTitle>

@@ -118,7 +118,7 @@ function ItemCard(props: {
           accessibilityLabel={`Read ${props.item().title}`}
           onPress={() => props.onOpen(props.item().id)}
         >
-          <Text class="text-secondary-foreground">Read</Text>
+          <Text>Read</Text>
         </Button>
       </View>
     </View>

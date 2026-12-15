@@ -198,7 +198,7 @@ function CaptureDialog(props: {
             disabled={props.busy()}
             onPress={props.onCancel}
           >
-            <Text class="text-foreground">Cancel</Text>
+            <Text>Cancel</Text>
           </Button>
           <Button
             variant="default"
@@ -207,7 +207,7 @@ function CaptureDialog(props: {
             testID="capture-submit-button"
             onPress={props.onSubmit}
           >
-            <Text class="text-primary-foreground">Capture URL</Text>
+            <Text>Capture URL</Text>
           </Button>
         </>
       }
@@ -240,7 +240,7 @@ function BootError(props: { message: string; onRetry: () => void }) {
         testID="retry-open-button"
         onPress={props.onRetry}
       >
-        <Text class="text-primary-foreground">Try again</Text>
+        <Text>Try again</Text>
       </Button>
     </View>
   );
@@ -2057,7 +2057,7 @@ export function Shell(props: ShellProps = {}) {
       accessibilityLabel={detailOpen() ? "Hide details" : "Show details"}
       onPress={() => detailOpen.update((open) => !open)}
     >
-      <Text class="text-secondary-foreground">
+      <Text>
         {detailOpen() ? "Hide details" : "Details"}
       </Text>
     </Button>
@@ -2119,7 +2119,7 @@ export function Shell(props: ShellProps = {}) {
             onPress={openCapture}
             class="w-full bg-raised"
           >
-            <Text class="text-foreground">Capture</Text>
+            <Text>Capture</Text>
           </Button>
           <Button
             variant="ghost"

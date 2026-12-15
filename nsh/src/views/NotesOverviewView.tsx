@@ -18,7 +18,7 @@ export function NotesOverviewView(props: {
   });
   return (
     <View testID="notes-overview" class="min-w-0 flex-1 flex-row bg-canvas">
-      <View style={{ width: 300 }} class="flex-col border-r border-border bg-panel">
+      <View class="w-72 flex-col border-r border-border bg-panel">
         <View class="flex-row items-baseline justify-between border-b border-border px-4 py-3">
           <Text role="header" class="text-xl font-semibold text-foreground">Notes</Text>
           <Text class="text-sm text-muted-foreground">
@@ -64,7 +64,7 @@ export function NotesOverviewView(props: {
         </Scroll>
       </View>
       <Scroll testID="notes-overview-detail" class="min-w-0 flex-1">
-        <If when={selected()} else={<View class="flex-1 items-center justify-center p-8"><Text class="text-body text-muted-foreground">Select a note to read it.</Text></View>}>
+        <If when={selected()} else={<View class="flex-1 items-center justify-center p-8"><Text class="text-body text-muted-foreground">{(props.overview()?.notes.length ?? 0) === 0 ? "No notes yet. Save a note from any item's inspector." : "Select a note to read it."}</Text></View>}>
           {(note) => (
             <View class="mx-auto w-full max-w-3xl gap-4 p-6">
               <View class="gap-2 border-b border-border pb-4">

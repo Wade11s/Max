@@ -1,18 +1,13 @@
-import geistRegular from "../../assets/fonts/geist-latin-400-normal.ttf";
-import geistMedium from "../../assets/fonts/geist-latin-500-normal.ttf";
-import geistSemibold from "../../assets/fonts/geist-latin-600-normal.ttf";
 import sourceSerifRegular from "../../assets/fonts/source-serif-4-latin-400-normal.ttf";
 import sourceSerifItalic from "../../assets/fonts/source-serif-4-latin-400-italic.ttf";
 import sourceSerifSemibold from "../../assets/fonts/source-serif-4-latin-600-normal.ttf";
-import geistMonoRegular from "../../assets/fonts/geist-mono-latin-400-normal.ttf";
 
-// Reading every imported name keeps registration in the module that App loads.
+// Only the reader serif is bundled. my-theme's `font-sans` prefers Inter Variable
+// and then the platform UI sans, and `font-mono` the platform monospace: those
+// fallbacks are the design, so no sans or mono face is registered here. A bundled
+// face whose name is not in a theme stack can never render.
 export const REGISTERED_FONT_FAMILIES = [
-  geistRegular,
-  geistMedium,
-  geistSemibold,
   sourceSerifRegular,
   sourceSerifItalic,
   sourceSerifSemibold,
-  geistMonoRegular,
 ];

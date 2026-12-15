@@ -46,7 +46,7 @@ export function ReadingControls(props: {
         const planned = () => item().plannedForMs != null;
         const send = (input: ReadingCommandInput) => props.onCommand(input);
         return (
-          <View testID="reading-controls" class="gap-2 border-b border-border bg-panel px-5 py-2">
+          <View testID="reading-controls" class="gap-2 border-b border-border bg-panel px-4 py-2">
             <View class="flex-row flex-wrap items-center gap-3">
               <Text testID="reading-state-text" class="text-sm font-medium text-foreground">
                 {stateLine(item())}
@@ -80,7 +80,7 @@ export function ReadingControls(props: {
                 testID="reading-shortlist-button"
                 onPress={() => send({ itemId: item().id, action: "shortlist", shortlisted: !shortlisted() })}
               >
-                <Text class="text-foreground">{shortlisted() ? "Remove from shortlist" : "Shortlist"}</Text>
+                <Text>{shortlisted() ? "Unshortlist" : "Shortlist"}</Text>
               </Button>
               <Button
                 variant="ghost"
@@ -88,7 +88,7 @@ export function ReadingControls(props: {
                 testID="reading-archive-button"
                 onPress={() => send({ itemId: item().id, action: "archive", archived: !archived() })}
               >
-                <Text class="text-foreground">{archived() ? "Unarchive" : "Archive"}</Text>
+                <Text>{archived() ? "Unarchive" : "Archive"}</Text>
               </Button>
               <Button
                 variant="ghost"
@@ -98,7 +98,7 @@ export function ReadingControls(props: {
                 expandable
                 onPress={() => more.update((open) => !open)}
               >
-                <Text class="text-foreground">{more() ? "Less" : "More"}</Text>
+                <Text>{more() ? "Less" : "More"}</Text>
               </Button>
               <Button
                 variant="secondary"
@@ -108,17 +108,17 @@ export function ReadingControls(props: {
                 disabled={finished()}
                 onPress={() => send({ itemId: item().id, action: "finish", completionKind: "skimmed" })}
               >
-                <Text class="text-secondary-foreground">Finish · skimmed</Text>
+                <Text>Finish · skimmed</Text>
               </Button>
               <Button
-                variant="default"
+                variant="secondary"
                 size="sm"
                 testID="reading-finish-read-button"
                 accessibilityLabel="Finish and mark read"
                 disabled={finished()}
                 onPress={() => send({ itemId: item().id, action: "finish", completionKind: "read" })}
               >
-                <Text class="text-primary-foreground">Finish · read</Text>
+                <Text>Finish · read</Text>
               </Button>
             </View>
             <If when={more()}>
@@ -130,7 +130,7 @@ export function ReadingControls(props: {
                   disabled={busy()}
                   onPress={() => send({ itemId: item().id, action: "open" })}
                 >
-                  <Text class="text-secondary-foreground">Open</Text>
+                  <Text>Open</Text>
                 </Button>
                 <Button
                   variant="secondary"
@@ -139,7 +139,7 @@ export function ReadingControls(props: {
                   disabled={!finished()}
                   onPress={() => send({ itemId: item().id, action: "reopen" })}
                 >
-                  <Text class="text-secondary-foreground">Reopen</Text>
+                  <Text>Reopen</Text>
                 </Button>
                 <Button
                   variant="secondary"
@@ -147,7 +147,7 @@ export function ReadingControls(props: {
                   testID="reading-plan-button"
                   onPress={() => send({ itemId: item().id, action: "plan", plannedForMs: planned() ? null : startOfTodayMs() })}
                 >
-                  <Text class="text-secondary-foreground">{planned() ? "Clear plan" : "Plan for today"}</Text>
+                  <Text>{planned() ? "Clear plan" : "Plan for today"}</Text>
                 </Button>
                 <Button
                   variant="secondary"
@@ -156,7 +156,7 @@ export function ReadingControls(props: {
                   accessibilityLabel="Triage done"
                   onPress={() => send({ itemId: item().id, action: "triage" })}
                 >
-                  <Text class="text-secondary-foreground">Triage done</Text>
+                  <Text>Triage done</Text>
                 </Button>
               </View>
             </If>

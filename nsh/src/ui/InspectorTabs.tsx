@@ -28,7 +28,7 @@ export function InspectorTabs(props: {
         variant="line"
         size="sm"
         accessibilityLabel="Inspector sections"
-        class="w-full border-b border-border"
+        class="w-full border-b border-border px-4"
       >
         {TABS.map((tab) => (
           <TabsTrigger

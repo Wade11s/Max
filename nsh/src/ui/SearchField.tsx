@@ -16,6 +16,7 @@ export function SearchField(props: {
         <Icon name="search" />
       </InputGroupAddon>
       <Input
+        size="sm"
         testID="sidebar-search-input"
         accessibilityLabel="Quick search"
         value={props.value()}

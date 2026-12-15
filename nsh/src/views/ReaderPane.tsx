@@ -111,11 +111,8 @@ export function ReaderPane(props: {
               <If when={snapshot().failureCode}>
                 <View
                   testID="reader-failure"
-                  class="mx-auto w-full max-w-2xl flex-col gap-2 px-6 pt-6"
+                  class="mx-auto w-full max-w-xl flex-col gap-2 px-6 pt-6"
                 >
-                  <Text class="self-start rounded-sm bg-danger-tint px-2 py-1 text-sm font-medium text-destructive">
-                    {snapshot().readable ? "Refresh failed" : "Failed to capture"}
-                  </Text>
                   <Text
                     testID="reader-failure-code"
                     class="text-body font-semibold text-foreground"
@@ -138,7 +135,7 @@ export function ReaderPane(props: {
                       onPress={() => props.onRetry?.()}
                       class="self-start"
                     >
-                      <Text class="text-secondary-foreground">Retry</Text>
+                      <Text>Retry</Text>
                     </Button>
                   </If>
                 </View>

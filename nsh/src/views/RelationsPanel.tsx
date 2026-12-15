@@ -121,7 +121,7 @@ function RelationRow(props: {
             disabled={props.busy()}
             onPress={() => props.onPin(relation())}
           >
-            <Text class="text-foreground">Pin</Text>
+            <Text>Pin</Text>
           </Button>
           <Button
             variant="ghost"
@@ -131,7 +131,7 @@ function RelationRow(props: {
             disabled={props.busy()}
             onPress={() => props.onDismiss(relation())}
           >
-            <Text class="text-foreground">Dismiss</Text>
+            <Text>Dismiss</Text>
           </Button>
         </View>
       </If>
@@ -154,7 +154,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
         Relations
       </Text>
       <Button
-        variant="default"
+        variant="secondary"
         size="sm"
         testID="find-connections-button"
         accessibilityLabel="Find connections"
@@ -162,7 +162,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
         disabled={props.busy() || props.discovering()}
         onPress={props.onFindConnections}
       >
-        <Text class="text-primary-foreground">
+        <Text>
           {props.discovering() ? "Finding connections…" : "Find connections"}
         </Text>
       </Button>
@@ -202,7 +202,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
                   onPress={() => props.onSelectTarget(item().id)}
                   layout="compact"
                 >
-                  <Text class="text-foreground">{item().title}</Text>
+                  <Text>{item().title}</Text>
                 </RowButton>
               )}
             </Each>
@@ -213,17 +213,16 @@ export function RelationsPanel(props: RelationsPanelProps) {
           <View class="flex-row flex-wrap gap-2">
             <Each of={relationTypes} key={(type) => type}>
               {(type) => (
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <RowButton
+                  layout="chip"
                   testID={`relation-type-${type()}`}
                   accessibilityLabel={`Relation type: ${type()}`}
                   selected={props.relationType() === type()}
                   disabled={props.busy()}
                   onPress={() => props.onSelectType(type())}
                 >
-                  <Text class="text-foreground">{type()}</Text>
-                </Button>
+                  <Text>{type()}</Text>
+                </RowButton>
               )}
             </Each>
           </View>
@@ -252,7 +251,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
             disabled={props.busy()}
             onPress={props.onSuggest}
           >
-            <Text class="text-primary-foreground">
+            <Text>
               {props.busy() ? "Suggesting…" : "Suggest relation"}
             </Text>
           </Button>

@@ -15,6 +15,8 @@ const SOURCE_LABELS: Record<string, string> = {
   recommendation: "Recommendation",
 };
 
+const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? "" : "s"}`;
+
 function entryLine(entry: TodayEntry): string {
   const progress = entry.item.progressBps ?? 0;
   const parts = [entry.item.contentType.replaceAll("_", " ")];
@@ -71,7 +73,7 @@ function EntryRow(props: {
             disabled={props.busy() || props.index() === 0}
             onPress={() => props.onMove(entry().item.id, -1)}
           >
-            <Text class="text-foreground">Move up</Text>
+            <Text>Move up</Text>
           </Button>
           <Button
             variant="ghost"
@@ -81,7 +83,7 @@ function EntryRow(props: {
             disabled={props.busy() || props.index() === props.count() - 1}
             onPress={() => props.onMove(entry().item.id, 1)}
           >
-            <Text class="text-foreground">Move down</Text>
+            <Text>Move down</Text>
           </Button>
         </View>
       </If>
@@ -131,7 +133,7 @@ function SimpleEntryRow(props: {
           accessibilityLabel={`${props.actionLabel} ${entry().item.title}`}
           onPress={() => props.onAction?.(entry().item.id)}
         >
-          <Text class="text-secondary-foreground">{props.actionLabel}</Text>
+          <Text>{props.actionLabel}</Text>
         </Button>
       </If>
     </View>
@@ -173,13 +175,13 @@ export function TodayView(props: {
     <View class="min-w-0 flex-1 flex-col bg-canvas">
       <Scroll testID="today-scroll" class="flex-1">
         <View class="w-full flex-col pb-6">
-          <View class="gap-2 border-b border-border px-5 py-3">
+          <View class="gap-2 border-b border-border px-4 py-3">
             <View class="flex-row items-center justify-between gap-3">
               <View class="flex-row items-baseline gap-2">
                 <Text role="header" class="text-xl font-semibold text-foreground">Today</Text>
                 <If when={props.snapshot()}>
                   <Text testID="today-total" class="text-sm text-muted-foreground">
-                    {`${props.snapshot()?.totalMinutes ?? 0} minutes · ${props.snapshot()?.entries.length ?? 0} items`}
+                    {`${plural(props.snapshot()?.totalMinutes ?? 0, "minute")} · ${plural(props.snapshot()?.entries.length ?? 0, "item")}`}
                   </Text>
                 </If>
               </View>
@@ -191,11 +193,11 @@ export function TodayView(props: {
                   selected={reordering()}
                   onPress={() => reordering.update((value) => !value)}
                 >
-                  <Text class="text-foreground">Reorder</Text>
+                  <Text>Reorder</Text>
                 </Button>
                 <If when={props.onReview}>
                   <Button variant="ghost" size="sm" testID="today-review-button" onPress={props.onReview}>
-                    <Text class="text-foreground">Weekly review</Text>
+                    <Text>Weekly review</Text>
                   </Button>
                 </If>
                 {props.headerAccessory}
@@ -219,7 +221,6 @@ export function TodayView(props: {
                 saved={insights().weeks[insights().weeks.length - 1]?.saved ?? 0}
                 read={insights().weeks[insights().weeks.length - 1]?.read ?? 0}
                 skimmed={insights().weeks[insights().weeks.length - 1]?.skimmed ?? 0}
-                staleDays={props.snapshot()?.staleDays ?? 0}
               />
             )}
           </If>
@@ -227,7 +228,7 @@ export function TodayView(props: {
             {(snapshot) => (
               <View class="gap-5 pt-3">
                 <If when={snapshot().entries.length === 0}>
-                  <Text class="px-5 py-6 text-body text-muted-foreground">
+                  <Text class="px-4 py-6 text-body text-muted-foreground">
                     Nothing queued for Today. Open an item or shortlist one from the Library.
                   </Text>
                 </If>
@@ -237,7 +238,7 @@ export function TodayView(props: {
                       role="header"
                       label="Continue reading"
                       suffix={` · ${continueEntries(snapshot()).length}`}
-                      class="px-5 pb-2 text-muted-foreground"
+                      class="px-4 pb-2 text-muted-foreground"
                     />
                     <Each of={continueEntries(snapshot())} key={(entry) => entry.item.id}>
                       {(entry) => renderEntry(snapshot, entry)}
@@ -250,7 +251,7 @@ export function TodayView(props: {
                       role="header"
                       label="Shortlist"
                       suffix={` · ${shortlistEntries(snapshot()).length} · you set this order`}
-                      class="px-5 pb-2 text-muted-foreground"
+                      class="px-4 pb-2 text-muted-foreground"
                     />
                     <Each of={shortlistEntries(snapshot())} key={(entry) => entry.item.id}>
                       {(entry) => renderEntry(snapshot, entry)}
@@ -286,8 +287,8 @@ export function TodayView(props: {
                   </View>
                 </If>
                 <View class="gap-1">
-                  <MicroLabel role="header" label="Hidden" class="px-5 text-muted-foreground" />
-                  <If when={snapshot().hidden.length > 0} else={<Text class="px-5 text-body text-muted-foreground">No hidden items.</Text>}>
+                  <MicroLabel role="header" label="Hidden" class="px-4 text-muted-foreground" />
+                  <If when={snapshot().hidden.length > 0} else={<Text class="px-4 text-body text-muted-foreground">No hidden items.</Text>}>
                     <Each of={snapshot().hidden} key={(entry) => entry.item.id}>
                       {(entry) => (
                         <SimpleEntryRow
@@ -307,7 +308,7 @@ export function TodayView(props: {
           </If>
         </View>
       </Scroll>
-      <View class="flex-row flex-wrap items-center gap-3 border-t border-border px-5 py-2">
+      <View class="flex-row flex-wrap items-center gap-3 border-t border-border px-4 py-2">
         <Text family="mono" class="text-sm text-muted-foreground">⌘F Search</Text>
         <Text family="mono" class="text-sm text-muted-foreground">⌘⇧S Shortlist</Text>
         <Text family="mono" class="text-sm text-muted-foreground">⌘⇧A Archive</Text>
