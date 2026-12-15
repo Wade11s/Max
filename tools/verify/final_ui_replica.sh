@@ -43,6 +43,7 @@ run_step macos-app-visual tools/verify/run_nsh_tests.sh --target macos --only Ap
 run_step macos-app-journeys tools/verify/run_nsh_tests.sh --target macos --only App.macos
 run_step macos-tags-relations tools/verify/run_nsh_tests.sh --target macos --only App.tags-relations
 run_step macos-final-frames tools/verify/run_nsh_tests.sh --target macos --only App.final-replica
+run_step ui-parity-metrics python3 tools/verify/ui_parity_measure.py docs/pstack/ui-final-replica/evidence/native/today-light-1440x900.png
 
 cat "$RESULTS"
 echo "Evidence: ${EVIDENCE#$ROOT/}"
