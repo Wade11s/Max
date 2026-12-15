@@ -6,7 +6,7 @@ and Agent results on this Mac. There is no account and no sync.
 
 ## Runtime
 
-- NSH 0.8.1 hosts the native AppKit window and runs the TSX bundle.
+- NSH 0.9.0 hosts the native AppKit window and runs the TSX bundle.
 - `nsh/src/core/` owns the JSON generation store, ingestion, domain commands and
   projections. A single writer publishes `current.json` after each validated
   command; blobs are content addressed under `blobs/sha256/`.

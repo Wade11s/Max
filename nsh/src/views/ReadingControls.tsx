@@ -1,7 +1,8 @@
-import { effect, signal, Text, View } from "nsh";
+import { effect, signal, View } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary, ReaderSnapshot, ReadingCommandInput } from "../api/types";
-import { Button } from "../ui/Button";
-import { Slider } from "../ui/Slider";
+import { Button } from "nsh-longbridge";
+import { Slider } from "nsh-longbridge";
 
 function percent(item: ItemSummary): number {
   return Math.round((item.progressBps ?? 0) / 100);
@@ -30,11 +31,10 @@ export function ReadingControls(props: {
   onCommand: (input: ReadingCommandInput) => void;
 }) {
   const progress = signal(0);
-
+  const more = signal(false);
   effect(() => {
     progress.set(props.snapshot()?.item.progressBps ?? 0);
   });
-
   return (
     <If when={props.snapshot()}>
       {(snapshot) => {
@@ -46,26 +46,15 @@ export function ReadingControls(props: {
         const planned = () => item().plannedForMs != null;
         const send = (input: ReadingCommandInput) => props.onCommand(input);
         return (
-          <View
-            testID="reading-controls"
-            class="gap-2 border-b border-border bg-card px-6 py-3"
-          >
-            <View class="flex-row flex-wrap items-center gap-2">
-              <Text
-                testID="reading-state-text"
-                class="text-sm font-medium text-foreground"
-              >
+          <View testID="reading-controls" class="gap-2 border-b border-border bg-panel px-4 py-2">
+            <View class="flex-row flex-wrap items-center gap-3">
+              <Text testID="reading-state-text" class="text-sm font-medium text-foreground">
                 {stateLine(item())}
               </Text>
-              <Text
-                testID="reading-progress-text"
-                class="text-sm text-muted-foreground"
-              >
+              <Text testID="reading-progress-text" class="text-sm text-muted-foreground">
                 {`Progress ${Math.round(progress() / 100)}%`}
               </Text>
-            </View>
-            <View class="flex-row items-center gap-3">
-              <View class="min-w-0 flex-1">
+              <View class="min-w-24 flex-1">
                 <Slider
                   testID="reading-progress-slider"
                   accessibilityLabel="Reading progress"
@@ -74,34 +63,42 @@ export function ReadingControls(props: {
                   max={10000}
                   step={250}
                   disabled={busy() || finished()}
-                  onChange={(value) => progress.set(value)}
-                  onCommit={(value) =>
-                    send({ itemId: item().id, action: "progress", progressBps: value })
-                  }
+                  onChange={({ value }) => {
+                    if (typeof value === "number") progress.set(value);
+                  }}
+                  onChangeEnd={({ value }) => {
+                    if (typeof value === "number")
+                      send({ itemId: item().id, action: "progress", progressBps: value });
+                  }}
                 />
               </View>
             </View>
-            <View class="flex-row flex-wrap gap-2">
+            <View class="flex-row flex-wrap items-center justify-end gap-2">
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
-                testID="reading-open-button"
-                disabled={busy()}
-                onPress={() => send({ itemId: item().id, action: "open" })}
+                testID="reading-shortlist-button"
+                onPress={() => send({ itemId: item().id, action: "shortlist", shortlisted: !shortlisted() })}
               >
-                <Text class="text-secondary-foreground">Open</Text>
+                <Text>{shortlisted() ? "Unshortlist" : "Shortlist"}</Text>
               </Button>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
-                testID="reading-finish-read-button"
-                accessibilityLabel="Finish and mark read"
-                disabled={finished()}
-                onPress={() =>
-                  send({ itemId: item().id, action: "finish", completionKind: "read" })
-                }
+                testID="reading-archive-button"
+                onPress={() => send({ itemId: item().id, action: "archive", archived: !archived() })}
               >
-                <Text class="text-secondary-foreground">Finish · read</Text>
+                <Text>{archived() ? "Unarchive" : "Archive"}</Text>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                testID="reading-more-button"
+                expanded={more()}
+                expandable
+                onPress={() => more.update((open) => !open)}
+              >
+                <Text>{more() ? "Less" : "More"}</Text>
               </Button>
               <Button
                 variant="secondary"
@@ -109,79 +106,60 @@ export function ReadingControls(props: {
                 testID="reading-finish-skimmed-button"
                 accessibilityLabel="Finish and mark skimmed"
                 disabled={finished()}
-                onPress={() =>
-                  send({
-                    itemId: item().id,
-                    action: "finish",
-                    completionKind: "skimmed",
-                  })
-                }
+                onPress={() => send({ itemId: item().id, action: "finish", completionKind: "skimmed" })}
               >
-                <Text class="text-secondary-foreground">Finish · skimmed</Text>
+                <Text>Finish · skimmed</Text>
               </Button>
               <Button
                 variant="secondary"
                 size="sm"
-                testID="reading-reopen-button"
-                disabled={!finished()}
-                onPress={() => send({ itemId: item().id, action: "reopen" })}
+                testID="reading-finish-read-button"
+                accessibilityLabel="Finish and mark read"
+                disabled={finished()}
+                onPress={() => send({ itemId: item().id, action: "finish", completionKind: "read" })}
               >
-                <Text class="text-secondary-foreground">Reopen</Text>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                testID="reading-archive-button"
-                onPress={() =>
-                  send({ itemId: item().id, action: "archive", archived: !archived() })
-                }
-              >
-                <Text class="text-secondary-foreground">
-                  {archived() ? "Unarchive" : "Archive"}
-                </Text>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                testID="reading-shortlist-button"
-                onPress={() =>
-                  send({
-                    itemId: item().id,
-                    action: "shortlist",
-                    shortlisted: !shortlisted(),
-                  })
-                }
-              >
-                <Text class="text-secondary-foreground">
-                  {shortlisted() ? "Remove from shortlist" : "Shortlist"}
-                </Text>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                testID="reading-plan-button"
-                onPress={() =>
-                  send({
-                    itemId: item().id,
-                    action: "plan",
-                    plannedForMs: planned() ? null : startOfTodayMs(),
-                  })
-                }
-              >
-                <Text class="text-secondary-foreground">
-                  {planned() ? "Clear plan" : "Plan for today"}
-                </Text>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                testID="reading-triage-button"
-                accessibilityLabel="Triage done"
-                onPress={() => send({ itemId: item().id, action: "triage" })}
-              >
-                <Text class="text-secondary-foreground">Triage done</Text>
+                <Text>Finish · read</Text>
               </Button>
             </View>
+            <If when={more()}>
+              <View class="flex-row flex-wrap gap-2 border-t border-border pt-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  testID="reading-open-button"
+                  disabled={busy()}
+                  onPress={() => send({ itemId: item().id, action: "open" })}
+                >
+                  <Text>Open</Text>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  testID="reading-reopen-button"
+                  disabled={!finished()}
+                  onPress={() => send({ itemId: item().id, action: "reopen" })}
+                >
+                  <Text>Reopen</Text>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  testID="reading-plan-button"
+                  onPress={() => send({ itemId: item().id, action: "plan", plannedForMs: planned() ? null : startOfTodayMs() })}
+                >
+                  <Text>{planned() ? "Clear plan" : "Plan for today"}</Text>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  testID="reading-triage-button"
+                  accessibilityLabel="Triage done"
+                  onPress={() => send({ itemId: item().id, action: "triage" })}
+                >
+                  <Text>Triage done</Text>
+                </Button>
+              </View>
+            </If>
           </View>
         );
       }}

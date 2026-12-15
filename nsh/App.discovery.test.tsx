@@ -95,12 +95,14 @@ test(
       network: "live",
     });
     await app.waitUntil(() => app.texts().includes(PARA), { timeout: 10000 });
+    await app.press("id:inspector-tab-relations");
     await app.waitFor("id:find-connections-button");
 
     await app.press("id:find-connections-button");
     await app.waitUntil(() => app.texts().includes("Prompt tags: old topic"), {
       timeout: 15000,
     });
+    await app.press("id:inspector-tab-tags");
     await app.waitUntil(
       () => app.texts().includes("Delete tag old topic?"),
       { timeout: 10000 },
@@ -126,6 +128,7 @@ test(
       `Read ${SECOND_TITLE} after old topic`,
     ]);
 
+    await app.press("id:inspector-tab-relations");
     await app.press("id:find-connections-button");
     await app.waitUntil(
       () => app.texts().includes("Connections already up to date"),
@@ -139,6 +142,7 @@ test(
       `Read ${SECOND_TITLE} after old topic`,
     ]);
 
+    await app.press("id:inspector-tab-tags");
     await app.press("label:Rename tag: old topic");
     await app.waitFor("id:tag-rename-editor");
     await app.keyboard.press("mod+a");
@@ -161,7 +165,9 @@ test(
       "new topic",
     ]);
 
+    await app.press("id:inspector-tab-relations");
     await app.press("id:find-connections-button");
+    await app.press("id:inspector-tab-tags");
     await app.waitUntil(() => app.texts().includes("low value: new topic"), {
       timeout: 15000,
     });
@@ -184,12 +190,15 @@ test(
       `Read ${SECOND_TITLE} after old topic`,
     ]);
 
+    await app.press("id:nav-library-button");
     await app.press(`item-${secondId}`);
+    await app.press("id:inspector-tab-tags");
     await app.waitUntil(
       () => app.texts().includes("No tags on this item yet."),
       { timeout: 10000 },
     );
     await app.press(`item-${sourceId}`);
+    await app.press("id:inspector-tab-tags");
     await app.waitUntil(() => app.texts().includes("low value: new topic"), {
       timeout: 10000,
     });
@@ -198,6 +207,7 @@ test(
         app.texts().filter((text) => text === "Delete tag new topic?").length === 2,
       { timeout: 10000 },
     );
+    await app.press("id:inspector-tab-relations");
     expect(app.texts()).toContain("Prompt tags: old topic");
   },
   120000,

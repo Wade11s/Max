@@ -1,11 +1,19 @@
-import { computed, Text, View, type InputRef } from "nsh";
+import { computed, View } from "nsh";
+import type { InputRef } from "nsh-longbridge";
+import { Text } from "../ui/Text";
 import type { Tag, TagAssignment, TagDeleteProposal } from "../api/types";
-import { Button } from "../ui/Button";
+import type { TagAudit, TagMerge } from "../core/types";
+import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
+import { MicroLabel } from "../ui/Type";
 import { Field } from "../ui/Field";
 
 export type TagsPanelProps = {
   tags: () => Tag[];
   assignments: () => TagAssignment[];
+  merges: () => TagMerge[];
+  audit: () => TagAudit[];
+  onUndoMerge: (merge: TagMerge) => void;
   loading: () => boolean;
   error: () => string | null;
   busy: () => boolean;
@@ -53,8 +61,8 @@ function TagRow(props: {
       class="gap-2 rounded-md border border-border p-3"
     >
       <View class="gap-1">
-        <Text class="text-sm font-medium text-foreground">{row().tag.name}</Text>
-        <Text class="text-xs text-muted-foreground">
+        <Text class="text-body font-medium text-foreground">{row().tag.name}</Text>
+        <Text class="text-sm text-muted-foreground">
           {row().assignment.origin}
         </Text>
       </View>
@@ -67,7 +75,7 @@ function TagRow(props: {
           disabled={props.busy()}
           onPress={() => props.onStartRename(row().tag)}
         >
-          <Text class="text-foreground">Rename</Text>
+          <Text>Rename</Text>
         </Button>
         <Button
           variant="ghost"
@@ -77,17 +85,17 @@ function TagRow(props: {
           disabled={props.busy()}
           onPress={() => props.onStartMerge(row().tag)}
         >
-          <Text class="text-foreground">Merge into…</Text>
+          <Text>Merge into…</Text>
         </Button>
         <Button
-          variant="danger"
+          variant="destructive"
           size="sm"
           testID={`tag-delete-${props.index()}`}
           accessibilityLabel={`Delete tag: ${row().tag.name}`}
           disabled={props.busy()}
           onPress={() => props.onStartDelete(row().tag)}
         >
-          <Text class="text-danger">Delete</Text>
+          <Text>Delete</Text>
         </Button>
         <Button
           variant="ghost"
@@ -97,7 +105,7 @@ function TagRow(props: {
           disabled={props.busy()}
           onPress={() => props.onRemove(row().assignment)}
         >
-          <Text class="text-foreground">Remove</Text>
+          <Text>Remove</Text>
         </Button>
       </View>
     </View>
@@ -110,6 +118,9 @@ export function TagsPanel(props: TagsPanelProps) {
       const tag = props.tags().find((candidate) => candidate.id === assignment.tagId);
       return tag ? [{ tag, assignment }] : [];
     }),
+  );
+  const latestMerge = computed(
+    () => props.merges().find((merge) => merge.undoneAtMs === null && merge.supersededAtMs === null) ?? null,
   );
   const renameTag = computed(
     () =>
@@ -134,7 +145,7 @@ export function TagsPanel(props: TagsPanelProps) {
     proposal.tagName;
   return (
     <View testID="tags-panel" class="gap-2 border-t border-border pt-3">
-      <Text role="header" class="text-sm font-semibold text-foreground">
+      <Text role="header" class="text-body font-semibold text-foreground">
         Tags
       </Text>
       <Field
@@ -154,23 +165,23 @@ export function TagsPanel(props: TagsPanelProps) {
           disabled={props.busy()}
           onPress={props.onAddTag}
         >
-          <Text class="text-secondary-foreground">
+          <Text>
             {props.busy() ? "Adding…" : "Add tag"}
           </Text>
         </Button>
       </View>
       <If when={props.loading()}>
-        <Text class="text-sm text-muted-foreground">Loading tags…</Text>
+        <Text class="text-body text-muted-foreground">Loading tags…</Text>
       </If>
       <If when={props.error()}>
-        <Text role="alert" testID="tags-error" class="text-sm text-destructive">
+        <Text role="alert" testID="tags-error" class="text-body text-destructive">
           {props.error()}
         </Text>
       </If>
       <If when={renameTag()}>
         {(tag) => (
           <View testID="tag-rename-editor" class="gap-3 rounded-md border border-border p-3">
-            <Text class="text-sm font-medium text-foreground">
+            <Text class="text-body font-medium text-foreground">
               {`Renaming ${tag().name}`}
             </Text>
             <Field
@@ -190,17 +201,17 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onCancelRename}
               >
-                <Text class="text-foreground">Cancel</Text>
+                <Text>Cancel</Text>
               </Button>
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 testID="tag-rename-save-button"
                 accessibilityLabel="Save tag name"
                 disabled={props.busy()}
                 onPress={props.onSaveRename}
               >
-                <Text class="text-primary-foreground">
+                <Text>
                   {props.busy() ? "Saving…" : "Save name"}
                 </Text>
               </Button>
@@ -211,30 +222,30 @@ export function TagsPanel(props: TagsPanelProps) {
       <If when={mergeSource()}>
         {(source) => (
           <View testID="tag-merge-editor" class="gap-2 rounded-md border border-border p-3">
-            <Text class="text-sm font-medium text-foreground">
+            <Text class="text-body font-medium text-foreground">
               {`Merge ${source().name} into`}
             </Text>
             <If
               when={mergeTargets().length > 0}
               else={
-                <Text class="text-sm text-muted-foreground">
+                <Text class="text-body text-muted-foreground">
                   No other active tag to merge into.
                 </Text>
               }
             >
               <Each of={mergeTargets()} key={(tag) => tag.id}>
                 {(target, index) => (
-                  <Button
+                  <RowButton
                     variant="secondary"
                     size="sm"
                     testID={`tag-merge-target-${index()}`}
                     accessibilityLabel={`Merge ${source().name} into ${target().name}`}
                     disabled={props.busy()}
                     onPress={() => props.onMergeInto(target())}
-                    class="w-full justify-start"
+                    layout="compact"
                   >
-                    <Text class="text-secondary-foreground">{target().name}</Text>
-                  </Button>
+                    <Text>{target().name}</Text>
+                  </RowButton>
                 )}
               </Each>
             </If>
@@ -247,7 +258,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onCancelMerge}
               >
-                <Text class="text-foreground">Cancel</Text>
+                <Text>Cancel</Text>
               </Button>
             </View>
           </View>
@@ -255,8 +266,8 @@ export function TagsPanel(props: TagsPanelProps) {
       </If>
       <If when={deleteTag()}>
         {(tag) => (
-          <View testID="tag-delete-confirm" class="gap-2 rounded-md border border-border p-3">
-            <Text class="text-sm font-medium text-foreground">
+          <View testID="tag-delete-confirm" class="gap-2 rounded-md border border-danger-line bg-danger-tint p-3">
+            <Text class="text-body font-medium text-foreground">
               {`Delete tag ${tag().name}? It will be removed from every item.`}
             </Text>
             <View class="flex-row justify-end gap-2">
@@ -268,17 +279,17 @@ export function TagsPanel(props: TagsPanelProps) {
                 disabled={props.busy()}
                 onPress={props.onCancelDelete}
               >
-                <Text class="text-foreground">Cancel</Text>
+                <Text>Cancel</Text>
               </Button>
               <Button
-                variant="primary"
+                variant="destructive"
                 size="sm"
                 testID="tag-delete-confirm-button"
                 accessibilityLabel={`Confirm delete tag: ${tag().name}`}
                 disabled={props.busy()}
                 onPress={props.onConfirmDelete}
               >
-                <Text class="text-primary-foreground">Delete tag</Text>
+                <Text>Delete tag</Text>
               </Button>
             </View>
           </View>
@@ -289,7 +300,7 @@ export function TagsPanel(props: TagsPanelProps) {
           testID="tag-delete-proposals"
           class="gap-2 rounded-md border border-border p-3"
         >
-          <Text class="text-sm font-medium text-foreground">
+          <Text class="text-body font-medium text-foreground">
             Tag deletion proposals
           </Text>
           <Each of={props.deleteProposals()} key={(proposal) => proposal.id}>
@@ -298,22 +309,22 @@ export function TagsPanel(props: TagsPanelProps) {
                 testID={`tag-delete-proposal-${index()}`}
                 class="gap-1"
               >
-                <Text class="text-sm text-foreground">
+                <Text class="text-body text-foreground">
                   {`Delete tag ${proposalTagName(proposal())}?`}
                 </Text>
-                <Text class="text-xs text-muted-foreground">
+                <Text class="text-sm text-muted-foreground">
                   {proposal().reason}
                 </Text>
                 <View class="flex-row justify-end">
                   <Button
-                    variant="danger"
+                    variant="destructive"
                     size="sm"
                     testID={`tag-delete-proposal-confirm-${index()}`}
                     accessibilityLabel={`Confirm deleting tag: ${proposalTagName(proposal())}`}
                     disabled={props.busy()}
                     onPress={() => props.onConfirmTagDeleteProposal(proposal())}
                   >
-                    <Text class="text-danger">Confirm delete</Text>
+                    <Text>Confirm delete</Text>
                   </Button>
                 </View>
               </View>
@@ -321,10 +332,45 @@ export function TagsPanel(props: TagsPanelProps) {
           </Each>
         </View>
       </If>
+      <If when={latestMerge()}>
+        {(merge) => (
+          <View testID="tag-merge-status" class="gap-2 rounded-md border border-primary-line bg-primary-tint p-3">
+            <Text class="text-body font-medium text-foreground">
+              {`Merged ${merge().sourceName} into ${merge().targetName}`}
+            </Text>
+            <Text class="text-sm text-muted-foreground">
+              {`${merge().origin} · ${merge().moved} moved · ${merge().duplicate} duplicate`}
+            </Text>
+            <Button
+              variant="ghost"
+              size="sm"
+              testID={`tag-merge-undo-${merge().id}`}
+              accessibilityLabel={`Undo merge of ${merge().sourceName} into ${merge().targetName}`}
+              disabled={props.busy()}
+              onPress={() => props.onUndoMerge(merge())}
+              class="self-start"
+            >
+              <Text class="text-primary-ink">Undo merge</Text>
+            </Button>
+          </View>
+        )}
+      </If>
+      <If when={props.audit().length > 0}>
+        <View testID="tag-audit" class="gap-2 rounded-md border border-border bg-panel p-3">
+          <MicroLabel role="header" label="Audit" class="text-muted-foreground" />
+          <Each of={props.audit().slice(0, 5)} key={(row) => row.id}>
+            {(row) => (
+              <Text class="text-sm text-muted-foreground">
+                {`${row().action} · ${row().origin} · ${row().before || "—"} → ${row().after || "—"}`}
+              </Text>
+            )}
+          </Each>
+        </View>
+      </If>
       <If
         when={rows().length > 0}
         else={
-          <Text class="text-sm text-muted-foreground">
+          <Text class="text-body text-muted-foreground">
             No tags on this item yet.
           </Text>
         }

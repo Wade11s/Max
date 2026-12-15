@@ -1,4 +1,5 @@
-import { mount, signal, Text, View } from "nsh";
+import { mount, signal, View } from "nsh";
+import { Text } from "./src/ui/Text";
 import { Window } from "nsh/desktop";
 import { writeFile } from "fs/promises";
 import { homedir } from "os";

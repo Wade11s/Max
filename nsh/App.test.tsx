@@ -310,9 +310,12 @@ test(
     expect(hasText(app, MAIN_TITLE)).toBe(true);
     expect(hasText(app, main.title)).toBe(true);
     expect(app.texts().some((t) => t.includes("Version 1"))).toBe(true);
+    await app.press("id:nav-library-button");
     expect(hasText(app, "Bounded fixture 31")).toBe(true);
     expect(hasText(app, "Bounded fixture 02")).toBe(false);
     expect(hasText(app, "Bounded fixture 01")).toBe(false);
+    await app.press(`id:open-item-${main.itemId}`);
+    await waitForText(app, PARA0);
 
     const citedSelector = "id:reader-text-0 >> text:citation target";
     const inactive = app.spanStyle(citedSelector).backgroundColor ?? null;
@@ -577,7 +580,8 @@ test(
     const beforeItem = (await freshSnapshot(seed, main.itemId)).item;
     expect(beforeItem.readingState).toBe("unread");
     expect(beforeItem.lastOpenedAtMs).toBeNull();
-    await app.press(`id:item-${main.itemId}`);
+    await app.press("id:nav-library-button");
+    await app.press(`id:open-item-${main.itemId}`);
     await waitForPrefix(app, `Opened: ${MAIN_TITLE}`);
     const afterItem = (await freshSnapshot(seed, main.itemId)).item;
     expect(afterItem.readingState).toBe("reading");
@@ -590,6 +594,62 @@ test(
   },
   60000,
 );
+
+test("Inbox, Notes and Library selection use read-only projections", async () => {
+  const { seed, main } = await seedMain("overview-pages");
+  await seed.service.saveNote({
+    contentId: main.itemId,
+    title: "Overview note",
+    markdown: "A note visible across the Library.",
+    expectedRevision: null,
+  });
+  const app = await openApp(seed.root);
+  await waitForText(app, PARA0);
+
+  await app.press("id:nav-inbox-button");
+  await app.waitFor("id:inbox-view");
+  await app.press(`id:item-${main.itemId}`);
+  expect((await freshSnapshot(seed, main.itemId)).item.readingState).toBe("unread");
+
+  await app.press("id:nav-notes-button");
+  await app.waitFor("id:notes-overview");
+  await waitForText(app, "Overview note");
+  await waitForText(app, "A note visible across the Library.");
+  expect(app.texts().some((text) => text.includes(main.title))).toBe(true);
+
+  await app.press("id:nav-library-button");
+  await app.waitFor("id:library-view");
+  await app.press(`id:item-${main.itemId}`);
+  expect((await freshSnapshot(seed, main.itemId)).item.readingState).toBe("unread");
+  await app.press(`id:open-item-${main.itemId}`);
+  await waitForPrefix(app, `Opened: ${main.title}`);
+  expect((await freshSnapshot(seed, main.itemId)).item.readingState).toBe("reading");
+}, 60000);
+
+test("inspector tabs isolate tasks and reset to Summary on item changes", async () => {
+  const { seed } = await seedMain("inspector-tabs", { boundedExtras: 1 });
+  const app = await openApp(seed.root);
+  await waitForText(app, PARA0);
+  await app.press("id:inspector-tab-relations");
+  await app.waitFor("id:relations-panel");
+  expect(app.layout("id:agent-panel")).toBeNull();
+
+  const other = (await (await freshService(seed)).listItems()).find(
+    (item) => item.title === "Bounded fixture 01",
+  );
+  expect(other).toBeTruthy();
+  await app.press("id:nav-library-button");
+  await app.press(`id:item-${other!.id}`);
+  await app.waitFor("id:agent-panel");
+  expect(app.layout("id:relations-panel")).toBeNull();
+
+  await app.press("id:inspector-tab-notes");
+  await app.waitFor("id:notes-panel");
+  expect(app.layout("id:agent-panel")).toBeNull();
+  await app.press("id:inspector-tab-summary");
+  await app.waitFor("id:agent-panel");
+  expect(app.layout("id:notes-panel")).toBeNull();
+}, 60000);
 
 test(
   "reading controls send finish, reopen, archive, shortlist, plan and triage",
@@ -613,6 +673,7 @@ test(
       timeout: 10000,
     });
     expect(hasText(app, "reading · 25% read")).toBe(true);
+    await app.press("id:reading-more-button");
 
     await app.press("id:reading-finish-read-button");
     await waitForPrefix(app, "Finished: read");
@@ -687,6 +748,7 @@ async function driveNoteToRevisionTwo(
   await waitForPrefix(app, "Selection saved");
   await app.press("id:saved-selection-0");
   await waitForPrefix(app, "Showing citation:");
+  await app.press("id:inspector-tab-notes");
   await app.press("id:note-from-selection-button");
   await app.waitFor("id:note-editor");
   await app.type("label:Note title", "Native note");
@@ -794,8 +856,13 @@ test(
       { timeout: 10000 },
     );
     expect(hasText(app, "2 minutes · 2 items")).toBe(true);
-    expect(app.layout(`id:today-open-${second.itemId}`)).toBeTruthy();
+    await app.waitFor("id:today-week-strip");
+    expect(hasText(app, "Stale after 30 days")).toBe(true);
+    // The app-drawn title bar takes vertical space, so the second row can sit
+    // below the fold. Assert the row exists, not that it is measured on screen.
+    await app.waitFor(`id:today-open-${second.itemId}`);
 
+    await app.press("id:today-reorder-button");
     await app.press(`id:today-move-down-${main.itemId}`);
     await app.waitUntil(
       () => {
@@ -821,7 +888,7 @@ test(
       () => app.layout(`id:today-unhide-${second.itemId}`) !== null,
       { timeout: 10000 },
     );
-    await waitForText(app, "1 minutes · 1 items");
+    await waitForText(app, "1 minute · 1 item");
     await app.press(`id:today-unhide-${second.itemId}`);
     await app.waitUntil(
       () => app.layout(`id:today-open-${second.itemId}`) !== null,
@@ -1175,11 +1242,13 @@ test(
 
 test("saved views save, apply, pin, filter and delete against the real service", async () => {
   const seed = await makeSeed("saved-views-ui");
-  await captureAt(seed, MAIN_URL, Date.now());
+  const main = await captureAt(seed, MAIN_URL, Date.now());
   const app = await openApp(seed.root);
   await waitForText(app, PARA0);
-  await app.press(MAIN_TITLE);
+  await app.press("id:nav-library-button");
+  await app.press(`id:open-item-${main.itemId}`);
   await waitForPrefix(app, "Opened:");
+  await app.press("id:nav-library-button");
   const name = "Headless unread view";
   await app.press("label:Reading state");
   await app.press("text:Unread");
@@ -1282,6 +1351,7 @@ test(
     const { seed } = await seedMain("library-paging", { boundedExtras: 34 });
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:nav-library-button");
 
     expect(hasText(app, "Bounded fixture 05")).toBe(false);
     expect(hasText(app, "Bounded fixture 01")).toBe(false);

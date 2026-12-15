@@ -1,0 +1,5 @@
+$ tools/verify/run_nsh_tests.sh --target macos --only App.visual
+
+PASS .macos/App.visual.macos.test.tsx                     
+run dir: /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica/.scratch/nsh-migration/runs/nsh-tests/20261215T081630Z-macos
+files: 1 passed: 1 failed: 0

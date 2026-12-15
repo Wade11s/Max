@@ -75,8 +75,12 @@ function trimNode(node: AccessibilityNode): Record<string, unknown> {
 }
 
 const openSeededReader = async (app: OpenedApp): Promise<void> => {
-  await app.press("NSH slice one fixture");
-  await waitForPrefix(app, "Opened:");
+  if (app.layout("id:reader-text-1") === null || app.layout("id:agent-citation-0") === null) {
+    await app.press("id:nav-library-button");
+    await app.press("NSH slice one fixture");
+    await app.press("id:detail-read-button");
+    await waitForPrefix(app, "Opened:");
+  }
   await app.waitFor("id:reader-text-1");
   await app.waitFor("id:agent-citation-0");
 };
@@ -223,6 +227,7 @@ test(
     await app.press("id:agent-citation-0");
     await waitForPrefix(app, "Showing citation:");
 
+    await app.press("id:nav-library-button");
     const nodes = allNodes(app);
     const byName = (name: string) =>
       nodes.find((n) => n.role === "button" && n.name === name);
@@ -293,6 +298,7 @@ test(
   async () => {
     await seedMacStore({ longTitle: true });
     const app = await openApp({ colorScheme: "light" });
+    await app.press("id:nav-library-button");
     await app.waitUntil(
       () => buttonByName(app, LONG_TITLE) !== undefined,
       { timeout: 15000 },
@@ -302,6 +308,7 @@ test(
     expect(rowHeight).toBeGreaterThan(80);
 
     await app.press(`label:${LONG_TITLE}`);
+    await app.press("id:detail-read-button");
     await waitForPrefix(app, "Opened:");
     await app.waitFor("id:details-pane");
     await app.waitUntil(() => app.texts().filter((t) => t === LONG_TITLE).length >= 2, {

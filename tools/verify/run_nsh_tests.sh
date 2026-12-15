@@ -121,6 +121,15 @@ for FILE in $FILES; do
   cp "$BASE/fixture.pdf" "$DATA_DIR/fixture.pdf"
   cp "$BASE/article.html" "$DATA_DIR/fixture.html"
 
+  # Each file gets a fresh HOME, which would otherwise re-clone every nshm
+  # dependency from the network into it. MAX_NSH_SHARE_CACHE=1 points that HOME at
+  # this machine's package cache, so a flaky or offline network cannot fail an
+  # unrelated test and the per-file homes stay small.
+  if [ "${MAX_NSH_SHARE_CACHE:-}" = "1" ]; then
+    mkdir -p "$HOME_DIR/.nsh"
+    ln -sfn "$HOME/.nsh/nshms" "$HOME_DIR/.nsh/nshms"
+  fi
+
   if [ -n "$TARGET" ]; then
     set +e
     ( cd nsh && HOME="$HOME_DIR" MAX_READER_DATA_DIR="$DATA_DIR" \
@@ -153,6 +162,27 @@ for FILE in $FILES; do
     printf 'FAIL %-52s %s\n' "$REL" "$SUMMARY"
   fi
 done
+
+# Every invocation creates a fresh timestamped run tree, and hundreds of them
+# accumulate over time. Keep the newest MAX_NSH_KEEP_RUNS runs (default 3); set it
+# to 0 to keep everything. The run just written is always the newest.
+KEEP="${MAX_NSH_KEEP_RUNS:-3}"
+if [ "$KEEP" -gt 0 ]; then
+  ls -1dt "$ROOT/.scratch/nsh-migration/runs/nsh-tests"/*/ 2>/dev/null \
+    | tail -n +"$((KEEP + 1))" | while read -r old; do rm -rf "$old"; done
+fi
+
+# Every test file also rebuilds the nshm component library into a fresh rlib of
+# about 320 MB, and the cargo fork cannot dedupe those outputs. Prune the copies
+# older than an hour, so a suite cannot grow ~/.cargo/targets without bound while
+# anything a build in flight could still reference stays untouched. Opt out with
+# MAX_NSH_PRUNE_NSHM=0.
+if [ "${MAX_NSH_PRUNE_NSHM:-1}" = "1" ]; then
+  for dir in "$HOME"/.cargo/targets/*/debug/build/nsh-longbridge; do
+    [ -d "$dir" ] || continue
+    find "$dir" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rm -rf {} + 2>/dev/null || true
+  done
+fi
 
 echo "run dir: $BASE"
 echo "files: $((PASS + FAIL)) passed: $PASS failed: $FAIL"

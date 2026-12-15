@@ -582,7 +582,7 @@ test("a failed PDF capture is listable and its retry appends a failed version", 
   expect(state.blocks.length).toBe(0);
 });
 
-test("library pages at 30 items after filters and sort, and rejects bad offsets", async () => {
+test("library pages after triage filters and rejects bad paging inputs", async () => {
   const root = testRoot("paging");
   const fetcher = async (url: string): Promise<Fetched> =>
     htmlResponse(
@@ -645,6 +645,16 @@ test("library pages at 30 items after filters and sort, and rejects bad offsets"
     service.listItems({ offset: "10" } as unknown as ListItemsInput),
   ).rejects.toMatchObject({ code: "invalid" });
   expect((await service.listItems({ offset: 30 })).length).toBe(5);
+
+  expect((await service.listItems({ triaged: true })).length).toBe(5);
+  await service.readingCommand({ itemId: ids[0], action: "triage" });
+  await service.readingCommand({ itemId: ids[1], action: "triage" });
+  const triaged = await service.listItems({ triaged: true, sort: "oldest" });
+  expect(triaged.map((item) => item.id)).toEqual([ids[0], ids[1], ...ids.slice(30)]);
+  expect((await service.listItems({ triaged: false, sort: "oldest", offset: 25 })).length).toBe(3);
+  await expect(
+    service.listItems({ triaged: "false" } as unknown as ListItemsInput),
+  ).rejects.toMatchObject({ code: "invalid" });
 });
 
 test("library query filters title, author, source, and canonical URL before paging", async () => {

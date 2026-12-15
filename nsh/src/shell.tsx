@@ -1,5 +1,7 @@
-import { effect, keymap, Picker, signal, Text, View, windowSize, type InputRef, type ViewRef } from "nsh";
-import { Menu } from "nsh/desktop";
+import { effect, keymap, Picker, Scroll, signal, View, windowSize, type ViewRef } from "nsh";
+import type { InputRef } from "nsh-longbridge";
+import { Text } from "./ui/Text";
+import { Menu, titleBar } from "nsh/desktop";
 import { homedir } from "os";
 import { sha256Hex } from "./core/hash";
 import {
@@ -33,12 +35,15 @@ import {
   listRelationCitations,
   listRelations,
   listTagAssignments,
+  listTagAuditRows,
   listTagDeleteProposals,
+  listTagMerges,
   listTags,
   linkNoteToPassage,
   mergeTags,
   moveTodayItem,
   notesSnapshot as fetchNotes,
+  notesOverview as fetchNotesOverview,
   open as openReaderCore,
   pinRelation,
   readingCommand,
@@ -51,6 +56,7 @@ import {
   timelineSnapshot as fetchTimeline,
   todaySnapshot as fetchToday,
   unassignTag,
+  undoTagMerge as undoStoredTagMerge,
   unhideTodayItem,
 } from "./api/reader-core";
 import type {
@@ -65,6 +71,7 @@ import type {
   ListItemsInput,
   SavedView,
   Note,
+  NotesOverview,
   NotesSnapshot,
   ReaderSnapshot,
   ReadingCommandInput,
@@ -78,20 +85,29 @@ import type {
   TodaySnapshot,
 } from "./api/types";
 import { isTagActive, LIBRARY_PAGE_SIZE } from "./api/types";
-import { Button } from "./ui/Button";
+import type { TagAudit, TagMerge } from "./core/types";
+import { Button, Sheet, SheetContent } from "nsh-longbridge";
+import { RowButton } from "./ui/RowButton";
 import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
+import { Icon, type NavIconName } from "./ui/Icon";
 import { DetailPane } from "./views/DetailPane";
 import { InsightsView } from "./views/InsightsView";
-import { ItemList } from "./views/ItemList";
+import { InboxView } from "./views/InboxView";
 import { LibraryControls } from "./views/LibraryControls";
+import { LibraryView } from "./views/LibraryView";
+import { NotesOverviewView } from "./views/NotesOverviewView";
 import { ReaderPane } from "./views/ReaderPane";
 import { ReadingControls } from "./views/ReadingControls";
 import type { RelationsPanelProps } from "./views/RelationsPanel";
 import type { TagsPanelProps } from "./views/TagsPanel";
 import { TimelineView, type TimelineMode } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
+import { SearchField } from "./ui/SearchField";
+import { MicroLabel } from "./ui/Type";
+import { NavRow } from "./ui/NavRow";
+import type { InspectorTab } from "./ui/InspectorTabs";
 import {
   segmentsForSelection,
   type PendingSegment,
@@ -118,7 +134,8 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-type ShellView = "library" | "today" | "timeline" | "insights" | "agent";
+type ShellView = "library" | "today" | "inbox" | "timeline" | "notes" | "insights" | "agent";
+type LibraryDisplay = "reader" | "cards";
 
 function normalizeSnapshot(snapshot: ReaderSnapshot): ReaderSnapshot {
   const anchor = (value: CitationAnchor): CitationAnchor => ({
@@ -181,16 +198,16 @@ function CaptureDialog(props: {
             disabled={props.busy()}
             onPress={props.onCancel}
           >
-            <Text class="text-foreground">Cancel</Text>
+            <Text>Cancel</Text>
           </Button>
           <Button
-            variant="primary"
-            busy={props.busy()}
+            variant="default"
+            loading={props.busy()}
             disabled={props.busy()}
             testID="capture-submit-button"
             onPress={props.onSubmit}
           >
-            <Text class="text-primary-foreground">Capture URL</Text>
+            <Text>Capture URL</Text>
           </Button>
         </>
       }
@@ -215,18 +232,30 @@ function BootError(props: { message: string; onRetry: () => void }) {
       <Text role="header" class="text-base font-semibold text-foreground">
         Could not open your library
       </Text>
-      <Text class="text-center text-sm text-muted-foreground">
+      <Text class="text-center text-body text-muted-foreground">
         {props.message}
       </Text>
       <Button
-        variant="primary"
+        variant="default"
         testID="retry-open-button"
         onPress={props.onRetry}
       >
-        <Text class="text-primary-foreground">Try again</Text>
+        <Text>Try again</Text>
       </Button>
     </View>
   );
+}
+
+function NavigationButton(props: {
+  label: string;
+  icon?: NavIconName;
+  testID: string;
+  selected: boolean;
+  count?: number;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
+  return <NavRow {...props} />;
 }
 
 export type ShellProps = {
@@ -269,6 +298,8 @@ export function Shell(props: ShellProps = {}) {
   const savingSelection = signal(false);
   const activeCitation = signal<CitationAnchor | null>(null);
   const detailOpen = signal(false);
+  const inspectorRequest = signal<{ tab: InspectorTab; serial: number } | null>(null);
+  const inspectorTab = signal<InspectorTab>("summary");
   const notes = signal<NotesSnapshot | null>(null);
   const notesLoading = signal(false);
   const notesError = signal<string | null>(null);
@@ -282,6 +313,8 @@ export function Shell(props: ShellProps = {}) {
   const allTags = signal<Tag[]>([]);
   const tagAssignments = signal<TagAssignment[]>([]);
   const tagDeleteProposals = signal<TagDeleteProposal[]>([]);
+  const tagMerges = signal<TagMerge[]>([]);
+  const tagAudit = signal<TagAudit[]>([]);
   const tagsLoading = signal(false);
   const tagsError = signal<string | null>(null);
   const tagsBusy = signal(false);
@@ -291,6 +324,7 @@ export function Shell(props: ShellProps = {}) {
   const mergeSourceTagId = signal<string | null>(null);
   const deleteTagId = signal<string | null>(null);
   const relations = signal<Relation[]>([]);
+  const relationCounts = signal<Record<string, number>>({});
   const relationCitations = signal<Record<string, RelationCitation[]>>({});
   const relationsLoading = signal(false);
   const relationsError = signal<string | null>(null);
@@ -301,6 +335,13 @@ export function Shell(props: ShellProps = {}) {
   const relationRationale = signal("");
   const relationEvidence = signal("");
   const view = signal<ShellView>("library");
+  const libraryDisplay = signal<LibraryDisplay>("reader");
+  const inboxItems = signal<ItemSummary[]>([]);
+  const inboxLoading = signal(false);
+  const inboxError = signal<string | null>(null);
+  const notesPage = signal<NotesOverview | null>(null);
+  const notesPageLoading = signal(false);
+  const notesPageError = signal<string | null>(null);
   const readingBusy = signal(false);
   const today = signal<TodaySnapshot | null>(null);
   const todayLoading = signal(false);
@@ -314,8 +355,11 @@ export function Shell(props: ShellProps = {}) {
   const insightsLoading = signal(false);
   const insightsError = signal<string | null>(null);
   let todayVisited = false;
+  let inboxVisited = false;
+  let notesPageVisited = false;
   let timelineVisited = false;
   let insightsVisited = false;
+  let inspectorRequestSerial = 0;
 
   let booting = false;
   let libraryRequest = 0;
@@ -323,6 +367,7 @@ export function Shell(props: ShellProps = {}) {
   let notesGeneration = 0;
   let tagsGeneration = 0;
   let relationsGeneration = 0;
+  let relationCountsGeneration = 0;
   let surfaceView: ViewRef | null = null;
   let captureTrigger: ViewRef | null = null;
   let searchInput: InputRef | null = null;
@@ -330,6 +375,11 @@ export function Shell(props: ShellProps = {}) {
   const blockViews = new Map<string, ViewRef>();
 
   const isWide = () => windowSize().width > WIDE_MIN_WIDTH;
+
+  // One selected destination. Tags is a destination of its own, not a second
+  // selected row on top of Library.
+  const destination = (): ShellView | "tags" =>
+    view() === "library" && inspectorTab() === "tags" ? "tags" : view();
 
   const loadNotes = async (): Promise<void> => {
     const contentId = selectedItemId();
@@ -358,21 +408,27 @@ export function Shell(props: ShellProps = {}) {
       allTags.set([]);
       tagAssignments.set([]);
       tagDeleteProposals.set([]);
+      tagMerges.set([]);
+      tagAudit.set([]);
       return;
     }
     const generation = ++tagsGeneration;
     tagsLoading.set(true);
     tagsError.set(null);
     try {
-      const [nextTags, nextAssignments, nextProposals] = await Promise.all([
+      const [nextTags, nextAssignments, nextProposals, nextMerges, nextAudit] = await Promise.all([
         listTags(),
         listTagAssignments({ resourceId: contentId }),
         listTagDeleteProposals({ openOnly: true }),
+        listTagMerges(),
+        listTagAuditRows(),
       ]);
       if (generation !== tagsGeneration) return;
       allTags.set(nextTags.filter((tag) => isTagActive(tag)));
       tagAssignments.set(nextAssignments);
       tagDeleteProposals.set(nextProposals);
+      tagMerges.set(nextMerges);
+      tagAudit.set(nextAudit);
     } catch (error) {
       if (generation !== tagsGeneration) return;
       tagsError.set(`Could not load tags: ${errorMessage(error)}`);
@@ -529,8 +585,44 @@ export function Shell(props: ShellProps = {}) {
     }
   };
 
+  const loadRelationCounts = async (list: ItemSummary[]): Promise<void> => {
+    const generation = ++relationCountsGeneration;
+    const entries = await Promise.all(
+      list.map(async (item) => [item.id, (await listRelations({ resourceId: item.id })).length] as const),
+    );
+    if (generation === relationCountsGeneration) relationCounts.set(Object.fromEntries(entries));
+  };
+
+  const loadInbox = async (): Promise<void> => {
+    inboxVisited = true;
+    inboxLoading.set(true);
+    inboxError.set(null);
+    try {
+      inboxItems.set(await listItems({ triaged: false, sort: "newest" }));
+    } catch (error) {
+      inboxError.set(`Could not load Inbox: ${errorMessage(error)}`);
+    } finally {
+      inboxLoading.set(false);
+    }
+  };
+
+  const loadNotesOverview = async (): Promise<void> => {
+    notesPageVisited = true;
+    notesPageLoading.set(true);
+    notesPageError.set(null);
+    try {
+      notesPage.set(await fetchNotesOverview());
+    } catch (error) {
+      notesPageError.set(`Could not load Notes: ${errorMessage(error)}`);
+    } finally {
+      notesPageLoading.set(false);
+    }
+  };
+
   const refreshProjections = (): void => {
     if (todayVisited) void loadToday();
+    if (inboxVisited) void loadInbox();
+    if (notesPageVisited) void loadNotesOverview();
     if (timelineVisited) void loadTimeline();
     if (insightsVisited) void loadInsights();
   };
@@ -595,6 +687,8 @@ export function Shell(props: ShellProps = {}) {
     allTags.set([]);
     tagAssignments.set([]);
     tagDeleteProposals.set([]);
+    tagMerges.set([]);
+    tagAudit.set([]);
     tagsError.set(null);
     tagName.set("");
     renameTagId.set(null);
@@ -615,14 +709,26 @@ export function Shell(props: ShellProps = {}) {
     }
   };
 
+  const requestInspectorTab = (tab: InspectorTab): void => {
+    inspectorRequest.set({ tab, serial: ++inspectorRequestSerial });
+  };
+
   const openItem = (itemId: string): void => {
     view.set("library");
+    libraryDisplay.set("reader");
+    requestInspectorTab("summary");
     selectItem(itemId, true);
   };
 
   const showView = (next: ShellView): void => {
     view.set(next);
-    if (next === "today") void loadToday();
+    if (next === "library") libraryDisplay.set("cards");
+    if (next === "today") {
+      void loadToday();
+      if (!insightsVisited) void loadInsights();
+    }
+    if (next === "inbox") void loadInbox();
+    if (next === "notes") void loadNotesOverview();
     if (next === "timeline") void loadTimeline();
     if (next === "insights") void loadInsights();
     if (next === "agent") void loadAgent();
@@ -801,6 +907,8 @@ export function Shell(props: ShellProps = {}) {
     }
     if (request !== libraryRequest) return;
     items.set(list);
+    void loadRelationCounts(list).catch(() => undefined);
+    if (list.length === 0) libraryDisplay.set("cards");
     libraryOffset.set(list.length);
     libraryHasMore.set(list.length === LIBRARY_PAGE_SIZE);
     const target = preferItemId ?? selectedItemId() ?? list[0]?.id;
@@ -820,6 +928,7 @@ export function Shell(props: ShellProps = {}) {
       const list = await listItems({ ...libraryFilters(), offset });
       if (request !== libraryRequest) return;
       items.set([...items(), ...list]);
+      void loadRelationCounts([...items(), ...list]).catch(() => undefined);
       libraryOffset.set(offset + list.length);
       libraryHasMore.set(list.length === LIBRARY_PAGE_SIZE);
     } catch (error) {
@@ -976,15 +1085,23 @@ export function Shell(props: ShellProps = {}) {
   const focusNewTag = (): void => {
     if (!selectedItemId()) return;
     showView("library");
+    requestInspectorTab("tags");
     if (!isWide()) detailOpen.set(true);
-    setTimeout(() => {
-      newTagInput?.reveal({ vertical: "nearest" });
-      newTagInput?.focus();
-    }, 0);
+    let attempts = 0;
+    const focus = (): void => {
+      attempts += 1;
+      if (newTagInput) {
+        newTagInput.node.reveal({ vertical: "nearest" });
+        newTagInput.focus();
+        return;
+      }
+      if (attempts < 20) setTimeout(focus, 50);
+    };
+    setTimeout(focus, 0);
   };
 
   keymap.bind("mod+f", focusSearch);
-  keymap.bind("mod+shift+t", focusNewTag);
+  keymap.bind("mod+shift+t", focusNewTag, { when: "notEditing" });
 
   effect(() => {
     const hasSnapshot = snapshot() !== null;
@@ -1046,8 +1163,24 @@ export function Shell(props: ShellProps = {}) {
         ],
       },
       {
-        label: "Go",
+        label: "View",
         submenu: [
+          { label: "Today", checked: view() === "today", onSelect: () => showView("today") },
+          { label: "Inbox", checked: view() === "inbox", onSelect: () => showView("inbox") },
+          { label: "Timeline", checked: view() === "timeline", onSelect: () => showView("timeline") },
+          { label: "Library", checked: destination() === "library", onSelect: () => showView("library") },
+          { label: "Notes", checked: view() === "notes", onSelect: () => showView("notes") },
+          {
+            label: "Tags",
+            checked: destination() === "tags",
+            disabled: !hasSelection,
+            onSelect: () => {
+              showView("library");
+              requestInspectorTab("tags");
+            },
+          },
+          { label: "Review", checked: view() === "insights", onSelect: () => showView("insights") },
+          { type: "separator" },
           {
             label: "Agent",
             shortcut: "mod+shift+g",
@@ -1148,6 +1281,7 @@ export function Shell(props: ShellProps = {}) {
   const activateCitation = (anchor: CitationAnchor): void => {
     activeCitation.set(anchor);
     view.set("library");
+    libraryDisplay.set("reader");
     status.set(`Showing citation: ${anchor.quote}`);
     const blockView = blockViews.get(anchor.blockId);
     if (blockView) {
@@ -1761,9 +1895,28 @@ export function Shell(props: ShellProps = {}) {
     }
   };
 
+  const undoTagMergeById = async (merge: TagMerge): Promise<void> => {
+    if (tagsBusy()) return;
+    tagsBusy.set(true);
+    tagsError.set(null);
+    try {
+      await undoStoredTagMerge({ mergeId: merge.id });
+      status.set(`Undid merge of ${merge.sourceName} into ${merge.targetName}`);
+      await loadTags();
+      await reloadItems();
+    } catch (error) {
+      tagsError.set(errorMessage(error));
+    } finally {
+      tagsBusy.set(false);
+    }
+  };
+
   const tagsPanel: TagsPanelProps = {
     tags: allTags,
     assignments: tagAssignments,
+    merges: tagMerges,
+    audit: tagAudit,
+    onUndoMerge: (merge) => void undoTagMergeById(merge),
     loading: tagsLoading,
     error: tagsError,
     busy: tagsBusy,
@@ -1886,6 +2039,14 @@ export function Shell(props: ShellProps = {}) {
       tagsPanel={tagsPanel}
       relationsPanel={relationsPanel}
       agentPanel={agentPanelProps}
+      request={inspectorRequest}
+      onTabChange={(tab) => inspectorTab.set(tab)}
+      onOpenReader={() => {
+        const itemId = selectedItemId();
+        if (itemId) openItem(itemId);
+      }}
+      onToggleArchive={toggleArchive}
+      onToggleShortlist={toggleShortlist}
       onRetry={() => void retryCapture()}
       onRefresh={() => void refreshItem()}
       retrying={retryBusy}
@@ -1893,173 +2054,142 @@ export function Shell(props: ShellProps = {}) {
     />
   );
 
+  const renderDetailsButton = () => (
+    <Button
+      variant="secondary"
+      size="sm"
+      testID="details-button"
+      expanded={detailOpen()}
+      expandable
+      accessibilityLabel={detailOpen() ? "Hide details" : "Show details"}
+      onPress={() => detailOpen.update((open) => !open)}
+    >
+      <Text>
+        {detailOpen() ? "Hide details" : "Details"}
+      </Text>
+    </Button>
+  );
+
+  const renderLibraryControls = () => (
+    <LibraryControls
+      filters={libraryFilters}
+      savedViews={savedViews}
+      tags={allTags}
+      viewName={savedViewName}
+      busy={savedViewsBusy}
+      error={savedViewsError}
+      onFilters={updateLibraryFilters}
+      onViewName={(value) => savedViewName.set(value)}
+      onSave={saveCurrentView}
+      onApply={applySavedView}
+      onPin={pinSavedView}
+      onDelete={deleteSavedViewById}
+      searchInputRef={(node) => {
+        searchInput = node;
+      }}
+    />
+  );
+
   return (
-    <View testID="shell" class="flex-1 flex-row bg-background">
+    <View testID="shell" class="flex-1 flex-col bg-background text-body">
+      <View
+        testID="title-bar"
+        desktop={{ windowDrag: true }}
+        style={{ height: titleBar().height }}
+        class="flex-row items-stretch border-b border-border"
+      >
+        <View
+          style={{ width: LEFT_PANE_WIDTH, paddingLeft: titleBar().left }}
+          class="flex-row items-center gap-2 border-r border-sidebar-border bg-sidebar pr-3"
+        >
+          <Text class="text-body font-semibold text-sidebar-foreground">Max</Text>
+          <Text class="text-sm text-muted-foreground">Reader</Text>
+        </View>
+        <View class="min-w-0 flex-1 flex-row items-center justify-end px-5">
+          <Text class="text-sm text-muted-foreground">Stored on this Mac. No account, no sync.</Text>
+        </View>
+      </View>
+      <View class="min-h-0 flex-1 flex-row">
       <View
         testID="left-pane"
         style={{ width: LEFT_PANE_WIDTH }}
-        class="flex-col border-r border-border bg-sidebar"
+        class="flex-col border-r border-sidebar-border bg-sidebar"
       >
-        <View class="flex-row items-center gap-3 px-4 pt-4">
-          <View class="size-6 items-center justify-center rounded-sm border border-input bg-secondary">
-            <Text class="text-xs font-semibold text-foreground">M</Text>
-          </View>
-          <View>
-            <Text class="text-sm font-semibold leading-tight text-sidebar-foreground">
-              Max
-            </Text>
-            <Text class="text-xs leading-tight text-muted-foreground">
-              Reader
-            </Text>
-          </View>
-        </View>
-        <View class="px-3 py-3">
+        <Scroll testID="sidebar-scroll" class="min-h-0 flex-1">
+        <View class="gap-2 px-2 pb-3">
           <Button
             ref={(node) => {
               captureTrigger = node;
             }}
-            variant="primary"
+            variant="outline"
             testID="capture-button"
             onPress={openCapture}
-            class="w-full"
+            class="w-full bg-raised"
           >
-            <Text class="text-primary-foreground">Capture</Text>
+            <Text>Capture</Text>
           </Button>
           <Button
-            variant="secondary"
+            variant="ghost"
+            size="sm"
             testID="capture-pdf-button"
             accessibilityLabel="Add PDF"
-            busy={captureBusy()}
+            loading={captureBusy()}
             disabled={captureBusy()}
             onPress={() => void pickPdf()}
-            class="mt-2 w-full"
+            class="w-full"
           >
-            <Text class="text-secondary-foreground">Add PDF</Text>
+            <Text class="text-muted-foreground">Add PDF</Text>
           </Button>
+          <SearchField
+            value={() => libraryFilters().query ?? ""}
+            onChange={(query) => updateLibraryFilters({ ...libraryFilters(), query })}
+            onSubmit={() => showView("library")}
+          />
         </View>
-        <View class="gap-1 px-3 pb-3">
-          <Button
-            variant="ghost"
-            selected={view() === "today"}
-            testID="nav-today-button"
-            accessibilityLabel="Today"
-            onPress={() => showView("today")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "today"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Today
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "library"}
-            testID="nav-library-button"
-            accessibilityLabel="Library"
-            onPress={() => showView("library")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "library"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Library
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "timeline"}
-            testID="nav-timeline-button"
-            accessibilityLabel="Timeline"
-            onPress={() => showView("timeline")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "timeline"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Timeline
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "insights"}
-            testID="nav-insights-button"
-            accessibilityLabel="Insights"
-            onPress={() => showView("insights")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "insights"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Insights
-            </Text>
-          </Button>
-          <Button
-            variant="ghost"
-            selected={view() === "agent"}
-            testID="nav-agent-button"
-            accessibilityLabel="Agent"
-            onPress={() => showView("agent")}
-            class="w-full items-start"
-          >
-            <Text
-              class={
-                view() === "agent"
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground"
-              }
-            >
-              Agent
-            </Text>
-          </Button>
+        <View class="gap-px px-2 pb-3">
+          <NavigationButton label="Today" icon="today" testID="nav-today-button" selected={view() === "today"} count={today()?.entries.length} onPress={() => showView("today")} />
+          <NavigationButton label="Inbox" icon="inbox" testID="nav-inbox-button" selected={view() === "inbox"} count={inboxItems().length} onPress={() => showView("inbox")} />
+          <NavigationButton label="Timeline" icon="timeline" testID="nav-timeline-button" selected={view() === "timeline"} onPress={() => showView("timeline")} />
+          <NavigationButton label="Library" icon="library" testID="nav-library-button" selected={destination() === "library"} count={items().length} onPress={() => showView("library")} />
+          <NavigationButton label="Notes" icon="notes" testID="nav-notes-button" selected={view() === "notes"} count={notesPage()?.notes.length} onPress={() => showView("notes")} />
         </View>
-        <Text
-          role="header"
-          class="px-4 pb-1 text-sm font-semibold text-sidebar-foreground"
-        >
-          Library
-        </Text>
-        <ItemList
-          items={items}
-          selectedId={selectedItemId}
-          onSelect={(itemId) => selectItem(itemId, true)}
-        />
-        <If when={libraryHasMore()}>
-          <View class="border-t border-border px-3 py-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              testID="library-load-more"
-              accessibilityLabel="Load more items"
-              disabled={libraryBusy()}
-              onPress={() => void loadMoreItems()}
-              class="w-full"
-            >
-              <Text class="text-secondary-foreground">Load more</Text>
-            </Button>
-          </View>
-        </If>
-        <View class="border-t border-border px-4 py-3">
-          <Text class="text-xs leading-relaxed text-muted-foreground">
-            Stored on this Mac. No account, no sync. Today works without an Agent.
-          </Text>
+        <View class="gap-1 px-2 pb-3">
+          <MicroLabel label="Pinned" class="px-2 pb-1 text-muted-foreground" />
+          <If when={savedViews().filter((saved) => saved.pinnedAtMs !== null).length === 0}>
+            <Text class="px-2 text-sm text-muted-foreground">No pinned views</Text>
+          </If>
+          <Each of={savedViews().filter((saved) => saved.pinnedAtMs !== null)} key={(saved) => saved.id}>
+            {(saved) => (
+              <RowButton
+                variant="ghost"
+                size="sm"
+                testID={`pinned-view-${saved().id}`}
+                accessibilityLabel={`Pinned view: ${saved().name}`}
+                selected={libraryFilters().savedViewId === saved().id}
+                onPress={() => {
+                  applySavedView(saved());
+                  showView("library");
+                }}
+                layout="nav"
+              >
+                <View class="flex-row items-center gap-2">
+                  <Icon name={saved().name === "Unread papers" ? "unread" : "tag"} selected={libraryFilters().savedViewId === saved().id} />
+                  <Text class="text-body text-muted-foreground">{saved().name}</Text>
+                </View>
+              </RowButton>
+            )}
+          </Each>
         </View>
+        <View class="gap-px px-2">
+          <MicroLabel label="More" class="px-2 pb-1 pt-2 text-muted-foreground" />
+          <NavigationButton label="Tags" icon="tag" testID="nav-tags-button" selected={destination() === "tags"} onPress={() => {
+            showView("library");
+            requestInspectorTab("tags");
+          }} />
+          <NavigationButton label="Review" icon="review" testID="nav-insights-button" selected={view() === "insights"} onPress={() => showView("insights")} />
+          <NavigationButton label="Agent" testID="nav-agent-button" selected={view() === "agent"} onPress={() => showView("agent")} />
+        </View>
+        </Scroll>
       </View>
 
       <View testID="main-pane" class="min-w-0 flex-1 flex-col">
@@ -2071,10 +2201,13 @@ export function Shell(props: ShellProps = {}) {
         ) : view() === "today" ? (
           <TodayView
             snapshot={today}
+            insights={insights}
             loading={todayLoading}
             error={todayError}
             busy={todayBusy}
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
             onOpen={openItem}
+            onReview={() => showView("insights")}
             onMove={(itemId, delta) =>
               void runTodayMutation(() => moveTodayItem(itemId, delta), "Could not move item")
             }
@@ -2091,6 +2224,15 @@ export function Shell(props: ShellProps = {}) {
               )
             }
           />
+        ) : view() === "inbox" ? (
+          <InboxView
+            items={inboxItems}
+            selectedId={selectedItemId}
+            loading={inboxLoading}
+            error={inboxError}
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
+            onSelect={(itemId) => selectItem(itemId)}
+          />
         ) : view() === "timeline" ? (
           <TimelineView
             snapshot={timeline}
@@ -2104,6 +2246,13 @@ export function Shell(props: ShellProps = {}) {
             onLoadMore={() => void loadTimeline(timeline()?.nextCursor ?? undefined)}
             onOpen={openItem}
           />
+        ) : view() === "notes" ? (
+          <NotesOverviewView
+            overview={notesPage}
+            loading={notesPageLoading}
+            error={notesPageError}
+            onOpenItem={openItem}
+          />
         ) : view() === "insights" ? (
           <InsightsView
             snapshot={insights}
@@ -2113,32 +2262,30 @@ export function Shell(props: ShellProps = {}) {
         ) : view() === "agent" ? (
           <AgentView
             {...agentPanelProps}
+            items={items}
+            selectedItemId={selectedItemId}
+            onSelectItem={(itemId) => selectItem(itemId, true)}
             title={() => snapshot()?.item.title ?? "Select an item"}
             onOpen={() => {
               const itemId = selectedItemId();
               if (itemId) openItem(itemId);
             }}
           />
+        ) : libraryDisplay() === "cards" ? (
+          <LibraryView
+            items={items}
+            selectedId={selectedItemId}
+            relationCounts={relationCounts}
+            hasMore={libraryHasMore}
+            busy={libraryBusy}
+            controls={renderLibraryControls()}
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
+            onSelect={(itemId) => selectItem(itemId)}
+            onOpen={openItem}
+            onLoadMore={() => void loadMoreItems()}
+          />
         ) : (
-          <>
-            <LibraryControls
-              filters={libraryFilters}
-              savedViews={savedViews}
-              tags={allTags}
-              viewName={savedViewName}
-              busy={savedViewsBusy}
-              error={savedViewsError}
-              onFilters={updateLibraryFilters}
-              onViewName={(value) => savedViewName.set(value)}
-              onSave={saveCurrentView}
-              onApply={applySavedView}
-              onPin={pinSavedView}
-              onDelete={deleteSavedViewById}
-              searchInputRef={(node) => {
-                searchInput = node;
-              }}
-            />
-            <ReaderPane
+          <ReaderPane
             snapshot={snapshot}
             loading={snapshotLoading}
             status={status}
@@ -2157,24 +2304,7 @@ export function Shell(props: ShellProps = {}) {
             registerBlockView={(blockId, view) => {
               blockViews.set(blockId, view);
             }}
-            headerAccessory={
-              !isWide() ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  testID="details-button"
-                  expanded={detailOpen()}
-                  accessibilityLabel={
-                    detailOpen() ? "Hide details" : "Show details"
-                  }
-                  onPress={() => detailOpen.update((open) => !open)}
-                >
-                  <Text class="text-secondary-foreground">
-                    {detailOpen() ? "Hide details" : "Details"}
-                  </Text>
-                </Button>
-              ) : null
-            }
+            headerAccessory={!isWide() ? renderDetailsButton() : null}
             readingControls={
               <ReadingControls
                 snapshot={snapshot}
@@ -2183,11 +2313,10 @@ export function Shell(props: ShellProps = {}) {
               />
             }
           />
-          </>
         )}
       </View>
 
-      {isWide() && view() === "library" ? (
+      {isWide() && (view() === "library" || view() === "today" || view() === "inbox") ? (
         <View
           testID="details-pane"
           style={{ width: DETAIL_PANE_WIDTH }}
@@ -2196,21 +2325,24 @@ export function Shell(props: ShellProps = {}) {
           {renderDetailPane()}
         </View>
       ) : null}
-      {!isWide() && detailOpen() && view() === "library" ? (
-        <View
-          testID="details-overlay"
-          style={{
-            width: DETAIL_PANE_WIDTH,
-            position: "absolute",
-            top: 0,
-            right: 0,
-            bottom: 0,
-          }}
-          class="flex-col border-l border-border bg-card shadow-lg"
+      <Sheet
+        open={!isWide() && detailOpen() && (view() === "library" || view() === "today" || view() === "inbox")}
+        onOpenChange={({ open }) => detailOpen.set(open)}
+        accessibilityLabel="Details"
+      >
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          style={{ width: DETAIL_PANE_WIDTH }}
+          overlayClass="bg-backdrop"
         >
-          {renderDetailPane(() => detailOpen.set(false))}
-        </View>
-      ) : null}
+          <View testID="details-overlay" style={{ width: DETAIL_PANE_WIDTH }} class="min-h-0 flex-1 flex-col bg-card">
+            {renderDetailPane(() => detailOpen.set(false))}
+          </View>
+        </SheetContent>
+      </Sheet>
+
+      </View>
 
       <CaptureDialog
         open={captureOpen}

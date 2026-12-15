@@ -1,6 +1,9 @@
-import { computed, Scroll, Text, View } from "nsh";
+import { computed, Scroll, View } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
+import { MicroLabel } from "../ui/Type";
 
 function itemDate(item: ItemSummary): string {
   return new Date(item.updatedAtMs).toISOString().slice(0, 10);
@@ -8,19 +11,26 @@ function itemDate(item: ItemSummary): string {
 
 function itemState(item: ItemSummary): string {
   if (item.latestVersionState === "failed" && item.currentVersionId === "") {
-    return " · Failed to capture";
+    return "Failed to capture";
   }
-  if (item.latestVersionState === "failed") {
-    return " · refresh failed";
-  }
+  if (item.latestVersionState === "failed") return "Refresh failed";
   const progress = item.progressBps ?? 0;
   if (item.readingState === "finished") {
-    return item.completionKind ? ` · finished ${item.completionKind}` : " · finished";
+    return item.completionKind ? `Finished · ${item.completionKind}` : "Finished";
   }
   if (progress > 0 && progress < 10000) {
-    return ` · ${Math.round(progress / 100)}% read`;
+    return `Reading · ${Math.round(progress / 100)}%`;
   }
-  return "";
+  return item.readingState === "reading" ? "Reading" : "Unread";
+}
+
+function sourceLabel(item: ItemSummary): string {
+  if (item.canonicalUrl === "") return "Local PDF";
+  try {
+    return new URL(item.canonicalUrl).hostname.replace(/^www\./u, "");
+  } catch {
+    return item.canonicalUrl;
+  }
 }
 
 function ItemRow(props: {
@@ -30,53 +40,155 @@ function ItemRow(props: {
 }) {
   const selected = computed(() => props.selectedId() === props.item().id);
   return (
-    <Button
-      variant="ghost"
+    <RowButton
+      layout="row"
       selected={selected()}
       testID={`item-${props.item().id}`}
       accessibilityLabel={props.item().title}
       onPress={() => props.onSelect(props.item().id)}
-      class="w-full flex-col items-start justify-center gap-0.5 px-3 py-2"
+      contentClass="min-w-0 flex-1 flex-row items-start justify-start gap-2 whitespace-normal"
     >
-      <Text
-        class={`text-left text-sm leading-snug ${selected() ? "font-medium text-secondary-foreground" : "text-foreground"}`}
+      <View class={`mt-1 size-2 rounded-full ${selected() ? "bg-primary-ink" : "bg-primary"}`} />
+      <View class="min-w-0 flex-1 gap-1">
+        <Text class="text-body font-medium leading-snug text-foreground">
+          {props.item().title}
+        </Text>
+        <Text class="text-sm text-muted-foreground">
+          {`${sourceLabel(props.item())} · ${props.item().contentType.replaceAll("_", " ")} · ${itemState(props.item())}`}
+        </Text>
+        <If when={props.item().latestVersionState === "failed"}>
+          <Text class="text-sm text-destructive">
+            {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
+          </Text>
+        </If>
+      </View>
+      <View class={`self-stretch w-0.5 ${selected() ? "bg-primary-ink" : ""}`} />
+    </RowButton>
+  );
+}
+
+function ItemCard(props: {
+  item: () => ItemSummary;
+  selectedId: () => string | null;
+  relationCounts: () => Record<string, number>;
+  onSelect: (id: string) => void;
+  onOpen: (id: string) => void;
+}) {
+  const selected = computed(() => props.selectedId() === props.item().id);
+  return (
+    <View
+      class={`min-w-0 flex-1 gap-3 rounded-lg border p-4 ${selected() ? "border-primary-ink bg-selected" : "border-border bg-raised"}`}
+    >
+      <RowButton
+        layout="card"
+        selected={selected()}
+        testID={`item-${props.item().id}`}
+        accessibilityLabel={props.item().title}
+        onPress={() => props.onSelect(props.item().id)}
+        contentClass="min-w-0 flex-1 gap-3 whitespace-normal"
       >
-        {props.item().title}
-      </Text>
-      <Text class="text-xs text-muted-foreground">
-        {`${props.item().contentType} · ${itemDate(props.item())}${itemState(props.item())}`}
-      </Text>
-    </Button>
+        <View class="flex-row items-start justify-between gap-3 border-b border-border pb-2">
+          <MicroLabel
+            variant="card"
+            label={props.item().contentType.replaceAll("_", " ")}
+            class="text-muted-foreground"
+          />
+          <Text class="text-sm text-muted-foreground">{itemState(props.item())}</Text>
+        </View>
+        <Text class="text-body font-semibold leading-snug text-foreground">
+          {props.item().title}
+        </Text>
+        <Text class="text-body leading-relaxed text-ink-secondary">
+          {props.item().canonicalUrl || "Stored locally. Open the item to read its extracted text."}
+        </Text>
+        <If when={props.item().latestVersionState === "failed"}>
+          <Text class="text-sm text-destructive">
+            {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
+          </Text>
+        </If>
+      </RowButton>
+      <View class="flex-row items-end justify-between gap-2 border-t border-border pt-2">
+        <Text class="min-w-0 flex-1 text-sm text-muted-foreground">
+          {`${sourceLabel(props.item())} · saved ${itemDate(props.item())}${(props.relationCounts()[props.item().id] ?? 0) > 0 ? ` · ${props.relationCounts()[props.item().id]} ${props.relationCounts()[props.item().id] === 1 ? "relation" : "relations"}` : ""}`}
+        </Text>
+        <Button
+          variant="secondary"
+          size="sm"
+          testID={`open-item-${props.item().id}`}
+          accessibilityLabel={`Read ${props.item().title}`}
+          onPress={() => props.onOpen(props.item().id)}
+        >
+          <Text>Read</Text>
+        </Button>
+      </View>
+    </View>
   );
 }
 
 export function ItemList(props: {
   items: () => ItemSummary[];
   selectedId: () => string | null;
+  relationCounts?: () => Record<string, number>;
   onSelect: (id: string) => void;
+  onOpen?: (id: string) => void;
+  mode?: () => "rows" | "cards";
+  emptyText?: string;
 }) {
+  const cardRows = computed(() => {
+    const rows: ItemSummary[][] = [];
+    for (let index = 0; index < props.items().length; index += 2) {
+      rows.push(props.items().slice(index, index + 2));
+    }
+    return rows;
+  });
   return (
     <Scroll testID="items-scroll" class="flex-1">
-      <View class="gap-1 px-2 py-2">
-        <If
-          when={props.items().length > 0}
-          else={
-            <Text class="px-2 text-sm text-muted-foreground">
-              No items yet. Capture a URL to begin.
-            </Text>
-          }
-        >
-          <Each of={props.items()} key={(item) => item.id}>
-            {(item) => (
-              <ItemRow
-                item={item}
-                selectedId={props.selectedId}
-                onSelect={props.onSelect}
-              />
-            )}
-          </Each>
+      <If
+        when={props.items().length > 0}
+        else={
+          <Text class="p-5 text-body text-muted-foreground">
+            {props.emptyText ?? "No items yet. Capture a URL to begin."}
+          </Text>
+        }
+      >
+        <If when={props.mode?.() === "cards"}>
+          <View class="gap-3 p-4">
+            <Each of={cardRows()} key={(row) => row.map((item) => item.id).join(":")}>
+              {(row) => (
+                <View class="flex-row items-stretch gap-3">
+                  <Each of={row()} key={(item) => item.id}>
+                    {(item) => (
+                      <ItemCard
+                        item={item}
+                        selectedId={props.selectedId}
+                        relationCounts={props.relationCounts ?? (() => ({}))}
+                        onSelect={props.onSelect}
+                        onOpen={props.onOpen ?? props.onSelect}
+                      />
+                    )}
+                  </Each>
+                  <If when={row().length === 1}>
+                    <View class="min-w-0 flex-1" />
+                  </If>
+                </View>
+              )}
+            </Each>
+          </View>
         </If>
-      </View>
+        <If when={props.mode?.() !== "cards"}>
+          <View class="w-full">
+            <Each of={props.items()} key={(item) => item.id}>
+              {(item) => (
+                <ItemRow
+                  item={item}
+                  selectedId={props.selectedId}
+                  onSelect={props.onSelect}
+                />
+              )}
+            </Each>
+          </View>
+        </If>
+      </If>
     </Scroll>
   );
 }

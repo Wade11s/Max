@@ -108,6 +108,7 @@ import {
   LIBRARY_PAGE_SIZE,
   type Note,
   type NoteLinkRecord,
+  type NotesOverview,
   type NotesSnapshot,
   type OpenReport,
   type PinRelationInput,
@@ -754,6 +755,10 @@ export class ReaderService {
     if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) {
       throw CoreError.invalid("library offset must be a non-negative integer");
     }
+    const triaged = input.triaged;
+    if (triaged !== undefined && typeof triaged !== "boolean") {
+      throw CoreError.invalid("library triaged filter must be a boolean");
+    }
     const query = input.query ?? "";
     if (typeof query !== "string") throw CoreError.invalid("library query must be a string");
     const needle = query.trim().toLowerCase();
@@ -765,6 +770,7 @@ export class ReaderService {
       .filter((item) =>
         (contentType === "" || item.contentType === contentType) &&
         (readingState === "" || item.readingState === readingState) &&
+        (triaged === undefined || (item.triagedAtMs !== null) === triaged) &&
         (!taggedItems || taggedItems.has(item.id)) &&
         (needle === "" ||
           [item.title, item.author, item.source, item.canonicalUrl].some((field) =>
@@ -2144,6 +2150,30 @@ export class ReaderService {
       ),
       hasMoreNotes: noteRows.length > MAX_NOTES,
       hasMoreLinks: linkRows.length > MAX_NOTE_LINKS,
+    };
+  }
+
+  async notesOverview(): Promise<NotesOverview> {
+    this.requireStore();
+    const state = this.state();
+    const itemById = new Map(state.items.map((item) => [item.id, item]));
+    const noteRows = [...state.notes]
+      .sort(
+        (a, b) =>
+          b.updatedAtMs - a.updatedAtMs ||
+          (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      )
+      .slice(0, MAX_NOTES + 1);
+    return {
+      notes: noteRows.slice(0, MAX_NOTES).map((note) => {
+        const item = itemById.get(note.contentId);
+        return {
+          ...note,
+          contentTitle: item?.title ?? "Unavailable item",
+          sourceUrl: item?.canonicalUrl ?? "",
+        };
+      }),
+      hasMore: noteRows.length > MAX_NOTES,
     };
   }
 

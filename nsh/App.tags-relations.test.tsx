@@ -192,7 +192,9 @@ test(
     const { seed, main } = await seedPair("tags-journey");
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-tags");
     await waitForText(app, "No tags on this item yet.");
+    await waitForText(app, "New tag name");
 
     await app.press("id:tag-add-button");
     await waitForText(app, "Enter a tag name to add.");
@@ -201,6 +203,7 @@ test(
     await app.type("label:New tag name", "Alpha Tag");
     await app.press("id:tag-add-button");
     await waitForPrefix(app, "Tag added: alpha tag");
+    await app.waitFor("id:tags-panel");
     await waitForText(app, "alpha tag");
     expect(textCount(app, "alpha tag")).toBe(1);
     expect(hasText(app, "human")).toBe(true);
@@ -309,12 +312,45 @@ test(
   60000,
 );
 
+test("Tag merge exposes Undo and audit through the existing service", async () => {
+  const { seed } = await seedPair("tags-merge-undo-ui");
+  const app = await openApp(seed.root);
+  await waitForText(app, PARA0);
+  await app.press("id:inspector-tab-tags");
+  await app.type("label:New tag name", "Undo Alpha");
+  await app.press("id:tag-add-button");
+  await waitForPrefix(app, "Tag added: undo alpha");
+  await app.type("label:New tag name", "Undo Beta");
+  await app.press("id:tag-add-button");
+  await waitForPrefix(app, "Tag added: undo beta");
+
+  await app.press("label:Merge tag: undo beta into another tag");
+  await app.press("label:Merge undo beta into undo alpha");
+  await waitForPrefix(app, "Merged undo beta into undo alpha");
+  await app.waitFor("id:tag-merge-status");
+  await app.waitFor("id:tag-audit");
+  const merged = (await (await freshService(seed)).listTagMerges())[0];
+  expect(merged.undoneAtMs).toBeNull();
+
+  await app.press(`id:tag-merge-undo-${merged.id}`);
+  await waitForPrefix(app, "Undid merge of undo beta into undo alpha");
+  await waitForText(app, "undo beta");
+  const service = await freshService(seed);
+  expect((await service.listTags()).map((tag) => tag.name).sort()).toEqual([
+    "undo alpha",
+    "undo beta",
+  ]);
+  expect((await service.listTagMerges())[0].undoneAtMs).not.toBeNull();
+  expect((await service.listTagAuditRows()).some((row) => row.action === "undo_merge")).toBe(true);
+}, 60000);
+
 test(
   "Relations suggest from Details, then pin one and dismiss another",
   async () => {
     const { seed, main, second } = await seedPair("relations-journey");
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-relations");
     await waitForText(app, "No relations for this item yet.");
 
     await app.press("id:relation-suggest-button");
@@ -439,6 +475,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-relations");
     await waitForText(app, "Seeded citation relation");
     const citedSelector =
       `id:reader-text-${mainBlock.ordinal} >> text:${CITATION_QUOTE}`;
@@ -559,6 +596,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-relations");
     await app.waitFor("id:find-connections-button");
     await waitForText(app, "Agent found a connection");
     expect(hasText(app, "related \u00b7 suggested")).toBe(true);
@@ -623,6 +661,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-tags");
     await app.waitFor("id:tag-delete-proposals");
     await waitForText(app, "Tag deletion proposals");
     await waitForText(app, "Delete tag proposal tag?");
@@ -690,6 +729,7 @@ test(
 
     const app = await openApp(seed.root);
     await waitForText(app, PARA0);
+    await app.press("id:inspector-tab-tags");
     await waitForText(app, "Delete tag stale proposal?");
     await app.press("label:Rename tag: stale proposal");
     await app.waitFor("id:tag-rename-editor");

@@ -1,0 +1,5 @@
+$ tools/verify/run_nsh_tests.sh --only App.agent
+
+PASS App.agent.test.tsx                                   
+run dir: /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica/.scratch/nsh-migration/runs/nsh-tests/20261215T081612Z-headless
+files: 1 passed: 1 failed: 0

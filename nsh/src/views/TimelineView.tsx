@@ -1,6 +1,8 @@
-import { Scroll, Text, View } from "nsh";
+import { Scroll, View } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary, TimelineSnapshot } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { dayLabel } from "./date-label";
 
 export type TimelineMode = "acquisition" | "completion";
@@ -14,16 +16,16 @@ function ItemButton(props: {
 }) {
   const item = () => props.item();
   return (
-    <Button
+    <RowButton
       variant="ghost"
       testID={props.testID ?? `${props.testIDPrefix ?? "timeline-item"}-${item().id}`}
       accessibilityLabel={item().title}
       onPress={() => props.onOpen(item().id)}
-      class="w-full items-start justify-start px-3 py-2"
+      layout="compact"
     >
-      <Text class="text-left text-sm text-foreground">{item().title}</Text>
-      <Text class="text-left text-xs text-muted-foreground">{props.line}</Text>
-    </Button>
+      <Text class="text-body text-foreground">{item().title}</Text>
+      <Text class="text-sm text-muted-foreground">{props.line}</Text>
+    </RowButton>
   );
 }
 
@@ -44,32 +46,34 @@ export function TimelineView(props: {
             Timeline
           </Text>
           <View class="flex-row gap-2">
-            <Button
-              variant="secondary"
+            <RowButton
+              layout="chip"
               size="sm"
+              variant="secondary"
               testID="timeline-acquisition-button"
               selected={props.mode() === "acquisition"}
               disabled={props.loading()}
               onPress={() => props.onModeChange("acquisition")}
             >
-              <Text class="text-secondary-foreground">Acquisition</Text>
-            </Button>
-            <Button
-              variant="secondary"
+              <Text>Acquisition</Text>
+            </RowButton>
+            <RowButton
+              layout="chip"
               size="sm"
+              variant="secondary"
               testID="timeline-completion-button"
               selected={props.mode() === "completion"}
               disabled={props.loading()}
               onPress={() => props.onModeChange("completion")}
             >
-              <Text class="text-secondary-foreground">Completion</Text>
-            </Button>
+              <Text>Completion</Text>
+            </RowButton>
           </View>
           <If when={props.loading()}>
-            <Text class="text-sm text-muted-foreground">Loading Timeline</Text>
+            <Text class="text-body text-muted-foreground">Loading Timeline</Text>
           </If>
           <If when={props.error()}>
-            <Text testID="timeline-error" class="text-sm text-destructive">
+            <Text testID="timeline-error" class="text-body text-destructive">
               {props.error()}
             </Text>
           </If>
@@ -80,7 +84,7 @@ export function TimelineView(props: {
             <View class="gap-4">
               <Text
                 testID="timeline-range"
-                class="px-4 text-sm text-muted-foreground"
+                class="px-4 text-body text-muted-foreground"
               >
                 {`${dayLabel(snapshot().fromMs)} to ${dayLabel(snapshot().toMs)}`}
               </Text>
@@ -90,7 +94,7 @@ export function TimelineView(props: {
                   <If
                     when={snapshot().weeks.length > 0}
                     else={
-                      <Text class="px-4 text-sm text-muted-foreground">
+                      <Text class="px-4 text-body text-muted-foreground">
                         No captures in this window.
                       </Text>
                     }
@@ -98,13 +102,13 @@ export function TimelineView(props: {
                     <Each of={snapshot().weeks} key={(week) => week.startMs}>
                       {(week) => (
                         <View class="gap-1">
-                          <Text class="px-4 text-sm font-semibold text-foreground">
+                          <Text class="px-4 text-body font-semibold text-foreground">
                             {`Week of ${dayLabel(week().startMs)} · saved ${week().saved} · remaining ${week().remaining}`}
                           </Text>
                           <Each of={week().days} key={(day) => day.dayMs}>
                             {(day) => (
                               <View class="gap-0.5 px-2">
-                                <Text class="px-2 text-xs font-medium text-muted-foreground">
+                                <Text class="px-2 text-sm font-medium text-muted-foreground">
                                   {`${dayLabel(day().dayMs)} · saved ${day().saved} · remaining ${day().remaining}`}
                                 </Text>
                                 <Each
@@ -135,7 +139,7 @@ export function TimelineView(props: {
                   <If
                     when={snapshot().history.length > 0}
                     else={
-                      <Text class="px-4 text-sm text-muted-foreground">
+                      <Text class="px-4 text-body text-muted-foreground">
                         No completions yet.
                       </Text>
                     }
@@ -167,7 +171,7 @@ export function TimelineView(props: {
                         disabled={props.loading()}
                         onPress={props.onLoadMore}
                       >
-                        <Text class="text-secondary-foreground">Load more</Text>
+                        <Text>Load more</Text>
                       </Button>
                     </View>
                   </If>

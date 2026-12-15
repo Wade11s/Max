@@ -1,0 +1,6 @@
+$ tools/verify/run_nsh_tests.sh --only reading-notes
+
+PASS src/core/api-reading-notes.test.tsx                  
+PASS src/core/reading-notes.test.tsx                      
+run dir: /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica/.scratch/nsh-migration/runs/nsh-tests/20261215T081624Z-headless
+files: 2 passed: 2 failed: 0

@@ -1,0 +1,5 @@
+region=(72, 360, 312, 660) pixels=72000
+before_comparison=ad815c4_vs_7524c6c changed_pixels=0 diff_bbox=None
+after_comparison=7524c6c_vs_final_working_tree changed_pixels=0 diff_bbox=None
+direct_native_control=fontFamily Geist on NavigationButton Text also changed_pixels=0
+conclusion=the committed before capture already renders the same nav face; no system-to-Geist transition is visible

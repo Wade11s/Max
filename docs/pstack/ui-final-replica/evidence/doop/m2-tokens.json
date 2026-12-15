@@ -1,0 +1,405 @@
+{
+  "tokens": [
+    {
+      "name": "--color-m2-smart-ground",
+      "type": "color",
+      "value": "#F7F7F5",
+      "themes": {
+        "dark": "#161718"
+      },
+      "description": "Main canvas. Vellum in light, graphite in dark."
+    },
+    {
+      "name": "--color-m2-smart-sidebar",
+      "type": "color",
+      "value": "#EEEEEB",
+      "themes": {
+        "dark": "#1D1E20"
+      },
+      "description": "Sidebar tint over vibrancy."
+    },
+    {
+      "name": "--color-m2-smart-surface",
+      "type": "color",
+      "value": "#FFFFFF",
+      "themes": {
+        "dark": "#1F2022"
+      },
+      "description": "Raised rows, cards, inputs."
+    },
+    {
+      "name": "--color-m2-smart-panel",
+      "type": "color",
+      "value": "#FBFBFA",
+      "themes": {
+        "dark": "#1A1B1D"
+      },
+      "description": "Detail panel and reader sheet."
+    },
+    {
+      "name": "--color-m2-smart-overlay",
+      "type": "color",
+      "value": "#FFFFFF",
+      "themes": {
+        "dark": "#27282B"
+      },
+      "description": "Dialogs, menus, toast."
+    },
+    {
+      "name": "--color-m2-smart-ink",
+      "type": "color",
+      "value": "#1B1C1E",
+      "themes": {
+        "dark": "#EDEDEB"
+      },
+      "description": "Primary text."
+    },
+    {
+      "name": "--color-m2-smart-ink2",
+      "type": "color",
+      "value": "#3D3F44",
+      "themes": {
+        "dark": "#C9CACC"
+      },
+      "description": "Secondary content text."
+    },
+    {
+      "name": "--color-m2-smart-muted",
+      "type": "color",
+      "value": "#5F6268",
+      "themes": {
+        "dark": "#9C9FA5"
+      },
+      "description": "All metadata and 11-12px labels; clears 4.5:1 on every surface."
+    },
+    {
+      "name": "--color-m2-smart-subtle",
+      "type": "color",
+      "value": "#76797F",
+      "themes": {
+        "dark": "#73767C"
+      },
+      "description": "Disabled, placeholder, icon-only. 3:1 min."
+    },
+    {
+      "name": "--color-m2-smart-hairline",
+      "type": "color",
+      "value": "#E3E3E0",
+      "themes": {
+        "dark": "#2C2D30"
+      },
+      "description": "1px dividers."
+    },
+    {
+      "name": "--color-m2-smart-hairline-strong",
+      "type": "color",
+      "value": "#CFCFCB",
+      "themes": {
+        "dark": "#3B3C40"
+      },
+      "description": "Input borders, card ring."
+    },
+    {
+      "name": "--color-m2-smart-fill",
+      "type": "color",
+      "value": "#EFEFEC",
+      "themes": {
+        "dark": "#26272A"
+      },
+      "description": "Hover wash."
+    },
+    {
+      "name": "--color-m2-smart-fill-active",
+      "type": "color",
+      "value": "#E6E6E2",
+      "themes": {
+        "dark": "#2E2F33"
+      },
+      "description": "Pressed wash."
+    },
+    {
+      "name": "--color-m2-smart-selected",
+      "type": "color",
+      "value": "#E8EBF8",
+      "themes": {
+        "dark": "#232842"
+      },
+      "description": "Selected row wash."
+    },
+    {
+      "name": "--color-m2-smart-accent",
+      "type": "color",
+      "value": "#3B4FC4",
+      "themes": {
+        "dark": "#8E9CFF"
+      },
+      "description": "Cobalt stamp ink: accent text, focus ring, Agent provenance, selection line."
+    },
+    {
+      "name": "--color-m2-smart-accent-fill",
+      "type": "color",
+      "value": "#3B4FC4",
+      "themes": {
+        "dark": "#4253CA"
+      },
+      "description": "The one primary action fill; white clears 4.5:1."
+    },
+    {
+      "name": "--color-m2-smart-accent-hover",
+      "type": "color",
+      "value": "#3243AE",
+      "themes": {
+        "dark": "#3846B4"
+      },
+      "description": "Primary hover/press darkens in both themes."
+    },
+    {
+      "name": "--color-m2-smart-on-accent",
+      "type": "color",
+      "value": "#FFFFFF",
+      "themes": {
+        "dark": "#FFFFFF"
+      },
+      "description": "Text on accent-fill."
+    },
+    {
+      "name": "--color-m2-smart-danger",
+      "type": "color",
+      "value": "#B42318",
+      "themes": {
+        "dark": "#F97066"
+      },
+      "description": "Destructive confirm or real failure only."
+    },
+    {
+      "name": "--color-m2-smart-danger-wash",
+      "type": "color",
+      "value": "#FDECEA",
+      "themes": {
+        "dark": "#3A1E1C"
+      },
+      "description": "Failure banner ground."
+    },
+    {
+      "name": "--color-m2-smart-ok",
+      "type": "color",
+      "value": "#226532",
+      "themes": {
+        "dark": "#63C482"
+      },
+      "description": "Verified ready/success only."
+    },
+    {
+      "name": "--color-m2-smart-pending",
+      "type": "color",
+      "value": "#7A5300",
+      "themes": {
+        "dark": "#E3B55C"
+      },
+      "description": "Extraction pending / queued text."
+    },
+    {
+      "name": "--color-m2-smart-pending-wash",
+      "type": "color",
+      "value": "#FBF3DF",
+      "themes": {
+        "dark": "#332A15"
+      },
+      "description": "Pending banner ground."
+    },
+    {
+      "name": "--color-m2-smart-highlight",
+      "type": "color",
+      "value": "#FFEFA8",
+      "themes": {
+        "dark": "#4D4213"
+      },
+      "description": "Saved highlight mark behind source text."
+    },
+    {
+      "name": "--color-m2-smart-scrim",
+      "type": "color",
+      "value": "rgba(16,17,20,0.32)",
+      "themes": {
+        "dark": "rgba(0,0,0,0.56)"
+      },
+      "description": "Dialog backdrop."
+    },
+    {
+      "name": "--radius-m2-smart-tag",
+      "type": "radius",
+      "value": "4px"
+    },
+    {
+      "name": "--radius-m2-smart-control",
+      "type": "radius",
+      "value": "6px"
+    },
+    {
+      "name": "--radius-m2-smart-card",
+      "type": "radius",
+      "value": "8px"
+    },
+    {
+      "name": "--radius-m2-smart-dialog",
+      "type": "radius",
+      "value": "12px"
+    },
+    {
+      "name": "--space-m2-smart-2",
+      "type": "spacing",
+      "value": "2px"
+    },
+    {
+      "name": "--space-m2-smart-4",
+      "type": "spacing",
+      "value": "4px"
+    },
+    {
+      "name": "--space-m2-smart-6",
+      "type": "spacing",
+      "value": "6px"
+    },
+    {
+      "name": "--space-m2-smart-8",
+      "type": "spacing",
+      "value": "8px"
+    },
+    {
+      "name": "--space-m2-smart-12",
+      "type": "spacing",
+      "value": "12px"
+    },
+    {
+      "name": "--space-m2-smart-16",
+      "type": "spacing",
+      "value": "16px"
+    },
+    {
+      "name": "--space-m2-smart-20",
+      "type": "spacing",
+      "value": "20px"
+    },
+    {
+      "name": "--space-m2-smart-24",
+      "type": "spacing",
+      "value": "24px"
+    },
+    {
+      "name": "--space-m2-smart-32",
+      "type": "spacing",
+      "value": "32px"
+    },
+    {
+      "name": "--space-m2-smart-40",
+      "type": "spacing",
+      "value": "40px"
+    },
+    {
+      "name": "--space-m2-smart-48",
+      "type": "spacing",
+      "value": "48px"
+    },
+    {
+      "name": "--space-m2-smart-64",
+      "type": "spacing",
+      "value": "64px"
+    },
+    {
+      "name": "--spacing-m2-smart-control",
+      "type": "spacing",
+      "value": "30px"
+    },
+    {
+      "name": "--spacing-m2-smart-control-sm",
+      "type": "spacing",
+      "value": "26px"
+    },
+    {
+      "name": "--container-m2-smart-sidebar",
+      "type": "container",
+      "value": "216px"
+    },
+    {
+      "name": "--container-m2-smart-detail",
+      "type": "container",
+      "value": "344px"
+    },
+    {
+      "name": "--container-m2-smart-measure",
+      "type": "container",
+      "value": "34em"
+    },
+    {
+      "name": "--font-m2-smart-ui",
+      "type": "fontFamily",
+      "value": "\"Geist\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, sans-serif",
+      "description": "UI face."
+    },
+    {
+      "name": "--font-m2-smart-read",
+      "type": "fontFamily",
+      "value": "\"Source Serif 4\", \"Songti SC\", \"Noto Serif SC\", serif",
+      "description": "Reader body (user choice: serif vs system)."
+    },
+    {
+      "name": "--font-m2-smart-mono",
+      "type": "fontFamily",
+      "value": "\"Geist Mono\", ui-monospace, Menlo, monospace",
+      "description": "Identifiers, shortcuts, hashes."
+    },
+    {
+      "name": "--text-m2-smart-micro",
+      "type": "fontSize",
+      "value": "11px"
+    },
+    {
+      "name": "--text-m2-smart-small",
+      "type": "fontSize",
+      "value": "12px"
+    },
+    {
+      "name": "--text-m2-smart-body",
+      "type": "fontSize",
+      "value": "13px"
+    },
+    {
+      "name": "--text-m2-smart-row",
+      "type": "fontSize",
+      "value": "15px"
+    },
+    {
+      "name": "--text-m2-smart-read",
+      "type": "fontSize",
+      "value": "17px"
+    },
+    {
+      "name": "--text-m2-smart-item",
+      "type": "fontSize",
+      "value": "18px"
+    },
+    {
+      "name": "--text-m2-smart-page",
+      "type": "fontSize",
+      "value": "20px"
+    },
+    {
+      "name": "--text-m2-smart-reader-title",
+      "type": "fontSize",
+      "value": "26px"
+    },
+    {
+      "name": "--leading-m2-smart-read",
+      "type": "lineHeight",
+      "value": "1.7"
+    },
+    {
+      "name": "--leading-m2-smart-ui",
+      "type": "lineHeight",
+      "value": "1.4"
+    }
+  ],
+  "themes": [
+    "dark"
+  ]
+}

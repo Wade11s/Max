@@ -1,4 +1,5 @@
-import { computed, Scroll, signal, Text, View } from "nsh";
+import { computed, Scroll, signal, View } from "nsh";
+import { Text } from "../ui/Text";
 import {
   Table,
   TableBody,
@@ -7,7 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "nsh/base";
+} from "nsh-longbridge";
 import { Bar, Plot } from "nsh/base/plot";
 import type { InsightsSnapshot } from "../api/types";
 import { shortDayLabel } from "./date-label";
@@ -69,14 +70,14 @@ export function InsightsView(props: {
           <Text role="header" class="text-xl font-semibold text-foreground">
             Insights
           </Text>
-          <Text class="text-sm text-muted-foreground">
+          <Text class="text-body text-muted-foreground">
             Saved and finished, last 12 weeks
           </Text>
           <If when={props.loading()}>
-            <Text class="text-sm text-muted-foreground">Loading Insights</Text>
+            <Text class="text-body text-muted-foreground">Loading Insights</Text>
           </If>
           <If when={props.error()}>
-            <Text testID="insights-error" class="text-sm text-destructive">
+            <Text testID="insights-error" class="text-body text-destructive">
               {props.error()}
             </Text>
           </If>
@@ -86,13 +87,13 @@ export function InsightsView(props: {
           {(snapshot) => (
             <View class="gap-6">
               <View class="gap-2 px-4">
-                <Text testID="insights-summary" class="text-sm text-foreground">
+                <Text testID="insights-summary" class="text-body text-foreground">
                   {`You saved ${totals().saved} and finished ${totals().finished} over ${totals().weeks} weeks.`}
                 </Text>
                 <View class="flex-row gap-4">
-                  <Text class="text-xs text-muted-foreground">Saved</Text>
-                  <Text class="text-xs text-muted-foreground">Read</Text>
-                  <Text class="text-xs text-muted-foreground">Skimmed</Text>
+                  <Text class="text-sm text-muted-foreground">Saved</Text>
+                  <Text class="text-sm text-muted-foreground">Read</Text>
+                  <Text class="text-sm text-muted-foreground">Skimmed</Text>
                 </View>
                 <Plot
                   testID="insights-chart"
@@ -111,7 +112,7 @@ export function InsightsView(props: {
                 <Text
                   testID="insights-picked"
                   accessibilityLiveRegion="polite"
-                  class="text-sm text-foreground"
+                  class="text-body text-foreground"
                 >
                   {pickedText()}
                 </Text>
@@ -120,7 +121,7 @@ export function InsightsView(props: {
               <View class="gap-2 px-4">
                 <Text
                   role="header"
-                  class="text-sm font-semibold text-foreground"
+                  class="text-body font-semibold text-foreground"
                 >
                   Data table
                 </Text>
@@ -129,23 +130,23 @@ export function InsightsView(props: {
                   accessibilityLabel="Weekly saved, read and skimmed counts"
                 >
                   <TableCaption>
-                    <Text class="text-xs text-muted-foreground">
+                    <Text class="text-sm text-muted-foreground">
                       The same values as the chart, by week.
                     </Text>
                   </TableCaption>
                   <TableHeader>
                     <TableRow>
                       <TableHead>
-                        <Text class="text-sm font-medium text-foreground">Week of</Text>
+                        <Text class="text-body font-medium text-foreground">Week of</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-sm font-medium text-foreground">Saved</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Saved</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-sm font-medium text-foreground">Read</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Read</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-sm font-medium text-foreground">Skimmed</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Skimmed</Text>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -154,18 +155,18 @@ export function InsightsView(props: {
                       {(week) => (
                         <TableRow>
                           <TableCell>
-                            <Text class="text-sm text-foreground">
+                            <Text class="text-body text-foreground">
                               {shortDayLabel(week().startMs)}
                             </Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-sm text-foreground">{week().saved}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{week().saved}</Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-sm text-foreground">{week().read}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{week().read}</Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-sm text-foreground">{week().skimmed}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{week().skimmed}</Text>
                           </TableCell>
                         </TableRow>
                       )}
@@ -177,7 +178,7 @@ export function InsightsView(props: {
               <View class="gap-2 px-4">
                 <Text
                   role="header"
-                  class="text-sm font-semibold text-foreground"
+                  class="text-body font-semibold text-foreground"
                 >
                   Age of unread
                 </Text>
@@ -190,10 +191,10 @@ export function InsightsView(props: {
                       testID={`insights-age-${index()}`}
                       class="flex-row items-center justify-between border-b border-border py-2"
                     >
-                      <Text class="text-sm text-foreground">
+                      <Text class="text-body text-foreground">
                         {AGE_LABELS[index()] ?? `Age bucket ${index() + 1}`}
                       </Text>
-                      <Text class="text-sm text-muted-foreground">{count()}</Text>
+                      <Text class="text-body text-muted-foreground">{count()}</Text>
                     </View>
                   )}
                 </Each>
@@ -204,10 +205,10 @@ export function InsightsView(props: {
                   <TableHeader>
                     <TableRow>
                       <TableHead>
-                        <Text class="text-sm font-medium text-foreground">Age</Text>
+                        <Text class="text-body font-medium text-foreground">Age</Text>
                       </TableHead>
                       <TableHead>
-                        <Text class="text-sm font-medium text-foreground">Unread</Text>
+                        <Text class="text-right text-body font-medium text-foreground">Unread</Text>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -219,12 +220,12 @@ export function InsightsView(props: {
                       {(count, index) => (
                         <TableRow>
                           <TableCell>
-                            <Text class="text-sm text-foreground">
+                            <Text class="text-body text-foreground">
                               {AGE_LABELS[index()] ?? `Age bucket ${index() + 1}`}
                             </Text>
                           </TableCell>
                           <TableCell>
-                            <Text class="text-sm text-foreground">{count()}</Text>
+                            <Text class="text-right text-body tabular-nums text-foreground">{count()}</Text>
                           </TableCell>
                         </TableRow>
                       )}

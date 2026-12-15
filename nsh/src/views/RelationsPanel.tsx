@@ -1,4 +1,5 @@
-import { computed, Text, View } from "nsh";
+import { computed, View } from "nsh";
+import { Text } from "../ui/Text";
 import type {
   CitationAnchor,
   ItemSummary,
@@ -7,8 +8,10 @@ import type {
   RelationType,
 } from "../api/types";
 import { RELATION_TYPES } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { Field } from "../ui/Field";
+import { RelationEvidence } from "../ui/RelationEvidence";
 
 export type RelationsPanelProps = {
   relations: () => Relation[];
@@ -60,16 +63,14 @@ function RelationRow(props: {
       testID={`relation-row-${props.index()}`}
       class="gap-2 rounded-md border border-border p-3"
     >
-      <View class="gap-1">
-        <Text class="text-sm font-medium text-foreground">
-          {`${outgoing() ? "→" : "←"} ${props.otherTitle()}`}
-        </Text>
-        <Text class="text-xs text-muted-foreground">
-          {`${relation().relationType} · ${relation().status}`}
-        </Text>
-        <Text class="text-sm text-muted-foreground">{relation().rationale}</Text>
-        <Text class="text-sm text-muted-foreground">{relation().evidence}</Text>
-      </View>
+      <RelationEvidence
+        relationType={relation().relationType}
+        target={`${outgoing() ? "→" : "←"} ${props.otherTitle()}`}
+        rationale={relation().rationale}
+        evidence={relation().evidence}
+        provenance={`${outgoing() ? "Outgoing" : "Incoming"} · ${relation().origin}`}
+        status={`${relation().relationType} · ${relation().status}`}
+      />
       <If when={ownCitations().length > 0}>
         <View class="gap-1">
           <Each
@@ -79,7 +80,7 @@ function RelationRow(props: {
             }
           >
             {(citation, citationIndex) => (
-              <Button
+              <RowButton
                 variant="ghost"
                 size="sm"
                 testID={`relation-citation-${props.index()}-${citationIndex()}`}
@@ -100,12 +101,12 @@ function RelationRow(props: {
                     page: citation().page,
                   })
                 }
-                class="w-full items-start justify-start px-2 py-2"
+                layout="compact"
               >
-                <Text class="text-left text-sm text-foreground">
+                <Text class="text-body text-foreground">
                   {citation().quote}
                 </Text>
-              </Button>
+              </RowButton>
             )}
           </Each>
         </View>
@@ -120,7 +121,7 @@ function RelationRow(props: {
             disabled={props.busy()}
             onPress={() => props.onPin(relation())}
           >
-            <Text class="text-foreground">Pin</Text>
+            <Text>Pin</Text>
           </Button>
           <Button
             variant="ghost"
@@ -130,7 +131,7 @@ function RelationRow(props: {
             disabled={props.busy()}
             onPress={() => props.onDismiss(relation())}
           >
-            <Text class="text-foreground">Dismiss</Text>
+            <Text>Dismiss</Text>
           </Button>
         </View>
       </If>
@@ -149,49 +150,49 @@ export function RelationsPanel(props: RelationsPanelProps) {
   const relationTypes: RelationType[] = [...RELATION_TYPES];
   return (
     <View testID="relations-panel" class="gap-2 border-t border-border pt-3">
-      <Text role="header" class="text-sm font-semibold text-foreground">
+      <Text role="header" class="text-body font-semibold text-foreground">
         Relations
       </Text>
       <Button
-        variant="primary"
+        variant="secondary"
         size="sm"
         testID="find-connections-button"
         accessibilityLabel="Find connections"
-        busy={props.discovering()}
+        loading={props.discovering()}
         disabled={props.busy() || props.discovering()}
         onPress={props.onFindConnections}
       >
-        <Text class="text-primary-foreground">
+        <Text>
           {props.discovering() ? "Finding connections…" : "Find connections"}
         </Text>
       </Button>
       <If when={props.loading()}>
-        <Text class="text-sm text-muted-foreground">Loading relations…</Text>
+        <Text class="text-body text-muted-foreground">Loading relations…</Text>
       </If>
       <If when={props.error()}>
         <Text
           role="alert"
           testID="relations-error"
-          class="text-sm text-destructive"
+          class="text-body text-destructive"
         >
           {props.error()}
         </Text>
       </If>
       <View testID="relation-form" class="gap-3 rounded-md border border-border p-3">
-        <Text class="text-sm font-medium text-foreground">Suggest a relation</Text>
+        <Text class="text-body font-medium text-foreground">Suggest a relation</Text>
         <View class="gap-1.5">
-          <Text class="text-sm font-medium text-foreground">Target item</Text>
+          <Text class="text-body font-medium text-foreground">Target item</Text>
           <If
             when={targetItems().length > 0}
             else={
-              <Text class="text-sm text-muted-foreground">
+              <Text class="text-body text-muted-foreground">
                 No other library item to relate to.
               </Text>
             }
           >
             <Each of={targetItems()} key={(item) => item.id}>
               {(item, index) => (
-                <Button
+                <RowButton
                   variant="ghost"
                   size="sm"
                   testID={`relation-target-${index()}`}
@@ -199,21 +200,21 @@ export function RelationsPanel(props: RelationsPanelProps) {
                   selected={props.targetId() === item().id}
                   disabled={props.busy()}
                   onPress={() => props.onSelectTarget(item().id)}
-                  class="w-full justify-start"
+                  layout="compact"
                 >
-                  <Text class="text-foreground">{item().title}</Text>
-                </Button>
+                  <Text>{item().title}</Text>
+                </RowButton>
               )}
             </Each>
           </If>
         </View>
         <View class="gap-1.5">
-          <Text class="text-sm font-medium text-foreground">Relation type</Text>
+          <Text class="text-body font-medium text-foreground">Relation type</Text>
           <View class="flex-row flex-wrap gap-2">
             <Each of={relationTypes} key={(type) => type}>
               {(type) => (
-                <Button
-                  variant="ghost"
+                <RowButton
+                  layout="chip"
                   size="sm"
                   testID={`relation-type-${type()}`}
                   accessibilityLabel={`Relation type: ${type()}`}
@@ -221,8 +222,8 @@ export function RelationsPanel(props: RelationsPanelProps) {
                   disabled={props.busy()}
                   onPress={() => props.onSelectType(type())}
                 >
-                  <Text class="text-foreground">{type()}</Text>
-                </Button>
+                  <Text>{type()}</Text>
+                </RowButton>
               )}
             </Each>
           </View>
@@ -244,14 +245,14 @@ export function RelationsPanel(props: RelationsPanelProps) {
         />
         <View class="flex-row justify-end gap-2">
           <Button
-            variant="primary"
+            variant="default"
             size="sm"
             testID="relation-suggest-button"
             accessibilityLabel="Suggest relation"
             disabled={props.busy()}
             onPress={props.onSuggest}
           >
-            <Text class="text-primary-foreground">
+            <Text>
               {props.busy() ? "Suggesting…" : "Suggest relation"}
             </Text>
           </Button>
@@ -260,7 +261,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
       <If
         when={props.relations().length > 0}
         else={
-          <Text class="text-sm text-muted-foreground">
+          <Text class="text-body text-muted-foreground">
             No relations for this item yet.
           </Text>
         }
