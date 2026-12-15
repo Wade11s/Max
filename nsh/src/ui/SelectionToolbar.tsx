@@ -1,5 +1,6 @@
 import { Text, View } from "nsh";
 import { Button } from "./Button";
+import { OVERLAY_SHADOW } from "./Shadow";
 
 export function SelectionToolbar(props: {
   count: number;
@@ -14,7 +15,10 @@ export function SelectionToolbar(props: {
       style={{ position: "absolute", bottom: 12, left: 0, right: 0, zIndex: 20 }}
       class="items-center px-4 transition-opacity duration-150 ease-out motion-reduce:transition-none"
     >
-      <View class="flex-row flex-wrap items-center justify-center gap-2 rounded-lg border border-hairline-strong bg-overlay px-3 py-2 shadow-lg">
+      <View
+        style={{ boxShadow: OVERLAY_SHADOW }}
+        class="flex-row flex-wrap items-center justify-center gap-2 rounded-lg border border-hairline-strong bg-overlay px-3 py-2"
+      >
         <Text class="text-sm text-foreground">
           {props.count > 1 ? `Selection ready · ${props.count} paragraphs` : "Selection ready"}
         </Text>

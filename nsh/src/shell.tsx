@@ -102,6 +102,7 @@ import type { TagsPanelProps } from "./views/TagsPanel";
 import { TimelineView, type TimelineMode } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
 import { SearchField } from "./ui/SearchField";
+import { OVERLAY_SHADOW } from "./ui/Shadow";
 import { MicroLabel, TYPE_SCALE } from "./ui/Type";
 import type { InspectorTab } from "./ui/InspectorTabs";
 import {
@@ -2318,8 +2319,9 @@ export function Shell(props: ShellProps = {}) {
             top: 0,
             right: 0,
             bottom: 0,
+            boxShadow: OVERLAY_SHADOW,
           }}
-          class="flex-col border-l border-border bg-card shadow-lg"
+          class="flex-col border-l border-border bg-card"
         >
           {renderDetailPane(() => detailOpen.set(false))}
         </View>

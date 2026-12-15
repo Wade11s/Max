@@ -1,6 +1,7 @@
 import type { JSX } from "nsh";
 import { keymap, platform, reduceMotion, Text, View } from "nsh";
 import { Dialog as BaseDialog } from "nsh/base";
+import { OVERLAY_SHADOW } from "./Shadow";
 
 export function Dialog(props: {
   open: boolean;
@@ -29,7 +30,8 @@ export function Dialog(props: {
       animation={reduceMotion() ? "none" : "fade"}
       testID={props.testID}
       backdropClass={platform.desktop ? "bg-transparent" : "bg-black/40"}
-      class="m-auto w-[420px] max-w-full gap-4 rounded-xl border border-border bg-popover p-5 text-popover-foreground shadow-lg"
+      style={{ boxShadow: OVERLAY_SHADOW }}
+      class="m-auto w-[420px] max-w-full gap-4 rounded-xl border border-border bg-popover p-5 text-popover-foreground"
     >
       <View class="gap-1.5">
         <Text role="header" class="text-base font-semibold text-popover-foreground">
