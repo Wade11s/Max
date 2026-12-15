@@ -2145,7 +2145,7 @@ export function Shell(props: ShellProps = {}) {
         </View>
         <View class="gap-0.5 px-2">
           <Text class="px-2 pb-1 pt-2 text-xs text-muted-foreground">MORE</Text>
-          <NavigationButton label="Tags" testID="nav-tags-button" selected={view() === "library" && inspectorRequest()?.tab === "tags"} onPress={() => {
+          <NavigationButton label="Tags" testID="nav-tags-button" selected={false} onPress={() => {
             showView("library");
             requestInspectorTab("tags");
           }} />

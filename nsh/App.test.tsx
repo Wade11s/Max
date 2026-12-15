@@ -857,6 +857,7 @@ test(
     );
     expect(hasText(app, "2 minutes · 2 items")).toBe(true);
     await app.waitFor("id:today-week-strip");
+    expect(hasText(app, "Stale after 30 days")).toBe(true);
     expect(app.layout(`id:today-open-${second.itemId}`)).toBeTruthy();
 
     await app.press("id:today-reorder-button");

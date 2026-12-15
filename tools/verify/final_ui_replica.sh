@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Run the final UI replica checks with isolated stores and fresh visual evidence.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -33,7 +32,6 @@ run_step() {
 run_step nsh-check bash -c 'cd "$1/nsh" && nsh check' _ "$ROOT"
 run_step nsh-build bash -c 'cd "$1/nsh" && nsh build' _ "$ROOT"
 
-# These drivers invoke nsh test once per file with a fresh isolated store.
 run_step app-test tools/verify/run_nsh_tests.sh --only App.test
 run_step app-agent tools/verify/run_nsh_tests.sh --only App.agent
 run_step app-discovery tools/verify/run_nsh_tests.sh --only App.discovery

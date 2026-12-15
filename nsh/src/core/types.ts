@@ -995,7 +995,6 @@ export type ListItemsInput = {
   tagId?: string;
   sort?: string;
   offset?: number;
-  // Read-only Inbox projection. Undefined preserves the Library query.
   triaged?: boolean;
   // Ephemeral metadata search: matched against title, author, source,
   // and canonical URL. Never persisted and never part of a saved view.

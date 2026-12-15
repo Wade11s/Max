@@ -21,7 +21,7 @@ export function WeekStrip(props: {
         {`${props.skimmed} skimmed`}
       </Text>
       <Text class="text-xs text-muted-foreground">
-        {props.staleDays > 0 ? `${props.staleDays} stale days` : "No stale items"}
+        {props.staleDays > 0 ? `Stale after ${props.staleDays} days` : "No stale threshold"}
       </Text>
       <Text class="text-xs text-muted-foreground">No streaks</Text>
     </View>
