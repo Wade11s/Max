@@ -172,6 +172,18 @@ if [ "$KEEP" -gt 0 ]; then
     | tail -n +"$((KEEP + 1))" | while read -r old; do rm -rf "$old"; done
 fi
 
+# Every test file also rebuilds the nshm component library into a fresh rlib of
+# about 320 MB, and the cargo fork cannot dedupe those outputs. Prune the copies
+# older than an hour, so a suite cannot grow ~/.cargo/targets without bound while
+# anything a build in flight could still reference stays untouched. Opt out with
+# MAX_NSH_PRUNE_NSHM=0.
+if [ "${MAX_NSH_PRUNE_NSHM:-1}" = "1" ]; then
+  for dir in "$HOME"/.cargo/targets/*/debug/build/nsh-longbridge; do
+    [ -d "$dir" ] || continue
+    find "$dir" -mindepth 1 -maxdepth 1 -type d -mmin +60 -exec rm -rf {} + 2>/dev/null || true
+  done
+fi
+
 echo "run dir: $BASE"
 echo "files: $((PASS + FAIL)) passed: $PASS failed: $FAIL"
 if [ "$FAIL" -ne 0 ]; then
