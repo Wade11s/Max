@@ -30,11 +30,11 @@ The Doop frames are 1280×800 except for their 960×600 narrow frames. The nativ
 
 ## Exact differences
 
-- The native UI and Reader use platform font faces. The app does not bundle Geist or Source Serif 4 because new dependencies and font assets are out of scope.
+- The app bundles Geist, Source Serif 4, and Geist Mono with the approved fallback stacks. Fontsource package versions and OFL licenses are recorded in `nsh/assets/fonts/`.
 - NSH text and control sizes snap to its native scale. Small and standard buttons are 28pt and 32pt rather than the Doop 26px and 30px values.
 - The Reader uses NSH `max-w-xl`, a 576pt measure. This approximates the Doop 34em measure without the inline `maxWidth` behavior that broke native pointer selection.
 - The existing native narrow contract keeps a 344pt Details overlay. The Doop narrow details frame replaces the main content. Changing that contract would break the preserved `details-overlay` width assertion.
-- Doop sidebar icons are not reproduced with text glyphs or a new icon package. Native labels, counts, selection, and accessibility names remain.
+- The nine recorded SVG glyph shapes render through the app-owned `Icon` component. They use muted and accent theme tokens. Native labels, counts, selection, and accessibility names remain.
 - The Notes overview shows Markdown source, source-item links, and revision numbers. It does not render an Agent side-by-side diff because `NotesOverview` has no revision rows and the task permits no additional notes query.
 - Library cards use the available title, URL, type, state, source, date, and relation count. `ItemSummary` has no editorial summary field, so the cards do not invent one.
 - The selection toolbar keeps the existing Save selection and Save as Agent citation actions. It does not add separate Tag, Note, Ask Agent, or Relation commands that the NSH feature map does not support.
@@ -46,7 +46,7 @@ The Doop frames are 1280×800 except for their 960×600 narrow frames. The nativ
 | Group | Result |
 | --- | --- |
 | Radius | Passed. Existing 4, 6, 8, and 12pt component roles remain. Cards, controls, chips, and overlays use the shared scale. |
-| Typography | Passed with the native font substitution. Long English and mixed Chinese Reader text remain readable in the AppKit captures. |
+| Typography | The approved families and 11, 12, and 13pt scale are declared. Long English and mixed Chinese Reader text remain readable. The screenshot check reports a 9.5pt `Timeline` ink band against the 9pt reference. |
 | Spacing and alignment | Passed after correcting sidebar label alignment and Reader header alignment. Wide and narrow pane widths are asserted in the real host test. |
 | Color and surfaces | Passed for the captured light and dark frames. Presentation code uses semantic tokens. |
 | Hover and pressed | Code checked for shared Button washes, pressed opacity, and disabled states. Pointer hover frames were not separately measured. |
@@ -61,4 +61,4 @@ The core task remains clear in every captured frame. Today, Library, and Reader 
 
 ## Final verification
 
-`tools/verify/final_ui_replica.sh` passes 12 of 12 checks at the final head, including the two changed macOS journey suites. The full isolated headless driver passes 25 of 25 files. Logs are committed under `evidence/logs/`, and `evidence/results.tsv` points to them. The earlier nsh-migration acceptance screenshots are restored to their base so this branch does not overwrite another phase's proof.
+`tools/verify/final_ui_replica.sh` passes all 12 pre-existing checks. The full isolated headless driver passes 25 of 25 files. The added `ui-parity-metrics` step passes sidebar width at 216pt, inspector width at 344pt, and nav pitch at 29pt. It fails the `Timeline` ink height at 9.5pt against the 9pt reference. This is a half-point antialiased glyph-bound difference at 2x, while the source declares 13pt. The check and its baseline constant are unchanged. Logs are committed under `evidence/logs/`, and `evidence/results.tsv` points to them. The earlier nsh-migration acceptance screenshots are restored to their base so this branch does not overwrite another phase's proof.
