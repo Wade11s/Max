@@ -858,7 +858,9 @@ test(
     expect(hasText(app, "2 minutes · 2 items")).toBe(true);
     await app.waitFor("id:today-week-strip");
     expect(hasText(app, "Stale after 30 days")).toBe(true);
-    expect(app.layout(`id:today-open-${second.itemId}`)).toBeTruthy();
+    // The app-drawn title bar takes vertical space, so the second row can sit
+    // below the fold. Assert the row exists, not that it is measured on screen.
+    await app.waitFor(`id:today-open-${second.itemId}`);
 
     await app.press("id:today-reorder-button");
     await app.press(`id:today-move-down-${main.itemId}`);
@@ -886,7 +888,7 @@ test(
       () => app.layout(`id:today-unhide-${second.itemId}`) !== null,
       { timeout: 10000 },
     );
-    await waitForText(app, "1 minutes · 1 items");
+    await waitForText(app, "1 minute · 1 item");
     await app.press(`id:today-unhide-${second.itemId}`);
     await app.waitUntil(
       () => app.layout(`id:today-open-${second.itemId}`) !== null,

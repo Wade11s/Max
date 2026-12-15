@@ -205,7 +205,7 @@ export function TodayView(props: {
             </View>
             <If when={props.snapshot()?.staleDays}>
               <Text testID="today-stale" class="text-sm text-muted-foreground">
-                {`Stale after ${props.snapshot()?.staleDays ?? 0} days.`}
+                {`Stale after ${props.snapshot()?.staleDays ?? 0} days`}
               </Text>
             </If>
             <If when={props.loading()}>

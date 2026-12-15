@@ -1087,10 +1087,17 @@ export function Shell(props: ShellProps = {}) {
     showView("library");
     requestInspectorTab("tags");
     if (!isWide()) detailOpen.set(true);
-    setTimeout(() => {
-      newTagInput?.node.reveal({ vertical: "nearest" });
-      newTagInput?.focus();
-    }, 0);
+    let attempts = 0;
+    const focus = (): void => {
+      attempts += 1;
+      if (newTagInput) {
+        newTagInput.node.reveal({ vertical: "nearest" });
+        newTagInput.focus();
+        return;
+      }
+      if (attempts < 20) setTimeout(focus, 50);
+    };
+    setTimeout(focus, 0);
   };
 
   keymap.bind("mod+f", focusSearch);
@@ -2329,7 +2336,7 @@ export function Shell(props: ShellProps = {}) {
           style={{ width: DETAIL_PANE_WIDTH }}
           overlayClass="bg-backdrop"
         >
-          <View testID="details-overlay" class="min-h-0 flex-1 flex-col bg-card">
+          <View testID="details-overlay" style={{ width: DETAIL_PANE_WIDTH }} class="min-h-0 flex-1 flex-col bg-card">
             {renderDetailPane(() => detailOpen.set(false))}
           </View>
         </SheetContent>
