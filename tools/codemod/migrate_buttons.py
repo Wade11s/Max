@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-"""Migrate app Button callers to nsh-longbridge. Rerunnable and idempotent.
-
-Maps the app wrapper's props onto the library's:
-  variant="primary" -> variant="default"
-  variant="danger"  -> variant="destructive"
-  busy={...}        -> loading={...}
-  size="default"    -> size="md"
-and rewrites ui/Button imports to "nsh-longbridge". It also drops the
-redundant `text-left` alignment class on row-button labels (the library
-checker reads `text-left` as a missing token; start alignment is the
-default in these rows). Everything else
-(testID, accessibilityLabel, selected, expanded, class, children) is
-the library's own host/props and is left untouched.
-"""
 import re
 import sys
 from pathlib import Path
