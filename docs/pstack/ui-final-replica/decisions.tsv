@@ -14,3 +14,4 @@ ts	phase	decision	why	evidence	result
 2026-12-15T04:19:30Z	tests	Updated macOS navigation helpers for Library cards and the Notes tab	The old helpers assumed every title press opened Reader and every panel stayed visible	nsh/.macos/App.macos.test.tsx; nsh/.macos/App.tags-relations.macos.test.tsx	both macOS suites passed
 2026-12-15T04:19:30Z	evidence	Restored nsh-migration acceptance screenshots to their base and kept final UI evidence separate	Avoid overwriting another phase's proof	docs/pstack/nsh-migration/evidence/ui	restored
 2026-12-15T04:19:30Z	trail	Committed verification logs and this decision trail with the worktree	Reviewers need resolvable evidence on the branch	docs/pstack/ui-final-replica/evidence/logs; docs/pstack/ui-final-replica/decisions.tsv	open
+2026-12-15T04:21:38Z	handoff	Final worktree head is 3872e25 with a clean status	All trail-review evidence gaps are closed and no push was requested	git log --oneline -12; git status --short	clean
