@@ -1,38 +1,46 @@
-import { Image, token } from "nsh";
-import today from "../../assets/icons/today.svg";
-import inbox from "../../assets/icons/inbox.svg";
-import timeline from "../../assets/icons/timeline.svg";
-import library from "../../assets/icons/library.svg";
-import notes from "../../assets/icons/notes.svg";
-import tag from "../../assets/icons/tag.svg";
-import unread from "../../assets/icons/unread.svg";
-import review from "../../assets/icons/review.svg";
-import search from "../../assets/icons/search.svg";
+import { Icon as SvgIcon } from "nsh-icon";
+import {
+  ChartColumn,
+  FileText,
+  History,
+  Inbox,
+  Library,
+  MailOpen,
+  Search,
+  Sun,
+  Tag,
+} from "nsh-icon-lucide";
 
-export type NavIconName = keyof typeof ICONS;
+export type NavIconName =
+  | "today"
+  | "inbox"
+  | "timeline"
+  | "library"
+  | "notes"
+  | "tag"
+  | "unread"
+  | "review"
+  | "search";
 
-const ICONS = {
-  today,
-  inbox,
-  timeline,
-  library,
-  notes,
-  tag,
-  unread,
-  review,
-  search,
+const ICONS: Record<NavIconName, string> = {
+  today: Sun,
+  inbox: Inbox,
+  timeline: History,
+  library: Library,
+  notes: FileText,
+  tag: Tag,
+  unread: MailOpen,
+  review: ChartColumn,
+  search: Search,
 };
 
 export function Icon(props: { name: NavIconName; selected?: boolean }) {
   const size = props.name === "search" ? 13 : 14;
   return (
-    <Image
-      src={ICONS[props.name]}
-      style={{
-        width: size,
-        height: size,
-        tintColor: token(props.selected ? "primary-ink" : "ink-muted"),
-      }}
+    <SvgIcon
+      icon={ICONS[props.name]}
+      size={size}
+      class={props.selected ? "text-primary-ink" : "text-ink-muted"}
     />
   );
 }
