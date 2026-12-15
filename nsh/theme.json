@@ -4,6 +4,7 @@
     "theme": {
       "control-height": "28px",
       "radius": "6px",
+      "duration": "150",
       "text-control": "13px",
       "font-sans": "Inter Variable, Inter, -apple-system, system-ui, Segoe UI, sans-serif",
       "text-sm": "12px",
@@ -47,7 +48,6 @@
       "canvas": "oklch(100% 0 0)",
       "panel": "oklch(100% 0 0)",
       "raised": "oklch(100% 0 0)",
-      "overlay": "oklch(100% 0 0)",
       "hairline": "oklch(92.6% 0.004 286.3)",
       "hairline-strong": "oklch(89.9% 0.005 286.3)",
       "ink": "oklch(21% 0.006 285.9)",
@@ -110,7 +110,6 @@
       "canvas": "oklch(13.5% 0.005 285.8)",
       "panel": "oklch(18.4% 0.006 285.8)",
       "raised": "oklch(23.2% 0.008 285.8)",
-      "overlay": "oklch(23.2% 0.008 285.8)",
       "hairline": "oklch(28.7% 0.007 285.9)",
       "hairline-strong": "oklch(30% 0.011 285.7)",
       "ink": "oklch(92.6% 0.004 286.3)",

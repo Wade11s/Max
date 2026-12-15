@@ -22,7 +22,7 @@ export function LibraryView(props: {
       <View class="flex-row items-center justify-between gap-3 border-b border-border px-5 py-3">
         <View class="flex-row items-baseline gap-2">
           <Text role="header" class="text-xl font-semibold text-foreground">Library</Text>
-          <Text class="text-xs text-muted-foreground">
+          <Text class="text-sm text-muted-foreground">
             {`${props.items().length} items · local Library`}
           </Text>
         </View>

@@ -61,8 +61,8 @@ function TagRow(props: {
       class="gap-2 rounded-md border border-border p-3"
     >
       <View class="gap-1">
-        <Text class="text-sm font-medium text-foreground">{row().tag.name}</Text>
-        <Text class="text-xs text-muted-foreground">
+        <Text class="text-body font-medium text-foreground">{row().tag.name}</Text>
+        <Text class="text-sm text-muted-foreground">
           {row().assignment.origin}
         </Text>
       </View>
@@ -145,7 +145,7 @@ export function TagsPanel(props: TagsPanelProps) {
     proposal.tagName;
   return (
     <View testID="tags-panel" class="gap-2 border-t border-border pt-3">
-      <Text role="header" class="text-sm font-semibold text-foreground">
+      <Text role="header" class="text-body font-semibold text-foreground">
         Tags
       </Text>
       <Field
@@ -171,17 +171,17 @@ export function TagsPanel(props: TagsPanelProps) {
         </Button>
       </View>
       <If when={props.loading()}>
-        <Text class="text-sm text-muted-foreground">Loading tags…</Text>
+        <Text class="text-body text-muted-foreground">Loading tags…</Text>
       </If>
       <If when={props.error()}>
-        <Text role="alert" testID="tags-error" class="text-sm text-destructive">
+        <Text role="alert" testID="tags-error" class="text-body text-destructive">
           {props.error()}
         </Text>
       </If>
       <If when={renameTag()}>
         {(tag) => (
           <View testID="tag-rename-editor" class="gap-3 rounded-md border border-border p-3">
-            <Text class="text-sm font-medium text-foreground">
+            <Text class="text-body font-medium text-foreground">
               {`Renaming ${tag().name}`}
             </Text>
             <Field
@@ -222,13 +222,13 @@ export function TagsPanel(props: TagsPanelProps) {
       <If when={mergeSource()}>
         {(source) => (
           <View testID="tag-merge-editor" class="gap-2 rounded-md border border-border p-3">
-            <Text class="text-sm font-medium text-foreground">
+            <Text class="text-body font-medium text-foreground">
               {`Merge ${source().name} into`}
             </Text>
             <If
               when={mergeTargets().length > 0}
               else={
-                <Text class="text-sm text-muted-foreground">
+                <Text class="text-body text-muted-foreground">
                   No other active tag to merge into.
                 </Text>
               }
@@ -242,7 +242,7 @@ export function TagsPanel(props: TagsPanelProps) {
                     accessibilityLabel={`Merge ${source().name} into ${target().name}`}
                     disabled={props.busy()}
                     onPress={() => props.onMergeInto(target())}
-                    class="w-full"
+                    layout="compact"
                   >
                     <Text class="text-secondary-foreground">{target().name}</Text>
                   </RowButton>
@@ -267,7 +267,7 @@ export function TagsPanel(props: TagsPanelProps) {
       <If when={deleteTag()}>
         {(tag) => (
           <View testID="tag-delete-confirm" class="gap-2 rounded-md border border-danger-line bg-danger-tint p-3">
-            <Text class="text-sm font-medium text-foreground">
+            <Text class="text-body font-medium text-foreground">
               {`Delete tag ${tag().name}? It will be removed from every item.`}
             </Text>
             <View class="flex-row justify-end gap-2">
@@ -300,7 +300,7 @@ export function TagsPanel(props: TagsPanelProps) {
           testID="tag-delete-proposals"
           class="gap-2 rounded-md border border-border p-3"
         >
-          <Text class="text-sm font-medium text-foreground">
+          <Text class="text-body font-medium text-foreground">
             Tag deletion proposals
           </Text>
           <Each of={props.deleteProposals()} key={(proposal) => proposal.id}>
@@ -309,10 +309,10 @@ export function TagsPanel(props: TagsPanelProps) {
                 testID={`tag-delete-proposal-${index()}`}
                 class="gap-1"
               >
-                <Text class="text-sm text-foreground">
+                <Text class="text-body text-foreground">
                   {`Delete tag ${proposalTagName(proposal())}?`}
                 </Text>
-                <Text class="text-xs text-muted-foreground">
+                <Text class="text-sm text-muted-foreground">
                   {proposal().reason}
                 </Text>
                 <View class="flex-row justify-end">
@@ -335,10 +335,10 @@ export function TagsPanel(props: TagsPanelProps) {
       <If when={latestMerge()}>
         {(merge) => (
           <View testID="tag-merge-status" class="gap-2 rounded-lg border border-primary-line bg-primary-tint p-3">
-            <Text class="text-sm font-medium text-foreground">
+            <Text class="text-body font-medium text-foreground">
               {`Merged ${merge().sourceName} into ${merge().targetName}`}
             </Text>
-            <Text class="text-xs text-muted-foreground">
+            <Text class="text-sm text-muted-foreground">
               {`${merge().origin} · ${merge().moved} moved · ${merge().duplicate} duplicate`}
             </Text>
             <Button
@@ -360,7 +360,7 @@ export function TagsPanel(props: TagsPanelProps) {
           <MicroLabel role="header" label="Audit" class="text-muted-foreground" />
           <Each of={props.audit().slice(0, 5)} key={(row) => row.id}>
             {(row) => (
-              <Text class="text-xs text-muted-foreground">
+              <Text class="text-sm text-muted-foreground">
                 {`${row().action} · ${row().origin} · ${row().before || "—"} → ${row().after || "—"}`}
               </Text>
             )}
@@ -370,7 +370,7 @@ export function TagsPanel(props: TagsPanelProps) {
       <If
         when={rows().length > 0}
         else={
-          <Text class="text-sm text-muted-foreground">
+          <Text class="text-body text-muted-foreground">
             No tags on this item yet.
           </Text>
         }

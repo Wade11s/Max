@@ -21,10 +21,10 @@ function ItemButton(props: {
       testID={props.testID ?? `${props.testIDPrefix ?? "timeline-item"}-${item().id}`}
       accessibilityLabel={item().title}
       onPress={() => props.onOpen(item().id)}
-      class="w-full px-3 py-2"
+      layout="compact"
     >
-      <Text class="text-sm text-foreground">{item().title}</Text>
-      <Text class="text-xs text-muted-foreground">{props.line}</Text>
+      <Text class="text-body text-foreground">{item().title}</Text>
+      <Text class="text-sm text-muted-foreground">{props.line}</Text>
     </RowButton>
   );
 }
@@ -68,10 +68,10 @@ export function TimelineView(props: {
             </Button>
           </View>
           <If when={props.loading()}>
-            <Text class="text-sm text-muted-foreground">Loading Timeline</Text>
+            <Text class="text-body text-muted-foreground">Loading Timeline</Text>
           </If>
           <If when={props.error()}>
-            <Text testID="timeline-error" class="text-sm text-destructive">
+            <Text testID="timeline-error" class="text-body text-destructive">
               {props.error()}
             </Text>
           </If>
@@ -82,7 +82,7 @@ export function TimelineView(props: {
             <View class="gap-4">
               <Text
                 testID="timeline-range"
-                class="px-4 text-sm text-muted-foreground"
+                class="px-4 text-body text-muted-foreground"
               >
                 {`${dayLabel(snapshot().fromMs)} to ${dayLabel(snapshot().toMs)}`}
               </Text>
@@ -92,7 +92,7 @@ export function TimelineView(props: {
                   <If
                     when={snapshot().weeks.length > 0}
                     else={
-                      <Text class="px-4 text-sm text-muted-foreground">
+                      <Text class="px-4 text-body text-muted-foreground">
                         No captures in this window.
                       </Text>
                     }
@@ -100,13 +100,13 @@ export function TimelineView(props: {
                     <Each of={snapshot().weeks} key={(week) => week.startMs}>
                       {(week) => (
                         <View class="gap-1">
-                          <Text class="px-4 text-sm font-semibold text-foreground">
+                          <Text class="px-4 text-body font-semibold text-foreground">
                             {`Week of ${dayLabel(week().startMs)} · saved ${week().saved} · remaining ${week().remaining}`}
                           </Text>
                           <Each of={week().days} key={(day) => day.dayMs}>
                             {(day) => (
                               <View class="gap-0.5 px-2">
-                                <Text class="px-2 text-xs font-medium text-muted-foreground">
+                                <Text class="px-2 text-sm font-medium text-muted-foreground">
                                   {`${dayLabel(day().dayMs)} · saved ${day().saved} · remaining ${day().remaining}`}
                                 </Text>
                                 <Each
@@ -137,7 +137,7 @@ export function TimelineView(props: {
                   <If
                     when={snapshot().history.length > 0}
                     else={
-                      <Text class="px-4 text-sm text-muted-foreground">
+                      <Text class="px-4 text-body text-muted-foreground">
                         No completions yet.
                       </Text>
                     }

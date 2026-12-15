@@ -101,9 +101,9 @@ function RelationRow(props: {
                     page: citation().page,
                   })
                 }
-                class="w-full px-2 py-2"
+                layout="compact"
               >
-                <Text class="text-sm text-foreground">
+                <Text class="text-body text-foreground">
                   {citation().quote}
                 </Text>
               </RowButton>
@@ -150,7 +150,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
   const relationTypes: RelationType[] = [...RELATION_TYPES];
   return (
     <View testID="relations-panel" class="gap-2 border-t border-border pt-3">
-      <Text role="header" class="text-sm font-semibold text-foreground">
+      <Text role="header" class="text-body font-semibold text-foreground">
         Relations
       </Text>
       <Button
@@ -167,25 +167,25 @@ export function RelationsPanel(props: RelationsPanelProps) {
         </Text>
       </Button>
       <If when={props.loading()}>
-        <Text class="text-sm text-muted-foreground">Loading relations…</Text>
+        <Text class="text-body text-muted-foreground">Loading relations…</Text>
       </If>
       <If when={props.error()}>
         <Text
           role="alert"
           testID="relations-error"
-          class="text-sm text-destructive"
+          class="text-body text-destructive"
         >
           {props.error()}
         </Text>
       </If>
       <View testID="relation-form" class="gap-3 rounded-md border border-border p-3">
-        <Text class="text-sm font-medium text-foreground">Suggest a relation</Text>
+        <Text class="text-body font-medium text-foreground">Suggest a relation</Text>
         <View class="gap-1.5">
-          <Text class="text-sm font-medium text-foreground">Target item</Text>
+          <Text class="text-body font-medium text-foreground">Target item</Text>
           <If
             when={targetItems().length > 0}
             else={
-              <Text class="text-sm text-muted-foreground">
+              <Text class="text-body text-muted-foreground">
                 No other library item to relate to.
               </Text>
             }
@@ -200,7 +200,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
                   selected={props.targetId() === item().id}
                   disabled={props.busy()}
                   onPress={() => props.onSelectTarget(item().id)}
-                  class="w-full"
+                  layout="compact"
                 >
                   <Text class="text-foreground">{item().title}</Text>
                 </RowButton>
@@ -209,7 +209,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
           </If>
         </View>
         <View class="gap-1.5">
-          <Text class="text-sm font-medium text-foreground">Relation type</Text>
+          <Text class="text-body font-medium text-foreground">Relation type</Text>
           <View class="flex-row flex-wrap gap-2">
             <Each of={relationTypes} key={(type) => type}>
               {(type) => (
@@ -261,7 +261,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
       <If
         when={props.relations().length > 0}
         else={
-          <Text class="text-sm text-muted-foreground">
+          <Text class="text-body text-muted-foreground">
             No relations for this item yet.
           </Text>
         }

@@ -41,31 +41,28 @@ function ItemRow(props: {
   const selected = computed(() => props.selectedId() === props.item().id);
   return (
     <RowButton
-      variant="ghost"
+      layout="row"
       selected={selected()}
       testID={`item-${props.item().id}`}
       accessibilityLabel={props.item().title}
       onPress={() => props.onSelect(props.item().id)}
-      class="w-full border-b border-border px-4 py-3"
       contentClass="min-w-0 flex-1 flex-row items-start justify-start gap-2 whitespace-normal"
     >
       <View class={`mt-1 size-2 rounded-full ${selected() ? "bg-primary-ink" : "bg-primary"}`} />
       <View class="min-w-0 flex-1 gap-1">
-        <Text class="text-sm font-medium leading-snug text-foreground">
+        <Text class="text-body font-medium leading-snug text-foreground">
           {props.item().title}
         </Text>
-        <Text class="text-xs text-muted-foreground">
+        <Text class="text-sm text-muted-foreground">
           {`${sourceLabel(props.item())} · ${props.item().contentType.replaceAll("_", " ")} · ${itemState(props.item())}`}
         </Text>
         <If when={props.item().latestVersionState === "failed"}>
-          <Text class="text-xs text-destructive">
+          <Text class="text-sm text-destructive">
             {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
           </Text>
         </If>
       </View>
-      <If when={selected()}>
-        <View class="self-stretch w-0.5 bg-primary-ink" />
-      </If>
+      <View class={`self-stretch w-0.5 ${selected() ? "bg-primary-ink" : ""}`} />
     </RowButton>
   );
 }
@@ -82,36 +79,36 @@ function ItemCard(props: {
     <View
       class={`min-w-0 flex-1 gap-3 rounded-lg border p-4 ${selected() ? "border-primary-ink bg-selected" : "border-border bg-raised"}`}
     >
-      <View class="flex-row items-start justify-between gap-3 border-b border-border pb-2">
-        <MicroLabel
-          variant="card"
-          label={props.item().contentType.replaceAll("_", " ")}
-          class="text-muted-foreground"
-        />
-        <Text class="text-xs text-muted-foreground">{itemState(props.item())}</Text>
-      </View>
       <RowButton
-        variant="ghost"
+        layout="card"
         selected={selected()}
         testID={`item-${props.item().id}`}
         accessibilityLabel={props.item().title}
         onPress={() => props.onSelect(props.item().id)}
-        class="w-full px-0 py-1 selected:bg-transparent"
+        contentClass="min-w-0 flex-1 gap-3 whitespace-normal"
       >
-        <Text class="text-sm font-semibold leading-snug text-foreground">
+        <View class="flex-row items-start justify-between gap-3 border-b border-border pb-2">
+          <MicroLabel
+            variant="card"
+            label={props.item().contentType.replaceAll("_", " ")}
+            class="text-muted-foreground"
+          />
+          <Text class="text-sm text-muted-foreground">{itemState(props.item())}</Text>
+        </View>
+        <Text class="text-body font-semibold leading-snug text-foreground">
           {props.item().title}
         </Text>
-      </RowButton>
-      <Text class="text-sm leading-relaxed text-ink-secondary">
-        {props.item().canonicalUrl || "Stored locally. Open the item to read its extracted text."}
-      </Text>
-      <If when={props.item().latestVersionState === "failed"}>
-        <Text class="text-xs text-destructive">
-          {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
+        <Text class="text-body leading-relaxed text-ink-secondary">
+          {props.item().canonicalUrl || "Stored locally. Open the item to read its extracted text."}
         </Text>
-      </If>
+        <If when={props.item().latestVersionState === "failed"}>
+          <Text class="text-sm text-destructive">
+            {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
+          </Text>
+        </If>
+      </RowButton>
       <View class="flex-row items-end justify-between gap-2 border-t border-border pt-2">
-        <Text class="min-w-0 flex-1 text-xs text-muted-foreground">
+        <Text class="min-w-0 flex-1 text-sm text-muted-foreground">
           {`${sourceLabel(props.item())} · saved ${itemDate(props.item())}${(props.relationCounts()[props.item().id] ?? 0) > 0 ? ` · ${props.relationCounts()[props.item().id]} ${props.relationCounts()[props.item().id] === 1 ? "relation" : "relations"}` : ""}`}
         </Text>
         <Button
@@ -149,7 +146,7 @@ export function ItemList(props: {
       <If
         when={props.items().length > 0}
         else={
-          <Text class="p-5 text-sm text-muted-foreground">
+          <Text class="p-5 text-body text-muted-foreground">
             {props.emptyText ?? "No items yet. Capture a URL to begin."}
           </Text>
         }

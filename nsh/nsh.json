@@ -6,6 +6,13 @@
   "appearance": "system",
   "dataDir": "${homeDir}/Library/Application Support/Max Reader",
   "theme": "theme.json",
+  "tailwind": {
+    "fontSize": {
+      "2xs": [11, 1.2727],
+      "sm": [12, 1.3333],
+      "body": [13, 1.4286]
+    }
+  },
   "capabilities": {
     "application": true,
     "picker": true,

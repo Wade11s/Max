@@ -48,10 +48,10 @@ export function ReadingControls(props: {
         return (
           <View testID="reading-controls" class="gap-2 border-b border-border bg-panel px-5 py-2">
             <View class="flex-row flex-wrap items-center gap-3">
-              <Text testID="reading-state-text" class="text-xs font-medium text-foreground">
+              <Text testID="reading-state-text" class="text-sm font-medium text-foreground">
                 {stateLine(item())}
               </Text>
-              <Text testID="reading-progress-text" class="text-xs text-muted-foreground">
+              <Text testID="reading-progress-text" class="text-sm text-muted-foreground">
                 {`Progress ${Math.round(progress() / 100)}%`}
               </Text>
               <View class="min-w-24 flex-1">

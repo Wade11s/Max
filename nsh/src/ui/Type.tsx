@@ -1,14 +1,11 @@
 import { Text } from "./Text";
 
-export const TYPE_SCALE = {
-  micro: 11,
-  small: 12,
-  body: 13,
-} as const;
-
+// Micro labels are the `text-2xs` step of the my-theme scale. Weight and tracking
+// stay here, once, so every section label reads the same; there is no second
+// numeric type scale in app code.
 const MICRO_STYLE = {
-  section: { fontWeight: 600, tracking: 0.44 },
-  card: { fontWeight: 560, tracking: 0.22 },
+  section: { fontWeight: 600, letterSpacing: 0.44, textTransform: "uppercase" },
+  card: { fontWeight: 560, letterSpacing: 0.22, textTransform: "uppercase" },
 } as const;
 
 export function MicroLabel(props: {
@@ -24,13 +21,8 @@ export function MicroLabel(props: {
     <Text
       role={props.role}
       testID={props.testID}
-      class={props.class}
-      style={{
-        fontSize: TYPE_SCALE.micro,
-        fontWeight: style.fontWeight,
-        letterSpacing: style.tracking,
-        textTransform: "uppercase",
-      }}
+      class={`text-2xs ${props.class ?? ""}`}
+      style={style}
     >
       {props.label}
       <If when={props.suffix !== undefined}>

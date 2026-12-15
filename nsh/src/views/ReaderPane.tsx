@@ -33,7 +33,7 @@ function ReaderBlock(props: {
           heading1: "font-serif text-xl font-semibold leading-8 text-foreground",
           heading2: "font-serif text-lg font-semibold leading-7 text-foreground",
           blockquote: "font-serif border-l-2 border-border pl-3 text-muted-foreground",
-          code: "font-mono text-sm",
+          code: "font-mono text-body",
           highlight: "bg-highlight text-foreground",
         }}
       />
@@ -78,14 +78,14 @@ export function ReaderPane(props: {
               <Text role="header" class="text-2xl font-semibold leading-tight text-foreground">
                 {snapshot().item.title}
               </Text>
-              <Text class="text-xs text-muted-foreground">
+              <Text class="text-sm text-muted-foreground">
                 {snapshot().item.canonicalUrl}
               </Text>
             </View>
           )}
         </If>
         <If when={props.status()}>
-          <Text testID="shell-status" class="text-sm text-muted-foreground">
+          <Text testID="shell-status" class="text-body text-muted-foreground">
             {props.status()}
           </Text>
         </If>
@@ -100,7 +100,7 @@ export function ReaderPane(props: {
           when={props.snapshot()}
           else={
             <View class="items-center px-6 py-16">
-              <Text class="text-center text-sm text-muted-foreground">
+              <Text class="text-center text-body text-muted-foreground">
                 Select an item from the Library to start reading.
               </Text>
             </View>
@@ -113,16 +113,16 @@ export function ReaderPane(props: {
                   testID="reader-failure"
                   class="mx-auto w-full max-w-2xl flex-col gap-2 px-6 pt-6"
                 >
-                  <Text class="self-start rounded-sm bg-danger-tint px-2 py-1 text-xs font-medium text-destructive">
+                  <Text class="self-start rounded-sm bg-danger-tint px-2 py-1 text-sm font-medium text-destructive">
                     {snapshot().readable ? "Refresh failed" : "Failed to capture"}
                   </Text>
                   <Text
                     testID="reader-failure-code"
-                    class="text-sm font-semibold text-foreground"
+                    class="text-body font-semibold text-foreground"
                   >
                     {`${snapshot().readable ? "Refresh" : "Capture"} failed (${snapshot().failureCode})`}
                   </Text>
-                  <Text class="text-sm text-muted-foreground">
+                  <Text class="text-body text-muted-foreground">
                     {snapshot().readable
                       ? "The last refresh failed. The saved version is still readable."
                       : explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
@@ -163,12 +163,12 @@ export function ReaderPane(props: {
                 </Each>
               </View>
               <If when={snapshot().hasMoreBlocks}>
-                <Text class="px-6 pb-6 text-sm text-muted-foreground">
+                <Text class="px-6 pb-6 text-body text-muted-foreground">
                   Showing the first part of this item.
                 </Text>
               </If>
               <If when={snapshot().blocks.length === 0 && !snapshot().failureCode}>
-                <Text class="px-6 pb-6 text-sm text-muted-foreground">
+                <Text class="px-6 pb-6 text-body text-muted-foreground">
                   No text found in this item yet.
                 </Text>
               </If>

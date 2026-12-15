@@ -1,7 +1,7 @@
-import { effect, keymap, Picker, signal, View, windowSize, type ViewRef } from "nsh";
+import { effect, keymap, Picker, Scroll, signal, View, windowSize, type ViewRef } from "nsh";
 import type { InputRef } from "nsh-longbridge";
 import { Text } from "./ui/Text";
-import { Menu } from "nsh/desktop";
+import { Menu, titleBar } from "nsh/desktop";
 import { homedir } from "os";
 import { sha256Hex } from "./core/hash";
 import {
@@ -86,7 +86,7 @@ import type {
 } from "./api/types";
 import { isTagActive, LIBRARY_PAGE_SIZE } from "./api/types";
 import type { TagAudit, TagMerge } from "./core/types";
-import { Button } from "nsh-longbridge";
+import { Button, Sheet, SheetContent } from "nsh-longbridge";
 import { RowButton } from "./ui/RowButton";
 import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
@@ -105,8 +105,8 @@ import type { TagsPanelProps } from "./views/TagsPanel";
 import { TimelineView, type TimelineMode } from "./views/TimelineView";
 import { TodayView } from "./views/TodayView";
 import { SearchField } from "./ui/SearchField";
-import { OVERLAY_SHADOW } from "./ui/Shadow";
-import { MicroLabel, TYPE_SCALE } from "./ui/Type";
+import { MicroLabel } from "./ui/Type";
+import { NavRow } from "./ui/NavRow";
 import type { InspectorTab } from "./ui/InspectorTabs";
 import {
   segmentsForSelection,
@@ -232,7 +232,7 @@ function BootError(props: { message: string; onRetry: () => void }) {
       <Text role="header" class="text-base font-semibold text-foreground">
         Could not open your library
       </Text>
-      <Text class="text-center text-sm text-muted-foreground">
+      <Text class="text-center text-body text-muted-foreground">
         {props.message}
       </Text>
       <Button
@@ -255,34 +255,7 @@ function NavigationButton(props: {
   accessibilityLabel?: string;
   onPress: () => void;
 }) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      selected={props.selected}
-      testID={props.testID}
-      accessibilityLabel={props.accessibilityLabel ?? props.label}
-      onPress={props.onPress}
-      class="h-7 min-h-0 w-full flex-row justify-start px-2 py-0 selected:bg-selected"
-    >
-      <View class="w-full flex-row items-center justify-between gap-2">
-        <View class="flex-row items-center gap-2">
-          <If when={props.icon} else={<View style={{ width: 14, height: 14 }} />}>
-            {(name) => <Icon name={name()} selected={props.selected} />}
-          </If>
-          <Text
-            style={{ fontSize: TYPE_SCALE.body }}
-            class={props.selected ? "font-medium text-foreground" : "text-muted-foreground"}
-          >
-            {props.label}
-          </Text>
-        </View>
-        <If when={props.count !== undefined}>
-          <Text style={{ fontSize: TYPE_SCALE.small }} class="text-muted-foreground">{props.count}</Text>
-        </If>
-      </View>
-    </Button>
-  );
+  return <NavRow {...props} />;
 }
 
 export type ShellProps = {
@@ -402,6 +375,11 @@ export function Shell(props: ShellProps = {}) {
   const blockViews = new Map<string, ViewRef>();
 
   const isWide = () => windowSize().width > WIDE_MIN_WIDTH;
+
+  // One selected destination. Tags is a destination of its own, not a second
+  // selected row on top of Library.
+  const destination = (): ShellView | "tags" =>
+    view() === "library" && inspectorTab() === "tags" ? "tags" : view();
 
   const loadNotes = async (): Promise<void> => {
     const contentId = selectedItemId();
@@ -1116,7 +1094,7 @@ export function Shell(props: ShellProps = {}) {
   };
 
   keymap.bind("mod+f", focusSearch);
-  keymap.bind("mod+shift+t", focusNewTag);
+  keymap.bind("mod+shift+t", focusNewTag, { when: "notEditing" });
 
   effect(() => {
     const hasSnapshot = snapshot() !== null;
@@ -1178,8 +1156,24 @@ export function Shell(props: ShellProps = {}) {
         ],
       },
       {
-        label: "Go",
+        label: "View",
         submenu: [
+          { label: "Today", checked: view() === "today", onSelect: () => showView("today") },
+          { label: "Inbox", checked: view() === "inbox", onSelect: () => showView("inbox") },
+          { label: "Timeline", checked: view() === "timeline", onSelect: () => showView("timeline") },
+          { label: "Library", checked: destination() === "library", onSelect: () => showView("library") },
+          { label: "Notes", checked: view() === "notes", onSelect: () => showView("notes") },
+          {
+            label: "Tags",
+            checked: destination() === "tags",
+            disabled: !hasSelection,
+            onSelect: () => {
+              showView("library");
+              requestInspectorTab("tags");
+            },
+          },
+          { label: "Review", checked: view() === "insights", onSelect: () => showView("insights") },
+          { type: "separator" },
           {
             label: "Agent",
             shortcut: "mod+shift+g",
@@ -2090,16 +2084,31 @@ export function Shell(props: ShellProps = {}) {
   );
 
   return (
-    <View testID="shell" class="flex-1 flex-row bg-background text-sm">
+    <View testID="shell" class="flex-1 flex-col bg-background text-body">
+      <View
+        testID="title-bar"
+        desktop={{ windowDrag: true }}
+        style={{ height: titleBar().height }}
+        class="flex-row items-stretch border-b border-border"
+      >
+        <View
+          style={{ width: LEFT_PANE_WIDTH, paddingLeft: titleBar().left }}
+          class="flex-row items-center gap-2 border-r border-sidebar-border bg-sidebar pr-3"
+        >
+          <Text class="text-body font-semibold text-sidebar-foreground">Max</Text>
+          <Text class="text-sm text-muted-foreground">Reader</Text>
+        </View>
+        <View class="min-w-0 flex-1 flex-row items-center justify-end px-5">
+          <Text class="text-sm text-muted-foreground">Stored on this Mac. No account, no sync.</Text>
+        </View>
+      </View>
+      <View class="min-h-0 flex-1 flex-row">
       <View
         testID="left-pane"
         style={{ width: LEFT_PANE_WIDTH }}
         class="flex-col border-r border-sidebar-border bg-sidebar"
       >
-        <View class="flex-row items-baseline gap-2 px-3 pb-3 pt-4">
-          <Text class="text-sm font-semibold text-sidebar-foreground">Max</Text>
-          <Text class="text-xs text-muted-foreground">Reader</Text>
-        </View>
+        <Scroll testID="sidebar-scroll" class="min-h-0 flex-1">
         <View class="gap-2 px-2 pb-3">
           <Button
             ref={(node) => {
@@ -2134,13 +2143,13 @@ export function Shell(props: ShellProps = {}) {
           <NavigationButton label="Today" icon="today" testID="nav-today-button" selected={view() === "today"} count={today()?.entries.length} onPress={() => showView("today")} />
           <NavigationButton label="Inbox" icon="inbox" testID="nav-inbox-button" selected={view() === "inbox"} count={inboxItems().length} onPress={() => showView("inbox")} />
           <NavigationButton label="Timeline" icon="timeline" testID="nav-timeline-button" selected={view() === "timeline"} onPress={() => showView("timeline")} />
-          <NavigationButton label="Library" icon="library" testID="nav-library-button" selected={view() === "library"} count={items().length} onPress={() => showView("library")} />
+          <NavigationButton label="Library" icon="library" testID="nav-library-button" selected={destination() === "library"} count={items().length} onPress={() => showView("library")} />
           <NavigationButton label="Notes" icon="notes" testID="nav-notes-button" selected={view() === "notes"} count={notesPage()?.notes.length} onPress={() => showView("notes")} />
         </View>
         <View class="gap-1 px-2 pb-3">
           <MicroLabel label="Pinned" class="px-2 pb-1 text-muted-foreground" />
           <If when={savedViews().filter((saved) => saved.pinnedAtMs !== null).length === 0}>
-            <Text class="px-2 text-xs text-muted-foreground">No pinned views</Text>
+            <Text class="px-2 text-sm text-muted-foreground">No pinned views</Text>
           </If>
           <Each of={savedViews().filter((saved) => saved.pinnedAtMs !== null)} key={(saved) => saved.id}>
             {(saved) => (
@@ -2154,11 +2163,11 @@ export function Shell(props: ShellProps = {}) {
                   applySavedView(saved());
                   showView("library");
                 }}
-                class="w-full"
+                layout="nav"
               >
                 <View class="flex-row items-center gap-2">
                   <Icon name={saved().name === "Unread papers" ? "unread" : "tag"} selected={libraryFilters().savedViewId === saved().id} />
-                  <Text class="text-sm text-muted-foreground">{saved().name}</Text>
+                  <Text class="text-body text-muted-foreground">{saved().name}</Text>
                 </View>
               </RowButton>
             )}
@@ -2166,19 +2175,14 @@ export function Shell(props: ShellProps = {}) {
         </View>
         <View class="gap-px px-2">
           <MicroLabel label="More" class="px-2 pb-1 pt-2 text-muted-foreground" />
-          <NavigationButton label="Tags" icon="tag" testID="nav-tags-button" selected={view() === "library" && inspectorTab() === "tags"} onPress={() => {
+          <NavigationButton label="Tags" icon="tag" testID="nav-tags-button" selected={destination() === "tags"} onPress={() => {
             showView("library");
             requestInspectorTab("tags");
           }} />
-          <NavigationButton label="Review" icon="review" accessibilityLabel="Insights" testID="nav-insights-button" selected={view() === "insights"} onPress={() => showView("insights")} />
+          <NavigationButton label="Review" icon="review" testID="nav-insights-button" selected={view() === "insights"} onPress={() => showView("insights")} />
           <NavigationButton label="Agent" testID="nav-agent-button" selected={view() === "agent"} onPress={() => showView("agent")} />
         </View>
-        <View class="flex-1" />
-        <View class="border-t border-sidebar-border px-3 py-3">
-          <Text class="text-xs leading-relaxed text-muted-foreground">
-            Stored on this Mac. No account, no sync. Today works without an Agent.
-          </Text>
-        </View>
+        </Scroll>
       </View>
 
       <View testID="main-pane" class="min-w-0 flex-1 flex-col">
@@ -2314,22 +2318,24 @@ export function Shell(props: ShellProps = {}) {
           {renderDetailPane()}
         </View>
       ) : null}
-      {!isWide() && detailOpen() && (view() === "library" || view() === "today" || view() === "inbox") ? (
-        <View
-          testID="details-overlay"
-          style={{
-            width: DETAIL_PANE_WIDTH,
-            position: "absolute",
-            top: 0,
-            right: 0,
-            bottom: 0,
-            boxShadow: OVERLAY_SHADOW,
-          }}
-          class="flex-col border-l border-border bg-card"
+      <Sheet
+        open={!isWide() && detailOpen() && (view() === "library" || view() === "today" || view() === "inbox")}
+        onOpenChange={({ open }) => detailOpen.set(open)}
+        accessibilityLabel="Details"
+      >
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          style={{ width: DETAIL_PANE_WIDTH }}
+          overlayClass="bg-backdrop"
         >
-          {renderDetailPane(() => detailOpen.set(false))}
-        </View>
-      ) : null}
+          <View testID="details-overlay" class="min-h-0 flex-1 flex-col bg-card">
+            {renderDetailPane(() => detailOpen.set(false))}
+          </View>
+        </SheetContent>
+      </Sheet>
+
+      </View>
 
       <CaptureDialog
         open={captureOpen}

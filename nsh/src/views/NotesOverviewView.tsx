@@ -21,19 +21,19 @@ export function NotesOverviewView(props: {
       <View style={{ width: 300 }} class="flex-col border-r border-border bg-panel">
         <View class="flex-row items-baseline justify-between border-b border-border px-4 py-3">
           <Text role="header" class="text-xl font-semibold text-foreground">Notes</Text>
-          <Text class="text-xs text-muted-foreground">
+          <Text class="text-sm text-muted-foreground">
             {props.overview()?.notes.length ?? 0}
           </Text>
         </View>
         <Scroll testID="notes-overview-list" class="flex-1">
           <If when={props.loading()}>
-            <Text class="p-4 text-sm text-muted-foreground">Loading Notes</Text>
+            <Text class="p-4 text-body text-muted-foreground">Loading Notes</Text>
           </If>
           <If when={props.error()}>
-            <Text role="alert" class="p-4 text-sm text-destructive">{props.error()}</Text>
+            <Text role="alert" class="p-4 text-body text-destructive">{props.error()}</Text>
           </If>
           <If when={(props.overview()?.notes.length ?? 0) === 0 && !props.loading()}>
-            <Text class="p-4 text-sm text-muted-foreground">
+            <Text class="p-4 text-body text-muted-foreground">
               No notes yet. Save a note from any item's inspector.
             </Text>
           </If>
@@ -45,34 +45,34 @@ export function NotesOverviewView(props: {
                 testID={`notes-overview-note-${note().id}`}
                 accessibilityLabel={note().title || "Untitled note"}
                 onPress={() => selectedId.set(note().id)}
-                class="w-full border-b border-border px-4 py-3"
+                layout="row"
               >
-                <Text class="text-sm font-medium text-foreground">
+                <Text class="text-body font-medium text-foreground">
                   {note().title || "Untitled note"}
                 </Text>
-                <Text class="text-xs text-muted-foreground">
+                <Text class="text-sm text-muted-foreground">
                   {`${note().contentTitle} · revision ${note().revision}`}
                 </Text>
               </RowButton>
             )}
           </Each>
           <If when={props.overview()?.hasMore}>
-            <Text class="p-4 text-xs text-muted-foreground">
+            <Text class="p-4 text-sm text-muted-foreground">
               Showing the newest 50 notes.
             </Text>
           </If>
         </Scroll>
       </View>
       <Scroll testID="notes-overview-detail" class="min-w-0 flex-1">
-        <If when={selected()} else={<View class="flex-1 items-center justify-center p-8"><Text class="text-sm text-muted-foreground">Select a note to read it.</Text></View>}>
+        <If when={selected()} else={<View class="flex-1 items-center justify-center p-8"><Text class="text-body text-muted-foreground">Select a note to read it.</Text></View>}>
           {(note) => (
             <View class="mx-auto w-full max-w-3xl gap-4 p-6">
               <View class="gap-2 border-b border-border pb-4">
-                <Text class="text-xs text-muted-foreground">Notes · Markdown</Text>
+                <Text class="text-sm text-muted-foreground">Notes · Markdown</Text>
                 <Text role="header" class="text-2xl font-semibold text-foreground">
                   {note().title || "Untitled note"}
                 </Text>
-                <Text class="text-xs text-muted-foreground">
+                <Text class="text-sm text-muted-foreground">
                   {`Revision ${note().revision} · saved locally`}
                 </Text>
                 <Button
@@ -86,7 +86,7 @@ export function NotesOverviewView(props: {
                   <Text class="text-primary-ink">{`Linked: ${note().contentTitle}`}</Text>
                 </Button>
                 <If when={note().sourceUrl}>
-                  <Text class="text-xs text-muted-foreground">{note().sourceUrl}</Text>
+                  <Text class="text-sm text-muted-foreground">{note().sourceUrl}</Text>
                 </If>
               </View>
               <Text family="serif" testID="notes-overview-markdown" class="text-base leading-7 text-foreground">
@@ -94,7 +94,7 @@ export function NotesOverviewView(props: {
               </Text>
               <View class="gap-1 rounded-lg border border-primary-line bg-primary-tint p-3">
                 <MicroLabel label="Revision history" class="text-primary-ink" />
-                <Text class="text-sm text-ink-secondary">
+                <Text class="text-body text-ink-secondary">
                   Agent saves create a new revision. Your earlier revisions remain stored.
                 </Text>
               </View>

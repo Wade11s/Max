@@ -19,11 +19,11 @@ function NoteRow(props: {
   return (
     <View class="gap-2 rounded-md border border-border p-3">
       <View class="gap-1">
-        <Text class="text-sm font-medium text-foreground">{title()}</Text>
-        <Text class="text-xs text-muted-foreground">
+        <Text class="text-body font-medium text-foreground">{title()}</Text>
+        <Text class="text-sm text-muted-foreground">
           {`Revision ${note().revision} · ${linkCount()} source ${linkCount() === 1 ? "link" : "links"}`}
         </Text>
-        <Text family="serif" class="text-sm text-muted-foreground">{note().markdown}</Text>
+        <Text family="serif" class="text-body text-muted-foreground">{note().markdown}</Text>
       </View>
       <View class="flex-row flex-wrap gap-2">
         <Button
@@ -72,7 +72,7 @@ export function NotesPanel(props: {
 }) {
   return (
     <View testID="notes-panel" class="gap-2 border-t border-border pt-3">
-      <Text role="header" class="text-sm font-semibold text-foreground">
+      <Text role="header" class="text-body font-semibold text-foreground">
         Notes
       </Text>
       <View class="flex-row flex-wrap gap-2">
@@ -99,7 +99,7 @@ export function NotesPanel(props: {
       </View>
       <If when={props.editorOpen()}>
         <View testID="note-editor" class="gap-3 rounded-md border border-border p-3">
-          <Text class="text-sm font-medium text-foreground">
+          <Text class="text-body font-medium text-foreground">
             {props.editing()
               ? `Edit note · revision ${props.editing()?.revision}`
               : "New note"}
@@ -121,7 +121,7 @@ export function NotesPanel(props: {
             maxLength={20000}
           />
           <If when={props.editorError()}>
-            <Text role="alert" class="text-sm text-destructive">
+            <Text role="alert" class="text-body text-destructive">
               {props.editorError()}
             </Text>
           </If>
@@ -150,10 +150,10 @@ export function NotesPanel(props: {
         </View>
       </If>
       <If when={props.loading()}>
-        <Text class="text-sm text-muted-foreground">Loading notes…</Text>
+        <Text class="text-body text-muted-foreground">Loading notes…</Text>
       </If>
       <If when={props.error()}>
-        <Text role="alert" class="text-sm text-destructive">
+        <Text role="alert" class="text-body text-destructive">
           {props.error()}
         </Text>
       </If>
@@ -163,7 +163,7 @@ export function NotesPanel(props: {
             <If
               when={snapshot().notes.length > 0}
               else={
-                <Text class="text-sm text-muted-foreground">
+                <Text class="text-body text-muted-foreground">
                   No notes for this item yet.
                 </Text>
               }
@@ -182,7 +182,7 @@ export function NotesPanel(props: {
               </Each>
             </If>
             <If when={snapshot().hasMoreNotes || snapshot().hasMoreLinks}>
-              <Text class="text-xs text-muted-foreground">
+              <Text class="text-sm text-muted-foreground">
                 Some notes or source links are outside this bounded view.
               </Text>
             </If>

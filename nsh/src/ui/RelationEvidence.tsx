@@ -19,17 +19,17 @@ export function RelationEvidence(props: {
       <View class="flex-row items-start justify-between gap-2">
         <MicroLabel label={props.relationType} class="text-pending" />
         <If when={props.provenance}>
-          <Text class="text-xs text-muted-foreground">{props.provenance}</Text>
+          <Text class="text-sm text-muted-foreground">{props.provenance}</Text>
         </If>
       </View>
-      <Text class="text-sm font-medium text-foreground">{props.target}</Text>
+      <Text class="text-body font-medium text-foreground">{props.target}</Text>
       <If when={props.status}>
-        <Text class="text-xs text-muted-foreground">{props.status}</Text>
+        <Text class="text-sm text-muted-foreground">{props.status}</Text>
       </If>
-      <Text class="text-sm leading-relaxed text-ink-secondary">{props.rationale}</Text>
+      <Text class="text-body leading-relaxed text-ink-secondary">{props.rationale}</Text>
       <If when={props.evidence}>
         <View class="border-t border-border pt-2">
-          <Text family="serif" class="text-sm leading-relaxed text-muted-foreground">
+          <Text family="serif" class="text-body leading-relaxed text-muted-foreground">
             {props.evidence}
           </Text>
         </View>

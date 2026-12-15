@@ -40,7 +40,7 @@ function AnchorSection(props: {
       <MicroLabel role="header" label={props.title} class="text-muted-foreground" />
       <If
         when={props.anchors().length > 0}
-        else={<Text class="text-sm text-muted-foreground">{props.emptyText}</Text>}
+        else={<Text class="text-body text-muted-foreground">{props.emptyText}</Text>}
       >
         <Each
           of={props.anchors()}
@@ -163,7 +163,7 @@ export function DetailPane(props: {
         when={props.snapshot()}
         else={
           <Scroll testID="details-scroll" class="flex-1">
-            <Text class="border-t border-border p-4 text-sm text-muted-foreground">
+            <Text class="border-t border-border p-4 text-body text-muted-foreground">
               Select an item to see its details.
             </Text>
           </Scroll>
@@ -175,27 +175,27 @@ export function DetailPane(props: {
               <Text role="header" class="text-lg font-semibold leading-snug text-foreground">
                 {snapshot().item.title}
               </Text>
-              <Text class="text-xs leading-relaxed text-muted-foreground">
+              <Text class="text-sm leading-relaxed text-muted-foreground">
                 {snapshot().item.canonicalUrl || "Local PDF"}
               </Text>
-              <Text class="text-xs text-muted-foreground">
+              <Text class="text-sm text-muted-foreground">
                 {`${snapshot().item.contentType.replaceAll("_", " ")} · Version ${snapshot().ordinal}`}
               </Text>
-              <Text testID="detail-reading-state" class="text-xs text-muted-foreground">
+              <Text testID="detail-reading-state" class="text-sm text-muted-foreground">
                 {`Reading: ${snapshot().item.readingState ?? "unread"}${snapshot().item.completionKind ? ` · ${snapshot().item.completionKind}` : ""} · ${Math.round((snapshot().item.progressBps ?? 0) / 100)}%`}
               </Text>
               <View class="flex-row flex-wrap gap-1">
                 <If when={(snapshot().item.archivedAtMs ?? null) !== null}>
-                  <View class="rounded-sm border border-border px-2 py-0.5"><Text class="text-xs text-muted-foreground">Archived</Text></View>
+                  <View class="rounded-sm border border-border px-2 py-0.5"><Text class="text-sm text-muted-foreground">Archived</Text></View>
                 </If>
                 <If when={(snapshot().item.shortlistedAtMs ?? null) !== null}>
-                  <View class="rounded-sm border border-border px-2 py-0.5"><Text class="text-xs text-muted-foreground">Shortlisted</Text></View>
+                  <View class="rounded-sm border border-border px-2 py-0.5"><Text class="text-sm text-muted-foreground">Shortlisted</Text></View>
                 </If>
                 <If when={(snapshot().item.plannedForMs ?? null) !== null}>
-                  <View class="rounded-sm border border-border px-2 py-0.5"><Text class="text-xs text-muted-foreground">Planned for today</Text></View>
+                  <View class="rounded-sm border border-border px-2 py-0.5"><Text class="text-sm text-muted-foreground">Planned for today</Text></View>
                 </If>
                 <If when={snapshot().latestVersionState === "failed"}>
-                  <View class="rounded-sm bg-danger-tint px-2 py-0.5"><Text class="text-xs text-destructive">Extraction failed</Text></View>
+                  <View class="rounded-sm bg-danger-tint px-2 py-0.5"><Text class="text-sm text-destructive">Extraction failed</Text></View>
                 </If>
               </View>
               <View class="flex-row flex-wrap gap-2 pt-1">
@@ -237,10 +237,10 @@ export function DetailPane(props: {
                     <SelectedContext active={props.active} snapshot={snapshot} />
                     <If when={snapshot().failureCode}>
                       <View testID="detail-failure" class="gap-2 rounded-lg border border-danger-line bg-danger-tint p-3">
-                        <Text testID="detail-failure-code" class="text-sm font-semibold text-destructive">
+                        <Text testID="detail-failure-code" class="text-body font-semibold text-destructive">
                           {`${snapshot().readable ? "Refresh" : "Capture"} failed (${snapshot().failureCode})`}
                         </Text>
-                        <Text class="text-sm leading-relaxed text-ink-secondary">
+                        <Text class="text-body leading-relaxed text-ink-secondary">
                           {snapshot().readable
                             ? "The last refresh failed. The saved version is still readable."
                             : explainFailure(snapshot().failureCode ?? "", snapshot().failureMessage)}
@@ -275,7 +275,7 @@ export function DetailPane(props: {
                   </View>
                 </If>
                 <If when={tab() === "relations"}>
-                  <If when={snapshot().readable !== false} else={<Text class="text-sm text-muted-foreground">Relations are unavailable until a readable version exists.</Text>}>
+                  <If when={snapshot().readable !== false} else={<Text class="text-body text-muted-foreground">Relations are unavailable until a readable version exists.</Text>}>
                     <RelationsPanel {...props.relationsPanel} />
                   </If>
                 </If>

@@ -73,7 +73,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           items={TYPE_ITEMS}
           value={props.filters().contentType ?? ""}
           size="sm"
-          renderValue={(entry) => <Text class="text-xs text-foreground">{`Type: ${entry.title}`}</Text>}
+          renderValue={(entry) => <Text class="text-sm text-foreground">{`Type: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), contentType: value ?? "" })}
         />
@@ -83,7 +83,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           items={STATE_ITEMS}
           value={props.filters().readingState ?? ""}
           size="sm"
-          renderValue={(entry) => <Text class="text-xs text-foreground">{`State: ${entry.title}`}</Text>}
+          renderValue={(entry) => <Text class="text-sm text-foreground">{`State: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), readingState: value ?? "" })}
         />
@@ -93,7 +93,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           items={tagItems()}
           value={props.filters().tagId ?? ""}
           size="sm"
-          renderValue={(entry) => <Text class="text-xs text-foreground">{`Tag: ${entry.title}`}</Text>}
+          renderValue={(entry) => <Text class="text-sm text-foreground">{`Tag: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), tagId: value ?? "" })}
         />
@@ -176,7 +176,7 @@ export function LibraryControls(props: LibraryControlsProps) {
         </Scroll>
       </If>
       <If when={props.error()}>
-        <Text testID="saved-views-error" class="text-sm text-destructive">{props.error()}</Text>
+        <Text testID="saved-views-error" class="text-body text-destructive">{props.error()}</Text>
       </If>
     </View>
   );

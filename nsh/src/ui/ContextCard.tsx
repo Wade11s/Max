@@ -14,11 +14,11 @@ export function ContextCard(props: {
       class="gap-2 rounded-lg border border-primary-line bg-primary-tint p-3"
     >
       <MicroLabel label={props.label ?? "Selected context"} class="text-muted-foreground" />
-      <Text family="serif" class="text-sm leading-relaxed text-ink-secondary">
+      <Text family="serif" class="text-body leading-relaxed text-ink-secondary">
         {props.quote}
       </Text>
       <If when={props.metadata}>
-        <Text class="text-xs text-muted-foreground">{props.metadata}</Text>
+        <Text class="text-sm text-muted-foreground">{props.metadata}</Text>
       </If>
     </View>
   );

@@ -52,12 +52,12 @@ function EntryRow(props: {
         testID={`today-open-${entry().item.id}`}
         accessibilityLabel={entry().item.title}
         onPress={() => props.onOpen(entry().item.id)}
-        class="min-w-0 flex-1 px-1 py-0"
+        layout="inline"
       >
-        <Text class="text-sm font-medium leading-snug text-foreground">
+        <Text class="text-body font-medium leading-snug text-foreground">
           {entry().item.title}
         </Text>
-        <Text class="text-xs leading-relaxed text-muted-foreground">
+        <Text class="text-sm leading-relaxed text-muted-foreground">
           {`${sourceLabel(entry())} · ${entryLine(entry())}`}
         </Text>
       </RowButton>
@@ -116,10 +116,10 @@ function SimpleEntryRow(props: {
         testID={`${props.testIDPrefix}-${entry().item.id}`}
         accessibilityLabel={entry().item.title}
         onPress={() => props.onOpen(entry().item.id)}
-        class="min-w-0 flex-1 px-1 py-0"
+        layout="inline"
       >
-        <Text class="text-sm font-medium text-foreground">{entry().item.title}</Text>
-        <Text class="text-xs text-muted-foreground">
+        <Text class="text-body font-medium text-foreground">{entry().item.title}</Text>
+        <Text class="text-sm text-muted-foreground">
           {`${sourceLabel(entry())} · ${entryLine(entry())}`}
         </Text>
       </RowButton>
@@ -178,7 +178,7 @@ export function TodayView(props: {
               <View class="flex-row items-baseline gap-2">
                 <Text role="header" class="text-xl font-semibold text-foreground">Today</Text>
                 <If when={props.snapshot()}>
-                  <Text testID="today-total" class="text-xs text-muted-foreground">
+                  <Text testID="today-total" class="text-sm text-muted-foreground">
                     {`${props.snapshot()?.totalMinutes ?? 0} minutes · ${props.snapshot()?.entries.length ?? 0} items`}
                   </Text>
                 </If>
@@ -202,15 +202,15 @@ export function TodayView(props: {
               </View>
             </View>
             <If when={props.snapshot()?.staleDays}>
-              <Text testID="today-stale" class="text-xs text-muted-foreground">
+              <Text testID="today-stale" class="text-sm text-muted-foreground">
                 {`Stale after ${props.snapshot()?.staleDays ?? 0} days.`}
               </Text>
             </If>
             <If when={props.loading()}>
-              <Text class="text-sm text-muted-foreground">Loading Today</Text>
+              <Text class="text-body text-muted-foreground">Loading Today</Text>
             </If>
             <If when={props.error()}>
-              <Text testID="today-error" class="text-sm text-destructive">{props.error()}</Text>
+              <Text testID="today-error" class="text-body text-destructive">{props.error()}</Text>
             </If>
           </View>
           <If when={props.insights()}>
@@ -227,7 +227,7 @@ export function TodayView(props: {
             {(snapshot) => (
               <View class="gap-5 pt-3">
                 <If when={snapshot().entries.length === 0}>
-                  <Text class="px-5 py-6 text-sm text-muted-foreground">
+                  <Text class="px-5 py-6 text-body text-muted-foreground">
                     Nothing queued for Today. Open an item or shortlist one from the Library.
                   </Text>
                 </If>
@@ -259,7 +259,7 @@ export function TodayView(props: {
                 </If>
                 <If when={snapshot().recommendations.length > 0}>
                   <View class="gap-2 px-4">
-                    <Text role="header" class="text-sm font-semibold text-foreground">Recommendations</Text>
+                    <Text role="header" class="text-body font-semibold text-foreground">Recommendations</Text>
                     <MicroLabel
                       role="header"
                       label="Agent · suggested by Agent"
@@ -277,7 +277,7 @@ export function TodayView(props: {
                             actionTestID={`today-dismiss-${entry().recommendationId ?? ""}`}
                             onAction={props.onDismissRecommendation ? () => props.onDismissRecommendation?.(entry().recommendationId ?? "") : undefined}
                           />
-                          <Text class="px-4 text-xs leading-relaxed text-ink-secondary">
+                          <Text class="px-4 text-sm leading-relaxed text-ink-secondary">
                             {`Why: ${entry().reason}`}
                           </Text>
                         </View>
@@ -287,7 +287,7 @@ export function TodayView(props: {
                 </If>
                 <View class="gap-1">
                   <MicroLabel role="header" label="Hidden" class="px-5 text-muted-foreground" />
-                  <If when={snapshot().hidden.length > 0} else={<Text class="px-5 text-sm text-muted-foreground">No hidden items.</Text>}>
+                  <If when={snapshot().hidden.length > 0} else={<Text class="px-5 text-body text-muted-foreground">No hidden items.</Text>}>
                     <Each of={snapshot().hidden} key={(entry) => entry.item.id}>
                       {(entry) => (
                         <SimpleEntryRow
@@ -308,10 +308,10 @@ export function TodayView(props: {
         </View>
       </Scroll>
       <View class="flex-row flex-wrap items-center gap-3 border-t border-border px-5 py-2">
-        <Text family="mono" class="text-xs text-muted-foreground">⌘F Search</Text>
-        <Text family="mono" class="text-xs text-muted-foreground">⌘⇧S Shortlist</Text>
-        <Text family="mono" class="text-xs text-muted-foreground">⌘⇧A Archive</Text>
-        <Text class="text-xs text-muted-foreground">Today works without an Agent</Text>
+        <Text family="mono" class="text-sm text-muted-foreground">⌘F Search</Text>
+        <Text family="mono" class="text-sm text-muted-foreground">⌘⇧S Shortlist</Text>
+        <Text family="mono" class="text-sm text-muted-foreground">⌘⇧A Archive</Text>
+        <Text class="text-sm text-muted-foreground">Today works without an Agent</Text>
       </View>
     </View>
   );
