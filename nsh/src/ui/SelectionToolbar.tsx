@@ -1,6 +1,6 @@
 import { View } from "nsh";
 import { Text } from "./Text";
-import { Button } from "./Button";
+import { Button } from "nsh-longbridge";
 import { OVERLAY_SHADOW } from "./Shadow";
 
 export function SelectionToolbar(props: {
@@ -42,9 +42,9 @@ export function SelectionToolbar(props: {
           <Text class="text-secondary-foreground">Save as Agent citation</Text>
         </Button>
         <Button
-          variant="primary"
+          variant="default"
           size="sm"
-          busy={props.saving()}
+          loading={props.saving()}
           disabled={props.saving()}
           testID="save-selection-button"
           onPress={props.onSaveSelection}

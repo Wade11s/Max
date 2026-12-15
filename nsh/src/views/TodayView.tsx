@@ -1,7 +1,7 @@
 import { Scroll, signal, View, type JSX } from "nsh";
 import { Text } from "../ui/Text";
 import type { InsightsSnapshot, TodayEntry, TodaySnapshot } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { WeekStrip } from "../ui/WeekStrip";
 import { MicroLabel } from "../ui/Type";
 
@@ -53,10 +53,10 @@ function EntryRow(props: {
         onPress={() => props.onOpen(entry().item.id)}
         class="min-w-0 flex-1 items-start justify-start px-1 py-0"
       >
-        <Text class="text-left text-sm font-medium leading-snug text-foreground">
+        <Text class="text-sm font-medium leading-snug text-foreground">
           {entry().item.title}
         </Text>
-        <Text class="text-left text-xs leading-relaxed text-muted-foreground">
+        <Text class="text-xs leading-relaxed text-muted-foreground">
           {`${sourceLabel(entry())} · ${entryLine(entry())}`}
         </Text>
       </Button>
@@ -117,8 +117,8 @@ function SimpleEntryRow(props: {
         onPress={() => props.onOpen(entry().item.id)}
         class="min-w-0 flex-1 items-start justify-start px-1 py-0"
       >
-        <Text class="text-left text-sm font-medium text-foreground">{entry().item.title}</Text>
-        <Text class="text-left text-xs text-muted-foreground">
+        <Text class="text-sm font-medium text-foreground">{entry().item.title}</Text>
+        <Text class="text-xs text-muted-foreground">
           {`${sourceLabel(entry())} · ${entryLine(entry())}`}
         </Text>
       </Button>

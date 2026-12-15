@@ -8,13 +8,15 @@ The native app keeps English interface copy. Agent output can use another langua
 
 ## Foundations
 
-Theme values live in `nsh/nsh.json`. Components consume semantic NSH tokens. Presentation code does not contain raw color values. `nsh/src/ui/` owns styled controls and focused compositions. Views compose those components and keep domain commands in the existing services.
+Theme values live in `nsh/theme.json`, which `nsh/nsh.json` names as its theme file. It carries `cssVars.theme` seeds, `cssVars.light`, and `cssVars.dark`. Every value from `my-theme.json` is preserved. App-specific aliases (`canvas`, `panel`, `ink-*`, `primary-tint`, and the rest) are rederived from that palette so no earlier cobalt styling conflicts with the new primary. Components consume semantic NSH tokens. Presentation code does not contain raw color values.
 
-The target platform is the macOS desktop app. It uses compact pointer controls, keyboard operation, a persistent sidebar, and a detail inspector at wide sizes. The native platform font stands in for Geist. The native serif face stands in for Source Serif 4 because the app does not bundle new fonts.
+`nsh-longbridge` is the styled control layer: Button, Slider, Select, Input, Textarea, Field parts, Dialog parts, Tabs, and Table are imported from it directly. `nsh/src/ui/` holds only app-owned compositions of library parts (the labelled `Field`, `SearchField`, the static `InspectorTabs`, and the `Dialog` layout), the app icon registry, and text helpers. `nsh/base` remains for `TextView`, the plot, and their types, where the library has no component. Views compose these components and keep domain commands in the existing services.
+
+The target platform is the macOS desktop app. It uses compact pointer controls, keyboard operation, a persistent sidebar, and a detail inspector at wide sizes. The theme sans stack starts with Inter Variable and falls back to the native platform sans. The native serif face stands in for Source Serif 4.
 
 ### Color
 
-M2 supplies neutral grounds and a cobalt accent. Light and dark values come from the Doop M2 token set.
+Neutral grounds come from `my-theme.json`, with a violet primary at `oklch(56.7% 0.159 275.2)`. `primary-hover`, `primary-ink`, `primary-tint`, `fill-selected`, and `selected` derive from that primary. `danger` follows the theme `destructive`.
 
 - `canvas` and `background` are the main ground.
 - `sidebar` is the navigation ground.
@@ -51,9 +53,11 @@ Identifiers and keyboard hints use the native monospace face. Numeric summaries 
 
 ### Space and shape
 
-Spacing follows 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, and 64px. Standard controls are 30px high and small controls are 26px high where the NSH scale allows. Tags use a 4px radius, controls 6px, cards and panels 8px, and dialogs 12px. Borders are hairlines. Shadows belong to overlays, not cards.
+Spacing follows 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, and 64px. The `control-height` seed is 28px and the `radius` seed is 6px, so library controls and their sizes derive from those seeds. Tags use a 4px radius, controls 6px, cards and panels 8px, and dialogs 12px. Borders are hairlines. Shadows belong to overlays, not cards.
 
-Control hover and selection use a 100ms color transition. Dialogs, menus, toasts, and the selection toolbar use the existing 160ms overlay motion. Reduced motion removes these transitions.
+Control hover and selection use a 100ms color transition. Library controls bring their own overlay motion. Dialogs, menus, toasts, and the selection toolbar use the existing 160ms overlay motion. Reduced motion removes these transitions.
+
+Navigation icons are Lucide glyphs from `nsh-icon-lucide`, drawn through the one static registry in `nsh/src/ui/Icon.tsx`. No local SVG icon files remain, and no icon is looked up at run time.
 
 ## Shell and responsive layout
 

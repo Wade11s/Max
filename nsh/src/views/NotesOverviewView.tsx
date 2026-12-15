@@ -1,7 +1,7 @@
 import { computed, Scroll, signal, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { NoteListItem, NotesOverview } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { MicroLabel } from "../ui/Type";
 
 export function NotesOverviewView(props: {
@@ -46,10 +46,10 @@ export function NotesOverviewView(props: {
                 onPress={() => selectedId.set(note().id)}
                 class="w-full items-start justify-start border-b border-border px-4 py-3"
               >
-                <Text class="text-left text-sm font-medium text-foreground">
+                <Text class="text-sm font-medium text-foreground">
                   {note().title || "Untitled note"}
                 </Text>
-                <Text class="text-left text-xs text-muted-foreground">
+                <Text class="text-xs text-muted-foreground">
                   {`${note().contentTitle} · revision ${note().revision}`}
                 </Text>
               </Button>

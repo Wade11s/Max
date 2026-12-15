@@ -1,4 +1,5 @@
-import { effect, keymap, Picker, signal, View, windowSize, type InputRef, type ViewRef } from "nsh";
+import { effect, keymap, Picker, signal, View, windowSize, type ViewRef } from "nsh";
+import type { InputRef } from "nsh-longbridge";
 import { Text } from "./ui/Text";
 import { Menu } from "nsh/desktop";
 import { homedir } from "os";
@@ -85,7 +86,7 @@ import type {
 } from "./api/types";
 import { isTagActive, LIBRARY_PAGE_SIZE } from "./api/types";
 import type { TagAudit, TagMerge } from "./core/types";
-import { Button } from "./ui/Button";
+import { Button } from "nsh-longbridge";
 import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
@@ -199,8 +200,8 @@ function CaptureDialog(props: {
             <Text class="text-foreground">Cancel</Text>
           </Button>
           <Button
-            variant="primary"
-            busy={props.busy()}
+            variant="default"
+            loading={props.busy()}
             disabled={props.busy()}
             testID="capture-submit-button"
             onPress={props.onSubmit}
@@ -234,7 +235,7 @@ function BootError(props: { message: string; onRetry: () => void }) {
         {props.message}
       </Text>
       <Button
-        variant="primary"
+        variant="default"
         testID="retry-open-button"
         onPress={props.onRetry}
       >
@@ -1108,7 +1109,7 @@ export function Shell(props: ShellProps = {}) {
     requestInspectorTab("tags");
     if (!isWide()) detailOpen.set(true);
     setTimeout(() => {
-      newTagInput?.reveal({ vertical: "nearest" });
+      newTagInput?.node.reveal({ vertical: "nearest" });
       newTagInput?.focus();
     }, 0);
   };
@@ -2114,7 +2115,7 @@ export function Shell(props: ShellProps = {}) {
             size="sm"
             testID="capture-pdf-button"
             accessibilityLabel="Add PDF"
-            busy={captureBusy()}
+            loading={captureBusy()}
             disabled={captureBusy()}
             onPress={() => void pickPdf()}
             class="w-full"

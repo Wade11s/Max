@@ -1,8 +1,8 @@
 import { effect, signal, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { ItemSummary, ReaderSnapshot, ReadingCommandInput } from "../api/types";
-import { Button } from "../ui/Button";
-import { Slider } from "../ui/Slider";
+import { Button } from "nsh-longbridge";
+import { Slider } from "nsh-longbridge";
 
 function percent(item: ItemSummary): number {
   return Math.round((item.progressBps ?? 0) / 100);
@@ -63,8 +63,13 @@ export function ReadingControls(props: {
                   max={10000}
                   step={250}
                   disabled={busy() || finished()}
-                  onChange={(value) => progress.set(value)}
-                  onCommit={(value) => send({ itemId: item().id, action: "progress", progressBps: value })}
+                  onChange={({ value }) => {
+                    if (typeof value === "number") progress.set(value);
+                  }}
+                  onChangeEnd={({ value }) => {
+                    if (typeof value === "number")
+                      send({ itemId: item().id, action: "progress", progressBps: value });
+                  }}
                 />
               </View>
             </View>
@@ -105,7 +110,7 @@ export function ReadingControls(props: {
                 <Text class="text-secondary-foreground">Finish · skimmed</Text>
               </Button>
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 testID="reading-finish-read-button"
                 accessibilityLabel="Finish and mark read"

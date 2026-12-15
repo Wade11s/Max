@@ -1,7 +1,7 @@
 import { Scroll, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { ItemSummary, TimelineSnapshot } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { dayLabel } from "./date-label";
 
 export type TimelineMode = "acquisition" | "completion";
@@ -22,8 +22,8 @@ function ItemButton(props: {
       onPress={() => props.onOpen(item().id)}
       class="w-full items-start justify-start px-3 py-2"
     >
-      <Text class="text-left text-sm text-foreground">{item().title}</Text>
-      <Text class="text-left text-xs text-muted-foreground">{props.line}</Text>
+      <Text class="text-sm text-foreground">{item().title}</Text>
+      <Text class="text-xs text-muted-foreground">{props.line}</Text>
     </Button>
   );
 }

@@ -1,8 +1,9 @@
-import { Scroll, View, type InputRef } from "nsh";
+import { Scroll, View } from "nsh";
+import type { InputRef } from "nsh-longbridge";
 import { Text } from "../ui/Text";
-import { Select } from "nsh/base";
+import { Select } from "nsh-longbridge";
 import type { ListItemsInput, SavedView, Tag } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { Field } from "../ui/Field";
 
 const TYPE_ITEMS = [
@@ -67,38 +68,41 @@ export function LibraryControls(props: LibraryControlsProps) {
           />
         </View>
         <Select
-          testID="library-type-filter"
+          triggerTestID="library-type-filter"
           accessibilityLabel="Content type"
           items={TYPE_ITEMS}
           value={props.filters().contentType ?? ""}
-          trigger={<View class="rounded-md border border-border px-2 py-1"><Text class="text-xs text-foreground">{`Type: ${TYPE_ITEMS.find((item) => item.value === (props.filters().contentType ?? ""))?.title ?? "All types"}`}</Text></View>}
+          size="sm"
+          renderValue={(entry) => <Text class="text-xs text-foreground">{`Type: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), contentType: value ?? "" })}
         />
         <Select
-          testID="library-state-filter"
+          triggerTestID="library-state-filter"
           accessibilityLabel="Reading state"
           items={STATE_ITEMS}
           value={props.filters().readingState ?? ""}
-          trigger={<View class="rounded-md border border-border px-2 py-1"><Text class="text-xs text-foreground">{`State: ${STATE_ITEMS.find((item) => item.value === (props.filters().readingState ?? ""))?.title ?? "All states"}`}</Text></View>}
+          size="sm"
+          renderValue={(entry) => <Text class="text-xs text-foreground">{`State: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), readingState: value ?? "" })}
         />
         <Select
-          testID="library-tag-filter"
+          triggerTestID="library-tag-filter"
           accessibilityLabel="Tag"
           items={tagItems()}
           value={props.filters().tagId ?? ""}
-          trigger={<View class="rounded-md border border-border px-2 py-1"><Text class="text-xs text-foreground">{`Tag: ${tagItems().find((item) => item.value === (props.filters().tagId ?? ""))?.title ?? "All tags"}`}</Text></View>}
+          size="sm"
+          renderValue={(entry) => <Text class="text-xs text-foreground">{`Tag: ${entry.title}`}</Text>}
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), tagId: value ?? "" })}
         />
         <Select
-          testID="library-sort-filter"
+          triggerTestID="library-sort-filter"
           accessibilityLabel="Library sort"
           items={SORT_ITEMS}
           value={props.filters().sort ?? "newest"}
-          trigger={<View class="rounded-md border border-border px-2 py-1"><Text class="text-xs text-foreground">{SORT_ITEMS.find((item) => item.value === (props.filters().sort ?? "newest"))?.title ?? "Newest first"}</Text></View>}
+          size="sm"
           disabled={props.busy()}
           onChange={({ value }) => props.onFilters({ ...props.filters(), sort: value ?? "newest" })}
         />
@@ -122,7 +126,7 @@ export function LibraryControls(props: LibraryControlsProps) {
           size="sm"
           testID="save-current-view-button"
           disabled={props.busy() || props.viewName().trim() === ""}
-          busy={props.busy()}
+          loading={props.busy()}
           onPress={props.onSave}
         >
           <Text class="text-secondary-foreground">Save current filters</Text>

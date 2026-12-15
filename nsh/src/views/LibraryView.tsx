@@ -2,7 +2,7 @@ import type { JSX } from "nsh";
 import { View, windowSize } from "nsh";
 import { Text } from "../ui/Text";
 import type { ItemSummary } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { ItemList } from "./ItemList";
 
 export function LibraryView(props: {

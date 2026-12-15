@@ -1,8 +1,9 @@
-import { computed, View, type InputRef } from "nsh";
+import { computed, View } from "nsh";
+import type { InputRef } from "nsh-longbridge";
 import { Text } from "../ui/Text";
 import type { Tag, TagAssignment, TagDeleteProposal } from "../api/types";
 import type { TagAudit, TagMerge } from "../core/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { MicroLabel } from "../ui/Type";
 import { Field } from "../ui/Field";
 
@@ -86,7 +87,7 @@ function TagRow(props: {
           <Text class="text-foreground">Merge into…</Text>
         </Button>
         <Button
-          variant="danger"
+          variant="destructive"
           size="sm"
           testID={`tag-delete-${props.index()}`}
           accessibilityLabel={`Delete tag: ${row().tag.name}`}
@@ -202,7 +203,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 <Text class="text-foreground">Cancel</Text>
               </Button>
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 testID="tag-rename-save-button"
                 accessibilityLabel="Save tag name"
@@ -280,7 +281,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 <Text class="text-foreground">Cancel</Text>
               </Button>
               <Button
-                variant="danger"
+                variant="destructive"
                 size="sm"
                 testID="tag-delete-confirm-button"
                 accessibilityLabel={`Confirm delete tag: ${tag().name}`}
@@ -315,7 +316,7 @@ export function TagsPanel(props: TagsPanelProps) {
                 </Text>
                 <View class="flex-row justify-end">
                   <Button
-                    variant="danger"
+                    variant="destructive"
                     size="sm"
                     testID={`tag-delete-proposal-confirm-${index()}`}
                     accessibilityLabel={`Confirm deleting tag: ${proposalTagName(proposal())}`}

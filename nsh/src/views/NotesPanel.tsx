@@ -1,7 +1,7 @@
 import { View } from "nsh";
 import { Text } from "../ui/Text";
 import type { CitationAnchor, Note, NotesSnapshot } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { Field } from "../ui/Field";
 
 function NoteRow(props: {
@@ -135,7 +135,7 @@ export function NotesPanel(props: {
               <Text class="text-foreground">Cancel</Text>
             </Button>
             <Button
-              variant="primary"
+              variant="default"
               size="sm"
               testID="note-save-button"
               accessibilityLabel="Save note"

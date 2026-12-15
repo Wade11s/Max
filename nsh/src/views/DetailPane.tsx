@@ -7,7 +7,7 @@ import {
   type NotesSnapshot,
   type ReaderSnapshot,
 } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { CitationCard } from "../ui/CitationCard";
 import { ContextCard } from "../ui/ContextCard";
 import { InspectorTabs, type InspectorTab } from "../ui/InspectorTabs";
@@ -220,7 +220,7 @@ export function DetailPane(props: {
                     size="sm"
                     testID="detail-refresh-button"
                     accessibilityLabel="Refresh from source"
-                    busy={props.retrying?.() ?? false}
+                    loading={props.retrying?.() ?? false}
                     disabled={props.retrying?.() ?? false}
                     onPress={() => props.onRefresh?.()}
                   >
@@ -247,11 +247,11 @@ export function DetailPane(props: {
                         </Text>
                         <If when={props.onRetry}>
                           <Button
-                            variant="primary"
+                            variant="default"
                             size="sm"
                             testID="detail-retry-button"
                             accessibilityLabel={snapshot().readable ? "Retry refresh" : "Retry capture"}
-                            busy={props.retrying?.() ?? false}
+                            loading={props.retrying?.() ?? false}
                             disabled={props.retrying?.() ?? false}
                             onPress={() => props.onRetry?.()}
                             class="self-start"

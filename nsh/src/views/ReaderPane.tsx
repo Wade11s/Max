@@ -2,7 +2,7 @@ import { computed, Scroll, View, type ViewRef } from "nsh";
 import { Text } from "../ui/Text";
 import { TextView } from "nsh/base";
 import { explainFailure, type CitationAnchor, type ReaderSnapshot, type TextBlock } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { SelectionToolbar } from "../ui/SelectionToolbar";
 import { buildBlockDocument, type PendingSegment } from "./reader-text";
 
@@ -133,7 +133,7 @@ export function ReaderPane(props: {
                       size="sm"
                       testID="retry-capture-button"
                       accessibilityLabel={snapshot().readable ? "Retry refresh" : "Retry capture"}
-                      busy={props.retrying?.() ?? false}
+                      loading={props.retrying?.() ?? false}
                       disabled={props.retrying?.() ?? false}
                       onPress={() => props.onRetry?.()}
                       class="self-start"

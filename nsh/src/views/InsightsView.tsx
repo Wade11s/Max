@@ -8,7 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "nsh/base";
+} from "nsh-longbridge";
 import { Bar, Plot } from "nsh/base/plot";
 import type { InsightsSnapshot } from "../api/types";
 import { shortDayLabel } from "./date-label";

@@ -1,5 +1,4 @@
-import { Text } from "./Text";
-import { Tab, Tabs } from "nsh/base";
+import { Tabs, TabsList, TabsTrigger } from "nsh-longbridge";
 
 export type InspectorTab = "summary" | "chat" | "relations" | "notes" | "tags";
 
@@ -18,26 +17,29 @@ export function InspectorTabs(props: {
   return (
     <Tabs
       testID="inspector-tabs"
-      accessibilityLabel="Inspector sections"
-      orientation="horizontal"
-      indicatorClass="bottom-0 h-0.5 bg-primary-ink"
-      class="w-full flex-row items-center border-b border-border"
+      value={props.value()}
+      onChange={({ value }) => {
+        const next = TABS.find((tab) => tab.id === value);
+        if (next) props.onChange(next.id);
+      }}
+      class="w-full"
     >
-      {TABS.map((tab) => (
-        <Tab
-          testID={`inspector-tab-${tab.id}`}
-          accessibilityLabel={tab.label}
-          selected={props.value() === tab.id}
-          onPress={() => props.onChange(tab.id)}
-          class="px-2 py-2 transition-colors duration-100 ease-out motion-reduce:transition-none"
-        >
-          <Text
-            class={`text-sm ${props.value() === tab.id ? "font-medium text-foreground" : "text-muted-foreground"}`}
+      <TabsList
+        variant="line"
+        size="sm"
+        accessibilityLabel="Inspector sections"
+        class="w-full border-b border-border"
+      >
+        {TABS.map((tab) => (
+          <TabsTrigger
+            value={tab.id}
+            testID={`inspector-tab-${tab.id}`}
+            accessibilityLabel={tab.label}
           >
             {tab.label}
-          </Text>
-        </Tab>
-      ))}
+          </TabsTrigger>
+        ))}
+      </TabsList>
     </Tabs>
   );
 }

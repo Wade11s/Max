@@ -1,7 +1,7 @@
 import { computed, Scroll, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { ItemSummary } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { MicroLabel } from "../ui/Type";
 
 function itemDate(item: ItemSummary): string {
@@ -49,14 +49,14 @@ function ItemRow(props: {
     >
       <View class={`mt-1 size-2 rounded-full ${selected() ? "bg-primary-ink" : "bg-primary"}`} />
       <View class="min-w-0 flex-1 gap-1">
-        <Text class="text-left text-sm font-medium leading-snug text-foreground">
+        <Text class="text-sm font-medium leading-snug text-foreground">
           {props.item().title}
         </Text>
-        <Text class="text-left text-xs text-muted-foreground">
+        <Text class="text-xs text-muted-foreground">
           {`${sourceLabel(props.item())} · ${props.item().contentType.replaceAll("_", " ")} · ${itemState(props.item())}`}
         </Text>
         <If when={props.item().latestVersionState === "failed"}>
-          <Text class="text-left text-xs text-destructive">
+          <Text class="text-xs text-destructive">
             {props.item().failureMessage || props.item().failureCode || "Extraction failed"}
           </Text>
         </If>
@@ -96,7 +96,7 @@ function ItemCard(props: {
         onPress={() => props.onSelect(props.item().id)}
         class="w-full items-start justify-start px-0 py-1 selected:bg-transparent"
       >
-        <Text class="text-left text-sm font-semibold leading-snug text-foreground">
+        <Text class="text-sm font-semibold leading-snug text-foreground">
           {props.item().title}
         </Text>
       </Button>

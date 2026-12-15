@@ -8,7 +8,7 @@ import type {
   RelationType,
 } from "../api/types";
 import { RELATION_TYPES } from "../api/types";
-import { Button } from "../ui/Button";
+import { Button } from "nsh-longbridge";
 import { Field } from "../ui/Field";
 import { RelationEvidence } from "../ui/RelationEvidence";
 
@@ -102,7 +102,7 @@ function RelationRow(props: {
                 }
                 class="w-full items-start justify-start px-2 py-2"
               >
-                <Text class="text-left text-sm text-foreground">
+                <Text class="text-sm text-foreground">
                   {citation().quote}
                 </Text>
               </Button>
@@ -153,11 +153,11 @@ export function RelationsPanel(props: RelationsPanelProps) {
         Relations
       </Text>
       <Button
-        variant="primary"
+        variant="default"
         size="sm"
         testID="find-connections-button"
         accessibilityLabel="Find connections"
-        busy={props.discovering()}
+        loading={props.discovering()}
         disabled={props.busy() || props.discovering()}
         onPress={props.onFindConnections}
       >
@@ -244,7 +244,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
         />
         <View class="flex-row justify-end gap-2">
           <Button
-            variant="primary"
+            variant="default"
             size="sm"
             testID="relation-suggest-button"
             accessibilityLabel="Suggest relation"
