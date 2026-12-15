@@ -1,4 +1,5 @@
-import { effect, signal, Text, View } from "nsh";
+import { effect, signal, View } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary, ReaderSnapshot, ReadingCommandInput } from "../api/types";
 import { Button } from "../ui/Button";
 import { Slider } from "../ui/Slider";

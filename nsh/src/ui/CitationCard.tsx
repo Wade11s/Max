@@ -1,4 +1,4 @@
-import { Text } from "nsh";
+import { Text } from "./Text";
 import type { CitationAnchor } from "../api/types";
 import { Button } from "./Button";
 
@@ -27,10 +27,10 @@ export function CitationCard(props: {
       onPress={() => props.onActivate(props.anchor())}
       class="w-full items-start justify-start gap-1 border-l-2 border-primary-ink bg-fill-subtle px-3 py-2"
     >
-      <Text class="text-left font-serif text-sm leading-relaxed text-foreground">
+      <Text family="serif" class="text-left text-sm leading-relaxed text-foreground">
         {props.anchor().quote}
       </Text>
-      <Text class="text-left font-mono text-xs text-muted-foreground">
+      <Text family="mono" class="text-left text-xs text-muted-foreground">
         {`${props.anchor().blockId} · ${props.anchor().startRune}–${props.anchor().endRune}`}
       </Text>
     </Button>

@@ -1,4 +1,5 @@
-import { effect, keymap, Picker, signal, Text, View, windowSize, type InputRef, type ViewRef } from "nsh";
+import { effect, keymap, Picker, signal, View, windowSize, type InputRef, type ViewRef } from "nsh";
+import { Text } from "./ui/Text";
 import { Menu } from "nsh/desktop";
 import { homedir } from "os";
 import { sha256Hex } from "./core/hash";
@@ -2086,7 +2087,7 @@ export function Shell(props: ShellProps = {}) {
   );
 
   return (
-    <View testID="shell" class="flex-1 flex-row bg-background font-sans text-sm">
+    <View testID="shell" class="flex-1 flex-row bg-background text-sm">
       <View
         testID="left-pane"
         style={{ width: LEFT_PANE_WIDTH }}

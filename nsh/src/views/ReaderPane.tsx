@@ -1,4 +1,5 @@
-import { computed, Scroll, Text, View, type ViewRef } from "nsh";
+import { computed, Scroll, View, type ViewRef } from "nsh";
+import { Text } from "../ui/Text";
 import { TextView } from "nsh/base";
 import { explainFailure, type CitationAnchor, type ReaderSnapshot, type TextBlock } from "../api/types";
 import { Button } from "../ui/Button";

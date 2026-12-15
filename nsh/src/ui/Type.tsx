@@ -1,4 +1,4 @@
-import { Text } from "nsh";
+import { Text } from "./Text";
 
 export const TYPE_SCALE = {
   micro: 11,

@@ -1,5 +1,6 @@
 import type { JSX } from "nsh";
-import { Text, View } from "nsh";
+import { View } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary } from "../api/types";
 import { ItemList } from "./ItemList";
 
@@ -37,9 +38,9 @@ export function InboxView(props: {
         emptyText="Inbox is clear. New captures appear here until triaged."
       />
       <View class="flex-row flex-wrap items-center gap-3 border-t border-border px-5 py-2">
-        <Text class="font-mono text-xs text-muted-foreground">⌘F Search</Text>
-        <Text class="font-mono text-xs text-muted-foreground">⌘⇧S Shortlist</Text>
-        <Text class="font-mono text-xs text-muted-foreground">⌘⇧A Archive</Text>
+        <Text family="mono" class="text-xs text-muted-foreground">⌘F Search</Text>
+        <Text family="mono" class="text-xs text-muted-foreground">⌘⇧S Shortlist</Text>
+        <Text family="mono" class="text-xs text-muted-foreground">⌘⇧A Archive</Text>
         <Text class="text-xs text-muted-foreground">Failures open first in Details</Text>
       </View>
     </View>

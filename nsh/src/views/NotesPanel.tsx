@@ -1,4 +1,5 @@
-import { Text, View } from "nsh";
+import { View } from "nsh";
+import { Text } from "../ui/Text";
 import type { CitationAnchor, Note, NotesSnapshot } from "../api/types";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -22,7 +23,7 @@ function NoteRow(props: {
         <Text class="text-xs text-muted-foreground">
           {`Revision ${note().revision} · ${linkCount()} source ${linkCount() === 1 ? "link" : "links"}`}
         </Text>
-        <Text class="font-serif text-sm text-muted-foreground">{note().markdown}</Text>
+        <Text family="serif" class="text-sm text-muted-foreground">{note().markdown}</Text>
       </View>
       <View class="flex-row flex-wrap gap-2">
         <Button

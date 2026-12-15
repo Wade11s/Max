@@ -1,4 +1,5 @@
-import { computed, effect, Scroll, signal, Text, View } from "nsh";
+import { computed, effect, Scroll, signal, View } from "nsh";
+import { Text } from "../ui/Text";
 import {
   explainFailure,
   type CitationAnchor,

@@ -1,4 +1,5 @@
-import { computed, Text, View } from "nsh";
+import { computed, View } from "nsh";
+import { Text } from "../ui/Text";
 import type {
   CitationAnchor,
   ItemSummary,

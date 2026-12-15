@@ -1,4 +1,5 @@
-import { computed, Text, View, type InputRef } from "nsh";
+import { computed, View, type InputRef } from "nsh";
+import { Text } from "../ui/Text";
 import type { Tag, TagAssignment, TagDeleteProposal } from "../api/types";
 import type { TagAudit, TagMerge } from "../core/types";
 import { Button } from "../ui/Button";

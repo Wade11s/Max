@@ -1,5 +1,6 @@
 import type { InputRef, ViewRef } from "nsh";
-import { signal, Text, View } from "nsh";
+import { signal, View } from "nsh";
+import { Text } from "./Text";
 import { Input } from "nsh/base";
 
 export function Field(props: {

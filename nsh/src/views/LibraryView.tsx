@@ -1,5 +1,6 @@
 import type { JSX } from "nsh";
-import { Text, View, windowSize } from "nsh";
+import { View, windowSize } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary } from "../api/types";
 import { Button } from "../ui/Button";
 import { ItemList } from "./ItemList";

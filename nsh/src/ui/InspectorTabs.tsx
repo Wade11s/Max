@@ -1,4 +1,4 @@
-import { Text } from "nsh";
+import { Text } from "./Text";
 import { Tab, Tabs } from "nsh/base";
 
 export type InspectorTab = "summary" | "chat" | "relations" | "notes" | "tags";

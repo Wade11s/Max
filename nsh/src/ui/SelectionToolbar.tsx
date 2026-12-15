@@ -1,4 +1,5 @@
-import { Text, View } from "nsh";
+import { View } from "nsh";
+import { Text } from "./Text";
 import { Button } from "./Button";
 import { OVERLAY_SHADOW } from "./Shadow";
 

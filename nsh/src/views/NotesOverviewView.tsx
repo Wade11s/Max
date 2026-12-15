@@ -1,4 +1,5 @@
-import { computed, Scroll, signal, Text, View } from "nsh";
+import { computed, Scroll, signal, View } from "nsh";
+import { Text } from "../ui/Text";
 import type { NoteListItem, NotesOverview } from "../api/types";
 import { Button } from "../ui/Button";
 import { MicroLabel } from "../ui/Type";
@@ -87,7 +88,7 @@ export function NotesOverviewView(props: {
                   <Text class="text-xs text-muted-foreground">{note().sourceUrl}</Text>
                 </If>
               </View>
-              <Text testID="notes-overview-markdown" class="font-serif text-base leading-7 text-foreground">
+              <Text family="serif" testID="notes-overview-markdown" class="text-base leading-7 text-foreground">
                 {note().markdown}
               </Text>
               <View class="gap-1 rounded-lg border border-primary-line bg-primary-tint p-3">

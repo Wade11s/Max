@@ -1,4 +1,5 @@
-import { Text, View } from "nsh";
+import { View } from "nsh";
+import { Text } from "./Text";
 
 export function WeekStrip(props: {
   saved: number;

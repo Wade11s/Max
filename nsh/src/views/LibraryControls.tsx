@@ -1,4 +1,5 @@
-import { Scroll, Text, View, type InputRef } from "nsh";
+import { Scroll, View, type InputRef } from "nsh";
+import { Text } from "../ui/Text";
 import { Select } from "nsh/base";
 import type { ListItemsInput, SavedView, Tag } from "../api/types";
 import { Button } from "../ui/Button";

@@ -1,4 +1,5 @@
-import { Scroll, Text, View } from "nsh";
+import { Scroll, View } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary, TimelineSnapshot } from "../api/types";
 import { Button } from "../ui/Button";
 import { dayLabel } from "./date-label";

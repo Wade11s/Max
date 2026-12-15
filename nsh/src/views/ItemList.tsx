@@ -1,4 +1,5 @@
-import { computed, Scroll, Text, View } from "nsh";
+import { computed, Scroll, View } from "nsh";
+import { Text } from "../ui/Text";
 import type { ItemSummary } from "../api/types";
 import { Button } from "../ui/Button";
 import { MicroLabel } from "../ui/Type";

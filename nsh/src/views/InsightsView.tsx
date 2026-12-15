@@ -1,4 +1,5 @@
-import { computed, Scroll, signal, Text, View } from "nsh";
+import { computed, Scroll, signal, View } from "nsh";
+import { Text } from "../ui/Text";
 import {
   Table,
   TableBody,

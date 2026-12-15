@@ -1,4 +1,5 @@
-import { Text, View } from "nsh";
+import { View } from "nsh";
+import { Text } from "./Text";
 import { MicroLabel } from "./Type";
 
 export function RelationEvidence(props: {
@@ -28,7 +29,7 @@ export function RelationEvidence(props: {
       <Text class="text-sm leading-relaxed text-ink-secondary">{props.rationale}</Text>
       <If when={props.evidence}>
         <View class="border-t border-border pt-2">
-          <Text class="font-serif text-sm leading-relaxed text-muted-foreground">
+          <Text family="serif" class="text-sm leading-relaxed text-muted-foreground">
             {props.evidence}
           </Text>
         </View>

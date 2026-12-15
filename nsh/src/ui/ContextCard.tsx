@@ -1,4 +1,5 @@
-import { Text, View } from "nsh";
+import { View } from "nsh";
+import { Text } from "./Text";
 import { MicroLabel } from "./Type";
 
 export function ContextCard(props: {
@@ -13,7 +14,7 @@ export function ContextCard(props: {
       class="gap-2 rounded-lg border border-primary-line bg-primary-tint p-3"
     >
       <MicroLabel label={props.label ?? "Selected context"} class="text-muted-foreground" />
-      <Text class="font-serif text-sm leading-relaxed text-ink-secondary">
+      <Text family="serif" class="text-sm leading-relaxed text-ink-secondary">
         {props.quote}
       </Text>
       <If when={props.metadata}>

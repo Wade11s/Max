@@ -1,5 +1,6 @@
 import type { JSX } from "nsh";
-import { keymap, platform, reduceMotion, Text, View } from "nsh";
+import { keymap, platform, reduceMotion, View } from "nsh";
+import { Text } from "./Text";
 import { Dialog as BaseDialog } from "nsh/base";
 import { OVERLAY_SHADOW } from "./Shadow";
 

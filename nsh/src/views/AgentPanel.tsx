@@ -1,4 +1,5 @@
-import { Scroll, Text, View } from "nsh";
+import { Scroll, View } from "nsh";
+import { Text } from "../ui/Text";
 import { Select } from "nsh/base";
 import type {
   AgentSettings,

@@ -1,4 +1,5 @@
-import { Scroll, signal, Text, View, type JSX } from "nsh";
+import { Scroll, signal, View, type JSX } from "nsh";
+import { Text } from "../ui/Text";
 import type { InsightsSnapshot, TodayEntry, TodaySnapshot } from "../api/types";
 import { Button } from "../ui/Button";
 import { WeekStrip } from "../ui/WeekStrip";
@@ -306,9 +307,9 @@ export function TodayView(props: {
         </View>
       </Scroll>
       <View class="flex-row flex-wrap items-center gap-3 border-t border-border px-5 py-2">
-        <Text class="font-mono text-xs text-muted-foreground">⌘F Search</Text>
-        <Text class="font-mono text-xs text-muted-foreground">⌘⇧S Shortlist</Text>
-        <Text class="font-mono text-xs text-muted-foreground">⌘⇧A Archive</Text>
+        <Text family="mono" class="text-xs text-muted-foreground">⌘F Search</Text>
+        <Text family="mono" class="text-xs text-muted-foreground">⌘⇧S Shortlist</Text>
+        <Text family="mono" class="text-xs text-muted-foreground">⌘⇧A Archive</Text>
         <Text class="text-xs text-muted-foreground">Today works without an Agent</Text>
       </View>
     </View>
