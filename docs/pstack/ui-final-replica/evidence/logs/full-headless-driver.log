@@ -1,0 +1,27 @@
+PASS App.agent.test.tsx                                   
+PASS App.discovery.test.tsx                               
+PASS App.tags-relations.test.tsx                          
+PASS App.test.tsx                                         
+PASS src/agent/api-runner.test.tsx                        
+PASS src/agent/fx.test.tsx                                
+PASS src/agent/output.test.tsx                            
+PASS src/agent/pi.test.tsx                                
+PASS src/agent/prompts.test.tsx                           
+PASS src/agent/runner.test.tsx                            
+PASS src/core/agent-tasks.test.tsx                        
+PASS src/core/api-agent.test.tsx                          
+PASS src/core/api-reading-notes.test.tsx                  
+PASS src/core/api-relations.test.tsx                      
+PASS src/core/api-singleflight.test.tsx                   
+PASS src/core/api-tag-proposals.test.tsx                  
+PASS src/core/api-tags.test.tsx                           
+PASS src/core/core.test.tsx                               
+PASS src/core/corrections.test.tsx                        
+PASS src/core/reading-notes.test.tsx                      
+PASS src/core/relations.test.tsx                          
+PASS src/core/saved-views.test.tsx                        
+PASS src/core/service.test.tsx                            
+PASS src/core/tags.test.tsx                               
+PASS test-fixtures/App.motion-video.macos.test.tsx        
+run dir: /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica/.scratch/nsh-migration/runs/nsh-tests/20261215T041457Z-headless
+files: 25 passed: 25 failed: 0

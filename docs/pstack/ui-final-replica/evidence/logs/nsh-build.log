@@ -1,0 +1,3 @@
+$ bash -c cd\ \"\$1/nsh\"\ \&\&\ nsh\ build _ /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica
+
+✓ built App.tsx into .nsh/out (4.3 MB js, 10.6 MB bytecode, 598ms)

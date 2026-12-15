@@ -8,4 +8,6 @@ PASS	app-tags-relations	docs/pstack/ui-final-replica/evidence/logs/app-tags-rela
 PASS	query-reading-notes	docs/pstack/ui-final-replica/evidence/logs/query-reading-notes.log
 PASS	query-service	docs/pstack/ui-final-replica/evidence/logs/query-service.log
 PASS	macos-app-visual	docs/pstack/ui-final-replica/evidence/logs/macos-app-visual.log
+PASS	macos-app-journeys	docs/pstack/ui-final-replica/evidence/logs/macos-app-journeys.log
+PASS	macos-tags-relations	docs/pstack/ui-final-replica/evidence/logs/macos-tags-relations.log
 PASS	macos-final-frames	docs/pstack/ui-final-replica/evidence/logs/macos-final-frames.log

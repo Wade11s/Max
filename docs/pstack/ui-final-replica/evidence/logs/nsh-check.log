@@ -1,0 +1,2 @@
+$ bash -c cd\ \"\$1/nsh\"\ \&\&\ nsh\ check _ /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica
+

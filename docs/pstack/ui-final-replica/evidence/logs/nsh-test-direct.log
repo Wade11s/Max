@@ -1,0 +1,717 @@
+error unhandled rejection: Error: spawn_failed: fx has no isolated application data directory
+          at AgentAdapterError (src/agent/types.ts:23:23)
+          at agentError (src/agent/types.ts:32:38)
+          at prepareFxAttemptWorkdir (src/agent/workdir.ts:54:11)
+          at runFxTask (src/agent/fx.ts:123:51)
+          at <anonymous> (src/agent/fx.test.tsx:390:23)
+✗ App.agent.test.tsx › Agent disclosure and defaults persist, and standalone page opens Reader (5ms)
+    isolated MAX_READER_DATA_DIR is required
+    at freshRoot (App.agent.test.tsx:30:41)
+    at seed (App.agent.test.tsx:44:32)
+    at <anonymous> (App.agent.test.tsx:97:24)
+✗ App.agent.test.tsx › Agent page renders stored Summary and Chat and activates exact citations (7ms)
+    isolated MAX_READER_DATA_DIR is required
+    at freshRoot (App.agent.test.tsx:30:41)
+    at seed (App.agent.test.tsx:44:32)
+    at <anonymous> (App.agent.test.tsx:116:24)
+✗ App.agent.test.tsx › switching items clears the previous Agent answer and question state (4ms)
+    isolated MAX_READER_DATA_DIR is required
+    at freshRoot (App.agent.test.tsx:30:41)
+    at seed (App.agent.test.tsx:44:32)
+    at <anonymous> (App.agent.test.tsx:151:24)
+✗ App.agent.test.tsx › Chat submission stores one user turn and cancellation stores no assistant artifact (2ms)
+    isolated MAX_READER_DATA_DIR is required
+    at freshRoot (App.agent.test.tsx:30:41)
+    at seed (App.agent.test.tsx:44:32)
+    at <anonymous> (App.agent.test.tsx:167:24)
+✗ App.discovery.test.tsx › Find connections stores prompt-driven artifacts, reuses one task in context, and starts a new task after tags change (0ms)
+    isolated MAX_READER_DATA_DIR is required
+    at freshRoot (App.discovery.test.tsx:40:15)
+    at seed (App.discovery.test.tsx:57:32)
+    at <anonymous> (App.discovery.test.tsx:90:55)
+✗ App.tags-relations.test.tsx › Tags create-and-assign, duplicate assign, rename, remove, merge and confirmed delete (1ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated test root; refusing to fall back to the real home
+    at makeSeed (App.tags-relations.test.tsx:119:15)
+    at seedPair (App.tags-relations.test.tsx:151:31)
+    at <anonymous> (App.tags-relations.test.tsx:192:34)
+✗ App.tags-relations.test.tsx › Tag merge exposes Undo and audit through the existing service (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated test root; refusing to fall back to the real home
+    at makeSeed (App.tags-relations.test.tsx:119:15)
+    at seedPair (App.tags-relations.test.tsx:151:31)
+    at <anonymous> (App.tags-relations.test.tsx:314:26)
+✗ App.tags-relations.test.tsx › Relations suggest from Details, then pin one and dismiss another (10ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated test root; refusing to fall back to the real home
+    at makeSeed (App.tags-relations.test.tsx:119:15)
+    at seedPair (App.tags-relations.test.tsx:151:31)
+    at <anonymous> (App.tags-relations.test.tsx:348:42)
+✗ App.tags-relations.test.tsx › Relation citation activation highlights exactly its stored quote range (8ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated test root; refusing to fall back to the real home
+    at makeSeed (App.tags-relations.test.tsx:119:15)
+    at seedPair (App.tags-relations.test.tsx:151:31)
+    at <anonymous> (App.tags-relations.test.tsx:430:42)
+✗ App.tags-relations.test.tsx › completed discovery task suggestion appears with exact citation activation and no duplicate on replay (2ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated test root; refusing to fall back to the real home
+    at makeSeed (App.tags-relations.test.tsx:119:15)
+    at seedPair (App.tags-relations.test.tsx:151:31)
+    at <anonymous> (App.tags-relations.test.tsx:516:42)
+✗ App.tags-relations.test.tsx › an Agent delete proposal shows its reason and confirming it deletes only the tag (4ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated test root; refusing to fall back to the real home
+    at makeSeed (App.tags-relations.test.tsx:119:15)
+    at seedPair (App.tags-relations.test.tsx:151:31)
+    at <anonymous> (App.tags-relations.test.tsx:631:34)
+✗ App.tags-relations.test.tsx › an Agent delete proposal shows a renamed tag's current name and keeps the stored name (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated test root; refusing to fall back to the real home
+    at makeSeed (App.tags-relations.test.tsx:119:15)
+    at seedPair (App.tags-relations.test.tsx:151:31)
+    at <anonymous> (App.tags-relations.test.tsx:698:34)
+✗ App.test.tsx › wide layout, bounded list, reader blocks, citation paints only when active (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:295:34)
+✗ App.test.tsx › pointer selection saves a rune range with no quote in the input (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:334:34)
+✗ App.test.tsx › keyboard select-all crosses blocks and saves exact emoji rune ranges (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:371:34)
+✗ App.test.tsx › capture dialog closes on Escape, focus returns to Capture, submit captures (1ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:418:34)
+✗ App.test.tsx › narrow layout uses the 344pt details overlay and resizes both ways (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:457:28)
+✗ App.test.tsx › saving as Agent citation persists, activates, and survives reopen (2ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:489:34)
+✗ App.test.tsx › accessibility roles name the controls, header, and dialog (1ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:539:28)
+✗ App.test.tsx › boot and snapshot refresh send no open; explicit selection sends exactly one (4ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:573:34)
+✗ App.test.tsx › Inbox, Notes and Library selection use read-only projections (2ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:599:32)
+✗ App.test.tsx › inspector tabs isolate tasks and reset to Summary on item changes (1ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:630:26)
+✗ App.test.tsx › reading controls send finish, reopen, archive, shortlist, plan and triage (10ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at <anonymous> (App.test.tsx:657:24)
+✗ App.test.tsx › Notes create, link a passage, and edit with revisions (8ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:778:34)
+○ App.test.tsx › BLOCKED Notes stale revision rejects in the editor after an external write skipped
+✗ App.test.tsx › Today moves, hides and unhides entries (2ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at <anonymous> (App.test.tsx:837:24)
+✗ App.test.tsx › Today shows a suggested Agent recommendation and opens it (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:908:40)
+✗ App.test.tsx › Today dismisses a suggested Agent recommendation (4ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:934:40)
+✗ App.test.tsx › Timeline acquisition groups by week and day; completion pages and opens history (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at <anonymous> (App.test.tsx:963:24)
+✗ App.test.tsx › Insights data tables match the snapshot (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at <anonymous> (App.test.tsx:1048:24)
+✗ App.test.tsx › App shortcuts open Capture, shortlist, archive and Agent (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:1093:34)
+✗ App.test.tsx › mod+f opens Library and focuses Search; typed query filters URL metadata and resets paging (4ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:1127:28)
+✗ App.test.tsx › mod+shift+t opens the narrow Details overlay and focuses New tag name (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:1169:34)
+✗ App.test.tsx › mod+shift+t with no selection opens nothing and focuses nothing (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at <anonymous> (App.test.tsx:1199:24)
+✗ App.test.tsx › Refresh appends a failed attempt while keeping the readable version (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:1218:34)
+✗ App.test.tsx › saved views save, apply, pin, filter and delete against the real service (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at <anonymous> (App.test.tsx:1241:22)
+✗ App.test.tsx › failed capture stays openable with failure state and a working Retry (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at <anonymous> (App.test.tsx:1274:24)
+✗ App.test.tsx › Add PDF picks a PDF file and captures it through the native picker (4ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:1311:28)
+✗ App.test.tsx › Library loads older pages and resets paging when a filter changes (0ms)
+    MAX_READER_DATA_DIR must be set to a dedicated isolated App.test root; refusing to fall back to the real home
+    at makeSeed (App.test.tsx:131:15)
+    at seedMain (App.test.tsx:229:31)
+    at <anonymous> (App.test.tsx:1348:28)
+✗ src/agent/api-runner.test.tsx › the public agent task api runs, streams, and reuses an equivalent task (7ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/agent/api-runner.test.tsx:208:16)
+✗ src/agent/api-runner.test.tsx › the public agent task api cancels a live attempt without an artifact (7ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/agent/api-runner.test.tsx:278:16)
+✗ src/agent/api-runner.test.tsx › the public agent task api reconciles interrupted work (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/agent/api-runner.test.tsx:312:16)
+✗ src/agent/api-runner.test.tsx › the reader-core singletons share the open service (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/agent/api-runner.test.tsx:344:16)
+✓ src/agent/fx.test.tsx › fx speaks ACP v1 with no client capability and settles on end_turn (3ms)
+✓ src/agent/fx.test.tsx › fx fails closed on a wrong protocol version and wrong models before prompting (1ms)
+✓ src/agent/fx.test.tsx › fx never auto-approves a permission request and fails the task (0ms)
+✓ src/agent/fx.test.tsx › fx fails closed on tool updates, non-text chunks, malformed frames, and early exit (1ms)
+✓ src/agent/fx.test.tsx › fx cancellation sends session/cancel once and waits for the prompt response (0ms)
+✓ src/agent/fx.test.tsx › fx cancellation grace expiry and prompt timeout fail closed (133ms)
+✓ src/agent/fx.test.tsx › fx stop reasons are terminal and auth errors never authenticate (5ms)
+✓ src/agent/fx.test.tsx › fx the initialize deadline is the first response deadline (21ms)
+✓ src/agent/fx.test.tsx › fx aborting during initialize cancels without a cancel notification (0ms)
+✓ src/agent/fx.test.tsx › fx invalid input never spawns (0ms)
+✗ src/agent/fx.test.tsx › uses an absolute data directory when no cwd is supplied (31ms)
+    transport was not created
+    at transport (src/agent/fake-transport.ts:70:46)
+    at <anonymous> (src/agent/fx.test.tsx:396:26)
+✓ src/agent/fx.test.tsx › passes provider, model, agent dir and home through the child environment (0ms)
+✓ src/agent/fx.test.tsx › rejects a relative explicit working directory before spawning (0ms)
+✗ src/agent/fx.test.tsx › rejects malformed task ids without touching the library (0ms)
+    isolated data dir required
+    at <anonymous> (src/agent/fx.test.tsx:441:24)
+✗ src/agent/fx.test.tsx › an existing attempt directory is preserved when creation fails (0ms)
+    isolated data dir required
+    at <anonymous> (src/agent/fx.test.tsx:456:24)
+✓ src/agent/output.test.tsx › the last complete envelope is the answer and outside text is diagnostics (3ms)
+✓ src/agent/output.test.tsx › a bare JSON object without an envelope fails closed (0ms)
+✓ src/agent/output.test.tsx › unknown fields, wrong types, and trailing data fail closed (0ms)
+✓ src/agent/output.test.tsx › a relation answer resolves exact quotes on both sides (0ms)
+✓ src/agent/output.test.tsx › a relation answer accepts up to three quotes per side and none (0ms)
+✓ src/agent/output.test.tsx › relation answers fail closed on invalid proposals and envelopes (1ms)
+✓ src/agent/output.test.tsx › a discovery answer parses relations, recommendations, and every tag operation kind (0ms)
+✓ src/agent/output.test.tsx › discovery answers fail closed on malformed recommendations and tag operations (0ms)
+✓ src/agent/output.test.tsx › a chat reply may be uncited and rejects claims or invented quotes (0ms)
+✓ src/agent/output.test.tsx › quote resolution uses exact rune offsets, dedupes, and names its block (0ms)
+✓ src/agent/output.test.tsx › parseEnvelope reads the documented envelope fields (0ms)
+✓ src/agent/output.test.tsx › streamed chat text decodes only complete string characters (0ms)
+✓ src/agent/output.test.tsx › streamed chat text stays empty before the answer (0ms)
+✓ src/agent/pi.test.tsx › pi settles on agent_settled after get_state, get_commands, and prompt in order (3ms)
+✓ src/agent/pi.test.tsx › pi fails closed when get_state names another model and never prompts (1ms)
+✓ src/agent/pi.test.tsx › pi fails closed on a session file, a busy startup, and out-of-order responses (0ms)
+✓ src/agent/pi.test.tsx › pi fails closed on malformed frames, missing success, and a queued prompt (0ms)
+✓ src/agent/pi.test.tsx › pi fails closed when the assistant answers as another model or uses tools (0ms)
+✓ src/agent/pi.test.tsx › pi cancellation sends abort once and waits for settlement (1ms)
+✓ src/agent/pi.test.tsx › pi aborting before the prompt cancels without an abort command (0ms)
+✓ src/agent/pi.test.tsx › pi an already aborted signal cancels before any spawn (0ms)
+✓ src/agent/pi.test.tsx › pi a process that ends before settling is an error (0ms)
+✓ src/agent/pi.test.tsx › pi settlement without a valid stop answer fails closed (0ms)
+✓ src/agent/pi.test.tsx › pi accepts assistant content carried as one string (0ms)
+✓ src/agent/pi.test.tsx › pi the first response deadline fires before any response (30ms)
+✓ src/agent/pi.test.tsx › pi spawn failure and invalid input carry no prompt content (0ms)
+✓ src/agent/pi.test.tsx › passes the agent directory to the child environment when provided (0ms)
+✓ src/agent/prompts.test.tsx › a prompt marks supplied text untrusted and bounded (0ms)
+✓ src/agent/prompts.test.tsx › captured text cannot close its own untrusted delimiter (0ms)
+✓ src/agent/prompts.test.tsx › a partial prompt names its coverage and requires it (0ms)
+✓ src/agent/prompts.test.tsx › a chat prompt carries the selection, notes, history, and question (0ms)
+✓ src/agent/prompts.test.tsx › a chat prompt needs a question (0ms)
+✓ src/agent/prompts.test.tsx › attribute values are escaped and the page attribute is omitted below one (0ms)
+✓ src/agent/prompts.test.tsx › the relation prompt names candidates, tag targets, and its discovery envelope (0ms)
+✓ src/agent/prompts.test.tsx › a relation prompt needs candidates (0ms)
+✓ src/agent/prompts.test.tsx › a relation prompt rejects more than the maximum candidates (0ms)
+✓ src/agent/prompts.test.tsx › invalid specs fail closed (23ms)
+✓ src/agent/prompts.test.tsx › a random nonce keeps the delimiter unpredictable and paired (0ms)
+✗ src/agent/runner.test.tsx › a summarize run streams, resolves exact quote coordinates, and stores its claims (3ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:273:25)
+✗ src/agent/runner.test.tsx › chat runs store ordered sequence numbers and resolved reply quotes (2ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:339:25)
+✗ src/agent/runner.test.tsx › cancelling a chat attempt keeps the user turn and writes no assistant artifact (1ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:416:25)
+✗ src/agent/runner.test.tsx › an equivalent submission never runs twice and regeneration links a new version (10ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:458:25)
+✗ src/agent/runner.test.tsx › invalid envelopes and invented quotes fail the task without artifacts (8ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:493:25)
+✗ src/agent/runner.test.tsx › cancelling a running attempt writes a cancelled task and no artifact (2ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:533:25)
+✗ src/agent/runner.test.tsx › a shutdown abort leaves the task running for reconciliation (4ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:559:25)
+✗ src/agent/runner.test.tsx › adapter failures keep their code and a message without provider frames (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:590:25)
+✗ src/agent/runner.test.tsx › cancelling a queued task writes no artifact and a later submit links its parent (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:617:25)
+✗ src/agent/runner.test.tsx › reconciliation removes interrupted fx attempt directories (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/agent/runner.test.tsx:648:16)
+✗ src/agent/runner.test.tsx › a relation run stores a suggested agent relation with both-side citations (4ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeededPair (src/agent/runner.test.tsx:763:33)
+    at <anonymous> (src/agent/runner.test.tsx:781:25)
+✗ src/agent/runner.test.tsx › a relation run stores recommendations and agent tag operations with the relations (1ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeededPair (src/agent/runner.test.tsx:763:33)
+    at <anonymous> (src/agent/runner.test.tsx:837:25)
+✗ src/agent/runner.test.tsx › invalid relation answers fail the task with invalid_output and write no relation (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeededPair (src/agent/runner.test.tsx:763:33)
+    at <anonymous> (src/agent/runner.test.tsx:944:72)
+✗ src/agent/runner.test.tsx › cancelling a relation attempt writes no relation (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeededPair (src/agent/runner.test.tsx:763:33)
+    at <anonymous> (src/agent/runner.test.tsx:961:25)
+✗ src/agent/runner.test.tsx › the runner rejects unknown agents and languages before writing (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at openSeeded (src/agent/runner.test.tsx:259:33)
+    at <anonymous> (src/agent/runner.test.tsx:982:25)
+✗ src/core/agent-tasks.test.tsx › relation completion stores agent suggestions, replays, and dedupes (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:226:16)
+✗ src/core/agent-tasks.test.tsx › relation completion stores recommendations and tag operations in one transaction and replays without duplicates (4ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:370:16)
+✗ src/core/agent-tasks.test.tsx › a failed recommendation or tag operation rolls back the whole completion (2ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:524:16)
+✗ src/core/agent-tasks.test.tsx › relation completion rejects malformed recommendations and tag operations before writing (1ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:618:16)
+✗ src/core/agent-tasks.test.tsx › a delete proposal deletes only the tag layer on confirmation and preserves content (10ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:722:16)
+✗ src/core/agent-tasks.test.tsx › merge resolves open proposals for its source and target, and undo does not reopen them (8ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:791:16)
+✗ src/core/agent-tasks.test.tsx › a direct delete resolves its open proposal (2ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:848:16)
+✗ src/core/agent-tasks.test.tsx › replay keeps two same-timestamp assignments attached to their own tags (4ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:878:16)
+✗ src/core/agent-tasks.test.tsx › replay after confirmation returns the resolved proposal and omits deleted artifacts (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:917:16)
+✗ src/core/agent-tasks.test.tsx › merge replay uses stored endpoint names after later lifecycle changes (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:958:16)
+✗ src/core/agent-tasks.test.tsx › assign replay never substitutes another row when merged into a target that has a manual assignment (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:999:16)
+✗ src/core/agent-tasks.test.tsx › replay resolves merge and delete proposals that were applied through aliases (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1038:16)
+✗ src/core/agent-tasks.test.tsx › replay never substitutes recycled merge or create records from a later task (4ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1088:16)
+✗ src/core/agent-tasks.test.tsx › merge replay accepts one unambiguous pre-upgrade row without taskId (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1142:16)
+✗ src/core/agent-tasks.test.tsx › create replay returns a pre-existing tag owned by another task (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1180:16)
+✗ src/core/agent-tasks.test.tsx › assign replay omits a removed assignment and its recycled tag (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1208:16)
+✗ src/core/agent-tasks.test.tsx › submit reuses an equivalent active or succeeded task and conflicts on changed identity (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1239:16)
+✗ src/core/agent-tasks.test.tsx › stream stamps first result once, invalid citations fail closed, and completion stores exact ranges (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1291:16)
+✗ src/core/agent-tasks.test.tsx › chat completion stores the assistant reply with sequence and task result (4ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1390:16)
+✗ src/core/agent-tasks.test.tsx › regeneration creates a linked task and a new summary version (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1442:16)
+✗ src/core/agent-tasks.test.tsx › cancellation and failure write no artifact, and terminal transitions fail closed (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1498:16)
+✗ src/core/agent-tasks.test.tsx › restart reconciles queued and running tasks once and preserves identity (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1583:16)
+✗ src/core/agent-tasks.test.tsx › listTasks is bounded at 200 rows (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/agent-tasks.test.tsx:1648:16)
+✓ src/core/agent-tasks.test.tsx › validator accepts the valid agent state and rejects corrupt tasks and citations (6ms)
+✗ src/core/api-agent.test.tsx › api agent tasks delegate to the core (10ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/api-agent.test.tsx:91:16)
+✗ src/core/api-reading-notes.test.tsx › api reading, today, timeline, insights, and notes delegate to the core (10ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/api-reading-notes.test.tsx:23:16)
+✗ src/core/api-relations.test.tsx › api relations delegate to the core (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/api-relations.test.tsx:102:16)
+✗ src/core/api-singleflight.test.tsx › api open is single-flight, shares an in-flight open, and rejects conflicts (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/api-singleflight.test.tsx:6:16)
+✗ src/core/api-tag-proposals.test.tsx › api delete proposals list and confirm through the core (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/api-tag-proposals.test.tsx:19:16)
+warn Warning: Setting up fake worker.
+✗ src/core/api-tags.test.tsx › api tags delegate to the core (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/api-tags.test.tsx:16:16)
+✓ src/core/core.test.tsx › sha256 matches published vectors (3ms)
+✓ src/core/core.test.tsx › rune ranges use unicode scalar values (1ms)
+✓ src/core/core.test.tsx › ids keep legacy prefixes and shape (1ms)
+✓ src/core/core.test.tsx › sanitization and block anchors match the legacy shape (2ms)
+✓ src/core/core.test.tsx › canonical urls remove tracking and add aliases (0ms)
+✓ src/core/core.test.tsx › quality rejects short documents (0ms)
+✓ src/core/core.test.tsx › html extraction matches the legacy text, blocks, and anchors (13ms)
+✓ src/core/core.test.tsx › pdf extraction reads a generated two-page document (11ms)
+✗ src/core/core.test.tsx › pdf extraction matches the measured fixture when provided (0ms)
+    MAX_PDF_FIXTURE must be set to the measured PDF fixture; PDF parity does not skip
+    at <anonymous> (src/core/core.test.tsx:148:15)
+✓ src/core/core.test.tsx › validator accepts empty hashes only on non-succeeded versions (1ms)
+✓ src/core/core.test.tsx › validator accepts non-anchor note links beside anchor links (4ms)
+✓ src/core/core.test.tsx › core errors carry stable codes (0ms)
+✓ src/core/corrections.test.tsx › test roots require an explicit MAX_READER_DATA_DIR (0ms)
+✗ src/core/corrections.test.tsx › a dangling pointer with no generations fails closed instead of opening empty (10ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/corrections.test.tsx:63:16)
+✗ src/core/corrections.test.tsx › a corrupt pointer with no generations fails closed (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/corrections.test.tsx:76:16)
+✗ src/core/corrections.test.tsx › an invalid only generation fails closed (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/corrections.test.tsx:84:16)
+✗ src/core/corrections.test.tsx › new, clean, and recovered opens are distinguishable (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/corrections.test.tsx:92:16)
+✗ src/core/corrections.test.tsx › generation retention keeps current and predecessor, then recovers to predecessor (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/corrections.test.tsx:135:16)
+✗ src/core/corrections.test.tsx › service open is single-flight and rejects conflicting directories (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/corrections.test.tsx:160:16)
+✓ src/core/corrections.test.tsx › validator rejects duplicate block ordinals and unknown version states (1ms)
+✓ src/core/corrections.test.tsx › validator rejects non-object records with CoreError.store, not TypeError (3ms)
+✓ src/core/corrections.test.tsx › fetch follows at most five redirects (2ms)
+✓ src/core/corrections.test.tsx › fetch rejects a sixth redirect (0ms)
+✓ src/core/corrections.test.tsx › fetch timeout covers reading the response body (41ms)
+✓ src/core/corrections.test.tsx › fetch rejects declared oversized bodies before reading them (0ms)
+✗ src/core/corrections.test.tsx › a dangling pointer after generation removal fails closed at the service layer (1ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/corrections.test.tsx:499:16)
+✗ src/core/reading-notes.test.tsx › every reading transition updates the item and appends exactly one event (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:54:16)
+✗ src/core/reading-notes.test.tsx › today surfaces suggested agent recommendations and skips dismissed ones (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:267:16)
+✗ src/core/reading-notes.test.tsx › today orders overrides first, skips hidden slots on move, and restores position (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:326:16)
+✗ src/core/reading-notes.test.tsx › timeline acquisition is Monday-start and zero-filled, completion pages by cursor (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:434:16)
+✗ src/core/reading-notes.test.tsx › timeline completion cursor pages 100 rows and breaks same-time ties by event id (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:564:16)
+✗ src/core/reading-notes.test.tsx › insights returns twelve weekly flow rows and five unread-age buckets (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:644:16)
+✗ src/core/reading-notes.test.tsx › notes create, edit with revision conflicts, and link by exact passage coordinates (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:729:16)
+✗ src/core/reading-notes.test.tsx › notes snapshot bounds notes at 50 and links at 200 with hasMore flags (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/reading-notes.test.tsx:956:16)
+✓ bundled App.tsx (4477421 B in 461.0 ms)
+✗ src/core/relations.test.tsx › suggest creates a directed relation with citations, repeats as a no-op, and never collapses direction or type (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/relations.test.tsx:205:16)
+✗ src/core/relations.test.tsx › suggest rejects self relations, unknown endpoints, wrong versions, and bad evidence fail closed (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/relations.test.tsx:309:16)
+✗ src/core/relations.test.tsx › pin moves suggested to pinned, is idempotent, and rejects unknown relations (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/relations.test.tsx:460:16)
+✗ src/core/relations.test.tsx › dismiss is idempotent with history, blocks the same version pair, and rejects pinning (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/relations.test.tsx:494:16)
+✗ src/core/relations.test.tsx › listRelations includes both directions newest updated first (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/relations.test.tsx:571:16)
+✗ src/core/relations.test.tsx › listRelations is bounded at 200 rows (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/relations.test.tsx:620:16)
+✓ src/core/relations.test.tsx › validator rejects corrupt relations, citations, and dismissals and accepts the valid base (13ms)
+✗ src/core/saved-views.test.tsx › saved views normalize, create, update by name, pin, reorder and persist (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:14:16)
+✗ src/core/saved-views.test.tsx › saved views reject name collisions and invalid filters without writes (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:46:16)
+✗ src/core/saved-views.test.tsx › saved view names use SQLite-compatible ASCII case folding (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:64:16)
+✗ src/core/saved-views.test.tsx › settings upsert durably and reject empty keys (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:73:16)
+✗ src/core/saved-views.test.tsx › saved views filter and sort library items including exact tag assignments (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:87:16)
+✗ src/core/saved-views.test.tsx › library query is ephemeral and never enters the saved-view shape (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:126:16)
+✓ src/core/saved-views.test.tsx › state validation rejects malformed saved views and duplicate settings (0ms)
+✗ src/core/saved-views.test.tsx › agent disclosure and defaults are durable and explicit (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:183:16)
+✗ src/core/saved-views.test.tsx › deleting a tag preserves its orphaned saved-view filter like legacy (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:208:16)
+✗ src/core/saved-views.test.tsx › Today applies a valid stored stale threshold and falls back safely (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/saved-views.test.tsx:233:16)
+✗ src/core/service.test.tsx › capture, snapshot, duplicate, selection, citation, and retry form one path (10ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:43:16)
+✗ src/core/service.test.tsx › capturePdf stores pages and duplicates by content hash (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:158:16)
+✗ src/core/service.test.tsx › generation recovery falls back to the latest valid state (2ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:190:16)
+✗ src/core/service.test.tsx › a newer schema fails closed on open (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:224:16)
+✗ src/core/service.test.tsx › open records one reading transition and finish appends a second (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:244:16)
+✗ src/core/service.test.tsx › a throwing mutator rolls back every sibling write (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:276:16)
+✗ src/core/service.test.tsx › fetch failure leaves a listable failed item with no original and no knowledge text (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:331:16)
+✗ src/core/service.test.tsx › HTTP status failures keep stable legacy codes (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:391:16)
+✗ src/core/service.test.tsx › extraction failure holds the original bytes in a failed version with no knowledge text (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:411:16)
+✗ src/core/service.test.tsx › a successful retry replaces the current version and clears the failure (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:437:16)
+✗ src/core/service.test.tsx › a failed retry preserves the last readable version and reading state (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:471:16)
+✗ src/core/service.test.tsx › a failed duplicate capture preserves user state and adds no version (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:523:16)
+✗ src/core/service.test.tsx › a failed PDF capture is listable and its retry appends a failed version (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:557:16)
+✗ src/core/service.test.tsx › library pages after triage filters and rejects bad paging inputs (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:586:16)
+✗ src/core/service.test.tsx › library query filters title, author, source, and canonical URL before paging (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at testRoot (src/core/service.test.tsx:24:27)
+    at <anonymous> (src/core/service.test.tsx:661:16)
+✗ src/core/tags.test.tsx › create normalizes names, returns the existing active tag on duplicate, and rejects bad names (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/tags.test.tsx:77:16)
+✗ src/core/tags.test.tsx › rename writes an audit row and alias, rejects collisions, and can rename back (2ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/tags.test.tsx:144:16)
+✗ src/core/tags.test.tsx › assign is idempotent per tag and resource and keeps the first provenance (1ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/tags.test.tsx:213:16)
+✗ src/core/tags.test.tsx › merge moves and duplicates assignments, repeats as a no-op, and undo restores without resurrecting removals (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/tags.test.tsx:309:16)
+✗ src/core/tags.test.tsx › a later merge supersedes the earlier merge and its undo is refused (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/tags.test.tsx:493:16)
+✗ src/core/tags.test.tsx › delete fails closed without confirmation and removes tag, assignments, and aliases when confirmed (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/tags.test.tsx:558:16)
+✗ src/core/tags.test.tsx › listTags is bounded at 200 rows (0ms)
+    MAX_READER_DATA_DIR must be set to an isolated test directory; refusing to fall back to the real home
+    at isolatedTestRoot (src/core/test-fixtures.ts:12:15)
+    at <anonymous> (src/core/tags.test.tsx:627:16)
+✓ src/core/tags.test.tsx › validator rejects corrupt tag state and accepts the valid base (0ms)
+WINDOW_SCALE normal-motion 1
+VIDEO_ARM normal-motion 1797278896283
+VIDEO_PRESS normal-motion 1797278899287
+VIDEO_DONE normal-motion 1797278901791
+WINDOW_SCALE reduced-motion 1
+VIDEO_ARM reduced-motion 1797278901868
+VIDEO_PRESS reduced-motion 1797278904876
+VIDEO_DONE reduced-motion 1797278907387
+✓ test-fixtures/App.motion-video.macos.test.tsx › dialog video normal-motion (6.3s)
+✓ test-fixtures/App.motion-video.macos.test.tsx › dialog video reduced-motion (5.6s)
+error 217 tests: 74 passed, 142 failed, 1 skipped (15.5s)

@@ -58,3 +58,7 @@ The Doop frames are 1280×800 except for their 960×600 narrow frames. The nativ
 ## Review judgment
 
 The core task remains clear in every captured frame. Today, Library, and Reader have distinct presentations for the same selected item. The inspector exposes one task at a time without hiding commands from keyboard users. The remaining differences are explicit and do not change stored reading, notes, Agent, relation, or tag semantics.
+
+## Final verification
+
+`tools/verify/final_ui_replica.sh` passes 12 of 12 checks at the final head, including the two changed macOS journey suites. The full isolated headless driver passes 25 of 25 files. Logs are committed under `evidence/logs/`, and `evidence/results.tsv` points to them. The earlier nsh-migration acceptance screenshots are restored to their base so this branch does not overwrite another phase's proof.
