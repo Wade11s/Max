@@ -1,5 +1,5 @@
 $ tools/verify/run_nsh_tests.sh --only App.discovery
 
 PASS App.discovery.test.tsx                               
-run dir: /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica/.scratch/nsh-migration/runs/nsh-tests/20261215T080426Z-headless
+run dir: /Users/hwj/Desktop/SI/Max/.worktrees/ui-final-replica/.scratch/nsh-migration/runs/nsh-tests/20261215T081616Z-headless
 files: 1 passed: 1 failed: 0

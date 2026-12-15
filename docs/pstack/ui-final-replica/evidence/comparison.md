@@ -30,7 +30,7 @@ The Doop frames are 1280×800 except for their 960×600 narrow frames. The nativ
 
 ## Exact differences
 
-- The app bundles Geist, Source Serif 4, and Geist Mono with the approved fallback stacks. `src/ui/Text.tsx` applies Geist where text is created. Its `family` prop preserves Source Serif 4 and Geist Mono overrides. Fontsource package versions and OFL licenses are recorded in `nsh/assets/fonts/`.
+- The app bundles Geist, Source Serif 4, and Geist Mono with the approved fallback stacks. `src/ui/Text.tsx` applies the theme's UI stack where text is created. Its `family` prop preserves the Source Serif 4 and Geist Mono stacks. Fontsource package versions and OFL licenses are recorded in `nsh/assets/fonts/`.
 - NSH text and control sizes snap to its native scale. Small and standard buttons are 28pt and 32pt rather than the Doop 26px and 30px values.
 - The Reader uses NSH `max-w-xl`, a 576pt measure. This approximates the Doop 34em measure without the inline `maxWidth` behavior that broke native pointer selection.
 - The existing native narrow contract keeps a 344pt Details overlay. The Doop narrow details frame replaces the main content. Changing that contract would break the preserved `details-overlay` width assertion.
@@ -46,7 +46,7 @@ The Doop frames are 1280×800 except for their 960×600 narrow frames. The nativ
 | Group | Result |
 | --- | --- |
 | Radius | Passed. Existing 4, 6, 8, and 12pt component roles remain. Cards, controls, chips, and overlays use the shared scale. |
-| Typography | The explicit Text wrapper applies Geist and preserves the serif and mono overrides. The approved 11, 12, and 13pt scale remains. Long English and mixed Chinese Reader text remain readable. The native `Timeline` ink band is 9.5pt and matches the live 2x Doop reference. |
+| Typography | The explicit Text wrapper applies the complete theme families, including their fallbacks. The approved 11, 12, and 13pt scale remains. Long English and mixed Chinese Reader text remain readable. The native `Timeline` ink band is 9.5pt and matches the live 2x Doop reference. |
 | Spacing and alignment | Passed after correcting sidebar label alignment and Reader header alignment. Wide and narrow pane widths are asserted in the real host test. |
 | Color and surfaces | Passed for the captured light and dark frames. Presentation code uses semantic tokens. |
 | Hover and pressed | Code checked for shared Button washes, pressed opacity, and disabled states. Pointer hover frames were not separately measured. |
