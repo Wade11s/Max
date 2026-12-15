@@ -163,6 +163,15 @@ for FILE in $FILES; do
   fi
 done
 
+# Every invocation creates a fresh timestamped run tree, and hundreds of them
+# accumulate over time. Keep the newest MAX_NSH_KEEP_RUNS runs (default 3); set it
+# to 0 to keep everything. The run just written is always the newest.
+KEEP="${MAX_NSH_KEEP_RUNS:-3}"
+if [ "$KEEP" -gt 0 ]; then
+  ls -1dt "$ROOT/.scratch/nsh-migration/runs/nsh-tests"/*/ 2>/dev/null \
+    | tail -n +"$((KEEP + 1))" | while read -r old; do rm -rf "$old"; done
+fi
+
 echo "run dir: $BASE"
 echo "files: $((PASS + FAIL)) passed: $PASS failed: $FAIL"
 if [ "$FAIL" -ne 0 ]; then
