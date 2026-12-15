@@ -2,6 +2,7 @@ import { computed, Scroll, signal, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { NoteListItem, NotesOverview } from "../api/types";
 import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { MicroLabel } from "../ui/Type";
 
 export function NotesOverviewView(props: {
@@ -38,13 +39,13 @@ export function NotesOverviewView(props: {
           </If>
           <Each of={props.overview()?.notes ?? []} key={(note) => note.id}>
             {(note) => (
-              <Button
+              <RowButton
                 variant="ghost"
                 selected={selected()?.id === note().id}
                 testID={`notes-overview-note-${note().id}`}
                 accessibilityLabel={note().title || "Untitled note"}
                 onPress={() => selectedId.set(note().id)}
-                class="w-full items-start justify-start border-b border-border px-4 py-3"
+                class="w-full border-b border-border px-4 py-3"
               >
                 <Text class="text-sm font-medium text-foreground">
                   {note().title || "Untitled note"}
@@ -52,7 +53,7 @@ export function NotesOverviewView(props: {
                 <Text class="text-xs text-muted-foreground">
                   {`${note().contentTitle} · revision ${note().revision}`}
                 </Text>
-              </Button>
+              </RowButton>
             )}
           </Each>
           <If when={props.overview()?.hasMore}>

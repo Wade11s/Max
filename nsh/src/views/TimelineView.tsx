@@ -2,6 +2,7 @@ import { Scroll, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { ItemSummary, TimelineSnapshot } from "../api/types";
 import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { dayLabel } from "./date-label";
 
 export type TimelineMode = "acquisition" | "completion";
@@ -15,16 +16,16 @@ function ItemButton(props: {
 }) {
   const item = () => props.item();
   return (
-    <Button
+    <RowButton
       variant="ghost"
       testID={props.testID ?? `${props.testIDPrefix ?? "timeline-item"}-${item().id}`}
       accessibilityLabel={item().title}
       onPress={() => props.onOpen(item().id)}
-      class="w-full items-start justify-start px-3 py-2"
+      class="w-full px-3 py-2"
     >
       <Text class="text-sm text-foreground">{item().title}</Text>
       <Text class="text-xs text-muted-foreground">{props.line}</Text>
-    </Button>
+    </RowButton>
   );
 }
 

@@ -2,6 +2,7 @@ import { Scroll, signal, View, type JSX } from "nsh";
 import { Text } from "../ui/Text";
 import type { InsightsSnapshot, TodayEntry, TodaySnapshot } from "../api/types";
 import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { WeekStrip } from "../ui/WeekStrip";
 import { MicroLabel } from "../ui/Type";
 
@@ -46,12 +47,12 @@ function EntryRow(props: {
   return (
     <View class="flex-row items-start gap-2 border-b border-border px-4 py-3">
       <View class={`mt-1 size-2 rounded-full ${entry().source === "shortlist" ? "bg-primary" : "border border-primary-ink"}`} />
-      <Button
+      <RowButton
         variant="ghost"
         testID={`today-open-${entry().item.id}`}
         accessibilityLabel={entry().item.title}
         onPress={() => props.onOpen(entry().item.id)}
-        class="min-w-0 flex-1 items-start justify-start px-1 py-0"
+        class="min-w-0 flex-1 px-1 py-0"
       >
         <Text class="text-sm font-medium leading-snug text-foreground">
           {entry().item.title}
@@ -59,7 +60,7 @@ function EntryRow(props: {
         <Text class="text-xs leading-relaxed text-muted-foreground">
           {`${sourceLabel(entry())} · ${entryLine(entry())}`}
         </Text>
-      </Button>
+      </RowButton>
       <If when={props.reordering()}>
         <View class="flex-row gap-1">
           <Button
@@ -110,18 +111,18 @@ function SimpleEntryRow(props: {
   return (
     <View class="flex-row items-start gap-2 border-b border-border px-4 py-3">
       <View class="mt-1 size-2 rounded-full bg-primary" />
-      <Button
+      <RowButton
         variant="ghost"
         testID={`${props.testIDPrefix}-${entry().item.id}`}
         accessibilityLabel={entry().item.title}
         onPress={() => props.onOpen(entry().item.id)}
-        class="min-w-0 flex-1 items-start justify-start px-1 py-0"
+        class="min-w-0 flex-1 px-1 py-0"
       >
         <Text class="text-sm font-medium text-foreground">{entry().item.title}</Text>
         <Text class="text-xs text-muted-foreground">
           {`${sourceLabel(entry())} · ${entryLine(entry())}`}
         </Text>
-      </Button>
+      </RowButton>
       <If when={props.onAction}>
         <Button
           variant="secondary"

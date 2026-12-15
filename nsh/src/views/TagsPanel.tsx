@@ -4,6 +4,7 @@ import { Text } from "../ui/Text";
 import type { Tag, TagAssignment, TagDeleteProposal } from "../api/types";
 import type { TagAudit, TagMerge } from "../core/types";
 import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { MicroLabel } from "../ui/Type";
 import { Field } from "../ui/Field";
 
@@ -234,17 +235,17 @@ export function TagsPanel(props: TagsPanelProps) {
             >
               <Each of={mergeTargets()} key={(tag) => tag.id}>
                 {(target, index) => (
-                  <Button
+                  <RowButton
                     variant="secondary"
                     size="sm"
                     testID={`tag-merge-target-${index()}`}
                     accessibilityLabel={`Merge ${source().name} into ${target().name}`}
                     disabled={props.busy()}
                     onPress={() => props.onMergeInto(target())}
-                    class="w-full justify-start"
+                    class="w-full"
                   >
                     <Text class="text-secondary-foreground">{target().name}</Text>
-                  </Button>
+                  </RowButton>
                 )}
               </Each>
             </If>

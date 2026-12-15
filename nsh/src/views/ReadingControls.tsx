@@ -95,6 +95,7 @@ export function ReadingControls(props: {
                 size="sm"
                 testID="reading-more-button"
                 expanded={more()}
+                expandable
                 onPress={() => more.update((open) => !open)}
               >
                 <Text class="text-foreground">{more() ? "Less" : "More"}</Text>

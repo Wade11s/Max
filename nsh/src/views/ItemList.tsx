@@ -2,6 +2,7 @@ import { computed, Scroll, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { ItemSummary } from "../api/types";
 import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { MicroLabel } from "../ui/Type";
 
 function itemDate(item: ItemSummary): string {
@@ -39,13 +40,14 @@ function ItemRow(props: {
 }) {
   const selected = computed(() => props.selectedId() === props.item().id);
   return (
-    <Button
+    <RowButton
       variant="ghost"
       selected={selected()}
       testID={`item-${props.item().id}`}
       accessibilityLabel={props.item().title}
       onPress={() => props.onSelect(props.item().id)}
-      class="w-full flex-row items-start justify-start gap-2 border-b border-border px-4 py-3"
+      class="w-full border-b border-border px-4 py-3"
+      contentClass="min-w-0 flex-1 flex-row items-start justify-start gap-2 whitespace-normal"
     >
       <View class={`mt-1 size-2 rounded-full ${selected() ? "bg-primary-ink" : "bg-primary"}`} />
       <View class="min-w-0 flex-1 gap-1">
@@ -64,7 +66,7 @@ function ItemRow(props: {
       <If when={selected()}>
         <View class="self-stretch w-0.5 bg-primary-ink" />
       </If>
-    </Button>
+    </RowButton>
   );
 }
 
@@ -88,18 +90,18 @@ function ItemCard(props: {
         />
         <Text class="text-xs text-muted-foreground">{itemState(props.item())}</Text>
       </View>
-      <Button
+      <RowButton
         variant="ghost"
         selected={selected()}
         testID={`item-${props.item().id}`}
         accessibilityLabel={props.item().title}
         onPress={() => props.onSelect(props.item().id)}
-        class="w-full items-start justify-start px-0 py-1 selected:bg-transparent"
+        class="w-full px-0 py-1 selected:bg-transparent"
       >
         <Text class="text-sm font-semibold leading-snug text-foreground">
           {props.item().title}
         </Text>
-      </Button>
+      </RowButton>
       <Text class="text-sm leading-relaxed text-ink-secondary">
         {props.item().canonicalUrl || "Stored locally. Open the item to read its extracted text."}
       </Text>

@@ -9,6 +9,7 @@ import type {
 } from "../api/types";
 import { RELATION_TYPES } from "../api/types";
 import { Button } from "nsh-longbridge";
+import { RowButton } from "../ui/RowButton";
 import { Field } from "../ui/Field";
 import { RelationEvidence } from "../ui/RelationEvidence";
 
@@ -79,7 +80,7 @@ function RelationRow(props: {
             }
           >
             {(citation, citationIndex) => (
-              <Button
+              <RowButton
                 variant="ghost"
                 size="sm"
                 testID={`relation-citation-${props.index()}-${citationIndex()}`}
@@ -100,12 +101,12 @@ function RelationRow(props: {
                     page: citation().page,
                   })
                 }
-                class="w-full items-start justify-start px-2 py-2"
+                class="w-full px-2 py-2"
               >
                 <Text class="text-sm text-foreground">
                   {citation().quote}
                 </Text>
-              </Button>
+              </RowButton>
             )}
           </Each>
         </View>
@@ -191,7 +192,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
           >
             <Each of={targetItems()} key={(item) => item.id}>
               {(item, index) => (
-                <Button
+                <RowButton
                   variant="ghost"
                   size="sm"
                   testID={`relation-target-${index()}`}
@@ -199,10 +200,10 @@ export function RelationsPanel(props: RelationsPanelProps) {
                   selected={props.targetId() === item().id}
                   disabled={props.busy()}
                   onPress={() => props.onSelectTarget(item().id)}
-                  class="w-full justify-start"
+                  class="w-full"
                 >
                   <Text class="text-foreground">{item().title}</Text>
-                </Button>
+                </RowButton>
               )}
             </Each>
           </If>

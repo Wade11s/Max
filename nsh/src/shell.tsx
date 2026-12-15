@@ -87,6 +87,7 @@ import type {
 import { isTagActive, LIBRARY_PAGE_SIZE } from "./api/types";
 import type { TagAudit, TagMerge } from "./core/types";
 import { Button } from "nsh-longbridge";
+import { RowButton } from "./ui/RowButton";
 import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
@@ -2058,6 +2059,7 @@ export function Shell(props: ShellProps = {}) {
       size="sm"
       testID="details-button"
       expanded={detailOpen()}
+      expandable
       accessibilityLabel={detailOpen() ? "Hide details" : "Show details"}
       onPress={() => detailOpen.update((open) => !open)}
     >
@@ -2142,7 +2144,7 @@ export function Shell(props: ShellProps = {}) {
           </If>
           <Each of={savedViews().filter((saved) => saved.pinnedAtMs !== null)} key={(saved) => saved.id}>
             {(saved) => (
-              <Button
+              <RowButton
                 variant="ghost"
                 size="sm"
                 testID={`pinned-view-${saved().id}`}
@@ -2152,13 +2154,13 @@ export function Shell(props: ShellProps = {}) {
                   applySavedView(saved());
                   showView("library");
                 }}
-                class="w-full justify-start"
+                class="w-full"
               >
                 <View class="flex-row items-center gap-2">
                   <Icon name={saved().name === "Unread papers" ? "unread" : "tag"} selected={libraryFilters().savedViewId === saved().id} />
                   <Text class="text-sm text-muted-foreground">{saved().name}</Text>
                 </View>
-              </Button>
+              </RowButton>
             )}
           </Each>
         </View>
