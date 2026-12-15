@@ -101,6 +101,7 @@ export function DetailPane(props: {
   relationsPanel: RelationsPanelProps;
   agentPanel: AgentPanelProps;
   request?: () => { tab: InspectorTab; serial: number } | null;
+  onTabChange?: (tab: InspectorTab) => void;
   onOpenReader?: () => void;
   onToggleArchive?: () => void;
   onToggleShortlist?: () => void;
@@ -112,14 +113,21 @@ export function DetailPane(props: {
   const initialItemId = props.snapshot()?.item.id ?? null;
   const tab = signal<InspectorTab>(initialItemId ? props.request?.()?.tab ?? "summary" : "summary");
   let previousItemId: string | null = initialItemId;
+  let previousRequestSerial = props.request?.()?.serial ?? null;
+  const changeTab = (next: InspectorTab): void => {
+    tab.set(next);
+    props.onTabChange?.(next);
+  };
   effect(() => {
     const itemId = props.snapshot()?.item.id ?? null;
     const request = props.request?.() ?? null;
     if (itemId !== previousItemId) {
       previousItemId = itemId;
-      tab.set("summary");
-    } else if (request) {
-      tab.set(request.tab);
+      previousRequestSerial = request?.serial ?? null;
+      changeTab("summary");
+    } else if (request && request.serial !== previousRequestSerial) {
+      previousRequestSerial = request.serial;
+      changeTab(request.tab);
     }
   });
   const activePassage = computed(() => {
@@ -221,7 +229,7 @@ export function DetailPane(props: {
                 </If>
               </View>
             </View>
-            <InspectorTabs value={tab} onChange={(next) => tab.set(next)} />
+            <InspectorTabs value={tab} onChange={changeTab} />
             <Scroll testID="details-scroll" class="min-h-0 flex-1">
               <View class="gap-4 p-4">
                 <If when={tab() === "summary"}>

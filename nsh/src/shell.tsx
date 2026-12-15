@@ -311,6 +311,7 @@ export function Shell(props: ShellProps = {}) {
   const activeCitation = signal<CitationAnchor | null>(null);
   const detailOpen = signal(false);
   const inspectorRequest = signal<{ tab: InspectorTab; serial: number } | null>(null);
+  const inspectorTab = signal<InspectorTab>("summary");
   const notes = signal<NotesSnapshot | null>(null);
   const notesLoading = signal(false);
   const notesError = signal<string | null>(null);
@@ -2023,6 +2024,7 @@ export function Shell(props: ShellProps = {}) {
       relationsPanel={relationsPanel}
       agentPanel={agentPanelProps}
       request={inspectorRequest}
+      onTabChange={(tab) => inspectorTab.set(tab)}
       onOpenReader={() => {
         const itemId = selectedItemId();
         if (itemId) openItem(itemId);
@@ -2145,7 +2147,7 @@ export function Shell(props: ShellProps = {}) {
         </View>
         <View class="gap-0.5 px-2">
           <Text class="px-2 pb-1 pt-2 text-xs text-muted-foreground">MORE</Text>
-          <NavigationButton label="Tags" testID="nav-tags-button" selected={false} onPress={() => {
+          <NavigationButton label="Tags" testID="nav-tags-button" selected={view() === "library" && inspectorTab() === "tags"} onPress={() => {
             showView("library");
             requestInspectorTab("tags");
           }} />

@@ -202,6 +202,7 @@ test(
     await app.type("label:New tag name", "Alpha Tag");
     await app.press("id:tag-add-button");
     await waitForPrefix(app, "Tag added: alpha tag");
+    await app.waitFor("id:tags-panel");
     await waitForText(app, "alpha tag");
     expect(textCount(app, "alpha tag")).toBe(1);
     expect(hasText(app, "human")).toBe(true);

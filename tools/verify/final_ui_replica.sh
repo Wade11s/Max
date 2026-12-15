@@ -40,6 +40,8 @@ run_step query-reading-notes tools/verify/run_nsh_tests.sh --only reading-notes
 run_step query-service tools/verify/run_nsh_tests.sh --only service.test
 
 run_step macos-app-visual tools/verify/run_nsh_tests.sh --target macos --only App.visual
+run_step macos-app-journeys tools/verify/run_nsh_tests.sh --target macos --only App.macos
+run_step macos-tags-relations tools/verify/run_nsh_tests.sh --target macos --only App.tags-relations
 run_step macos-final-frames tools/verify/run_nsh_tests.sh --target macos --only App.final-replica
 
 cat "$RESULTS"

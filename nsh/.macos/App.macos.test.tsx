@@ -333,6 +333,7 @@ test(
 
     const reopened = await openReal();
     await requireSeededReader(reopened);
+    await reopened.press("id:inspector-tab-notes");
     await waitForText(reopened, `${title} edited`);
     expect(hasText(reopened, "Revision 2 · 1 source link")).toBe(true);
   },
@@ -358,7 +359,9 @@ test(
       () => hasPrefix(app, "Captured:") || hasText(app, "Already in your library"),
       { timeout: 15000 },
     );
+    await app.press("id:nav-library-button");
     await app.press("NSH slice one fixture case 4");
+    await app.press("id:detail-read-button");
     await waitForPrefix(app, "Opened:");
     if (!hasText(app, "Remove from shortlist")) {
       await app.press("id:reading-shortlist-button");
@@ -368,6 +371,7 @@ test(
     await app.waitUntil(() => hasText(app, "Today"), { timeout: 15000 });
     await app.waitFor("id:today-total");
     await app.screenshot(`${LOG_DIR}/slice2-ui-macos-today.png`);
+    await app.press("id:today-reorder-button");
 
     const nodes: AccessibilityNode[] = [];
     flatten(app.accessibility(), nodes);
