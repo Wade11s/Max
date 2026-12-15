@@ -121,6 +121,15 @@ for FILE in $FILES; do
   cp "$BASE/fixture.pdf" "$DATA_DIR/fixture.pdf"
   cp "$BASE/article.html" "$DATA_DIR/fixture.html"
 
+  # Each file gets a fresh HOME, which would otherwise re-clone every nshm
+  # dependency from the network into it. MAX_NSH_SHARE_CACHE=1 points that HOME at
+  # this machine's package cache, so a flaky or offline network cannot fail an
+  # unrelated test and the per-file homes stay small.
+  if [ "${MAX_NSH_SHARE_CACHE:-}" = "1" ]; then
+    mkdir -p "$HOME_DIR/.nsh"
+    ln -sfn "$HOME/.nsh/nshms" "$HOME_DIR/.nsh/nshms"
+  fi
+
   if [ -n "$TARGET" ]; then
     set +e
     ( cd nsh && HOME="$HOME_DIR" MAX_READER_DATA_DIR="$DATA_DIR" \
