@@ -1,7 +1,6 @@
 import { computed, Scroll, signal, View } from "nsh";
 import { Text } from "../ui/Text";
 import type { NoteListItem, NotesOverview } from "../api/types";
-import { Button } from "nsh-longbridge";
 import { RowButton } from "../ui/RowButton";
 import { MicroLabel } from "../ui/Type";
 
@@ -75,16 +74,15 @@ export function NotesOverviewView(props: {
                 <Text class="text-sm text-muted-foreground">
                   {`Revision ${note().revision} · saved locally`}
                 </Text>
-                <Button
-                  variant="ghost"
+                <RowButton
+                  layout="link"
                   size="sm"
                   testID="notes-overview-source"
                   accessibilityLabel={`Open source: ${note().contentTitle}`}
                   onPress={() => props.onOpenItem(note().contentId)}
-                  class="self-start px-0"
                 >
                   <Text class="text-primary-ink">{`Linked: ${note().contentTitle}`}</Text>
-                </Button>
+                </RowButton>
                 <If when={note().sourceUrl}>
                   <Text class="text-sm text-muted-foreground">{note().sourceUrl}</Text>
                 </If>
