@@ -22,7 +22,7 @@ function NoteRow(props: {
         <Text class="text-xs text-muted-foreground">
           {`Revision ${note().revision} · ${linkCount()} source ${linkCount() === 1 ? "link" : "links"}`}
         </Text>
-        <Text class="text-sm text-muted-foreground">{note().markdown}</Text>
+        <Text class="font-serif text-sm text-muted-foreground">{note().markdown}</Text>
       </View>
       <View class="flex-row flex-wrap gap-2">
         <Button

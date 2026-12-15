@@ -29,9 +29,9 @@ function ReaderBlock(props: {
         classes={{
           root: "text-foreground",
           paragraph: "font-serif text-base leading-7",
-          heading1: "text-xl font-semibold leading-8 text-foreground",
-          heading2: "text-lg font-semibold leading-7 text-foreground",
-          blockquote: "border-l-2 border-border pl-3 text-muted-foreground",
+          heading1: "font-serif text-xl font-semibold leading-8 text-foreground",
+          heading2: "font-serif text-lg font-semibold leading-7 text-foreground",
+          blockquote: "font-serif border-l-2 border-border pl-3 text-muted-foreground",
           code: "font-mono text-sm",
           highlight: "bg-highlight text-foreground",
         }}
