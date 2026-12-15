@@ -194,6 +194,7 @@ test(
     await waitForText(app, PARA0);
     await app.press("id:inspector-tab-tags");
     await waitForText(app, "No tags on this item yet.");
+    await waitForText(app, "New tag name");
 
     await app.press("id:tag-add-button");
     await waitForText(app, "Enter a tag name to add.");

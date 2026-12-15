@@ -7,6 +7,7 @@ import {
   Textarea,
   type InputRef,
 } from "nsh-longbridge";
+import { Text } from "./Text";
 
 export function Field(props: {
   label: string;
@@ -28,7 +29,9 @@ export function Field(props: {
   return (
     <LibraryField invalid={!!props.error}>
       <If when={!props.hideLabel}>
-        <FieldLabel>{props.label}</FieldLabel>
+        <FieldLabel>
+          <Text>{props.label}</Text>
+        </FieldLabel>
       </If>
       <If
         when={props.multiline}
