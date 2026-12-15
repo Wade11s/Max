@@ -1,6 +1,7 @@
 import { mount } from "nsh";
 import { Window } from "nsh/desktop";
 import { Shell } from "./src/shell";
+import "./src/ui/fonts";
 
 mount(() => (
   <Window

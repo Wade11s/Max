@@ -2074,7 +2074,7 @@ export function Shell(props: ShellProps = {}) {
   );
 
   return (
-    <View testID="shell" class="flex-1 flex-row bg-background">
+    <View testID="shell" class="flex-1 flex-row bg-background font-sans">
       <View
         testID="left-pane"
         style={{ width: LEFT_PANE_WIDTH }}
