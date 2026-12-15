@@ -16,6 +16,7 @@ export function NavRow(props: {
   return (
     <RowButton
       layout="nav"
+      size="sm"
       selected={props.selected}
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel ?? props.label}

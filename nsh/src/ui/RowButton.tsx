@@ -44,19 +44,20 @@ export function RowButton(props: {
   contentClass?: string;
   children: JSX.Element;
 }) {
+  const fixedHeight = props.layout === "nav" || props.layout === "chip";
   return (
     <Button
       variant={props.variant ?? "ghost"}
-      size={props.size ?? "sm"}
+      size={props.size}
       selected={props.selected}
       disabled={props.disabled}
       testID={props.testID}
       accessibilityLabel={props.accessibilityLabel}
       onPress={props.onPress}
       class={`${LAYOUT[props.layout ?? "row"]} ${props.class ?? ""}`}
-      // Wrapped titles grow the row, so the size scale sets type and padding while
-      // the height follows the content instead of the control-height seed.
-      style={{ height: "auto" }}
+      // Wrapped titles grow a content row, so its height follows the text instead
+      // of the control-height seed. `nav` and `chip` keep the size's fixed frame.
+      style={fixedHeight ? undefined : { height: "auto" }}
     >
       <View class={props.contentClass ?? "min-w-0 flex-1 whitespace-normal"}>
         {props.children}

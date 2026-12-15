@@ -20,6 +20,7 @@ export function CitationCard(props: {
   return (
     <RowButton
       layout="citation"
+      size="sm"
       testID={props.testID}
       accessibilityLabel={`${props.label}: ${props.anchor().quote}`}
       selected={selected()}

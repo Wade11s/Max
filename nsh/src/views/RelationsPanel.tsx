@@ -215,6 +215,7 @@ export function RelationsPanel(props: RelationsPanelProps) {
               {(type) => (
                 <RowButton
                   layout="chip"
+                  size="sm"
                   testID={`relation-type-${type()}`}
                   accessibilityLabel={`Relation type: ${type()}`}
                   selected={props.relationType() === type()}

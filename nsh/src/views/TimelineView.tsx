@@ -48,6 +48,7 @@ export function TimelineView(props: {
           <View class="flex-row gap-2">
             <RowButton
               layout="chip"
+              size="sm"
               variant="secondary"
               testID="timeline-acquisition-button"
               selected={props.mode() === "acquisition"}
@@ -58,6 +59,7 @@ export function TimelineView(props: {
             </RowButton>
             <RowButton
               layout="chip"
+              size="sm"
               variant="secondary"
               testID="timeline-completion-button"
               selected={props.mode() === "completion"}
