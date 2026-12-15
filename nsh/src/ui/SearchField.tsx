@@ -1,5 +1,6 @@
 import { View } from "nsh";
 import { Input } from "nsh/base";
+import { Icon } from "./Icon";
 
 export function SearchField(props: {
   value: () => string;
@@ -7,7 +8,8 @@ export function SearchField(props: {
   onSubmit: () => void;
 }) {
   return (
-    <View class="rounded-md border border-input bg-raised px-3 py-1">
+    <View class="flex-row items-center gap-2 rounded-md border border-input bg-raised px-3 py-1">
+      <Icon name="search" />
       <Input
         testID="sidebar-search-input"
         accessibilityLabel="Quick search"
@@ -16,7 +18,7 @@ export function SearchField(props: {
         onChange={({ value }) => props.onChange(value)}
         onSubmit={props.onSubmit}
         returnKeyType="done"
-        class="h-6 text-sm text-foreground"
+        class="min-w-0 flex-1 h-6 text-sm text-foreground"
       />
     </View>
   );

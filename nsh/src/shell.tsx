@@ -88,6 +88,7 @@ import { Button } from "./ui/Button";
 import { AgentPanel, AgentView } from "./views/AgentPanel";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
+import { Icon, type NavIconName } from "./ui/Icon";
 import { DetailPane } from "./views/DetailPane";
 import { InsightsView } from "./views/InsightsView";
 import { InboxView } from "./views/InboxView";
@@ -243,6 +244,7 @@ function BootError(props: { message: string; onRetry: () => void }) {
 
 function NavigationButton(props: {
   label: string;
+  icon?: NavIconName;
   testID: string;
   selected: boolean;
   count?: number;
@@ -260,12 +262,17 @@ function NavigationButton(props: {
       class="h-7 min-h-0 w-full flex-row justify-start px-2 py-0 selected:bg-selected"
     >
       <View class="w-full flex-row items-center justify-between gap-2">
-        <Text
-          style={{ fontSize: TYPE_SCALE.body }}
-          class={props.selected ? "font-medium text-foreground" : "text-muted-foreground"}
-        >
-          {props.label}
-        </Text>
+        <View class="flex-row items-center gap-2">
+          <If when={props.icon} else={<View style={{ width: 14, height: 14 }} />}>
+            {(name) => <Icon name={name()} selected={props.selected} />}
+          </If>
+          <Text
+            style={{ fontSize: TYPE_SCALE.body }}
+            class={props.selected ? "font-medium text-foreground" : "text-muted-foreground"}
+          >
+            {props.label}
+          </Text>
+        </View>
         <If when={props.count !== undefined}>
           <Text style={{ fontSize: TYPE_SCALE.small }} class="text-muted-foreground">{props.count}</Text>
         </If>
@@ -2119,11 +2126,11 @@ export function Shell(props: ShellProps = {}) {
           />
         </View>
         <View class="gap-px px-2 pb-3">
-          <NavigationButton label="Today" testID="nav-today-button" selected={view() === "today"} count={today()?.entries.length} onPress={() => showView("today")} />
-          <NavigationButton label="Inbox" testID="nav-inbox-button" selected={view() === "inbox"} count={inboxItems().length} onPress={() => showView("inbox")} />
-          <NavigationButton label="Timeline" testID="nav-timeline-button" selected={view() === "timeline"} onPress={() => showView("timeline")} />
-          <NavigationButton label="Library" testID="nav-library-button" selected={view() === "library"} count={items().length} onPress={() => showView("library")} />
-          <NavigationButton label="Notes" testID="nav-notes-button" selected={view() === "notes"} count={notesPage()?.notes.length} onPress={() => showView("notes")} />
+          <NavigationButton label="Today" icon="today" testID="nav-today-button" selected={view() === "today"} count={today()?.entries.length} onPress={() => showView("today")} />
+          <NavigationButton label="Inbox" icon="inbox" testID="nav-inbox-button" selected={view() === "inbox"} count={inboxItems().length} onPress={() => showView("inbox")} />
+          <NavigationButton label="Timeline" icon="timeline" testID="nav-timeline-button" selected={view() === "timeline"} onPress={() => showView("timeline")} />
+          <NavigationButton label="Library" icon="library" testID="nav-library-button" selected={view() === "library"} count={items().length} onPress={() => showView("library")} />
+          <NavigationButton label="Notes" icon="notes" testID="nav-notes-button" selected={view() === "notes"} count={notesPage()?.notes.length} onPress={() => showView("notes")} />
         </View>
         <View class="gap-1 px-2 pb-3">
           <MicroLabel label="Pinned" class="px-2 pb-1 text-muted-foreground" />
@@ -2144,18 +2151,21 @@ export function Shell(props: ShellProps = {}) {
                 }}
                 class="w-full justify-start"
               >
-                <Text class="text-sm text-muted-foreground">{saved().name}</Text>
+                <View class="flex-row items-center gap-2">
+                  <Icon name={saved().name === "Unread papers" ? "unread" : "tag"} selected={libraryFilters().savedViewId === saved().id} />
+                  <Text class="text-sm text-muted-foreground">{saved().name}</Text>
+                </View>
               </Button>
             )}
           </Each>
         </View>
         <View class="gap-px px-2">
           <MicroLabel label="More" class="px-2 pb-1 pt-2 text-muted-foreground" />
-          <NavigationButton label="Tags" testID="nav-tags-button" selected={view() === "library" && inspectorTab() === "tags"} onPress={() => {
+          <NavigationButton label="Tags" icon="tag" testID="nav-tags-button" selected={view() === "library" && inspectorTab() === "tags"} onPress={() => {
             showView("library");
             requestInspectorTab("tags");
           }} />
-          <NavigationButton label="Review" accessibilityLabel="Insights" testID="nav-insights-button" selected={view() === "insights"} onPress={() => showView("insights")} />
+          <NavigationButton label="Review" icon="review" accessibilityLabel="Insights" testID="nav-insights-button" selected={view() === "insights"} onPress={() => showView("insights")} />
           <NavigationButton label="Agent" testID="nav-agent-button" selected={view() === "agent"} onPress={() => showView("agent")} />
         </View>
         <View class="flex-1" />
